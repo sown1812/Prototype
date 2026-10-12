@@ -31,6 +31,23 @@ namespace Game.Logic.Tests
         }
 
         [Test]
+        public void Bot_BuildsTeam_Settings_AndDailySeed()
+        {
+            var bot = new BotPlayer(T.Pool(), new SeededRandom(3), AbilityRegistry.CreateDefault());
+            bot.StartGame();
+            bot.PlayTurn();
+            Assert.Greater(bot.State.UnitCount, 0);
+            Assert.Less(bot.State.Gold, GameRules.UnitCost, "Bot tiêu gần hết vàng");
+            Assert.AreNotSame(bot.State.Board[0], bot.SnapshotBoard()[0]);
+
+            var blitz = new GameLoop(T.Pool(), new SeededRandom(1), null, GameSettings.Blitz());
+            blitz.StartGame();
+            Assert.AreEqual(5, blitz.Player.Hp);
+            Assert.AreEqual(GameSettings.DailySeed(2026, 10, 12), GameSettings.DailySeed(2026, 10, 12));
+            Assert.AreNotEqual(GameSettings.DailySeed(2026, 10, 12), GameSettings.DailySeed(2026, 10, 13));
+        }
+
+        [Test]
         public void FaintSummon_AndHurt_Fire()
         {
             var reg = AbilityRegistry.CreateDefault();

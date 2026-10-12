@@ -88,7 +88,7 @@ namespace Game.Logic.Tests
         [Test]
         public void EndTurn_Draw_NoHpLoss()
         {
-            var loop = new GameLoop(new System.Collections.Generic.List<UnitDef> { T.Def("z", 0, 5) }, new SeededRandom(1));
+            var loop = new GameLoop(new System.Collections.Generic.List<UnitDef> { T.Def("z", 0, 5) }, new SeededRandom(1), null, new GameSettings { BotOpponent = false });
             loop.StartGame();
             loop.Player.Board[0] = T.Unit(0, 5);
             loop.EndTurn();
