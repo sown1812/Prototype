@@ -1,0 +1,13 @@
+# Render Blueprint: New → Blueprint → chọn repo này. Gói free: ngủ sau 15 phút không có kết nối.
+services:
+  - type: web
+    name: zodiac-battler-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production

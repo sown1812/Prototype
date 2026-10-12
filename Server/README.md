@@ -25,5 +25,13 @@ dotnet run --project Server/TestClient -- ws://localhost:5080/ws 4
 ## Giao thức
 Xem `Assets/_Game/Scripts/Net/Protocol.cs` (`MsgType`, `NetMessage`). JSON, mỗi tin một khung WebSocket.
 
-## Deploy (sau)
-`dotnet publish Server/GameServer -c Release -o out`, chép `Assets/_Game/Data/Units` vào `out/Units`, chạy `GameServer --port $PORT` sau reverse proxy có TLS (`wss://`). VPS 1 vCPU đủ cho hàng trăm phòng.
+## Deploy miễn phí (Render)
+Repo đã có sẵn `render.yaml` + `Server/Dockerfile` + `.dockerignore`.
+1. Đăng nhập https://render.com bằng GitHub (gói free không cần thẻ).
+2. **New → Blueprint** → chọn repo này → Apply. Render tự build Docker và chạy.
+3. Server ở `https://zodiac-battler-server.onrender.com` (tên có thể khác) → client dùng `wss://<tên>.onrender.com/ws`.
+4. Mỗi lần push lên `main`, Render tự deploy lại.
+
+Giới hạn gói free: ngủ sau 15 phút không có kết nối (lần vào đầu chờ ~30–60 giây), 512 MB RAM, 750 giờ/tháng. Đủ cho thử nghiệm. Khi có người chơi thật: nâng gói Starter (~7 USD/tháng, không ngủ) hoặc VPS.
+
+Tự host: `dotnet publish Server/GameServer -c Release -o out`, chép `Assets/_Game/Data/Units` vào `out/Units`, chạy `PORT=8080 dotnet out/GameServer.dll` sau reverse proxy có TLS.

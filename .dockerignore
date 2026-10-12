@@ -1,0 +1,8 @@
+# Chỉ gửi những gì server cần (repo Unity rất nặng).
+*
+!Assets/_Game/Scripts/Logic/**
+!Assets/_Game/Scripts/Net/**
+!Assets/_Game/Data/Units/**
+!Server/GameServer/**
+Server/GameServer/bin
+Server/GameServer/obj
