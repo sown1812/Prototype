@@ -38,6 +38,8 @@ namespace Game.Logic
         public PlayerState State { get; }
         public IReadOnlyList<UnitDef> Pool { get; }
         public IReadOnlyList<FoodDef> FoodPool { get; set; } = FoodCatalog.All;
+        /// <summary>Kho quân chung (chế độ online). Null = shop vô hạn như chơi đơn.</summary>
+        public SharedUnitPool SharedPool { get; set; }
         public IRandom Random { get; }
         public AbilityRegistry Abilities { get; }
 
@@ -106,6 +108,7 @@ namespace Game.Logic
             {
                 unit = existing;
                 unit.AddBuff(1, 1);
+                unit.Copies++;
                 if (unit.AddExp(1)) LastLevelUpIndex = boardIndex;
             }
             else
@@ -155,7 +158,7 @@ namespace Game.Logic
 
             int atk = (a.Attack > b.Attack ? a.Attack : b.Attack) + 1;
             int hp = (a.Health > b.Health ? a.Health : b.Health) + 1;
-            var merged = new UnitInstance(b.Def, atk, hp, b.Exp + a.Exp + 1);
+            var merged = new UnitInstance(b.Def, atk, hp, b.Exp + a.Exp + 1) { Copies = a.Copies + b.Copies };
             if (merged.Level > b.Level) LastLevelUpIndex = to;
             State.Board[to] = merged;
             State.Board[from] = null;
@@ -222,6 +225,7 @@ namespace Game.Logic
 
             State.Board[boardIndex] = null;
             State.Gold += GameRules.SellValue;
+            SharedPool?.Return(unit.Def, SharedUnitPool.CopiesIn(unit));
 
             var ability = Abilities != null ? Abilities.Get(unit.Def.AbilityId) : null;
             if (ability != null && ability.Trigger == AbilityTrigger.OnSell)
@@ -264,7 +268,12 @@ namespace Game.Logic
             {
                 if (State.ShopFrozen[i] && State.Shop[i] != null) continue;
                 State.ShopFrozen[i] = false;
-                State.Shop[i] = i < petSlots && candidates.Count > 0 ? candidates[Random.Next(candidates.Count)] : null;
+                if (SharedPool != null)
+                {
+                    SharedPool.Return(State.Shop[i]);
+                    State.Shop[i] = i < petSlots ? SharedPool.Draw(maxTier, Random) : null;
+                }
+                else State.Shop[i] = i < petSlots && candidates.Count > 0 ? candidates[Random.Next(candidates.Count)] : null;
             }
 
             var foods = new List<FoodDef>();
@@ -277,6 +286,22 @@ namespace Game.Logic
                 if (State.FoodFrozen[i] && State.FoodShop[i] != null) continue;
                 State.FoodFrozen[i] = false;
                 State.FoodShop[i] = i < foodSlots && foods.Count > 0 ? foods[Random.Next(foods.Count)] : null;
+            }
+        }
+
+        /// <summary>Trả mọi quân trên bàn + trong shop về kho chung (khi người chơi bị loại).</summary>
+        public void ReturnAllToPool()
+        {
+            if (SharedPool == null) return;
+            for (int i = 0; i < GameRules.BoardSize; i++)
+            {
+                SharedPool.Return(State.Board[i]?.Def, SharedUnitPool.CopiesIn(State.Board[i]));
+                State.Board[i] = null;
+            }
+            for (int i = 0; i < GameRules.ShopSize; i++)
+            {
+                SharedPool.Return(State.Shop[i]);
+                State.Shop[i] = null;
             }
         }
 

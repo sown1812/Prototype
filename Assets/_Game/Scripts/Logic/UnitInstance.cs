@@ -8,6 +8,8 @@ namespace Game.Logic
         public int Health { get; set; }
         /// <summary>Kinh nghiệm từ việc gộp quân trùng. Cấp 2 ở 2 exp, cấp 3 ở 5 exp.</summary>
         public int Exp { get; private set; }
+        /// <summary>Số bản quân đã gộp vào con này (dùng để trả kho chung khi bán).</summary>
+        public int Copies { get; set; } = 1;
 
         public int Level => LevelForExp(Exp);
         public bool IsMaxLevel => Level >= GameRules.MaxLevel;
@@ -45,7 +47,7 @@ namespace Game.Logic
             return Level > before;
         }
 
-        public UnitInstance Clone() => new UnitInstance(Def, Attack, Health, Exp);
+        public UnitInstance Clone() => new UnitInstance(Def, Attack, Health, Exp) { Copies = Copies };
 
         public static int LevelForExp(int exp)
         {

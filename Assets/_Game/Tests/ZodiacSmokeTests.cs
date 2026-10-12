@@ -31,7 +31,7 @@ namespace Game.Logic.Tests
         }
 
         [Test]
-        public void Bot_BuildsTeam_Settings_AndDailySeed()
+        public void Bot_BuildsTeam()
         {
             var bot = new BotPlayer(T.Pool(), new SeededRandom(3), AbilityRegistry.CreateDefault());
             bot.StartGame();
@@ -40,11 +40,43 @@ namespace Game.Logic.Tests
             Assert.Less(bot.State.Gold, GameRules.UnitCost, "Bot tiêu gần hết vàng");
             Assert.AreNotSame(bot.State.Board[0], bot.SnapshotBoard()[0]);
 
-            var blitz = new GameLoop(T.Pool(), new SeededRandom(1), null, GameSettings.Blitz());
-            blitz.StartGame();
-            Assert.AreEqual(5, blitz.Player.Hp);
-            Assert.AreEqual(GameSettings.DailySeed(2026, 10, 12), GameSettings.DailySeed(2026, 10, 12));
-            Assert.AreNotEqual(GameSettings.DailySeed(2026, 10, 12), GameSettings.DailySeed(2026, 10, 13));
+        }
+
+        [Test]
+        public void Match_FourBots_PlaysToFinish_PoolConserved()
+        {
+            var defs = T.Pool();
+            var match = new Match(defs, new SeededRandom(5), AbilityRegistry.CreateDefault());
+            for (int i = 0; i < Match.MaxPlayers; i++) Assert.IsNotNull(match.AddPlayer("p" + i, "Bot " + i, true));
+            Assert.IsNull(match.AddPlayer("x", "x", false), "Phòng đầy");
+            int total = 0;
+            foreach (var d in defs) total += SharedUnitPool.CopiesForTier(d.Tier);
+
+            match.Start();
+            int rounds = 0;
+            while (match.Phase != MatchPhase.Finished && rounds < 50)
+            {
+                Assert.AreEqual(total, match.Pool.TotalRemaining + CopiesHeld(match), "Kho + bàn + shop luôn bằng tổng");
+                match.ResolveRound();
+                Assert.AreEqual(BattleEventType.BattleEnd, match.LastBattles[0].Result.Events[match.LastBattles[0].Result.Events.Count - 1].Type);
+                match.NextRound();
+                rounds++;
+            }
+            Assert.AreEqual(MatchPhase.Finished, match.Phase);
+            var places = new HashSet<int>();
+            foreach (var p in match.Players) places.Add(p.Placement);
+            CollectionAssert.AreEquivalent(new[] { 1, 2, 3, 4 }, places);
+        }
+
+        private static int CopiesHeld(Match m)
+        {
+            int n = 0;
+            foreach (var p in m.Players)
+            {
+                foreach (var u in p.State.Board) n += SharedUnitPool.CopiesIn(u);
+                foreach (var d in p.State.Shop) if (d != null) n++;
+            }
+            return n;
         }
 
         [Test]

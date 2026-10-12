@@ -25,6 +25,16 @@ namespace Game.Logic
             _abilities = abilities;
         }
 
+        /// <summary>Bot điều khiển shop có sẵn (vd trong Match online, dùng kho chung).</summary>
+        public BotPlayer(ShopLogic shop)
+        {
+            Shop = shop;
+            State = shop.State;
+            _random = shop.Random;
+            _abilities = shop.Abilities;
+            _pool = shop.Pool;
+        }
+
         public void StartGame()
         {
             State = new PlayerState();
