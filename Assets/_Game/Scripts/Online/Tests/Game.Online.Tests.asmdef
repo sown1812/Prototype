@@ -6,6 +6,7 @@
         "Game.Net",
         "Game.Data",
         "Game.Online",
+        "Game.View",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
