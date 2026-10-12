@@ -12,15 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4ab69f48c01b2a93f8c78351200ad7a, type: 3}
   m_Name: UiSkin
   m_EditorClassIdentifier: Game.Data::Game.Data.UiSkin
-  prepBackground: {fileID: 0}
-  battleBackground: {fileID: 0}
-  boardSlot: {fileID: 0}
-  shopSlot: {fileID: 0}
-  panel: {fileID: 0}
-  button: {fileID: 0}
-  iconGold: {fileID: 0}
-  iconHeart: {fileID: 0}
-  iconTrophy: {fileID: 0}
-  iconAttack: {fileID: 0}
-  iconHealth: {fileID: 0}
-  iconTimer: {fileID: 0}
+  prepBackground: {fileID: 21300000, guid: f634a74a79db4c269c42043c89ec5171, type: 3}
+  battleBackground: {fileID: 21300000, guid: 491e9cff06dd48999bb60357b443d9ae, type: 3}
+  boardSlot: {fileID: 21300000, guid: e627feba32fe4e42b9e65b844090b061, type: 3}
+  shopSlot: {fileID: 21300000, guid: 8a24d4bf44334e9b99040244ed0839a0, type: 3}
+  panel: {fileID: 21300000, guid: d3194ab88d0a4f67bece2259deb3b5eb, type: 3}
+  button: {fileID: 21300000, guid: d2efdd54df3c4c6f99fb9961917299b9, type: 3}
+  iconGold: {fileID: 21300000, guid: df90d598479e4b04981f12ccda233a4c, type: 3}
+  iconHeart: {fileID: 21300000, guid: 6501744c6f1e415a8cd2f41da655d8e6, type: 3}
+  iconTrophy: {fileID: 21300000, guid: 2cbd55a667154a489e08a366bfff953e, type: 3}
+  iconAttack: {fileID: 21300000, guid: 8927180e69af475f8340625b54c5df53, type: 3}
+  iconHealth: {fileID: 21300000, guid: 0b370c2a7d874d4ca25656e1cffb9eb4, type: 3}
+  iconTimer: {fileID: 21300000, guid: 601800ff69a24bccaa0b7b206ef40679, type: 3}

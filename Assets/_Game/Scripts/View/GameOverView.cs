@@ -28,7 +28,9 @@ namespace Game.View
             v._title.fontStyle = FontStyle.Bold;
             Ui.Outline(v._title);
 
-            v._detail = Ui.Text("Detail", panel.transform, "", 40, Color.white);
+            // Panel art uses a light parchment fill; keep the unoutlined detail text readable.
+            v._detail = Ui.Text("Detail", panel.transform, "", 40,
+                skin != null && skin.panel != null ? Ui.Dark : Color.white);
             v._detail.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 0), new Vector2(860, 160));
 
             var btn = Ui.Button("Restart", panel.transform, "Chơi lại", new Color(0.95f, 0.6f, 0.15f), () => v.RestartRequested?.Invoke(),

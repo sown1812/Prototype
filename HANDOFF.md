@@ -33,4 +33,10 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - Art: xem `ART_ORDER.md`. `Scripts/Editor/ArtAutoImporter.cs` (assembly `Game.Editor`) tự import + gán sprite theo tên file khi thả vào `Assets/_Game/Art/`.
 
 ## Cần kiểm tra trong Editor
-- Logic đã compile + 88 test pass bằng dotnet/NUnit ngoài Unity. View đã compile với DLL của Unity 6000.3.21f1. **Chưa chạy Play mode / Test Runner trong Unity** (Editor đang mở nên không chạy batchmode được).
+- Unity 6000.3.21f1 đã compile project và chạy 88 test Logic + 3 kiểm tra art/UI, **91/91 pass**, bằng batchmode trên bản sao project. Chưa chạy Play mode/chơi thử ~10 ván.
+
+## 2026-10-12 — Bộ art prototype
+- Đã tạo/gán đủ 22 PNG trong `Assets/_Game/Art/Units`, `Art/UI`, `Art/UI/Icons`; `.meta` giữ GUID và Border 9-slice. Prompt sản xuất lưu trong `ART_ORDER.md`.
+- 10 UnitData chỉ thay trường `sprite`; UiSkin đã gán đủ 12 sprite. GameOverView dùng chữ chi tiết màu tối khi panel sáng được gán.
+- Kiểm tra bằng Unity 6000.3.21f1 trên bản sao project: 88 test Logic và 3 kiểm tra art/UI pass (91/91), không lỗi compile. Kiểm tra gồm tải đủ 22 sprite, kích thước/alpha, 9-slice, tham chiếu asset và lật hình hai phe.
+- M8 chơi thử ~10 ván vẫn chưa thực hiện; bộ art là sprite tĩnh, chuyển động tiếp tục do View điều khiển.

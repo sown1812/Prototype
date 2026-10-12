@@ -18,5 +18,5 @@ MonoBehaviour:
   health: 1
   tier: 1
   abilityId: sell_gold
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 4f9a65cdfc0a40a4a795b49442b234c2, type: 3}
   color: {r: 0.95, g: 0.6, b: 0.7, a: 1}

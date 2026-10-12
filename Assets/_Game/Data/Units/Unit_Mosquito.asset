@@ -18,5 +18,5 @@ MonoBehaviour:
   health: 2
   tier: 1
   abilityId: start_snipe_random
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: c5ffc58c1966437091eb1584ab38536d, type: 3}
   color: {r: 0.55, g: 0.55, b: 0.6, a: 1}

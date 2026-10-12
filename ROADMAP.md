@@ -80,6 +80,10 @@ Xong khi: chơi trọn một ván từ vòng 1 đến kết thúc không lỗi.
 
 Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 
+## Art cho prototype — task bổ sung 2026-10-12
+- [x] [DATA] Hoàn thiện 22 PNG trong `ART_ORDER.md`, kèm `.meta`, gán vào UnitData/UiSkin, cấu hình 9-slice và kiểm tra import.
+- [x] [VIEW] Chỉnh màu chữ chi tiết màn hình kết thúc để đọc rõ trên panel sáng.
+
 ## M8 – Chơi thử
 - [ ] Tự chơi ~10 ván, ghi đơn vị quá mạnh/yếu vào `PLAYTEST.md`, chỉnh số trong UnitData.
 

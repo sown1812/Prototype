@@ -18,5 +18,5 @@ MonoBehaviour:
   health: 2
   tier: 2
   abilityId: faint_buff_two_behind
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 84b19b8771ff4f3f98191bf6c9efe7d4, type: 3}
   color: {r: 0.98, g: 0.45, b: 0.6, a: 1}

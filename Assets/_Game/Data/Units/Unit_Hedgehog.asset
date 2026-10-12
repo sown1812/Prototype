@@ -18,5 +18,5 @@ MonoBehaviour:
   health: 2
   tier: 2
   abilityId: faint_damage_all
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: bbb3ad503fce4f49a7da67ef1ff938e2, type: 3}
   color: {r: 0.45, g: 0.35, b: 0.3, a: 1}
