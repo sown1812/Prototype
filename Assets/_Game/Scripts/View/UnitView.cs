@@ -17,6 +17,7 @@ namespace Game.View
         private Text _attack;
         private Text _health;
         private Text _tier;
+        private Text _zodiac;
         private Text _level;
         private Image _flash;
         private GameObject _frozen;
@@ -55,6 +56,13 @@ namespace Game.View
             v._name = Ui.Text("Name", namePlate.transform, "", 22, Ui.Dark);
             v._name.rectTransform.Stretch();
             Ui.Emphasize(v._name);
+            v._name.resizeTextForBestFit = true;
+            v._name.resizeTextMinSize = 14;
+            v._name.resizeTextMaxSize = 22;
+
+            v._zodiac = Ui.LocalizedText("Zodiac", rt, "zodiac", 14, Ui.Accent);
+            v._zodiac.rectTransform.Place(0.5f, 0, new Vector2(0, 58), new Vector2(94, 22));
+            v._zodiac.gameObject.SetActive(false);
 
             var metaPlate = Ui.Surface("MetaPlate", rt, new Color(0.99f, 0.97f, 0.91f, 0.92f));
             metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, -10), new Vector2(162, 26));
@@ -110,6 +118,7 @@ namespace Game.View
             _letter.text = hasSprite ? "" : (string.IsNullOrEmpty(displayName) ? "?" : displayName.Substring(0, 1).ToUpperInvariant());
             _name.text = Localization.UnitName(def);
             _tier.text = "T" + def.Tier;
+            _zodiac.gameObject.SetActive(def.IsZodiac);
             SetStats(attack, health);
             SetLevel(1, 0);
             SetFrozen(false);

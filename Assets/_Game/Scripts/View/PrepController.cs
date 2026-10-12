@@ -200,6 +200,7 @@ namespace Game.View
             _timeLeft = _prepSeconds;
             ClearSelection();
             Refresh();
+            ShowActivations();
         }
 
         public void Hide() => gameObject.SetActive(false);

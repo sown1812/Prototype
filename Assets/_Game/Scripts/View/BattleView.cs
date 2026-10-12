@@ -218,6 +218,22 @@ namespace Game.View
                         yield return Wait(0.25f);
                         break;
                     }
+                    case BattleEventType.Summon:
+                    {
+                        var list = e.Side == BattleSide.A ? _aliveA : _aliveB;
+                        var unit = new BattleUnit(e.TargetId, e.Side, e.Def, e.Attack, e.Health);
+                        Spawn(new BattleUnitSnapshot(unit), list);
+                        var summoned = list[list.Count - 1];
+                        list.RemoveAt(list.Count - 1);
+                        list.Insert(e.Index, summoned);
+                        summoned.Rect.Place(0.5f, 0.5f, SlotPos(e.Side == BattleSide.A, e.Index),
+                            new Vector2(UnitView.Size, UnitView.Size));
+                        summoned.Pop();
+                        summoned.Flash(Ui.Good);
+                        yield return Relayout();
+                        needRelayout = false;
+                        break;
+                    }
                     case BattleEventType.BattleEnd:
                     {
                         if (needRelayout) yield return Relayout();

@@ -53,3 +53,7 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 ## 2026-10-12 — Codex T1
 - Localization có đủ 32 tên quân và 30 kỹ năng; 20 mô tả Việt mới giữ nguyên Description. Test View duyệt toàn database, gồm 2 token không kỹ năng và độ vừa mô tả ở cả hai ngôn ngữ.
 - Unity 6000.3.21f1, bản sao project: 99/99 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.
+
+## 2026-10-12 — Codex T2
+- BattleView chèn Summon theo live Index, dùng UnitDatabase cho token và relayout tween. Thẻ có nhãn Con giáp / Zodiac, tier 6; Prep.Show hiển thị LastActivations đầu lượt. Thêm replay test cho cả hai phe.
+- Unity 6000.3.21f1, bản sao project: 102/102 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.
