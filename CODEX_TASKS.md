@@ -84,5 +84,13 @@ Server + giao thức + phiên client đã xong (commit `94c3382`). View chỉ c�
 
 **Chạy thử:** `dotnet run --project Server/GameServer` (cổng 5080, xem `Server/README.md`), mở 2 client (Editor + bản build) cùng "Tìm trận". Kiểm tra tự động server: `dotnet run --project Server/TestClient -- ws://localhost:5080/ws 4`.
 
+## T10 – UI cho phòng riêng / kết nối lại / xem trận (sau T9)
+API mới trong `OnlineSession` (commit kèm file này): `CreateRoom()`, `JoinRoom(code)`, `StartRoom()`, `IsHost`, `RoomCode`, `Spectate(playerId)`; sự kiện `Reconnecting(int lần)`, `Rejoined`. Token kết nối lại tự lưu PlayerPrefs, tự thử lại 3 lần khi rớt mạng giữa trận – View chỉ hiển thị.
+- Màn bắt đầu: thêm "Tạo phòng" và ô nhập mã + "Vào phòng".
+- Phòng chờ riêng (`lobby.isPrivate`): hiện mã to + nút sao chép; `startsIn < 0` = chờ chủ phòng; chủ phòng (`IsHost`) thấy nút "Bắt đầu" (bot lấp chỗ trống).
+- `Reconnecting`: lớp phủ "Đang kết nối lại… (lần n/3)"; `Rejoined`: ẩn lớp phủ (state/battle tới ngay sau).
+- Trận có `battle.spectating`: tiêu đề "Đang xem: <subjectName>", không trừ mạng; bảng 4 người cho phép bấm tên người còn sống để `Spectate`.
+- Nút cài đặt: thanh trượt `AudioService.Instance.SetSfxVolume/SetMusicVolume`. Gọi `Feel.MatchFound()` khi phòng bắt đầu, `Feel.Tick()` mỗi giây trong 5 giây cuối.
+
 ## Xong khi
 Compile sạch, toàn bộ test Logic + View pass, chơi được 1 ván tới vòng ≥ 11 thấy quân tier 6, Summon hiển thị đúng, cả hai ngôn ngữ không lỗi chữ.

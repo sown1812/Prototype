@@ -43,20 +43,35 @@ app.Map("/ws", async context =>
     var conn = new Connection(socket);
     using var cts = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
     var sender = conn.RunSenderAsync(cts.Token);
-    conn.Send(new NetMessage { type = MsgType.Welcome, playerId = conn.PlayerId, defsHash = rooms.DefsHash });
+    conn.Send(new NetMessage { type = MsgType.Welcome, playerId = conn.PlayerId, defsHash = rooms.DefsHash, token = conn.Token });
 
     while (true)
     {
         var msg = await conn.ReceiveAsync(cts.Token);
         if (msg == null || msg.type == MsgType.Leave) break;
+        if (!conn.AllowMessage())
+        {
+            if (conn.Dropped > 200) break; // spam liên tục → ngắt
+            continue;
+        }
         switch (msg.type)
         {
             case MsgType.Hello:
                 if (!string.IsNullOrWhiteSpace(msg.name)) conn.Name = msg.name.Trim()[..Math.Min(16, msg.name.Trim().Length)];
+                // Có token của trận đang chơi → vào lại chỗ cũ.
+                if (conn.Room == null && rooms.TryRejoin(conn, msg.token) != null) break;
                 break;
             case MsgType.QuickMatch:
                 if (conn.Room == null && rooms.QuickMatch(conn) == null)
                     conn.Send(new NetMessage { type = MsgType.Error, message = "Không tìm được phòng" });
+                break;
+            case MsgType.CreateRoom:
+                if (conn.Room == null && rooms.CreatePrivate(conn) == null)
+                    conn.Send(new NetMessage { type = MsgType.Error, message = "Không tạo được phòng" });
+                break;
+            case MsgType.JoinRoom:
+                if (conn.Room == null && rooms.JoinByCode(conn, msg.roomCode) == null)
+                    conn.Send(new NetMessage { type = MsgType.Error, message = "Mã phòng không đúng, phòng đã đầy hoặc đã bắt đầu" });
                 break;
             default:
                 if (conn.Room != null) conn.Room.Handle(conn, msg);

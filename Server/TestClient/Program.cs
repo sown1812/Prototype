@@ -5,97 +5,231 @@ using Game.Logic;
 using Game.Net;
 using Game.Server;
 
-// Client giả lập: N người chơi kết nối, thao tác ngẫu nhiên, mô phỏng lại mọi trận và so với kết quả server.
-// Chạy: dotnet run --project Server/TestClient -- [ws://localhost:5080/ws] [số người] [thư mục Units]
-string url = args.Length > 0 ? args[0] : "ws://localhost:5080/ws";
-int humans = args.Length > 1 ? int.Parse(args[1]) : 2;
-string unitsDir = args.Length > 2 ? args[2] : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../Assets/_Game/Data/Units"));
+// Client giả lập kiểm tra server.
+// dotnet run --project Server/TestClient -- <kịch bản> [ws://localhost:5080/ws] [số người]
+//   quick     : N người tìm trận nhanh, chơi hết ván, so kết quả mô phỏng lại (mặc định)
+//   rooms     : người 0 tạo phòng riêng, người khác vào bằng mã, chủ phòng bắt đầu; đếm trận xem (spectate)
+//   reconnect : 2 người, người 1 rớt mạng giữa ván rồi vào lại bằng token
+//   spam      : gửi 300 tin liên tục, server phải còn sống
+string scenario = args.Length > 0 ? args[0] : "quick";
+string url = args.Length > 1 ? args[1] : "ws://localhost:5080/ws";
+int humans = args.Length > 2 ? int.Parse(args[2]) : scenario == "rooms" ? 3 : 2;
+string unitsDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../Assets/_Game/Data/Units"));
+if (!Directory.Exists(unitsDir)) unitsDir = Path.GetFullPath("Assets/_Game/Data/Units");
 
 var defs = UnitDataLoader.Load(unitsDir);
 var defsById = NetUtil.DefsById(defs);
-var hash = NetUtil.DefsHash(defs);
 var abilities = AbilityRegistry.CreateDefault();
 var json = new JsonSerializerOptions { IncludeFields = true };
-int mismatches = 0, battles = 0;
+var stats = new Stats();
 
-var tasks = Enumerable.Range(0, humans).Select(i => Task.Run(() => Play(i))).ToArray();
-var placements = await Task.WhenAll(tasks);
-Console.WriteLine($"DONE battles={battles} mismatches={mismatches} placements=[{string.Join(",", placements)}]");
-return mismatches == 0 && placements.All(p => p >= 1) ? 0 : 1;
-
-async Task<int> Play(int index)
+int exit = scenario switch
 {
-    var rng = new Random(index * 31 + 7);
+    "rooms" => await Rooms(),
+    "reconnect" => await ReconnectTest(),
+    "spam" => await Spam(),
+    _ => await Quick(),
+};
+Console.WriteLine($"DONE scenario={scenario} battles={stats.Battles} spectated={stats.Spectated} mismatches={stats.Mismatches} rejoins={stats.Rejoins} exit={exit}");
+return exit;
+
+async Task<int> Quick()
+{
+    var players = Enumerable.Range(0, humans).Select(i => new Bot(i, url, json, defsById, abilities, stats)).ToArray();
+    var results = await Task.WhenAll(players.Select(p => p.RunAsync(b => b.Send(NetMessage.Of(MsgType.QuickMatch)))));
+    return stats.Mismatches == 0 && results.All(r => r >= 1) ? 0 : 1;
+}
+
+async Task<int> Rooms()
+{
+    var host = new Bot(0, url, json, defsById, abilities, stats);
+    var codeReady = new TaskCompletionSource<string>();
+    host.OnLobby = l =>
+    {
+        codeReady.TrySetResult(l.roomId);
+        // Chủ phòng bắt đầu khi đủ người thật.
+        if (l.players.Length >= humans) host.Send(NetMessage.Of(MsgType.StartRoom));
+    };
+    var hostTask = host.RunAsync(b => b.Send(NetMessage.Of(MsgType.CreateRoom)));
+    string code = await codeReady.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    Console.WriteLine("room code: " + code);
+    var guests = Enumerable.Range(1, humans - 1).Select(i => new Bot(i, url, json, defsById, abilities, stats)).ToArray();
+    var guestTasks = guests.Select(g => g.RunAsync(b => b.Send(new NetMessage { type = MsgType.JoinRoom, roomCode = code.ToLowerInvariant() })));
+    var results = await Task.WhenAll(guestTasks.Prepend(hostTask));
+    bool sameRoom = guests.All(g => g.RoomSeen == code) && host.RoomSeen == code;
+    Console.WriteLine($"same room: {sameRoom}, placements [{string.Join(",", results)}]");
+    return stats.Mismatches == 0 && sameRoom && results.All(r => r >= 1) ? 0 : 1;
+}
+
+async Task<int> ReconnectTest()
+{
+    var stayer = new Bot(0, url, json, defsById, abilities, stats);
+    var dropper = new Bot(1, url, json, defsById, abilities, stats) { DropAtRound = 2 };
+    var results = await Task.WhenAll(stayer.RunAsync(b => b.Send(NetMessage.Of(MsgType.QuickMatch))),
+                                     dropper.RunAsync(b => b.Send(NetMessage.Of(MsgType.QuickMatch))));
+    Console.WriteLine($"placements [{string.Join(",", results)}], dropper rejoined={dropper.Rejoined}");
+    return stats.Mismatches == 0 && dropper.Rejoined && results.All(r => r >= 1) ? 0 : 1;
+}
+
+async Task<int> Spam()
+{
     using var ws = new ClientWebSocket();
     await ws.ConnectAsync(new Uri(url), CancellationToken.None);
-    async Task Send(NetMessage m) =>
-        await ws.SendAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(m, json)), WebSocketMessageType.Text, true, CancellationToken.None);
-
-    await Send(new NetMessage { type = MsgType.Hello, name = "Tester" + index });
-    await Send(NetMessage.Of(MsgType.QuickMatch));
-    int lastRoundPlayed = 0;
-    var buffer = new byte[256 * 1024];
-
-    while (ws.State == WebSocketState.Open)
+    var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(NetMessage.Of(MsgType.Reroll), json));
+    int sent = 0;
+    try
     {
-        int len = 0;
-        WebSocketReceiveResult r;
-        do
-        {
-            r = await ws.ReceiveAsync(new ArraySegment<byte>(buffer, len, buffer.Length - len), CancellationToken.None);
-            len += r.Count;
-        } while (!r.EndOfMessage);
-        if (r.MessageType == WebSocketMessageType.Close) break;
-        var msg = JsonSerializer.Deserialize<NetMessage>(buffer.AsSpan(0, len), json);
+        for (; sent < 300; sent++) await ws.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
+    }
+    catch (WebSocketException) { }
+    // Server phải vẫn trả lời /health.
+    using var http = new HttpClient();
+    var health = await http.GetStringAsync(url.Replace("ws://", "http://").Replace("/ws", "/health"));
+    Console.WriteLine($"sent {sent}, health: {health}");
+    return health.Contains("\"ok\":true") ? 0 : 1;
+}
 
-        switch (msg.type)
+sealed class Stats
+{
+    public int Battles, Spectated, Mismatches, Rejoins;
+}
+
+/// <summary>Người chơi giả: thao tác ngẫu nhiên, sẵn sàng, xem trận, mô phỏng lại để so.</summary>
+sealed class Bot
+{
+    private readonly int _index;
+    private readonly string _url;
+    private readonly JsonSerializerOptions _json;
+    private readonly IDictionary<string, UnitDef> _defs;
+    private readonly AbilityRegistry _abilities;
+    private readonly Stats _stats;
+    private readonly Random _rng;
+    private ClientWebSocket _ws;
+    private string _token = "";
+    private int _lastRound;
+
+    public Action<LobbyDto> OnLobby;
+    public int DropAtRound = -1;
+    public bool Rejoined;
+    public string RoomSeen = "";
+
+    public Bot(int index, string url, JsonSerializerOptions json, IDictionary<string, UnitDef> defs, AbilityRegistry abilities, Stats stats)
+    {
+        _index = index;
+        _url = url;
+        _json = json;
+        _defs = defs;
+        _abilities = abilities;
+        _stats = stats;
+        _rng = new Random(index * 31 + 7);
+    }
+
+    public void Send(NetMessage m)
+    {
+        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(m, _json));
+        lock (this) _ws.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    /// <summary>Chạy tới khi hết ván. Trả hạng (0 nếu lỗi).</summary>
+    public async Task<int> RunAsync(Action<Bot> afterHello)
+    {
+        bool first = true;
+        while (true)
         {
-            case MsgType.Welcome:
-                if (msg.defsHash != hash) Console.WriteLine($"[{index}] DEFS HASH MISMATCH {msg.defsHash} vs {hash}");
-                break;
-            case MsgType.Lobby:
-                Console.WriteLine($"[{index}] lobby {msg.lobby.roomId} players={msg.lobby.players.Length} startsIn={msg.lobby.startsIn:F0}s");
-                break;
-            case MsgType.State:
-                var s = msg.state;
-                if (s.phase == nameof(MatchPhase.Prep) && s.round != lastRoundPlayed && s.lastResult == "")
-                {
-                    lastRoundPlayed = s.round;
-                    // Vài thao tác ngẫu nhiên rồi sẵn sàng.
-                    for (int k = 0; k < 6; k++)
-                    {
-                        switch (rng.Next(4))
-                        {
-                            case 0: await Send(NetMessage.Action(MsgType.Buy, rng.Next(5), rng.Next(5))); break;
-                            case 1: await Send(NetMessage.Action(MsgType.Move, rng.Next(5), rng.Next(5))); break;
-                            case 2: await Send(NetMessage.Action(MsgType.BuyFood, rng.Next(2), rng.Next(5))); break;
-                            default: await Send(NetMessage.Of(MsgType.Reroll)); break;
-                        }
-                    }
-                    await Send(NetMessage.Of(MsgType.Ready));
-                }
-                break;
-            case MsgType.Battle:
-                var b = msg.battle;
-                var result = NetUtil.Resimulate(b, defsById, abilities);
-                string local = result.Winner == BattleOutcome.Draw ? "draw" : (result.Winner == BattleOutcome.SideAWins) == b.selfIsA ? "win" : "loss";
-                Interlocked.Increment(ref battles);
-                if (local != b.outcome)
-                {
-                    Interlocked.Increment(ref mismatches);
-                    Console.WriteLine($"[{index}] MISMATCH round {b.round}: server={b.outcome} local={local}");
-                }
-                Console.WriteLine($"[{index}] round {b.round} vs {b.opponentName}{(b.ghost ? " (ghost)" : "")}: {b.outcome} -{b.hpLoss}hp, events={result.Events.Count}");
-                await Send(NetMessage.Of(MsgType.BattleDone));
-                break;
-            case MsgType.GameOver:
-                Console.WriteLine($"[{index}] GAME OVER placement #{msg.result.placement}");
-                try { await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", CancellationToken.None); } catch (WebSocketException) { }
-                return msg.result.placement;
-            case MsgType.Error:
-                Console.WriteLine($"[{index}] error: {msg.message}");
-                break;
+            _ws = new ClientWebSocket();
+            await _ws.ConnectAsync(new Uri(_url), CancellationToken.None);
+            Send(new NetMessage { type = MsgType.Hello, name = "Tester" + _index, token = first ? "" : _token });
+            if (first) afterHello(this);
+            first = false;
+            var r = await Loop();
+            if (r >= 0) return r;
+            Console.WriteLine($"[{_index}] reconnecting with token…");
+            await Task.Delay(500);
         }
     }
-    return 0;
+
+    /// <summary>≥ 1 = hạng khi hết ván; -1 = tự ngắt để thử kết nối lại.</summary>
+    private async Task<int> Loop()
+    {
+        var buffer = new byte[256 * 1024];
+        while (_ws.State == WebSocketState.Open)
+        {
+            int len = 0;
+            WebSocketReceiveResult r;
+            try
+            {
+                do
+                {
+                    r = await _ws.ReceiveAsync(new ArraySegment<byte>(buffer, len, buffer.Length - len), CancellationToken.None);
+                    len += r.Count;
+                } while (!r.EndOfMessage);
+            }
+            catch (WebSocketException) { return 0; }
+            if (r.MessageType == WebSocketMessageType.Close) break;
+            var msg = JsonSerializer.Deserialize<NetMessage>(buffer.AsSpan(0, len), _json);
+
+            switch (msg.type)
+            {
+                case MsgType.Welcome:
+                    if (string.IsNullOrEmpty(_token)) _token = msg.token;
+                    break;
+                case MsgType.Rejoined:
+                    Rejoined = true;
+                    Interlocked.Increment(ref _stats.Rejoins);
+                    Console.WriteLine($"[{_index}] REJOINED room {msg.roomCode}");
+                    break;
+                case MsgType.Lobby:
+                    RoomSeen = msg.lobby.roomId;
+                    OnLobby?.Invoke(msg.lobby);
+                    break;
+                case MsgType.State:
+                    var s = msg.state;
+                    RoomSeen = s.roomId;
+                    if (s.phase == nameof(MatchPhase.Prep) && s.round != _lastRound && s.lastResult == "")
+                    {
+                        _lastRound = s.round;
+                        if (s.round == DropAtRound)
+                        {
+                            DropAtRound = -1;
+                            Console.WriteLine($"[{_index}] DROPPING connection at round {s.round}");
+                            _ws.Abort();
+                            return -1;
+                        }
+                        for (int k = 0; k < 6; k++)
+                        {
+                            switch (_rng.Next(4))
+                            {
+                                case 0: Send(NetMessage.Action(MsgType.Buy, _rng.Next(5), _rng.Next(5))); break;
+                                case 1: Send(NetMessage.Action(MsgType.Move, _rng.Next(5), _rng.Next(5))); break;
+                                case 2: Send(NetMessage.Action(MsgType.BuyFood, _rng.Next(2), _rng.Next(5))); break;
+                                default: Send(NetMessage.Of(MsgType.Reroll)); break;
+                            }
+                        }
+                        Send(NetMessage.Of(MsgType.Ready));
+                    }
+                    break;
+                case MsgType.Battle:
+                    var b = msg.battle;
+                    var result = NetUtil.Resimulate(b, _defs, _abilities);
+                    string local = result.Winner == BattleOutcome.Draw ? "draw" : (result.Winner == BattleOutcome.SideAWins) == b.selfIsA ? "win" : "loss";
+                    Interlocked.Increment(ref _stats.Battles);
+                    if (b.spectating) Interlocked.Increment(ref _stats.Spectated);
+                    if (local != b.outcome)
+                    {
+                        Interlocked.Increment(ref _stats.Mismatches);
+                        Console.WriteLine($"[{_index}] MISMATCH round {b.round}: server={b.outcome} local={local}");
+                    }
+                    Send(NetMessage.Of(MsgType.BattleDone));
+                    break;
+                case MsgType.GameOver:
+                    Console.WriteLine($"[{_index}] GAME OVER #{msg.result.placement}");
+                    try { await _ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", CancellationToken.None); } catch (WebSocketException) { }
+                    return msg.result.placement;
+                case MsgType.Error:
+                    Console.WriteLine($"[{_index}] error: {msg.message}");
+                    break;
+            }
+        }
+        return 0;
+    }
 }

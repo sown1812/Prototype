@@ -14,9 +14,15 @@ namespace Game.Online
     public sealed class OnlineSession : MonoBehaviour
     {
         public const string DefaultUrl = "ws://localhost:5080/ws";
+        private const string TokenPref = "Online.Token";
+        private const int MaxReconnectAttempts = 3;
 
         private readonly NetClient _client = new NetClient();
         private bool _wasConnected;
+        private string _url = DefaultUrl;
+        private bool _leaving;
+        private bool _inMatch;
+        private bool _reconnecting;
 
         /// <summary>Đã kết nối và chào server – có thể gọi QuickMatch().</summary>
         public event Action Connected;
@@ -27,13 +33,21 @@ namespace Game.Online
         public event Action<BattleDto, BattleResult> BattleReceived;
         public event Action<ResultDto> GameOver;
         public event Action<string> Error;
+        /// <summary>Mất kết nối hẳn (đã thử kết nối lại không được, hoặc không ở trong trận).</summary>
         public event Action Disconnected;
+        /// <summary>Đang thử kết nối lại (lần thứ n) – View hiện "Đang kết nối lại…".</summary>
+        public event Action<int> Reconnecting;
+        /// <summary>Đã vào lại trận cũ sau khi rớt mạng; trạng thái/trận sẽ được gửi lại ngay sau đó.</summary>
+        public event Action Rejoined;
 
         public AbilityRegistry Abilities { get; private set; }
         public IDictionary<string, UnitDef> Defs { get; private set; }
         public OnlineShop Shop { get; private set; }
         public string PlayerId { get; private set; } = "";
         public string PlayerName { get; private set; } = "";
+        /// <summary>Mã phòng hiện tại (phòng riêng: chia sẻ cho bạn bè).</summary>
+        public string RoomCode => Lobby != null && !string.IsNullOrEmpty(Lobby.roomId) ? Lobby.roomId : LastState != null ? LastState.roomId : "";
+        public bool IsHost => Lobby != null && Lobby.hostId == PlayerId;
         /// <summary>False nếu dữ liệu quân của client khác server (trận mô phỏng lại có thể sai) – View nên cảnh báo.</summary>
         public bool DefsMatch { get; private set; } = true;
         public bool IsConnected => _client.IsConnected;
@@ -57,11 +71,14 @@ namespace Game.Online
         public async void Connect(string url, string playerName)
         {
             PlayerName = string.IsNullOrWhiteSpace(playerName) ? "Người chơi" : playerName.Trim();
+            _url = string.IsNullOrWhiteSpace(url) ? DefaultUrl : url.Trim();
+            _leaving = false;
             try
             {
-                await _client.ConnectAsync(string.IsNullOrWhiteSpace(url) ? DefaultUrl : url.Trim());
+                await _client.ConnectAsync(_url);
                 _wasConnected = true;
-                _client.Send(new NetMessage { type = MsgType.Hello, name = PlayerName });
+                // Gửi token cũ (nếu có): server cho vào lại trận đang chơi dở, không có thì bỏ qua.
+                _client.Send(new NetMessage { type = MsgType.Hello, name = PlayerName, token = SavedToken });
                 Connected?.Invoke();
             }
             catch (Exception e)
@@ -71,6 +88,13 @@ namespace Game.Online
         }
 
         public void QuickMatch() => _client.Send(NetMessage.Of(MsgType.QuickMatch));
+        /// <summary>Tạo phòng riêng – mã phòng có trong LobbyChanged (lobby.roomId) / RoomCode.</summary>
+        public void CreateRoom() => _client.Send(NetMessage.Of(MsgType.CreateRoom));
+        public void JoinRoom(string code) => _client.Send(new NetMessage { type = MsgType.JoinRoom, roomCode = code ?? "" });
+        /// <summary>Chủ phòng riêng bắt đầu ngay (bot lấp chỗ trống).</summary>
+        public void StartRoom() => _client.Send(NetMessage.Of(MsgType.StartRoom));
+        /// <summary>Người đã bị loại chọn xem trận của người chơi khác.</summary>
+        public void Spectate(string playerId) => _client.Send(new NetMessage { type = MsgType.Spectate, targetId = playerId ?? "" });
         /// <summary>Bật/tắt Sẵn sàng (kết thúc lượt sớm).</summary>
         public void ToggleReady() => _client.Send(NetMessage.Of(MsgType.Ready));
         /// <summary>Gọi khi BattleView phát xong trận để server sang vòng sớm.</summary>
@@ -78,6 +102,9 @@ namespace Game.Online
 
         public void Leave()
         {
+            _leaving = true;
+            _inMatch = false;
+            SavedToken = "";
             _client.Send(NetMessage.Of(MsgType.Leave));
             _client.Dispose();
             _wasConnected = false;
@@ -89,8 +116,42 @@ namespace Game.Online
             if (_wasConnected && _client.Dropped)
             {
                 _wasConnected = false;
-                Disconnected?.Invoke();
+                if (!_leaving && _inMatch) ReconnectLoop();
+                else Disconnected?.Invoke();
             }
+        }
+
+        /// <summary>Rớt mạng giữa trận: thử lại sau 1s, 2s, 4s với token cũ; hết lượt thì báo Disconnected.</summary>
+        private async void ReconnectLoop()
+        {
+            if (_reconnecting) return;
+            _reconnecting = true;
+            for (int attempt = 1; attempt <= MaxReconnectAttempts && !_leaving; attempt++)
+            {
+                Reconnecting?.Invoke(attempt);
+                await System.Threading.Tasks.Task.Delay(1000 * (1 << (attempt - 1)));
+                try
+                {
+                    await _client.ConnectAsync(_url);
+                    _wasConnected = true;
+                    _client.Send(new NetMessage { type = MsgType.Hello, name = PlayerName, token = SavedToken });
+                    _reconnecting = false;
+                    return;
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning("[Net] reconnect " + attempt + " failed: " + e.Message);
+                }
+            }
+            _reconnecting = false;
+            _inMatch = false;
+            Disconnected?.Invoke();
+        }
+
+        private static string SavedToken
+        {
+            get { try { return PlayerPrefs.GetString(TokenPref, ""); } catch { return ""; } }
+            set { try { PlayerPrefs.SetString(TokenPref, value ?? ""); PlayerPrefs.Save(); } catch { /* bỏ qua */ } }
         }
 
         private void Dispatch(NetMessage msg)
@@ -99,14 +160,24 @@ namespace Game.Online
             {
                 case MsgType.Welcome:
                     PlayerId = msg.playerId;
+                    // Token mới chỉ lưu khi vào phòng (xem Lobby/State) – giữ token cũ để còn vào lại trận dở.
+                    _pendingToken = msg.token;
                     DefsMatch = msg.defsHash == NetUtil.DefsHash(Defs.Values);
                     if (!DefsMatch) Debug.LogWarning("[Net] Dữ liệu quân khác server: " + msg.defsHash);
                     break;
+                case MsgType.Rejoined:
+                    PlayerId = msg.playerId;
+                    _inMatch = true;
+                    Rejoined?.Invoke();
+                    break;
                 case MsgType.Lobby:
+                    CommitToken();
                     Lobby = msg.lobby;
                     LobbyChanged?.Invoke(msg.lobby);
                     break;
                 case MsgType.State:
+                    CommitToken();
+                    _inMatch = msg.state.phase != "Finished";
                     LastState = msg.state;
                     if (Shop.Apply(msg.state)) StateChanged?.Invoke(msg.state);
                     break;
@@ -115,12 +186,24 @@ namespace Game.Online
                     BattleReceived?.Invoke(msg.battle, NetUtil.Resimulate(msg.battle, Defs, Abilities));
                     break;
                 case MsgType.GameOver:
+                    _inMatch = false;
+                    SavedToken = "";
                     GameOver?.Invoke(msg.result);
                     break;
                 case MsgType.Error:
                     Error?.Invoke(msg.message);
                     break;
             }
+        }
+
+        private string _pendingToken = "";
+
+        /// <summary>Đã vào phòng bằng kết nối này → token của kết nối này là token cần nhớ.</summary>
+        private void CommitToken()
+        {
+            if (string.IsNullOrEmpty(_pendingToken)) return;
+            SavedToken = _pendingToken;
+            _pendingToken = "";
         }
 
         private void OnDestroy() => _client.Dispose();

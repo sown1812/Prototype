@@ -12,9 +12,18 @@ dotnet run --project Server/GameServer
 
 ## Kiểm tra tự động
 ```
-dotnet run --project Server/TestClient -- ws://localhost:5080/ws 4
+dotnet run --project Server/TestClient -- quick ws://localhost:5080/ws 4   # tìm trận nhanh, so kết quả mô phỏng
+dotnet run --project Server/TestClient -- rooms                          # phòng riêng bằng mã + chủ phòng bắt đầu
+dotnet run --project Server/TestClient -- reconnect                      # rớt mạng giữa ván rồi vào lại bằng token
+dotnet run --project Server/TestClient -- spam                           # 300 tin liên tục, server vẫn sống
 ```
-4 client giả chơi hết ván, mô phỏng lại mọi trận và so với kết quả server. Mong đợi: `mismatches=0`.
+Mong đợi: `exit=0`, `mismatches=0`.
+
+## Phòng riêng, kết nối lại, xem trận
+- **Phòng riêng:** `create_room` → mã 6 ký tự (trong `lobby.roomId`), bạn bè `join_room` bằng mã (không phân biệt hoa thường). Chủ phòng `start_room` để bắt đầu sớm (bot lấp chỗ), đủ 4 người thì tự bắt đầu sau 3 giây, quá 20 phút chưa bắt đầu thì huỷ.
+- **Kết nối lại:** `welcome` trả `token`; client gửi lại token trong `hello` → server trả `rejoined` rồi gửi lại trạng thái (và trận nếu đang ở pha Battle). Trong lúc rớt mạng, đội hình vẫn đánh và người chơi được coi là "sẵn sàng".
+- **Xem trận:** người đã bị loại tự nhận trận của người còn nhiều máu nhất (`battle.spectating = true`, `subjectName`); đổi người xem bằng `spectate` + `targetId`.
+- **Chống spam:** 20 tin/giây (dồn tối đa 40), vượt quá bị bỏ; spam liên tục (>200 tin bị bỏ) thì ngắt kết nối.
 
 ## Luồng phòng
 1. **Lobby:** đủ 4 người hoặc sau `--lobby` giây → thêm bot cho đủ 4.

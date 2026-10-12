@@ -9,8 +9,12 @@ namespace Game.Net
     public static class MsgType
     {
         // Client → Server
-        public const string Hello = "hello";            // name
+        public const string Hello = "hello";            // name, token (nếu có → server thử cho vào lại trận cũ)
         public const string QuickMatch = "quick_match";
+        public const string CreateRoom = "create_room";  // tạo phòng riêng, nhận mã trong lobby.roomId
+        public const string JoinRoom = "join_room";      // roomCode
+        public const string StartRoom = "start_room";    // chủ phòng bắt đầu sớm (bot lấp chỗ trống)
+        public const string Spectate = "spectate";       // targetId – người đã bị loại chọn xem trận của ai
         public const string Buy = "buy";                // a = shop, b = board
         public const string BuyFood = "buy_food";       // a = food, b = board
         public const string Sell = "sell";              // a = board
@@ -23,7 +27,8 @@ namespace Game.Net
         public const string Leave = "leave";
 
         // Server → Client
-        public const string Welcome = "welcome";        // playerId, defsHash
+        public const string Welcome = "welcome";        // playerId, defsHash, token (lưu lại để kết nối lại)
+        public const string Rejoined = "rejoined";      // đã vào lại trận cũ (sau đó là lobby/state/battle như thường)
         public const string Lobby = "lobby";            // lobby
         public const string State = "state";            // state
         public const string Battle = "battle";          // battle
@@ -42,6 +47,10 @@ namespace Game.Net
 
         public string playerId = "";
         public string defsHash = "";
+        /// <summary>Mã bí mật để kết nối lại (welcome → client lưu; hello → client gửi lại).</summary>
+        public string token = "";
+        public string roomCode = "";
+        public string targetId = "";
         public string message = "";
         public LobbyDto lobby;
         public StateDto state;
@@ -116,6 +125,9 @@ namespace Game.Net
         public string roomId = "";
         public float startsIn;
         public int maxPlayers = Match.MaxPlayers;
+        /// <summary>Phòng riêng (vào bằng mã). startsIn &lt; 0 = chờ chủ phòng bấm bắt đầu.</summary>
+        public bool isPrivate;
+        public string hostId = "";
         public PlayerSummaryDto[] players = new PlayerSummaryDto[0];
     }
 
@@ -159,6 +171,10 @@ namespace Game.Net
         /// <summary>Kết quả từ góc nhìn người nhận: win / loss / draw (server quyết định).</summary>
         public string outcome = "";
         public int hpLoss;
+        /// <summary>true nếu đây là trận người khác đang được xem (người nhận đã bị loại). subject = người được xem.</summary>
+        public bool spectating;
+        public string subjectId = "";
+        public string subjectName = "";
     }
 
     [Serializable]

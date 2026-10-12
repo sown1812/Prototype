@@ -14,7 +14,26 @@ public sealed class Connection
     private readonly WebSocket _socket;
     private readonly Channel<string> _outbox = Channel.CreateUnbounded<string>();
 
-    public string PlayerId { get; } = "p_" + Guid.NewGuid().ToString("N")[..10];
+    /// <summary>Đổi khi kết nối lại vào chỗ cũ (Rejoin).</summary>
+    public string PlayerId { get; set; } = "p_" + Guid.NewGuid().ToString("N")[..10];
+    /// <summary>Bí mật để kết nối lại – chỉ gửi cho chính client này.</summary>
+    public string Token { get; set; } = Guid.NewGuid().ToString("N");
+
+    // Token bucket chống spam: 20 tin/giây, dồn tối đa 40.
+    private double _tokens = 40;
+    private DateTime _lastRefill = DateTime.UtcNow;
+    public int Dropped { get; private set; }
+
+    /// <summary>False nếu client gửi quá nhanh (tin bị bỏ).</summary>
+    public bool AllowMessage()
+    {
+        var now = DateTime.UtcNow;
+        _tokens = Math.Min(40, _tokens + (now - _lastRefill).TotalSeconds * 20);
+        _lastRefill = now;
+        if (_tokens < 1) { Dropped++; return false; }
+        _tokens -= 1;
+        return true;
+    }
     public string Name { get; set; } = "Người chơi";
     public Room Room { get; set; }
     public bool IsOpen => _socket.State == WebSocketState.Open;
