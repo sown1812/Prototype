@@ -60,11 +60,14 @@ namespace Game.View.Tests
             var database = AssetDatabase.LoadAssetAtPath<UnitDatabase>("Assets/_Game/Data/UnitDatabase.asset");
             var abilities = AbilityRegistry.CreateDefault();
             Localization.SetLanguage(GameLanguage.English, false);
+            Assert.That(database.units.Count, Is.EqualTo(32));
+            Assert.That(database.units.Count(u => !string.IsNullOrEmpty(u.abilityId)), Is.EqualTo(30));
             foreach (var data in database.units)
             {
+                Assert.That(Localization.Get("unit." + data.id), Is.Not.EqualTo("unit." + data.id));
                 Assert.That(Localization.UnitName(data.ToDef()), Does.Not.Contain("unit."));
                 var ability = abilities.Get(data.abilityId);
-                Assert.That(Localization.AbilityDescription(ability), Is.Not.EqualTo(ability.Description));
+                if (ability != null) Assert.That(Localization.AbilityDescription(ability), Is.Not.EqualTo(ability.Description));
             }
             foreach (ShopResult result in Enum.GetValues(typeof(ShopResult)))
                 if (result != ShopResult.Ok)
@@ -142,6 +145,9 @@ namespace Game.View.Tests
             var database = AssetDatabase.LoadAssetAtPath<UnitDatabase>("Assets/_Game/Data/UnitDatabase.asset");
             var skin = AssetDatabase.LoadAssetAtPath<UiSkin>("Assets/_Game/Data/UiSkin.asset");
             var abilities = AbilityRegistry.CreateDefault();
+            Assert.That(abilities.All.Count(), Is.EqualTo(30));
+            foreach (var ability in ZodiacAbilities.All())
+                Assert.That(Localization.AbilityDescription(ability), Is.EqualTo(ability.Description));
             var loop = new GameLoop(database.ToDefs(), new SeededRandom(6), abilities);
             loop.StartGame();
             var hud = HudView.Create((RectTransform)_root.transform, skin);

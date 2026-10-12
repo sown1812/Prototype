@@ -49,3 +49,7 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - `BattleView.Play(result, outcome, hpLoss = -1)` nhận số mạng mất từ `GameLoop.LastHpLoss` qua GameBootstrap; nếu không truyền hpLoss chỉ hiện “Thua trận” / “Round lost”. View không tự tính sát thương theo vòng.
 - Kiểm tra Unity 6000.3.21f1 trên bản sao project: **97/97 test pass** (89 Logic + 8 View; kiểm tra View có vào/ra Play mode). Bao gồm lưu ngôn ngữ, cập nhật màn ẩn/màn kết thúc, giữ nguyên trạng thái và lựa chọn quân khi đổi ngôn ngữ, glyph tiếng Việt và độ vừa của mô tả 10 quân / 4 đồ ăn.
 - Đã render chuẩn bị/combat/kết thúc bằng Unity ở cả hai ngôn ngữ; kiểm tra thêm 1280×800, 1024×768, 2560×1080. Ảnh bàn giao: `UI_PREVIEW.png` (Việt), `UI_PREVIEW_EN.png` (Anh). M8 chơi ~10 ván vẫn là task riêng chưa thực hiện.
+
+## 2026-10-12 — Codex T1
+- Localization có đủ 32 tên quân và 30 kỹ năng; 20 mô tả Việt mới giữ nguyên Description. Test View duyệt toàn database, gồm 2 token không kỹ năng và độ vừa mô tả ở cả hai ngôn ngữ.
+- Unity 6000.3.21f1, bản sao project: 99/99 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.
