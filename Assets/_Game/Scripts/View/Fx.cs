@@ -7,6 +7,40 @@ namespace Game.View
     /// <summary>Hiệu ứng UI: hạt nổ, đạn bay vòng cung, rung, nhảy.</summary>
     public static class Fx
     {
+        public static CanvasGroup FrozenFrame(RectTransform parent)
+        {
+            var root = Ui.Rect("IceBorder", parent).Stretch();
+            var group = root.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            group.alpha = 0;
+            for (int i = 0; i < 4; i++)
+            {
+                var edge = Ui.Image("IceEdge", root, new Color(0.3f, 0.78f, 1f, 0.9f));
+                edge.raycastTarget = false;
+                var rt = edge.rectTransform;
+                bool vertical = i < 2;
+                rt.anchorMin = vertical ? new Vector2(i, 0) : new Vector2(0, i - 2);
+                rt.anchorMax = vertical ? new Vector2(i, 1) : new Vector2(1, i - 2);
+                rt.sizeDelta = vertical ? new Vector2(4, 0) : new Vector2(0, 4);
+            }
+            return group;
+        }
+
+        public static IEnumerator Flip(RectTransform card, float delay)
+        {
+            if (delay > 0) yield return new WaitForSeconds(delay);
+            if (card == null) yield break;
+            Vector3 home = card.localScale;
+            for (float t = 0; t < 0.3f; t += Time.deltaTime)
+            {
+                if (card == null) yield break;
+                card.localScale = new Vector3(home.x * Mathf.Abs(1 - 2 * t / 0.3f), home.y, home.z);
+                yield return null;
+            }
+            if (card != null) card.localScale = home;
+        }
+
         /// <summary>Nổ các hạt tròn bay ra rồi mờ dần.</summary>
         public static void Burst(MonoBehaviour host, RectTransform parent, Vector2 pos, Color color, int count = 10, float speed = 380f, float life = 0.5f)
         {
@@ -92,14 +126,15 @@ namespace Game.View
         public static IEnumerator Punch(Transform tr, float scale = 1.35f, float duration = 0.22f)
         {
             if (tr == null) yield break;
+            Vector3 home = tr.localScale;
             for (float t = 0; t < duration; t += Time.deltaTime)
             {
                 if (tr == null) yield break;
                 float k = t / duration;
-                tr.localScale = Vector3.one * (1f + (scale - 1f) * Mathf.Sin(k * Mathf.PI));
+                tr.localScale = home * (1f + (scale - 1f) * Mathf.Sin(k * Mathf.PI));
                 yield return null;
             }
-            if (tr != null) tr.localScale = Vector3.one;
+            if (tr != null) tr.localScale = home;
         }
     }
 }

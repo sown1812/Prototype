@@ -262,6 +262,7 @@ namespace Game.View
                 {
                     ClearSelection();
                     ShowActivations();
+                    Refresh();
                     _boardUnits[index].Pop();
                 }
                 else ShowError(result);
@@ -273,7 +274,8 @@ namespace Game.View
                 if (result == ShopResult.Ok)
                 {
                     ClearSelection();
-                    _boardUnits[index].Pop();
+                    Refresh();
+                    _boardUnits[index].Arrive();
                     ShowActivations();
                 }
                 else ShowError(result);
@@ -298,8 +300,16 @@ namespace Game.View
         private void OnSell()
         {
             if (_selectedBoard < 0) return;
-            var result = Shop.Sell(_selectedBoard);
-            if (result == ShopResult.Ok) ShowActivations();
+            int index = _selectedBoard;
+            int goldBefore = Player.Gold;
+            var pos = _boardSlots[index].rectTransform.anchoredPosition;
+            var result = Shop.Sell(index);
+            if (result == ShopResult.Ok)
+            {
+                Fx.Burst(this, _root, pos, Ui.Gold);
+                FloatingText.SpawnGold(_root, pos + Vector2.up * 80, Player.Gold - goldBefore);
+                ShowActivations();
+            }
             else ShowError(result);
             ClearSelection();
             Refresh();
@@ -329,6 +339,21 @@ namespace Game.View
             _selectedShop = -1;
             _selectedFood = -1;
             Refresh();
+            if (result == ShopResult.Ok)
+            {
+                for (int i = 0; i < _shopSlots.Length; i++)
+                    if (_shopSlots[i].gameObject.activeSelf && !Player.ShopFrozen[i])
+                        FlipCard(_shopSlots[i], i * 0.05f);
+                for (int i = 0; i < _foodSlots.Length; i++)
+                    if (_foodSlots[i].gameObject.activeSelf && !Player.FoodFrozen[i])
+                        FlipCard(_foodSlots[i], (_shopSlots.Length + i) * 0.05f);
+            }
+        }
+
+        private static void FlipCard(Image slot, float delay)
+        {
+            var flip = slot.GetComponent<CardFlip>() ?? slot.gameObject.AddComponent<CardFlip>();
+            flip.Play(delay);
         }
 
         private void ClearSelection()
@@ -360,6 +385,7 @@ namespace Game.View
             if (up >= 0)
             {
                 FloatingText.SpawnLocalized(_root, _boardSlots[up].rectTransform.anchoredPosition + new Vector2(0, 145), "level_up", Ui.Gold, 34, 1.4f);
+                Fx.Burst(this, _root, _boardSlots[up].rectTransform.anchoredPosition, Ui.Gold, 16);
                 _boardUnits[up].Flash(Ui.Gold);
                 _boardUnits[up].Pop();
             }

@@ -21,6 +21,12 @@ namespace Game.View
             LocalizedLabel.Bind(text, () => Localization.Get(key));
         }
 
+        public static void SpawnGold(Transform parent, Vector2 pos, int amount)
+        {
+            var text = Create(parent, pos, "", Ui.Gold, 32, 1.1f);
+            LocalizedLabel.Bind(text, () => "+" + amount + " " + Localization.Get("gold"));
+        }
+
         private static Text Create(Transform parent, Vector2 anchoredPos, string value, Color color, int size, float life)
         {
             var t = Ui.Text("Float", parent, value, size, color);

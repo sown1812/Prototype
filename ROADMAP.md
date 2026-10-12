@@ -106,7 +106,7 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 ## CODEX T1–T7 — VIEW + DATA (2026-10-12)
 - [x] [VIEW] T1: Localization roster 32 quân và 30 kỹ năng Việt / Anh.
 - [x] [VIEW] T2: Summon, nhãn Con giáp và kỹ năng đầu lượt.
-- [ ] [VIEW] T3: Animation chuẩn bị, chỉ số và HUD.
+- [x] [VIEW] T3: Animation chuẩn bị, chỉ số và HUD.
 - [ ] [VIEW] T4: Kéo thả mua / ăn / xếp quân / bán.
 - [ ] [VIEW] T5: Animation combat và tốc độ x1 / x2.
 - [ ] [VIEW] T6: Cảnh 2.5D bằng uGUI: bóng, parallax và phối cảnh.

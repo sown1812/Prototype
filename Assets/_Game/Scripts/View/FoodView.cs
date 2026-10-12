@@ -14,6 +14,8 @@ namespace Game.View
         private Image _icon;
         private Image _fallback;
         private GameObject _frozen;
+        private CanvasGroup _ice;
+        private bool _isFrozen;
 
         public static FoodView Create(Transform parent)
         {
@@ -53,11 +55,22 @@ namespace Game.View
             _icon.color = _icon.sprite != null ? Color.white : Color.clear;
             _fallback.gameObject.SetActive(_icon.sprite == null);
             _frozen.SetActive(frozen);
+            if (_ice == null) _ice = Fx.FrozenFrame((RectTransform)transform);
+            if (_isFrozen != frozen)
+            {
+                _isFrozen = frozen;
+                StartCoroutine(Tween.Fade(_ice, frozen ? 1 : 0, 0.2f));
+            }
             RefreshLanguage();
         }
 
         private void OnEnable() { Localization.Changed += RefreshLanguage; RefreshLanguage(); }
-        private void OnDisable() => Localization.Changed -= RefreshLanguage;
+        private void OnDisable()
+        {
+            Localization.Changed -= RefreshLanguage;
+            StopAllCoroutines();
+            if (_ice != null) _ice.alpha = _isFrozen ? 1 : 0;
+        }
         private void RefreshLanguage()
         {
             if (_food == null || _name == null) return;

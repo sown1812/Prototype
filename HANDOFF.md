@@ -57,3 +57,7 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 ## 2026-10-12 — Codex T2
 - BattleView chèn Summon theo live Index, dùng UnitDatabase cho token và relayout tween. Thẻ có nhãn Con giáp / Zodiac, tier 6; Prep.Show hiển thị LastActivations đầu lượt. Thêm replay test cho cả hai phe.
 - Unity 6000.3.21f1, bản sao project: 102/102 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.
+
+## 2026-10-12 — Codex T3
+- Idle chỉ dịch Body/Letter, mua rơi + nảy, bán Burst và số vàng từ chênh lệch Player.Gold, reroll lật so le (giữ ô frozen), viền băng fade, badge và HUD Punch, lên cấp Burst vàng. Hiệu ứng reset khi ẩn / reroll liên tục.
+- Unity 6000.3.21f1, bản sao project: 102/102 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.

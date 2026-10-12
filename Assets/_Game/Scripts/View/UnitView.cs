@@ -24,6 +24,17 @@ namespace Game.View
         private int _displayLevel = 1;
         private int _displayExp;
         private bool _hasSprite;
+        private float _idlePhase;
+        private bool _statsInitialized;
+        private bool _isFrozen;
+        private CanvasGroup _ice;
+        private Coroutine _pop;
+        private bool _arriving;
+        private Vector2 _arrivalHome;
+        private Coroutine _flashRoutine;
+        private Coroutine _attackPunch;
+        private Coroutine _healthPunch;
+        public float AnimationSpeed { get; set; } = 1f;
 
         public RectTransform Rect { get; private set; }
         public UnitDef Def { get; private set; }
@@ -35,6 +46,7 @@ namespace Game.View
             rt.sizeDelta = new Vector2(Size, Size);
             var v = rt.gameObject.AddComponent<UnitView>();
             v.Rect = rt;
+            v._idlePhase = Random.Range(0f, Mathf.PI * 2f);
 
             v._body = Ui.Image("Body", rt, Color.white);
             v._body.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(138, 138));
@@ -105,6 +117,8 @@ namespace Game.View
 
         public void Set(UnitDef def, int attack, int health, UnitData data)
         {
+            bool changedUnit = Def == null || def == null || Def.Id != def.Id;
+            if (changedUnit) _statsInitialized = false;
             Def = def;
             gameObject.SetActive(def != null);
             if (def == null) return;
@@ -121,7 +135,7 @@ namespace Game.View
             _zodiac.gameObject.SetActive(def.IsZodiac);
             SetStats(attack, health);
             SetLevel(1, 0);
-            SetFrozen(false);
+            if (changedUnit) SetFrozen(false);
         }
 
         /// <summary>Hiển thị "Lv2 3/5" (exp hiện tại / exp cần cho cấp sau). exp &lt; 0 = chỉ hiện cấp.</summary>
@@ -140,10 +154,38 @@ namespace Game.View
             _level.text = text;
         }
 
-        public void SetFrozen(bool frozen) => _frozen.SetActive(frozen);
+        public void SetFrozen(bool frozen)
+        {
+            _frozen.SetActive(frozen);
+            if (_ice == null) _ice = Fx.FrozenFrame(Rect);
+            if (_isFrozen == frozen) return;
+            _isFrozen = frozen;
+            if (isActiveAndEnabled) StartCoroutine(Tween.Fade(_ice, frozen ? 1 : 0, 0.2f));
+            else _ice.alpha = frozen ? 1 : 0;
+        }
+
+        private void Update()
+        {
+            if (_body == null) return;
+            var offset = Vector2.up * (Mathf.Sin(Time.time * 2.2f + _idlePhase) * 3f);
+            _body.rectTransform.anchoredPosition = offset;
+            _letter.rectTransform.anchoredPosition = offset;
+        }
 
         private void OnEnable() { Localization.Changed += RefreshLanguage; RefreshLanguage(); }
-        private void OnDisable() => Localization.Changed -= RefreshLanguage;
+        private void OnDisable()
+        {
+            Localization.Changed -= RefreshLanguage;
+            StopAllCoroutines();
+            _pop = _flashRoutine = _attackPunch = _healthPunch = null;
+            if (_flash != null) _flash.color = Color.clear;
+            if (_ice != null) _ice.alpha = _isFrozen ? 1 : 0;
+            if (_attack != null) _attack.transform.parent.localScale = Vector3.one;
+            if (_health != null) _health.transform.parent.localScale = Vector3.one;
+            transform.localScale = Vector3.one;
+            if (_arriving) Rect.anchoredPosition = _arrivalHome;
+            _arriving = false;
+        }
         private void RefreshLanguage()
         {
             if (Def == null || _name == null) return;
@@ -154,8 +196,26 @@ namespace Game.View
 
         public void SetStats(int attack, int health)
         {
-            _attack.text = attack.ToString();
-            _health.text = Mathf.Max(0, health).ToString();
+            string atk = attack.ToString();
+            string hp = Mathf.Max(0, health).ToString();
+            if (_statsInitialized && isActiveAndEnabled)
+            {
+                if (_attack.text != atk)
+                {
+                    if (_attackPunch != null) StopCoroutine(_attackPunch);
+                    _attack.transform.parent.localScale = Vector3.one;
+                    _attackPunch = StartCoroutine(Fx.Punch(_attack.transform.parent, 1.3f, 0.22f / AnimationSpeed));
+                }
+                if (_health.text != hp)
+                {
+                    if (_healthPunch != null) StopCoroutine(_healthPunch);
+                    _health.transform.parent.localScale = Vector3.one;
+                    _healthPunch = StartCoroutine(Fx.Punch(_health.transform.parent, 1.3f, 0.22f / AnimationSpeed));
+                }
+            }
+            _attack.text = atk;
+            _health.text = hp;
+            _statsInitialized = true;
         }
 
         public void SetNameVisible(bool visible) => _name.gameObject.SetActive(visible);
@@ -165,26 +225,49 @@ namespace Game.View
 
         public void Flash(Color color)
         {
-            if (isActiveAndEnabled) StartCoroutine(FlashRoutine(color));
+            if (!isActiveAndEnabled) return;
+            if (_flashRoutine != null) StopCoroutine(_flashRoutine);
+            _flashRoutine = StartCoroutine(FlashRoutine(color));
         }
 
         /// <summary>Nảy lên (khi lên cấp / được mua).</summary>
         public void Pop()
         {
-            if (isActiveAndEnabled) StartCoroutine(PopRoutine());
+            if (!isActiveAndEnabled) return;
+            if (_pop != null) StopCoroutine(_pop);
+            _pop = StartCoroutine(PopRoutine());
         }
 
         private IEnumerator PopRoutine()
         {
-            yield return Tween.Scale(transform, 1.25f, 0.1f);
-            yield return Tween.Scale(transform, 1f, 0.15f);
+            yield return Fx.Punch(transform, 1.15f, 0.25f / AnimationSpeed);
+        }
+
+        public void Arrive()
+        {
+            if (!isActiveAndEnabled) return;
+            if (_pop != null) StopCoroutine(_pop);
+            _pop = StartCoroutine(ArrivalRoutine());
+        }
+
+        private IEnumerator ArrivalRoutine()
+        {
+            _arriving = true;
+            _arrivalHome = Rect.anchoredPosition;
+            var home = _arrivalHome;
+            Rect.anchoredPosition = home + Vector2.up * 72;
+            transform.localScale = Vector3.zero;
+            StartCoroutine(Fx.Hop(Rect, home, 0.22f / AnimationSpeed, 12));
+            yield return Tween.Scale(transform, 1.15f, 0.22f / AnimationSpeed);
+            yield return Tween.Scale(transform, 1, 0.13f / AnimationSpeed);
+            _arriving = false;
         }
 
         private IEnumerator FlashRoutine(Color color)
         {
-            for (float t = 0; t < 0.35f; t += Time.deltaTime)
+            for (float t = 0; t < 0.35f / AnimationSpeed; t += Time.deltaTime)
             {
-                color.a = 0.75f * (1f - t / 0.35f);
+                color.a = 0.75f * (1f - t * AnimationSpeed / 0.35f);
                 _flash.color = color;
                 yield return null;
             }

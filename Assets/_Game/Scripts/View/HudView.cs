@@ -65,8 +65,8 @@ namespace Game.View
             if (p == null) return;
             _player = p;
             _timeLeft = timeLeft;
-            if (_shownGold != p.Gold) { _shownGold = p.Gold; _gold.text = p.Gold.ToString(); }
-            if (_shownHp != p.Hp) { _shownHp = p.Hp; _hp.text = p.Hp.ToString(); }
+            if (_shownGold != p.Gold) { if (_shownGold != int.MinValue && isActiveAndEnabled) PunchValue(_gold); _shownGold = p.Gold; _gold.text = p.Gold.ToString(); }
+            if (_shownHp != p.Hp) { if (_shownHp != int.MinValue && isActiveAndEnabled) PunchValue(_hp); _shownHp = p.Hp; _hp.text = p.Hp.ToString(); }
             if (_shownWins != p.Wins) { _shownWins = p.Wins; _wins.text = p.Wins + " / " + GameRules.WinsToVictory; }
             if (_shownRound != p.Round) { _shownRound = p.Round; _round.text = p.Round.ToString("00"); }
             int seconds = timeLeft >= 0 ? Mathf.CeilToInt(timeLeft) : -1;
@@ -76,6 +76,13 @@ namespace Game.View
                 _timer.text = seconds >= 0 ? seconds + "s" : "—";
                 _timer.color = seconds >= 0 && seconds <= 5 ? new Color(0.75f, 0.22f, 0.22f) : Ui.Dark;
             }
+        }
+
+        private void PunchValue(Text value)
+        {
+            // One routine per value; repeated updates never multiply the resting scale.
+            var effect = value.GetComponent<ValuePunch>() ?? value.gameObject.AddComponent<ValuePunch>();
+            effect.Play();
         }
 
         private void OnEnable() => Localization.Changed += RefreshLanguage;
