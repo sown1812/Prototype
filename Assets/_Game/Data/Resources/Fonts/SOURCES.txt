@@ -1,0 +1,5 @@
+Noto Sans Regular and SemiBold (unmodified static TTF)
+Source: https://github.com/notofonts/noto-fonts/tree/main/hinted/ttf/NotoSans
+Regular: https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSans/NotoSans-Regular.ttf
+SemiBold: https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSans/NotoSans-SemiBold.ttf
+License: SIL Open Font License 1.1, included as OFL.txt.

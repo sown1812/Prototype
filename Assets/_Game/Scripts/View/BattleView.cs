@@ -23,6 +23,9 @@ namespace Game.View
         private Text _banner;
         private Button _speedButton;
         private float _speed = 1f;
+        private bool _hasOutcome;
+        private RoundOutcome _outcome;
+        private int _hpLoss;
 
         private readonly Dictionary<int, UnitView> _views = new Dictionary<int, UnitView>();
         private readonly List<UnitView> _aliveA = new List<UnitView>();
@@ -47,31 +50,34 @@ namespace Game.View
             ground.rectTransform.offsetMin = ground.rectTransform.offsetMax = Vector2.zero;
             ground.gameObject.SetActive(skin == null || skin.battleBackground == null);
 
-            var you = Ui.Text("You", root, "BẠN", 40, Color.white);
+            var you = Ui.LocalizedText("You", root, "you", 30, Color.white);
             you.rectTransform.Place(0.5f, 0.5f, new Vector2(-500, 230), new Vector2(400, 60));
-            you.fontStyle = FontStyle.Bold;
+            Ui.Emphasize(you);
             Ui.Outline(you);
-            var enemy = Ui.Text("Enemy", root, "ĐỐI THỦ", 40, Color.white);
+            var enemy = Ui.LocalizedText("Enemy", root, "enemy", 30, Color.white);
             enemy.rectTransform.Place(0.5f, 0.5f, new Vector2(500, 230), new Vector2(400, 60));
-            enemy.fontStyle = FontStyle.Bold;
+            Ui.Emphasize(enemy);
             Ui.Outline(enemy);
 
             v._field = Ui.Rect("Field", root).Stretch();
 
-            v._banner = Ui.Text("Banner", root, "", 110, Color.white);
-            v._banner.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 330), new Vector2(1400, 160));
-            v._banner.fontStyle = FontStyle.Bold;
-            Ui.Outline(v._banner);
+            var bannerPanel = Ui.Surface("BannerPanel", root, Ui.Panel);
+            bannerPanel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 300), new Vector2(1000, 90));
+            bannerPanel.raycastTarget = false;
+            v._banner = Ui.Text("Banner", bannerPanel.transform, "", 42, Color.white);
+            v._banner.rectTransform.Stretch();
+            Ui.Emphasize(v._banner);
 
-            v._speedButton = Ui.Button("Speed", root, "x1", new Color(0.3f, 0.3f, 0.4f), v.ToggleSpeed, skin != null ? skin.button : null);
-            ((RectTransform)v._speedButton.transform).Place(1f, 1f, new Vector2(-30, -120), new Vector2(200, 80));
+            v._speedButton = Ui.Button("Speed", root, "", Ui.Secondary, v.ToggleSpeed, skin != null ? skin.button : null);
+            Ui.Localize(v._speedButton, () => Localization.Format("speed", v._speed));
+            ((RectTransform)v._speedButton.transform).Place(1f, 0f, new Vector2(-56, 56), new Vector2(248, 78));
             return v;
         }
 
         public void ToggleSpeed()
         {
             _speed = _speed > 1f ? 1f : 2f;
-            _speedButton.SetLabel("x" + _speed);
+            _speedButton.SetLabel(Localization.Format("speed", _speed));
         }
 
         public void Hide()
@@ -80,12 +86,15 @@ namespace Game.View
             gameObject.SetActive(false);
         }
 
-        public void Play(BattleResult result, RoundOutcome outcome)
+        public void Play(BattleResult result, RoundOutcome outcome, int hpLoss = -1)
         {
+            _hpLoss = hpLoss;
+            _hasOutcome = false;
             gameObject.SetActive(true);
             StopAllCoroutines();
             Clear();
-            _banner.text = "";
+            _banner.text = Localization.Get("combat");
+            _banner.color = Color.white;
 
             foreach (var s in result.StartA) Spawn(s, _aliveA);
             foreach (var s in result.StartB) Spawn(s, _aliveB);
@@ -114,7 +123,7 @@ namespace Game.View
         }
 
         private static Vector2 SlotPos(bool sideA, int index) =>
-            new Vector2(sideA ? -(FrontX + index * Spacing) : FrontX + index * Spacing, 0);
+            new Vector2(sideA ? -(FrontX + index * Spacing) : FrontX + index * Spacing, -22);
 
         private void LayoutInstant()
         {
@@ -150,8 +159,8 @@ namespace Game.View
                         if (v != null)
                         {
                             v.Flash(Ui.Highlight);
-                            FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 150),
-                                (ability != null ? ability.Description : e.AbilityId), Ui.Highlight, 26, 1.4f / _speed);
+                            FloatingText.SpawnLocalized(_field, v.Rect.anchoredPosition + new Vector2(0, 150),
+                                "ability", Ui.Highlight, 24, 1.2f / _speed);
                         }
                         yield return Wait(0.55f);
                         break;
@@ -224,21 +233,32 @@ namespace Game.View
 
         private void ShowBanner(RoundOutcome outcome)
         {
+            _hasOutcome = true;
+            _outcome = outcome;
             switch (outcome)
             {
                 case RoundOutcome.Win:
-                    _banner.text = "THẮNG!";
+                    _banner.text = Localization.Get("win");
                     _banner.color = Ui.Good;
                     break;
                 case RoundOutcome.Loss:
-                    _banner.text = "THUA  (-" + GameRules.LossDamage + " máu)";
+                    _banner.text = _hpLoss >= 0 ? Localization.Format(_hpLoss == 1 ? "loss_one" : "loss", _hpLoss) : Localization.Get("loss_plain");
                     _banner.color = Ui.Bad;
                     break;
                 default:
-                    _banner.text = "HÒA";
+                    _banner.text = Localization.Get("draw");
                     _banner.color = Color.white;
                     break;
             }
+        }
+
+        private void OnEnable() => Localization.Changed += RefreshLanguage;
+        private void OnDisable() => Localization.Changed -= RefreshLanguage;
+        private void RefreshLanguage()
+        {
+            if (_banner == null) return;
+            if (_hasOutcome) ShowBanner(_outcome);
+            else _banner.text = Localization.Get("combat");
         }
 
         private IEnumerator Lunge(RectTransform rt, int dir)

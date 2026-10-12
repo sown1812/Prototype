@@ -84,6 +84,11 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [DATA] Hoàn thiện 22 PNG trong `ART_ORDER.md`, kèm `.meta`, gán vào UnitData/UiSkin, cấu hình 9-slice và kiểm tra import.
 - [x] [VIEW] Chỉnh màu chữ chi tiết màn hình kết thúc để đọc rõ trên panel sáng.
 
+## UI và ngôn ngữ — task bổ sung 2026-10-12
+- [x] [VIEW] Làm mới HUD, thẻ quân, shop, panel kỹ năng, thanh thao tác và màn kết thúc; dùng font Noto Sans hỗ trợ dấu tiếng Việt.
+- [x] [VIEW] Thêm lựa chọn Tiếng Việt / English, lưu bằng PlayerPrefs, cập nhật ngay tên quân/đồ ăn/kỹ năng/thông báo trong ván.
+- [x] [VIEW] Kiểm tra ngôn ngữ, trạng thái UI và độ vừa của chữ bằng test; render các màn bằng Unity và kiểm tra nhiều tỷ lệ màn hình.
+
 ## M8 – Chơi thử
 - [ ] Tự chơi ~10 ván, ghi đơn vị quá mạnh/yếu vào `PLAYTEST.md`, chỉnh số trong UnitData.
 

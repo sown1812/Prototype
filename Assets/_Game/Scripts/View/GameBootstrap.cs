@@ -25,6 +25,7 @@ namespace Game.View
 
         private void Start()
         {
+            Localization.Initialize();
             if (database == null)
             {
                 Debug.LogError("GameBootstrap: chưa gán UnitDatabase.");
@@ -48,6 +49,7 @@ namespace Game.View
             _prep = PrepController.Create(canvas, _loop, database, abilities, _hud, skin, prepSeconds);
             _hud.transform.SetAsLastSibling();
             _gameOver = GameOverView.Create(canvas, skin);
+            LanguageSelector.Create(canvas, skin);
 
             _prep.EndTurnRequested += OnEndTurn;
             _battle.Finished += OnBattleFinished;
@@ -70,7 +72,7 @@ namespace Game.View
             if (result == null) return;
             _prep.Hide();
             _hud.Refresh(_loop.Player, -1);
-            _battle.Play(result, _loop.LastOutcome);
+            _battle.Play(result, _loop.LastOutcome, _loop.LastHpLoss);
         }
 
         private void OnBattleFinished()
@@ -116,7 +118,8 @@ namespace Game.View
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
+            // Keep at least the full reference area visible on tall or wide Game views.
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             go.AddComponent<GraphicRaycaster>();
             return (RectTransform)go.transform;
         }

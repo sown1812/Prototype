@@ -13,40 +13,49 @@ namespace Game.View
         private Text _wins;
         private Text _round;
         private Text _timer;
+        private PlayerState _player;
+        private float _timeLeft = -1;
+        private int _shownGold = int.MinValue;
+        private int _shownHp = int.MinValue;
+        private int _shownWins = int.MinValue;
+        private int _shownRound = int.MinValue;
+        private int _shownSeconds = int.MinValue;
 
         public static HudView Create(RectTransform parent, UiSkin skin)
         {
-            var bar = Ui.Image("Hud", parent, Ui.Panel, skin != null ? skin.panel : null);
+            var bar = Ui.Surface("Hud", parent, Ui.Paper);
             bar.rectTransform.anchorMin = new Vector2(0, 1);
             bar.rectTransform.anchorMax = new Vector2(1, 1);
             bar.rectTransform.pivot = new Vector2(0.5f, 1);
-            bar.rectTransform.sizeDelta = new Vector2(0, 100);
-            bar.rectTransform.anchoredPosition = Vector2.zero;
+            bar.rectTransform.sizeDelta = new Vector2(-64, 112);
+            bar.rectTransform.anchoredPosition = new Vector2(0, -24);
 
             var v = bar.gameObject.AddComponent<HudView>();
-            v._gold = Stat(bar.transform, 0, Ui.Gold, skin != null ? skin.iconGold : null);
-            v._hp = Stat(bar.transform, 1, Ui.HealthColor, skin != null ? skin.iconHeart : null);
-            v._wins = Stat(bar.transform, 2, new Color(0.7f, 0.85f, 1f), skin != null ? skin.iconTrophy : null);
-            v._round = Stat(bar.transform, 3, Color.white, null);
-            v._timer = Stat(bar.transform, 4, Color.white, skin != null ? skin.iconTimer : null);
+            v._gold = Stat(bar.transform, 0, "gold", skin != null ? skin.iconGold : null);
+            v._hp = Stat(bar.transform, 1, "lives", skin != null ? skin.iconHeart : null);
+            v._wins = Stat(bar.transform, 2, "wins", skin != null ? skin.iconTrophy : null);
+            v._round = Stat(bar.transform, 3, "round", null);
+            v._timer = Stat(bar.transform, 4, "time", skin != null ? skin.iconTimer : null);
             return v;
         }
 
-        private static Text Stat(Transform parent, int slot, Color color, Sprite icon)
+        private static Text Stat(Transform parent, int slot, string label, Sprite icon)
         {
-            float x = 40 + slot * 300;
-            var root = Ui.Rect("Stat" + slot, parent).Place(0f, 0.5f, new Vector2(x, 0), new Vector2(280, 80));
-            float textX = 0;
+            float x = 28 + slot * 248;
+            var root = Ui.Rect("Stat" + slot, parent).Place(0f, 0.5f, new Vector2(x, 0), new Vector2(232, 86));
+            float textX = 12;
             if (icon != null)
             {
                 var img = Ui.Image("Icon", root, Color.white, icon);
-                img.rectTransform.Place(0f, 0.5f, Vector2.zero, new Vector2(64, 64));
-                textX = 74;
+                img.rectTransform.Place(0f, 0.5f, Vector2.zero, new Vector2(52, 52));
+                img.raycastTarget = false;
+                textX = 66;
             }
-            var t = Ui.Text("Value", root, "", 36, color, TextAnchor.MiddleLeft);
-            t.rectTransform.Place(0f, 0.5f, new Vector2(textX, 0), new Vector2(280 - textX, 80));
-            t.fontStyle = FontStyle.Bold;
-            Ui.Outline(t);
+            var caption = Ui.LocalizedText("Caption", root, label, 19, Ui.Muted, TextAnchor.MiddleLeft);
+            caption.rectTransform.Place(0, 1, new Vector2(textX, -4), new Vector2(232 - textX, 26));
+            var t = Ui.Text("Value", root, "", 34, Ui.Dark, TextAnchor.MiddleLeft);
+            t.rectTransform.Place(0, 0, new Vector2(textX, 4), new Vector2(232 - textX, 60));
+            Ui.Emphasize(t);
             return t;
         }
 
@@ -54,17 +63,23 @@ namespace Game.View
         public void Refresh(PlayerState p, float timeLeft)
         {
             if (p == null) return;
-            _gold.text = "Vàng " + p.Gold;
-            _hp.text = "Máu " + p.Hp;
-            _wins.text = "Cúp " + p.Wins + "/" + GameRules.WinsToVictory;
-            _round.text = "Vòng " + p.Round;
-            _timer.gameObject.SetActive(timeLeft >= 0);
-            if (timeLeft >= 0)
+            _player = p;
+            _timeLeft = timeLeft;
+            if (_shownGold != p.Gold) { _shownGold = p.Gold; _gold.text = p.Gold.ToString(); }
+            if (_shownHp != p.Hp) { _shownHp = p.Hp; _hp.text = p.Hp.ToString(); }
+            if (_shownWins != p.Wins) { _shownWins = p.Wins; _wins.text = p.Wins + " / " + GameRules.WinsToVictory; }
+            if (_shownRound != p.Round) { _shownRound = p.Round; _round.text = p.Round.ToString("00"); }
+            int seconds = timeLeft >= 0 ? Mathf.CeilToInt(timeLeft) : -1;
+            if (_shownSeconds != seconds)
             {
-                int s = Mathf.CeilToInt(timeLeft);
-                _timer.text = "Giờ " + s + "s";
-                _timer.color = s <= 5 ? Ui.Bad : Color.white;
+                _shownSeconds = seconds;
+                _timer.text = seconds >= 0 ? seconds + "s" : "—";
+                _timer.color = seconds >= 0 && seconds <= 5 ? new Color(0.75f, 0.22f, 0.22f) : Ui.Dark;
             }
         }
+
+        private void OnEnable() => Localization.Changed += RefreshLanguage;
+        private void OnDisable() => Localization.Changed -= RefreshLanguage;
+        private void RefreshLanguage() => Refresh(_player, _timeLeft);
     }
 }

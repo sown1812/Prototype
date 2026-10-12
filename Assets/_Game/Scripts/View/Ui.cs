@@ -8,18 +8,24 @@ namespace Game.View
     public static class Ui
     {
         private static Font _font;
+        private static Font _boldFont;
+        private static Sprite _rounded;
 
         public static Font Font
         {
             get
             {
-                if (_font == null) _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                if (_font == null) _font = Resources.Load<Font>("Fonts/NotoSans-Regular") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 return _font;
             }
         }
 
-        public static readonly Color Dark = new Color(0.13f, 0.12f, 0.16f);
-        public static readonly Color Panel = new Color(0.2f, 0.19f, 0.25f, 0.92f);
+        public static readonly Color Dark = new Color(0.15f, 0.20f, 0.23f);
+        public static readonly Color Muted = new Color(0.36f, 0.40f, 0.40f);
+        public static readonly Color Paper = new Color(0.99f, 0.97f, 0.91f);
+        public static readonly Color Panel = new Color(0.14f, 0.20f, 0.23f, 0.96f);
+        public static readonly Color Accent = new Color(0.16f, 0.43f, 0.38f);
+        public static readonly Color Secondary = new Color(0.28f, 0.40f, 0.53f);
         public static readonly Color Slot = new Color(1f, 1f, 1f, 0.12f);
         public static readonly Color Highlight = new Color(1f, 0.85f, 0.2f);
         public static readonly Color AttackColor = new Color(0.95f, 0.55f, 0.15f);
@@ -27,6 +33,48 @@ namespace Game.View
         public static readonly Color Gold = new Color(1f, 0.82f, 0.2f);
         public static readonly Color Good = new Color(0.4f, 0.9f, 0.4f);
         public static readonly Color Bad = new Color(1f, 0.35f, 0.35f);
+
+        public static void Emphasize(Text text)
+        {
+            if (_boldFont == null) _boldFont = Resources.Load<Font>("Fonts/NotoSans-SemiBold");
+            text.font = _boldFont != null ? _boldFont : Font;
+            text.fontStyle = _boldFont != null ? FontStyle.Normal : FontStyle.Bold;
+        }
+
+        public static Image Surface(string name, Transform parent, Color color)
+        {
+            if (_rounded == null)
+            {
+                const int size = 64;
+                const float radius = 16;
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                texture.name = "UI rounded surface";
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.filterMode = FilterMode.Bilinear;
+                var pixels = new Color[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float dx = Mathf.Max(Mathf.Abs(x + 0.5f - size / 2f) - (size / 2f - radius), 0);
+                        float dy = Mathf.Max(Mathf.Abs(y + 0.5f - size / 2f) - (size / 2f - radius), 0);
+                        pixels[y * size + x] = new Color(1, 1, 1, Mathf.Clamp01(radius - Mathf.Sqrt(dx * dx + dy * dy) + 0.5f));
+                    }
+                texture.SetPixels(pixels);
+                texture.Apply(false, true);
+                _rounded = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100, 0,
+                    SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+            }
+            return Image(name, parent, color, _rounded);
+        }
+
+        public static Text LocalizedText(string name, Transform parent, string key, int size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter)
+        {
+            var text = Text(name, parent, Localization.Get(key), size, color, anchor);
+            LocalizedLabel.Bind(text, () => Localization.Get(key));
+            return text;
+        }
+
+        public static void Localize(Button button, Func<string> value) => LocalizedLabel.Bind(button.GetComponentInChildren<Text>(), value);
 
         public static RectTransform Rect(string name, Transform parent)
         {
@@ -76,7 +124,8 @@ namespace Game.View
             t.color = color;
             t.alignment = anchor;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.supportRichText = false;
             t.raycastTarget = false;
             return t;
         }
@@ -92,16 +141,27 @@ namespace Game.View
             if (onClick != null) btn.onClick.AddListener(() => onClick());
             var t = Text("Label", img.transform, label, 30, Color.white);
             t.rectTransform.Stretch();
-            t.fontStyle = FontStyle.Bold;
-            Outline(t);
+            t.rectTransform.offsetMin = new Vector2(16, 8);
+            t.rectTransform.offsetMax = new Vector2(-16, -8);
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 22;
+            t.resizeTextMaxSize = 28;
+            Emphasize(t);
+            var colors = btn.colors;
+            colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f);
+            colors.pressedColor = new Color(0.82f, 0.82f, 0.82f);
+            colors.selectedColor = Color.white;
+            colors.disabledColor = new Color(0.7f, 0.7f, 0.7f, 0.55f);
+            colors.fadeDuration = 0.12f;
+            btn.colors = colors;
             return btn;
         }
 
         public static void Outline(Graphic g)
         {
             var o = g.gameObject.AddComponent<Outline>();
-            o.effectColor = new Color(0, 0, 0, 0.8f);
-            o.effectDistance = new Vector2(2, -2);
+            o.effectColor = new Color(0, 0, 0, 0.45f);
+            o.effectDistance = new Vector2(1, -1);
         }
 
         public static void SetLabel(this Button b, string label)

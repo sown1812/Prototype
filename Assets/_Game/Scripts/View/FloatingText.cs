@@ -13,9 +13,18 @@ namespace Game.View
         private float _speed;
 
         public static void Spawn(Transform parent, Vector2 anchoredPos, string value, Color color, int size = 44, float life = 0.9f)
+            => Create(parent, anchoredPos, value, color, size, life);
+
+        public static void SpawnLocalized(Transform parent, Vector2 anchoredPos, string key, Color color, int size = 32, float life = 0.9f)
+        {
+            var text = Create(parent, anchoredPos, Localization.Get(key), color, size, life);
+            LocalizedLabel.Bind(text, () => Localization.Get(key));
+        }
+
+        private static Text Create(Transform parent, Vector2 anchoredPos, string value, Color color, int size, float life)
         {
             var t = Ui.Text("Float", parent, value, size, color);
-            t.fontStyle = FontStyle.Bold;
+            Ui.Emphasize(t);
             t.rectTransform.Place(0.5f, 0.5f, anchoredPos, new Vector2(520, 80));
             Ui.Outline(t);
             var f = t.gameObject.AddComponent<FloatingText>();
@@ -23,6 +32,7 @@ namespace Game.View
             f._rt = t.rectTransform;
             f._life = life;
             f._speed = 90f;
+            return t;
         }
 
         private void Update()

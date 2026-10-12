@@ -40,3 +40,12 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - 10 UnitData chỉ thay trường `sprite`; UiSkin đã gán đủ 12 sprite. GameOverView dùng chữ chi tiết màu tối khi panel sáng được gán.
 - Kiểm tra bằng Unity 6000.3.21f1 trên bản sao project: 88 test Logic và 3 kiểm tra art/UI pass (91/91), không lỗi compile. Kiểm tra gồm tải đủ 22 sprite, kích thước/alpha, 9-slice, tham chiếu asset và lật hình hai phe.
 - M8 chơi thử ~10 ván vẫn chưa thực hiện; bộ art là sprite tĩnh, chuyển động tiếp tục do View điều khiển.
+
+## 2026-10-12 — UI mới và Việt / Anh
+- View dùng palette kem / chữ tối, font Noto Sans Regular + SemiBold trong `Data/Resources/Fonts` (kèm OFL và nguồn), thẻ quân lớn, panel kỹ năng riêng, nút thao tác ở footer. CanvasScaler dùng Expand để không cắt vùng tham chiếu khi thay tỷ lệ Game view; HUD chỉ cập nhật chuỗi số khi giá trị/giây thay đổi.
+- `Localization` quản lý `GameLanguage`, `Changed`, các chuỗi Việt/Anh và `PlayerPrefs["Game.Language"]`. Mặc định tiếng Việt, lựa chọn được lưu cho lần chạy sau. `LanguageSelector` luôn ở góc trên, kể cả màn kết thúc. `LocalizedLabel` cập nhật nhãn khi đổi ngôn ngữ hoặc mở lại màn ẩn.
+- Bản dịch tên quân, đồ ăn và kỹ năng ở View theo ID; UnitDef và luật chơi giữ nguyên. Khi thêm ID/kỹ năng mới, bổ sung cặp chuỗi trong `Localization.cs`; ID chưa đăng ký dùng tên/mô tả gốc.
+- Bố cục đã tích hợp API Logic đang được thêm song song: shop mở dần tối đa 5 quân + 2 đồ ăn; `FoodView` và PrepController chỉ gọi `BuyFood` / `ToggleFoodFreeze`, đọc `PetSlotsForRound` / `FoodSlotsForRound`. Không sửa file Logic.
+- `BattleView.Play(result, outcome, hpLoss = -1)` nhận số mạng mất từ `GameLoop.LastHpLoss` qua GameBootstrap; nếu không truyền hpLoss chỉ hiện “Thua trận” / “Round lost”. View không tự tính sát thương theo vòng.
+- Kiểm tra Unity 6000.3.21f1 trên bản sao project: **97/97 test pass** (89 Logic + 8 View; kiểm tra View có vào/ra Play mode). Bao gồm lưu ngôn ngữ, cập nhật màn ẩn/màn kết thúc, giữ nguyên trạng thái và lựa chọn quân khi đổi ngôn ngữ, glyph tiếng Việt và độ vừa của mô tả 10 quân / 4 đồ ăn.
+- Đã render chuẩn bị/combat/kết thúc bằng Unity ở cả hai ngôn ngữ; kiểm tra thêm 1280×800, 1024×768, 2560×1080. Ảnh bàn giao: `UI_PREVIEW.png` (Việt), `UI_PREVIEW_EN.png` (Anh). M8 chơi ~10 ván vẫn là task riêng chưa thực hiện.

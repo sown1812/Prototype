@@ -13,6 +13,7 @@ namespace Game.View
 
         private Text _title;
         private Text _detail;
+        private GameLoop _loop;
 
         public static GameOverView Create(RectTransform parent, UiSkin skin)
         {
@@ -20,34 +21,43 @@ namespace Game.View
             dim.rectTransform.Stretch();
             var v = dim.gameObject.AddComponent<GameOverView>();
 
-            var panel = Ui.Image("Panel", dim.transform, skin != null && skin.panel != null ? Color.white : Ui.Panel, skin != null ? skin.panel : null);
-            panel.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(900, 560));
+            var panel = Ui.Surface("Panel", dim.transform, Ui.Paper);
+            panel.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(960, 500));
+            var caption = Ui.LocalizedText("Caption", panel.transform, "game_over", 24, Ui.Muted);
+            caption.rectTransform.Place(0.5f, 1, new Vector2(0, -48), new Vector2(860, 42));
 
-            v._title = Ui.Text("Title", panel.transform, "", 100, Color.white);
-            v._title.rectTransform.Place(0.5f, 1f, new Vector2(0, -60), new Vector2(860, 140));
-            v._title.fontStyle = FontStyle.Bold;
-            Ui.Outline(v._title);
+            v._title = Ui.Text("Title", panel.transform, "", 58, Ui.Dark);
+            v._title.rectTransform.Place(0.5f, 1f, new Vector2(0, -112), new Vector2(880, 100));
+            Ui.Emphasize(v._title);
 
-            // Panel art uses a light parchment fill; keep the unoutlined detail text readable.
-            v._detail = Ui.Text("Detail", panel.transform, "", 40,
-                skin != null && skin.panel != null ? Ui.Dark : Color.white);
-            v._detail.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 0), new Vector2(860, 160));
+            v._detail = Ui.Text("Detail", panel.transform, "", 27, Ui.Muted);
+            v._detail.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -12), new Vector2(860, 80));
 
-            var btn = Ui.Button("Restart", panel.transform, "Chơi lại", new Color(0.95f, 0.6f, 0.15f), () => v.RestartRequested?.Invoke(),
+            var btn = Ui.Button("Restart", panel.transform, "", Ui.Accent, () => v.RestartRequested?.Invoke(),
                 skin != null ? skin.button : null);
-            ((RectTransform)btn.transform).Place(0.5f, 0f, new Vector2(0, 50), new Vector2(360, 110));
+            Ui.Localize(btn, () => Localization.Get("restart"));
+            ((RectTransform)btn.transform).Place(0.5f, 0f, new Vector2(0, 52), new Vector2(320, 82));
             return v;
         }
 
         public void Show(GameLoop loop)
         {
             gameObject.SetActive(true);
-            transform.SetAsLastSibling();
+            _loop = loop;
+            RefreshLanguage();
+        }
+
+        private void OnEnable() => Localization.Changed += RefreshLanguage;
+        private void OnDisable() => Localization.Changed -= RefreshLanguage;
+
+        private void RefreshLanguage()
+        {
+            if (_loop == null) return;
+            var loop = _loop;
             bool win = loop.IsVictory;
-            _title.text = win ? "CHIẾN THẮNG!" : "THUA CUỘC";
-            _title.color = win ? Ui.Gold : Ui.Bad;
-            _detail.text = "Vòng " + loop.Player.Round + "   •   Cúp " + loop.Player.Wins + "/" + GameRules.WinsToVictory +
-                           "   •   Máu " + loop.Player.Hp;
+            _title.text = Localization.Get(win ? "victory" : "defeat");
+            _title.color = win ? Ui.Accent : Ui.Dark;
+            _detail.text = Localization.Format("result", loop.Player.Round, loop.Player.Wins, GameRules.WinsToVictory, loop.Player.Hp);
         }
 
         public void Hide() => gameObject.SetActive(false);
