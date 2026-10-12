@@ -18,6 +18,8 @@ namespace Game.Online
         private readonly NetClient _client = new NetClient();
         private bool _wasConnected;
 
+        /// <summary>Đã kết nối và chào server – có thể gọi QuickMatch().</summary>
+        public event Action Connected;
         public event Action<LobbyDto> LobbyChanged;
         /// <summary>Trạng thái mới đã áp vào Shop.State.</summary>
         public event Action<StateDto> StateChanged;
@@ -60,6 +62,7 @@ namespace Game.Online
                 await _client.ConnectAsync(string.IsNullOrWhiteSpace(url) ? DefaultUrl : url.Trim());
                 _wasConnected = true;
                 _client.Send(new NetMessage { type = MsgType.Hello, name = PlayerName });
+                Connected?.Invoke();
             }
             catch (Exception e)
             {

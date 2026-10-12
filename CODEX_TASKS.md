@@ -59,9 +59,30 @@
 - Thêm mục mới cho 23 quân chưa có hình + 2 token + 4 đồ ăn, **tên file = `<id>.png`** (đồ ăn: `food_apple/salad/chocolate/pear.png`) để `ArtAutoImporter` tự gán. Cùng style prefix, quay mặt phải, 512×512. Con giáp: thêm chi tiết văn hoá Việt (khăn, chuông, hoa văn trống đồng) để khác thú thường. Đã có hình: ant, mosquito, otter, hedgehog, turtle, crocodile, pig.
 - Xoá mục beaver/dodo/flamingo (đã gỡ khỏi game).
 
-## T8 – Chế độ chơi + sửa chữ (thêm sau, xem HANDOFF.md mục "bot đối thủ, chế độ chơi")
-- Màn chọn chế độ: Thường / Blitz / Thử thách ngày. GameBootstrap tạo `GameLoop(..., settings)`, đồng hồ dùng `settings.PrepSeconds`, HUD dùng `Settings.WinsToVictory`. Daily: `new SeededRandom(GameSettings.DailySeed(năm, tháng, ngày UTC))`.
-- Localization: cập nhật mô tả `end_turn_grow_self` (+1 máu) và `end_turn_buff_front` (+1/+1).
+## T8 – ~~Chế độ chơi~~ (HUỶ – chỉ còn 1 chế độ online, Blitz/Daily đã xoá khỏi Logic)
+- Vẫn làm: Localization cập nhật mô tả `end_turn_grow_self` (+1 máu) và `end_turn_buff_front` (+1/+1).
+
+## T9 – Chế độ duy nhất: phòng online 4 người (ưu tiên cao nhất sau T5)
+Server + giao thức + phiên client đã xong (commit `94c3382`). View chỉ cần nối UI. **Không sửa** `Scripts/Online`, `Scripts/Net`, `Server/` – cần đổi API thì ghi HANDOFF.
+
+**API (`Game.Online.OnlineSession`, assembly `Game.Online` – thêm reference vào `Game.View.asmdef`):**
+- `OnlineSession.Create(database)`; `Connect(url, name)`; sự kiện `Connected` → gọi `QuickMatch()`.
+- Sự kiện (luồng chính): `LobbyChanged(LobbyDto)`, `StateChanged(StateDto)`, `BattleReceived(BattleDto, BattleResult)`, `GameOver(ResultDto)`, `Error(string)`, `Disconnected`.
+- `Shop` : `IShopActions` (Logic) – có `State` (PlayerState), `CheckBuy/Buy/BuyFood/Sell/MoveOrMerge/Reroll/ToggleFreeze/ToggleFoodFreeze`, `LastActivations`, `LastLevelUpIndex`. Thao tác áp ngay tại chỗ rồi server ghi đè.
+- `ToggleReady()` (thay nút Kết thúc lượt), `BattleDone()` (gọi khi BattleView phát xong), `Leave()`, `DefsMatch`, `LastState` (`timeLeft`, `phase` "Prep"/"Battle"/"Finished", `players[]` gồm name/hp/wins/ready/eliminated/isBot/connected/board).
+- `BattleDto`: `selfIsA` (false → đảo hai phía khi hiển thị), `opponentName`, `ghost`, `outcome` "win"/"loss"/"draw", `hpLoss`.
+
+**Việc cần làm:**
+1. Màn bắt đầu: nhập tên + địa chỉ server (mặc định `OnlineSession.DefaultUrl`, lưu PlayerPrefs) + nút "Tìm trận". Bỏ luồng offline `GameLoop` khỏi GameBootstrap.
+2. Phòng chờ: mã phòng, 4 ghế (tên / bot / trống), đếm ngược `startsIn` (đủ 4 người hoặc hết giờ → server thêm bot).
+3. `PrepController` dùng `IShopActions` thay `ShopLogic` (đổi kiểu trường, gần như không đổi logic UI); vẽ lại khi `StateChanged`; đồng hồ đếm từ `state.timeLeft`; nút "Sẵn sàng / Huỷ sẵn sàng".
+4. Bảng 4 người chơi (tên, mạng, cúp, sẵn sàng, bị loại, bot, mất kết nối) – luôn hiện ở cả prep và battle.
+5. `BattleReceived` → `BattleView.Play(result, outcome, hpLoss)` + đảo phía nếu `!selfIsA`, nhãn đối thủ = `opponentName` (+ "(bóng)" nếu ghost) → xong gọi `BattleDone()` → chờ `StateChanged` phase Prep.
+6. `GameOver`: hạng #1–#4 + bảng xếp hạng; nút "Tìm trận mới". `Error`/`Disconnected`: thông báo + về màn bắt đầu. `!DefsMatch`: dải cảnh báo "Phiên bản dữ liệu khác server".
+7. Chuỗi Việt/Anh cho mọi màn mới.
+8. Sửa `ReplayTests` (chạy trên bản copy Unity sạch: 3 fail – 2 do log lỗi URP `AutodeskInteractive.shadergraph` khi import lần đầu → dùng `LogAssert.ignoreFailingMessages = true` trong SetUp; 1 NullReference ở `FullGameThroughView...` – GameLoop giờ mặc định đối thủ bot) hoặc thay bằng test luồng online với session giả.
+
+**Chạy thử:** `dotnet run --project Server/GameServer` (cổng 5080, xem `Server/README.md`), mở 2 client (Editor + bản build) cùng "Tìm trận". Kiểm tra tự động server: `dotnet run --project Server/TestClient -- ws://localhost:5080/ws 4`.
 
 ## Xong khi
 Compile sạch, toàn bộ test Logic + View pass, chơi được 1 ván tới vòng ≥ 11 thấy quân tier 6, Summon hiển thị đúng, cả hai ngôn ngữ không lỗi chữ.

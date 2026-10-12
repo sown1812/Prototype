@@ -98,6 +98,13 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [VIEW] Hiện Lv + exp, nút Đóng băng, highlight ô mua/gộp được, hiệu ứng "LÊN CẤP!".
 - [x] [DATA] `ArtAutoImporter`: thả PNG vào `Assets/_Game/Art/` là tự thành Sprite + tự gán theo tên file.
 
+## Online – chế độ duy nhất (2026-10-13)
+- [x] [LOGIC] `Match` 4 người, kho quân chung kiểu TFT, ghép cặp + bóng, loại & xếp hạng; `IShopActions`.
+- [x] [LOGIC] Server .NET WebSocket (phòng, tìm trận nhanh, bot lấp chỗ, đồng hồ), giao thức `Game.Net`, phiên client `Game.Online`.
+- [x] [LOGIC] Kiểm tra: 4 client giả chơi hết ván, 0 lệch kết quả; test JsonUtility ↔ System.Text.Json trong Unity.
+- [ ] [VIEW] T9 trong `CODEX_TASKS.md`: màn bắt đầu, phòng chờ, prep online, bảng 4 người, battle online, kết thúc.
+- [ ] Deploy server lên VPS (wss://).
+
 ## Sau prototype (chưa làm)
 - Online: Netcode for GameObjects + Lobby/Matchmaker, phòng 4 người, server chạy ShopLogic + BattleSimulator.
 - Cửa hàng chung real-time, phá đám đối thủ (USP).
