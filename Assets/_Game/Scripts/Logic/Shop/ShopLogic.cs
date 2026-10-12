@@ -11,6 +11,10 @@ namespace Game.Logic
         BoardSlotOccupied,
         BoardSlotEmpty,
         SameSlot,
+        /// <summary>Gộp vào quân đã đạt cấp tối đa.</summary>
+        MaxLevel,
+        /// <summary>Gộp hai quân khác loại.</summary>
+        NotSameUnit,
     }
 
     /// <summary>Một lần kỹ năng kích hoạt trong pha chuẩn bị (để View hiển thị).</summary>
@@ -39,6 +43,9 @@ namespace Game.Logic
         /// <summary>Kỹ năng đã kích hoạt trong lần gọi Buy/Sell gần nhất.</summary>
         public IReadOnlyList<AbilityActivation> LastActivations => _lastActivations;
 
+        /// <summary>Ô bàn cờ vừa lên cấp trong lần gọi gần nhất (-1 nếu không).</summary>
+        public int LastLevelUpIndex { get; private set; } = -1;
+
         public ShopLogic(PlayerState state, IReadOnlyList<UnitDef> pool, IRandom random, AbilityRegistry abilities = null)
         {
             State = state;
@@ -55,19 +62,31 @@ namespace Game.Logic
             RollShop();
         }
 
+        /// <summary>Mua quân shop đặt vào ô trống, hoặc gộp vào quân cùng loại trên ô đó (+1/+1, +1 exp).</summary>
         public ShopResult Buy(int shopIndex, int boardIndex)
         {
-            _lastActivations.Clear();
-            if (!PlayerState.IsValidShopIndex(shopIndex) || !PlayerState.IsValidBoardIndex(boardIndex)) return ShopResult.InvalidIndex;
-            var def = State.Shop[shopIndex];
-            if (def == null) return ShopResult.ShopSlotEmpty;
-            if (State.Board[boardIndex] != null) return ShopResult.BoardSlotOccupied;
-            if (State.Gold < GameRules.UnitCost) return ShopResult.NotEnoughGold;
+            BeginAction();
+            var check = CheckBuy(shopIndex, boardIndex);
+            if (check != ShopResult.Ok) return check;
 
+            var def = State.Shop[shopIndex];
+            var existing = State.Board[boardIndex];
             State.Gold -= GameRules.UnitCost;
             State.Shop[shopIndex] = null;
-            var unit = new UnitInstance(def);
-            State.Board[boardIndex] = unit;
+            State.ShopFrozen[shopIndex] = false;
+
+            UnitInstance unit;
+            if (existing != null)
+            {
+                unit = existing;
+                unit.AddBuff(1, 1);
+                if (unit.AddExp(1)) LastLevelUpIndex = boardIndex;
+            }
+            else
+            {
+                unit = new UnitInstance(def);
+                State.Board[boardIndex] = unit;
+            }
 
             var ability = Abilities != null ? Abilities.Get(def.AbilityId) : null;
             if (ability != null && ability.Trigger == AbilityTrigger.OnBuy)
@@ -78,9 +97,71 @@ namespace Game.Logic
             return ShopResult.Ok;
         }
 
+        /// <summary>Kiểm tra Buy có hợp lệ không mà không thay đổi trạng thái.</summary>
+        public ShopResult CheckBuy(int shopIndex, int boardIndex)
+        {
+            if (!PlayerState.IsValidShopIndex(shopIndex) || !PlayerState.IsValidBoardIndex(boardIndex)) return ShopResult.InvalidIndex;
+            var def = State.Shop[shopIndex];
+            if (def == null) return ShopResult.ShopSlotEmpty;
+            var existing = State.Board[boardIndex];
+            if (existing != null)
+            {
+                if (existing.Def.Id != def.Id) return ShopResult.BoardSlotOccupied;
+                if (existing.IsMaxLevel) return ShopResult.MaxLevel;
+            }
+            if (State.Gold < GameRules.UnitCost) return ShopResult.NotEnoughGold;
+            return ShopResult.Ok;
+        }
+
+        /// <summary>
+        /// Gộp quân ở ô from vào quân cùng loại ở ô to: chỉ số = max mỗi bên +1, exp = tổng +1. Ô from trống sau đó.
+        /// </summary>
+        public ShopResult Merge(int from, int to)
+        {
+            BeginAction();
+            if (!PlayerState.IsValidBoardIndex(from) || !PlayerState.IsValidBoardIndex(to)) return ShopResult.InvalidIndex;
+            if (from == to) return ShopResult.SameSlot;
+            var a = State.Board[from];
+            var b = State.Board[to];
+            if (a == null || b == null) return ShopResult.BoardSlotEmpty;
+            if (a.Def.Id != b.Def.Id) return ShopResult.NotSameUnit;
+            if (a.IsMaxLevel || b.IsMaxLevel) return ShopResult.MaxLevel;
+
+            int atk = (a.Attack > b.Attack ? a.Attack : b.Attack) + 1;
+            int hp = (a.Health > b.Health ? a.Health : b.Health) + 1;
+            var merged = new UnitInstance(b.Def, atk, hp, b.Exp + a.Exp + 1);
+            if (merged.Level > b.Level) LastLevelUpIndex = to;
+            State.Board[to] = merged;
+            State.Board[from] = null;
+            return ShopResult.Ok;
+        }
+
+        /// <summary>Kéo quân từ ô from sang ô to: gộp nếu cùng loại và gộp được, ngược lại đổi chỗ.</summary>
+        public ShopResult MoveOrMerge(int from, int to)
+        {
+            if (PlayerState.IsValidBoardIndex(from) && PlayerState.IsValidBoardIndex(to) && from != to)
+            {
+                var a = State.Board[from];
+                var b = State.Board[to];
+                if (a != null && b != null && a.Def.Id == b.Def.Id && !a.IsMaxLevel && !b.IsMaxLevel)
+                    return Merge(from, to);
+            }
+            return Swap(from, to);
+        }
+
+        /// <summary>Bật/tắt đóng băng ô shop.</summary>
+        public ShopResult ToggleFreeze(int shopIndex)
+        {
+            BeginAction();
+            if (!PlayerState.IsValidShopIndex(shopIndex)) return ShopResult.InvalidIndex;
+            if (State.Shop[shopIndex] == null) return ShopResult.ShopSlotEmpty;
+            State.ShopFrozen[shopIndex] = !State.ShopFrozen[shopIndex];
+            return ShopResult.Ok;
+        }
+
         public ShopResult Sell(int boardIndex)
         {
-            _lastActivations.Clear();
+            BeginAction();
             if (!PlayerState.IsValidBoardIndex(boardIndex)) return ShopResult.InvalidIndex;
             var unit = State.Board[boardIndex];
             if (unit == null) return ShopResult.BoardSlotEmpty;
@@ -99,7 +180,7 @@ namespace Game.Logic
 
         public ShopResult Reroll()
         {
-            _lastActivations.Clear();
+            BeginAction();
             if (State.Gold < GameRules.RerollCost) return ShopResult.NotEnoughGold;
             State.Gold -= GameRules.RerollCost;
             RollShop();
@@ -109,7 +190,7 @@ namespace Game.Logic
         /// <summary>Đổi chỗ hai ô bàn cờ; một trong hai ô được phép trống (= di chuyển).</summary>
         public ShopResult Swap(int a, int b)
         {
-            _lastActivations.Clear();
+            BeginAction();
             if (!PlayerState.IsValidBoardIndex(a) || !PlayerState.IsValidBoardIndex(b)) return ShopResult.InvalidIndex;
             if (a == b) return ShopResult.SameSlot;
             if (State.Board[a] == null && State.Board[b] == null) return ShopResult.BoardSlotEmpty;
@@ -119,12 +200,22 @@ namespace Game.Logic
             return ShopResult.Ok;
         }
 
-        /// <summary>Lấp đầy shop bằng đơn vị ngẫu nhiên có tier phù hợp vòng hiện tại. Không tốn vàng.</summary>
+        /// <summary>Lấp đầy shop bằng đơn vị ngẫu nhiên có tier phù hợp vòng hiện tại, giữ ô đóng băng. Không tốn vàng.</summary>
         public void RollShop()
         {
             var candidates = Candidates(Pool, GameRules.MaxTierForRound(State.Round));
             for (int i = 0; i < GameRules.ShopSize; i++)
+            {
+                if (State.ShopFrozen[i] && State.Shop[i] != null) continue;
+                State.ShopFrozen[i] = false;
                 State.Shop[i] = candidates.Count > 0 ? candidates[Random.Next(candidates.Count)] : null;
+            }
+        }
+
+        private void BeginAction()
+        {
+            _lastActivations.Clear();
+            LastLevelUpIndex = -1;
         }
 
         public static List<UnitDef> Candidates(IReadOnlyList<UnitDef> pool, int maxTier)

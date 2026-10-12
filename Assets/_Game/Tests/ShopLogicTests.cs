@@ -53,7 +53,7 @@ namespace Game.Logic.Tests
         [Test]
         public void Buy_Fails_SlotOccupied()
         {
-            _shop.Buy(0, 0);
+            _p.Board[0] = T.Unit(1, 1, "", "not-in-shop");
             int gold = _p.Gold;
             Assert.AreEqual(ShopResult.BoardSlotOccupied, _shop.Buy(1, 0));
             Assert.AreEqual(gold, _p.Gold);

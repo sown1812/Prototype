@@ -83,6 +83,12 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 ## M8 – Chơi thử
 - [ ] Tự chơi ~10 ván, ghi đơn vị quá mạnh/yếu vào `PLAYTEST.md`, chỉnh số trong UnitData.
 
+## Thêm ngoài roadmap (đã làm)
+- [x] [LOGIC] Gộp quân trùng → lên cấp (Lv2 ở 2 exp, Lv3 ở 5 exp), kỹ năng nhân theo cấp; máy có quân cấp cao ở vòng sau.
+- [x] [LOGIC] Đóng băng ô shop (giữ qua reroll / vòng mới).
+- [x] [VIEW] Hiện Lv + exp, nút Đóng băng, highlight ô mua/gộp được, hiệu ứng "LÊN CẤP!".
+- [x] [DATA] `ArtAutoImporter`: thả PNG vào `Assets/_Game/Art/` là tự thành Sprite + tự gán theo tên file.
+
 ## Sau prototype (chưa làm)
 - Online: Netcode for GameObjects + Lobby/Matchmaker, phòng 4 người, server chạy ShopLogic + BattleSimulator.
 - Cửa hàng chung real-time, phá đám đối thủ (USP).

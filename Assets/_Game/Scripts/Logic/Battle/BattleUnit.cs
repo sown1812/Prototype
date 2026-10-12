@@ -15,16 +15,18 @@ namespace Game.Logic
         public int Attack { get; set; }
         public int Health { get; set; }
         public bool IsDead { get; set; }
+        public int Level { get; }
 
         public string AbilityId => Def.AbilityId;
 
-        public BattleUnit(int id, BattleSide side, UnitDef def, int attack, int health)
+        public BattleUnit(int id, BattleSide side, UnitDef def, int attack, int health, int level = 1)
         {
             Id = id;
             Side = side;
             Def = def;
             Attack = attack;
             Health = health;
+            Level = level < 1 ? 1 : level;
         }
     }
 
@@ -36,6 +38,7 @@ namespace Game.Logic
         public UnitDef Def { get; }
         public int Attack { get; }
         public int Health { get; }
+        public int Level { get; }
 
         public BattleUnitSnapshot(BattleUnit u)
         {
@@ -44,6 +47,7 @@ namespace Game.Logic
             Def = u.Def;
             Attack = u.Attack;
             Health = u.Health;
+            Level = u.Level;
         }
     }
 }

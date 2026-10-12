@@ -23,6 +23,13 @@ namespace Game.Logic
         /// <summary>Tổng điểm chỉ số cộng thêm (mỗi điểm = +1 công hoặc +1 máu cho 1 quân).</summary>
         public static int BonusPointsForRound(int round) => round <= 1 ? 0 : (round - 1) * 2;
 
+        /// <summary>Exp tối đa của mỗi quân máy: 0 tới vòng 3, rồi tăng 1 mỗi 2 vòng (tối đa đủ cấp 3).</summary>
+        public static int MaxExpForRound(int round)
+        {
+            int exp = round <= 3 ? 0 : (round - 2) / 2;
+            return exp > GameRules.ExpForLevel3 ? GameRules.ExpForLevel3 : exp;
+        }
+
         public UnitInstance[] Generate(int round, IRandom random)
         {
             var board = new UnitInstance[GameRules.BoardSize];
@@ -30,8 +37,13 @@ namespace Game.Logic
             if (candidates.Count == 0) return board;
 
             int count = UnitCountForRound(round);
+            int maxExp = MaxExpForRound(round);
             for (int i = 0; i < count; i++)
-                board[i] = new UnitInstance(candidates[random.Next(candidates.Count)]);
+            {
+                var def = candidates[random.Next(candidates.Count)];
+                int exp = maxExp > 0 ? random.Next(maxExp + 1) : 0;
+                board[i] = new UnitInstance(def, def.Attack, def.Health, exp);
+            }
 
             int bonus = BonusPointsForRound(round);
             for (int p = 0; p < bonus; p++)

@@ -23,11 +23,14 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - `BattleEvent` – `Attack` (2 con đầu lao vào nhau), `Damage`, `Die`, `AbilityTrigger`, `Buff`, `BattleEnd`. Damage/Buff mang sẵn chỉ số mới (`Attack/Health`) để View hiển thị, không cần tự tính.
 - `OpponentGenerator(pool).Generate(round, random)` – 2 quân ở vòng 1, +1 quân mỗi 2 vòng, cộng (round-1)*2 điểm chỉ số.
 - `GameLoop(pool, random, abilities)` – `StartGame()`, `EndTurn()` (sinh đối thủ, combat, áp kết quả, Phase=Battle), `NextRound()` (Prep, hoặc GameOver). `IsVictory/IsDefeat`.
-- `AbilityRegistry.CreateDefault()` + `AbilityIds` – 10 kỹ năng: OnFaint ×4, OnBattleStart ×3, OnBuy ×1, OnSell ×2.
+- `AbilityRegistry.CreateDefault()` + `AbilityIds` – 10 kỹ năng: OnFaint ×4, OnBattleStart ×3, OnBuy ×1, OnSell ×2. **Hiệu ứng nhân theo cấp** (`self.Level`).
+- **Cấp/gộp quân (như SAP):** `UnitInstance.Exp/Level/IsMaxLevel/AddExp()`; cấp 2 ở 2 exp, cấp 3 ở 5 exp. `Buy` lên ô có quân cùng loại = gộp (+1/+1, +1 exp). `ShopLogic.Merge(from, to)` (max chỉ số +1, cộng exp), `MoveOrMerge(from, to)` (gộp nếu được, không thì đổi chỗ), `CheckBuy()` (kiểm tra không đổi trạng thái), `LastLevelUpIndex`. Kết quả mới: `MaxLevel`, `NotSameUnit`.
+- **Đóng băng shop:** `PlayerState.ShopFrozen[]`, `ShopLogic.ToggleFreeze(i)`; ô băng được giữ qua Reroll/StartRound, mua thì bỏ băng.
+- `BattleUnit.Level`, `BattleUnitSnapshot.Level`; `OpponentGenerator.MaxExpForRound()` – máy có quân cấp cao từ vòng 4.
 
 ## View (namespace `Game.View`)
 - Scene `Assets/_Game/Scenes/Game.unity` chỉ có Camera + `GameBootstrap` (gán `UnitDatabase`, `UiSkin`, `seed`, `prepSeconds`). Toàn bộ UI dựng bằng code lúc chạy.
-- Art: xem `ART_ORDER.md`. Gán sprite vào `UnitData.sprite` và `UiSkin.asset`; ô trống = hình màu tạm.
+- Art: xem `ART_ORDER.md`. `Scripts/Editor/ArtAutoImporter.cs` (assembly `Game.Editor`) tự import + gán sprite theo tên file khi thả vào `Assets/_Game/Art/`.
 
 ## Cần kiểm tra trong Editor
-- Logic đã compile + 72 test pass bằng dotnet/NUnit ngoài Unity. View đã compile với DLL của Unity 6000.3.21f1. **Chưa chạy Play mode / Test Runner trong Unity** (Editor đang mở nên không chạy batchmode được).
+- Logic đã compile + 88 test pass bằng dotnet/NUnit ngoài Unity. View đã compile với DLL của Unity 6000.3.21f1. **Chưa chạy Play mode / Test Runner trong Unity** (Editor đang mở nên không chạy batchmode được).

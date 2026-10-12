@@ -22,10 +22,10 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds.FaintAttackBehind;
         public override AbilityTrigger Trigger => AbilityTrigger.OnFaint;
-        public override string Description => "Bị hạ: +2 công cho con phía sau.";
+        public override string Description => "Bị hạ: +2 công cho con phía sau (×cấp).";
 
         public override void OnFaint(BattleContext ctx, BattleUnit self) =>
-            ctx.Buff(self, ctx.UnitBehind(self), 2, 0);
+            ctx.Buff(self, ctx.UnitBehind(self), 2 * self.Level, 0);
     }
 
     /// <summary>Khi bị hạ: +3 máu cho con phía sau.</summary>
@@ -33,10 +33,10 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds.FaintHealthBehind;
         public override AbilityTrigger Trigger => AbilityTrigger.OnFaint;
-        public override string Description => "Bị hạ: +3 máu cho con phía sau.";
+        public override string Description => "Bị hạ: +3 máu cho con phía sau (×cấp).";
 
         public override void OnFaint(BattleContext ctx, BattleUnit self) =>
-            ctx.Buff(self, ctx.UnitBehind(self), 0, 3);
+            ctx.Buff(self, ctx.UnitBehind(self), 0, 3 * self.Level);
     }
 
     /// <summary>Khi bị hạ: +1/+1 cho 2 con phía sau.</summary>
@@ -44,15 +44,16 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds.FaintBuffTwoBehind;
         public override AbilityTrigger Trigger => AbilityTrigger.OnFaint;
-        public override string Description => "Bị hạ: +1/+1 cho 2 con phía sau.";
+        public override string Description => "Bị hạ: +1/+1 cho 2 con phía sau (×cấp).";
 
         public override void OnFaint(BattleContext ctx, BattleUnit self)
         {
             var first = ctx.UnitBehind(self);
             if (first == null) return;
             var second = ctx.UnitBehind(first);
-            ctx.Buff(self, first, 1, 1);
-            ctx.Buff(self, second, 1, 1);
+            int n = self.Level;
+            ctx.Buff(self, first, n, n);
+            ctx.Buff(self, second, n, n);
         }
     }
 
@@ -61,13 +62,13 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds.FaintDamageAll;
         public override AbilityTrigger Trigger => AbilityTrigger.OnFaint;
-        public override string Description => "Bị hạ: 2 sát thương lên TẤT CẢ quân.";
+        public override string Description => "Bị hạ: 2 sát thương lên TẤT CẢ quân (×cấp).";
 
         public override void OnFaint(BattleContext ctx, BattleUnit self)
         {
             var targets = new List<BattleUnit>(ctx.Alive(BattleSide.A));
             targets.AddRange(ctx.Alive(BattleSide.B));
-            foreach (var t in targets) ctx.DealDamage(self, t, 2);
+            foreach (var t in targets) ctx.DealDamage(self, t, 2 * self.Level);
         }
     }
 
@@ -76,12 +77,12 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds.StartSnipeRandom;
         public override AbilityTrigger Trigger => AbilityTrigger.OnBattleStart;
-        public override string Description => "Bắt đầu trận: 1 sát thương lên 1 địch ngẫu nhiên.";
+        public override string Description => "Bắt đầu trận: 1 sát thương lên N địch ngẫu nhiên (N = cấp).";
 
         public override void OnBattleStart(BattleContext ctx, BattleUnit self)
         {
-            var picked = ctx.PickRandom(ctx.Enemies(self), 1);
-            if (picked.Count > 0) ctx.DealDamage(self, picked[0], 1);
+            foreach (var target in ctx.PickRandom(ctx.Enemies(self), self.Level))
+                ctx.DealDamage(self, target, 1);
         }
     }
 
@@ -90,12 +91,12 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds.StartSnipeLast;
         public override AbilityTrigger Trigger => AbilityTrigger.OnBattleStart;
-        public override string Description => "Bắt đầu trận: 3 sát thương lên con cuối hàng địch.";
+        public override string Description => "Bắt đầu trận: 3 sát thương lên con cuối hàng địch (×cấp).";
 
         public override void OnBattleStart(BattleContext ctx, BattleUnit self)
         {
             var enemies = ctx.Enemies(self);
-            if (enemies.Count > 0) ctx.DealDamage(self, enemies[enemies.Count - 1], 3);
+            if (enemies.Count > 0) ctx.DealDamage(self, enemies[enemies.Count - 1], 3 * self.Level);
         }
     }
 
@@ -104,12 +105,13 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds.StartBuffAhead;
         public override AbilityTrigger Trigger => AbilityTrigger.OnBattleStart;
-        public override string Description => "Bắt đầu trận: con phía trước +1/2 công của mình.";
+        public override string Description => "Bắt đầu trận: con phía trước + (1/2 công của mình ×cấp).";
 
         public override void OnBattleStart(BattleContext ctx, BattleUnit self)
         {
             int amount = self.Attack / 2;
             if (amount < 1) amount = 1;
+            amount *= self.Level;
             ctx.Buff(self, ctx.UnitAhead(self), amount, 0);
         }
     }
@@ -119,13 +121,13 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds.BuyBuffRandom;
         public override AbilityTrigger Trigger => AbilityTrigger.OnBuy;
-        public override string Description => "Khi mua: +1/+1 cho 1 đồng đội ngẫu nhiên.";
+        public override string Description => "Khi mua: +1/+1 cho 1 đồng đội ngẫu nhiên (×cấp).";
 
         public override void OnBuy(ShopContext ctx, UnitInstance self, int boardIndex)
         {
             var others = ShopAbilityUtil.OtherUnits(ctx.Player, self);
             if (others.Count == 0) return;
-            others[ctx.Random.Next(others.Count)].AddBuff(1, 1);
+            others[ctx.Random.Next(others.Count)].AddBuff(self.Level, self.Level);
         }
     }
 
@@ -134,10 +136,10 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds.SellGold;
         public override AbilityTrigger Trigger => AbilityTrigger.OnSell;
-        public override string Description => "Khi bán: +1 vàng.";
+        public override string Description => "Khi bán: +1 vàng (×cấp).";
 
         public override void OnSell(ShopContext ctx, UnitInstance self, int formerIndex) =>
-            ctx.Player.Gold += 1;
+            ctx.Player.Gold += self.Level;
     }
 
     /// <summary>Khi bán: +1 máu vĩnh viễn cho 2 đồng đội ngẫu nhiên.</summary>
@@ -145,7 +147,7 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds.SellHealthTwo;
         public override AbilityTrigger Trigger => AbilityTrigger.OnSell;
-        public override string Description => "Khi bán: +1 máu cho 2 đồng đội ngẫu nhiên.";
+        public override string Description => "Khi bán: +1 máu cho 2 đồng đội ngẫu nhiên (×cấp).";
 
         public override void OnSell(ShopContext ctx, UnitInstance self, int formerIndex)
         {
@@ -153,7 +155,7 @@ namespace Game.Logic
             for (int n = 0; n < 2 && pool.Count > 0; n++)
             {
                 int i = ctx.Random.Next(pool.Count);
-                pool[i].AddBuff(0, 1);
+                pool[i].AddBuff(0, self.Level);
                 pool.RemoveAt(i);
             }
         }

@@ -9,6 +9,8 @@ namespace Game.Logic
         public int Wins { get; set; }
         public UnitInstance[] Board { get; } = new UnitInstance[GameRules.BoardSize];
         public UnitDef[] Shop { get; } = new UnitDef[GameRules.ShopSize];
+        /// <summary>Ô shop bị đóng băng được giữ nguyên khi reroll / sang vòng mới.</summary>
+        public bool[] ShopFrozen { get; } = new bool[GameRules.ShopSize];
 
         public PlayerState()
         {

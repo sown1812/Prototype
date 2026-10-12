@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using System.IO;
+using Game.Data;
+using UnityEditor;
+using UnityEngine;
+
+namespace Game.EditorTools
+{
+    /// <summary>
+    /// Thả PNG vào Assets/_Game/Art/ là xong:
+    /// - tự chuyển sang Sprite (2D and UI), tắt mipmap;
+    /// - khung/nút/panel tự đặt viền 9-slice;
+    /// - tự gán vào UnitData (theo tên file = id đơn vị, vd "ant.png") và UiSkin (theo bảng trong ART_ORDER.md).
+    /// Menu "Game/Gán lại toàn bộ art" để gán đè.
+    /// </summary>
+    public sealed class ArtAutoImporter : AssetPostprocessor
+    {
+        private const string ArtRoot = "Assets/_Game/Art/";
+        private const string UnitsFolder = "Assets/_Game/Data/Units";
+        private const string SkinPath = "Assets/_Game/Data/UiSkin.asset";
+
+        /// <summary>Tên file (không đuôi) → field trong UiSkin.</summary>
+        private static readonly Dictionary<string, string> SkinFields = new Dictionary<string, string>
+        {
+            { "bg_prep", nameof(UiSkin.prepBackground) },
+            { "bg_battle", nameof(UiSkin.battleBackground) },
+            { "slot_board", nameof(UiSkin.boardSlot) },
+            { "slot_shop", nameof(UiSkin.shopSlot) },
+            { "panel", nameof(UiSkin.panel) },
+            { "button", nameof(UiSkin.button) },
+            { "icon_gold", nameof(UiSkin.iconGold) },
+            { "icon_heart", nameof(UiSkin.iconHeart) },
+            { "icon_trophy", nameof(UiSkin.iconTrophy) },
+            { "icon_attack", nameof(UiSkin.iconAttack) },
+            { "icon_health", nameof(UiSkin.iconHealth) },
+            { "icon_timer", nameof(UiSkin.iconTimer) },
+        };
+
+        /// <summary>Ảnh cần viền 9-slice (tỉ lệ viền so với cạnh ngắn).</summary>
+        private static readonly Dictionary<string, float> NineSlice = new Dictionary<string, float>
+        {
+            { "slot_board", 0.28f },
+            { "slot_shop", 0.28f },
+            { "panel", 0.2f },
+            { "button", 0.4f },
+        };
+
+        private static readonly List<string> Pending = new List<string>();
+
+        private static bool IsArt(string path)
+        {
+            if (!path.StartsWith(ArtRoot)) return false;
+            string ext = Path.GetExtension(path).ToLowerInvariant();
+            return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".psd" || ext == ".tga";
+        }
+
+        private static string Key(string path) => Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
+
+        private void OnPreprocessTexture()
+        {
+            if (!IsArt(assetPath) || !assetImporter.importSettingsMissing) return;
+            var ti = (TextureImporter)assetImporter;
+            ti.textureType = TextureImporterType.Sprite;
+            ti.spriteImportMode = SpriteImportMode.Single;
+            ti.alphaIsTransparency = true;
+            ti.mipmapEnabled = false;
+            ti.maxTextureSize = 2048;
+        }
+
+        private static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+        {
+            bool any = false;
+            foreach (var p in imported)
+            {
+                if (!IsArt(p)) continue;
+                Pending.Add(p);
+                any = true;
+            }
+            if (!any) return;
+            // Không sửa asset khác ngay trong callback import.
+            EditorApplication.delayCall -= ProcessPending;
+            EditorApplication.delayCall += ProcessPending;
+        }
+
+        private static void ProcessPending()
+        {
+            var paths = new List<string>(Pending);
+            Pending.Clear();
+            foreach (var p in paths) EnsureNineSlice(p);
+            Assign(paths, false);
+        }
+
+        [MenuItem("Game/Gán lại toàn bộ art")]
+        private static void ReassignAll()
+        {
+            var paths = new List<string>();
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { ArtRoot.TrimEnd('/') }))
+            {
+                var p = AssetDatabase.GUIDToAssetPath(guid);
+                if (!IsArt(p)) continue;
+                EnsureNineSlice(p);
+                paths.Add(p);
+            }
+            int n = Assign(paths, true);
+            Debug.Log("[Art] Đã gán " + n + " sprite.");
+        }
+
+        private static void EnsureNineSlice(string path)
+        {
+            if (!NineSlice.TryGetValue(Key(path), out float ratio)) return;
+            var ti = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (ti == null || ti.spriteBorder != Vector4.zero) return;
+            ti.GetSourceTextureWidthAndHeight(out int w, out int h);
+            float b = Mathf.Round(Mathf.Min(w, h) * ratio);
+            ti.spriteBorder = new Vector4(b, b, b, b);
+            ti.SaveAndReimport();
+        }
+
+        /// <summary>Gán sprite vào UnitData/UiSkin. overwrite=false thì chỉ gán vào ô đang trống.</summary>
+        private static int Assign(List<string> paths, bool overwrite)
+        {
+            var units = new Dictionary<string, UnitData>();
+            foreach (var guid in AssetDatabase.FindAssets("t:UnitData", new[] { UnitsFolder }))
+            {
+                var u = AssetDatabase.LoadAssetAtPath<UnitData>(AssetDatabase.GUIDToAssetPath(guid));
+                if (u != null && !string.IsNullOrEmpty(u.id)) units[u.id.ToLowerInvariant()] = u;
+            }
+            var skin = AssetDatabase.LoadAssetAtPath<UiSkin>(SkinPath);
+            var skinSo = skin != null ? new SerializedObject(skin) : null;
+
+            int count = 0;
+            foreach (var path in paths)
+            {
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sprite == null) continue;
+                string key = Key(path);
+
+                if (units.TryGetValue(key, out var unit))
+                {
+                    if (unit.sprite == null || overwrite)
+                    {
+                        Undo.RecordObject(unit, "Assign unit sprite");
+                        unit.sprite = sprite;
+                        EditorUtility.SetDirty(unit);
+                        count++;
+                        Debug.Log("[Art] " + path + " → " + unit.name);
+                    }
+                    continue;
+                }
+
+                if (skinSo != null && SkinFields.TryGetValue(key, out var field))
+                {
+                    var prop = skinSo.FindProperty(field);
+                    if (prop != null && (prop.objectReferenceValue == null || overwrite))
+                    {
+                        prop.objectReferenceValue = sprite;
+                        count++;
+                        Debug.Log("[Art] " + path + " → UiSkin." + field);
+                    }
+                    continue;
+                }
+
+                Debug.LogWarning("[Art] Không biết gán '" + path + "' vào đâu – đặt tên file theo ART_ORDER.md.");
+            }
+
+            if (skinSo != null) skinSo.ApplyModifiedProperties();
+            if (count > 0) AssetDatabase.SaveAssets();
+            return count;
+        }
+    }
+}

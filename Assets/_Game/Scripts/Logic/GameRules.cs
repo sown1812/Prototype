@@ -14,6 +14,9 @@ namespace Game.Logic
         public const int WinsToVictory = 10;
         public const int MaxBattleTurns = 200;
         public const int MaxTier = 3;
+        public const int MaxLevel = 3;
+        public const int ExpForLevel2 = 2;
+        public const int ExpForLevel3 = 5;
 
         /// <summary>Tier cao nhất xuất hiện trong shop ở vòng này: vòng 1-2 → 1, vòng 3-4 → 2, vòng 5+ → 3.</summary>
         public static int MaxTierForRound(int round)

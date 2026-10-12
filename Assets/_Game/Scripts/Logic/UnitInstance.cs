@@ -6,6 +6,11 @@ namespace Game.Logic
         public UnitDef Def { get; }
         public int Attack { get; set; }
         public int Health { get; set; }
+        /// <summary>Kinh nghiệm từ việc gộp quân trùng. Cấp 2 ở 2 exp, cấp 3 ở 5 exp.</summary>
+        public int Exp { get; private set; }
+
+        public int Level => LevelForExp(Exp);
+        public bool IsMaxLevel => Level >= GameRules.MaxLevel;
 
         /// <summary>Tổng buff vĩnh viễn đã nhận (để hiển thị).</summary>
         public int BuffAttack => Attack - Def.Attack;
@@ -18,11 +23,12 @@ namespace Game.Logic
             Health = def.Health;
         }
 
-        public UnitInstance(UnitDef def, int attack, int health)
+        public UnitInstance(UnitDef def, int attack, int health, int exp = 0)
         {
             Def = def;
             Attack = attack;
             Health = health;
+            Exp = ClampExp(exp);
         }
 
         public void AddBuff(int attack, int health)
@@ -31,8 +37,25 @@ namespace Game.Logic
             Health += health;
         }
 
-        public UnitInstance Clone() => new UnitInstance(Def, Attack, Health);
+        /// <summary>Cộng exp (không vượt mức tối đa). Trả true nếu lên cấp.</summary>
+        public bool AddExp(int amount)
+        {
+            int before = Level;
+            Exp = ClampExp(Exp + amount);
+            return Level > before;
+        }
 
-        public override string ToString() => $"{Def.Name} {Attack}/{Health}";
+        public UnitInstance Clone() => new UnitInstance(Def, Attack, Health, Exp);
+
+        public static int LevelForExp(int exp)
+        {
+            if (exp >= GameRules.ExpForLevel3) return 3;
+            if (exp >= GameRules.ExpForLevel2) return 2;
+            return 1;
+        }
+
+        private static int ClampExp(int exp) => exp < 0 ? 0 : exp > GameRules.ExpForLevel3 ? GameRules.ExpForLevel3 : exp;
+
+        public override string ToString() => $"{Def.Name} {Attack}/{Health} L{Level}";
     }
 }

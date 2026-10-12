@@ -55,7 +55,7 @@ namespace Game.Logic
             {
                 var u = board[i];
                 if (u == null) continue;
-                list.Add(new BattleUnit(offset + i, side, u.Def, u.Attack, u.Health));
+                list.Add(new BattleUnit(offset + i, side, u.Def, u.Attack, u.Health, u.Level));
             }
             return list;
         }

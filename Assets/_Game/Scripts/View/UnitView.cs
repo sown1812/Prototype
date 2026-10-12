@@ -17,7 +17,9 @@ namespace Game.View
         private Text _attack;
         private Text _health;
         private Text _tier;
+        private Text _level;
         private Image _flash;
+        private GameObject _frozen;
 
         public RectTransform Rect { get; private set; }
         public UnitDef Def { get; private set; }
@@ -51,6 +53,21 @@ namespace Game.View
             v._tier = Ui.Text("Tier", rt, "", 18, new Color(1, 1, 1, 0.7f));
             v._tier.rectTransform.Place(0f, 1f, new Vector2(4, 4), new Vector2(40, 24));
 
+            v._level = Ui.Text("Level", rt, "", 22, Ui.Gold, TextAnchor.MiddleRight);
+            v._level.rectTransform.Place(1f, 1f, new Vector2(4, 4), new Vector2(110, 26));
+            v._level.fontStyle = FontStyle.Bold;
+            Ui.Outline(v._level);
+
+            var frozen = Ui.Image("Frozen", rt, new Color(0.55f, 0.85f, 1f, 0.55f));
+            frozen.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 10), new Vector2(130, 130));
+            frozen.raycastTarget = false;
+            var frozenText = Ui.Text("Label", frozen.transform, "BĂNG", 30, Color.white);
+            frozenText.rectTransform.Stretch();
+            frozenText.fontStyle = FontStyle.Bold;
+            Ui.Outline(frozenText);
+            v._frozen = frozen.gameObject;
+            v._frozen.SetActive(false);
+
             v._attack = Badge(rt, "Atk", Ui.AttackColor, skin != null ? skin.iconAttack : null, new Vector2(-42, -6), 0f);
             v._health = Badge(rt, "Hp", Ui.HealthColor, skin != null ? skin.iconHealth : null, new Vector2(42, -6), 1f);
             return v;
@@ -82,7 +99,25 @@ namespace Game.View
             _name.text = def.Name;
             _tier.text = "T" + def.Tier;
             SetStats(attack, health);
+            SetLevel(1, 0);
+            SetFrozen(false);
         }
+
+        /// <summary>Hiển thị "Lv2 3/5" (exp hiện tại / exp cần cho cấp sau). exp &lt; 0 = chỉ hiện cấp.</summary>
+        public void SetLevel(int level, int exp)
+        {
+            if (level <= 1 && exp <= 0)
+            {
+                _level.text = "";
+                return;
+            }
+            string text = "Lv" + level;
+            if (exp >= 0 && level < GameRules.MaxLevel)
+                text += " " + exp + "/" + (level == 1 ? GameRules.ExpForLevel2 : GameRules.ExpForLevel3);
+            _level.text = text;
+        }
+
+        public void SetFrozen(bool frozen) => _frozen.SetActive(frozen);
 
         public void SetStats(int attack, int health)
         {
@@ -98,6 +133,18 @@ namespace Game.View
         public void Flash(Color color)
         {
             if (isActiveAndEnabled) StartCoroutine(FlashRoutine(color));
+        }
+
+        /// <summary>Nảy lên (khi lên cấp / được mua).</summary>
+        public void Pop()
+        {
+            if (isActiveAndEnabled) StartCoroutine(PopRoutine());
+        }
+
+        private IEnumerator PopRoutine()
+        {
+            yield return Tween.Scale(transform, 1.25f, 0.1f);
+            yield return Tween.Scale(transform, 1f, 0.15f);
         }
 
         private IEnumerator FlashRoutine(Color color)

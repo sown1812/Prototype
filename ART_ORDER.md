@@ -2,6 +2,10 @@
 
 Game hiện chạy bằng **ô màu tạm**. Hình nào gen xong chỉ cần thả vào đúng thư mục, gán vào asset là game tự dùng – không phải sửa code.
 
+> **Tự động hoá:** chỉ cần **đặt đúng tên file** (cột "File") và thả vào bất kỳ đâu trong `Assets/_Game/Art/`. Unity sẽ tự:
+> chuyển sang Sprite, đặt viền 9-slice cho khung/nút/panel, và gán vào `Unit_*.asset` / `UiSkin.asset` (chỉ gán vào ô đang trống).
+> Muốn gán đè sau khi đổi tên/thay hình: menu **Game → Gán lại toàn bộ art**. Các bước thủ công bên dưới chỉ cần khi muốn chỉnh tay.
+
 ## Quy ước chung
 
 - **Style prefix** – dán vào đầu MỌI prompt để các hình đồng bộ:

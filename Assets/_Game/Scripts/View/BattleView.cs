@@ -107,6 +107,7 @@ namespace Game.View
             var v = UnitView.Create(_field, _skin);
             v.BattleId = s.Id;
             v.Set(s.Def, s.Attack, s.Health, _db.Find(s.Def.Id));
+            v.SetLevel(s.Level, -1);
             v.Face(s.Side == BattleSide.A);
             _views[s.Id] = v;
             list.Add(v);
