@@ -9,6 +9,7 @@ using Game.Logic;
 //       [--warmup 400] [--ghost-iters 2]   (khi có agent search: số ván gom bóng, số lượt tự đấu)
 //   autobalance --config configs/base.json --version v2 [--iters 5] [--games 600] [--agents search] [--max-delta 2] [--units-per-step 4]
 //       → configs/<version>.json + runs/<version>/autobalance.md
+//   compare --config A.json --against B.json [--games 1000] [--seed 7777778]   (kiểm định trên seed khác)
 
 var opts = Args.Parse(args);
 string root = FindRepoRoot();
@@ -65,6 +66,8 @@ switch (opts.Command)
             Iterations = int.Parse(opts.Get("iters", "5")),
             MaxDelta = int.Parse(opts.Get("max-delta", "2")),
             UnitsPerStep = int.Parse(opts.Get("units-per-step", "4")),
+            MinGain = double.Parse(opts.Get("min-gain", "0.003"), System.Globalization.CultureInfo.InvariantCulture),
+            HoldoutGames = int.Parse(opts.Get("holdout", "1000")),
         };
         var (result, report) = ab.Run(cfg, version);
         result.Save(Path.Combine(toolDir, "configs", version + ".json"));
@@ -76,8 +79,30 @@ switch (opts.Command)
         Console.WriteLine($"→ configs/{version}.json, runs/{version}/autobalance.md");
         return 0;
     }
+    case "compare":
+    {
+        // compare --config A.json --against B.json [--games 1000] [--seed 7777778] [--agents search]
+        var a = BalanceConfig.Load(opts.Get("config", null));
+        var b = BalanceConfig.Load(opts.Get("against", null));
+        var ab = new AutoBalance
+        {
+            Agents = opts.Get("agents", "search").Split(',', StringSplitOptions.RemoveEmptyEntries),
+            Games = int.Parse(opts.Get("games", "1000")),
+            Seed = int.Parse(opts.Get("seed", "7777778")),
+            Warmup = int.Parse(opts.Get("warmup", "300")),
+        };
+        var (sa, la) = ab.Evaluate(a, a.Version);
+        var (sb2, lb) = ab.Evaluate(b, b.Version);
+        Console.WriteLine($"Hàm lỗi: {a.Version} {la:F4} → {b.Version} {lb:F4} ({(lb < la ? "tốt hơn" : "KHÔNG tốt hơn")})");
+        foreach (var u in sb2.Units)
+        {
+            var o = sa.Units.FirstOrDefault(x => x.Id == u.Id);
+            Console.WriteLine($"  {u.Name,-14} {o?.BattleWinRate,7:P1} → {u.BattleWinRate,7:P1} ±{u.BattleCi:P1} {u.Flag}");
+        }
+        return 0;
+    }
     default:
-        Console.WriteLine("Lệnh: export-config | run | autobalance (xem đầu Program.cs)");
+        Console.WriteLine("Lệnh: export-config | run | autobalance | compare (xem đầu Program.cs)");
         return 1;
 }
 

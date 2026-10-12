@@ -21,6 +21,10 @@ public sealed class AutoBalance
     public int MaxDelta = 2;
     public int MinSamples = 300;
     public double DrawTarget = 0.10;
+    /// <summary>Chỉ giữ thay đổi khi hàm lỗi giảm ít nhất chừng này (chống học thuộc nhiễu của bộ seed).</summary>
+    public double MinGain = 0.003;
+    /// <summary>Kiểm định cuối trên bộ seed khác (0 = bỏ qua).</summary>
+    public int HoldoutGames = 1000;
 
     private readonly StringBuilder _log = new();
     private readonly HashSet<string> _tabu = new();
@@ -45,7 +49,7 @@ public sealed class AutoBalance
             var cand = Clone(current);
             foreach (var m in moves) m.Apply(cand);
             var (sumCand, lossCand) = Evaluate(cand, $"vòng {it}: {string.Join(", ", moves)}");
-            if (lossCand < lossCur)
+            if (lossCand < lossCur - MinGain)
             {
                 (current, sumCur, lossCur) = (cand, sumCand, lossCand);
                 Log($"  → GIỮ ({moves.Count} thay đổi)");
@@ -58,7 +62,7 @@ public sealed class AutoBalance
                 var single = Clone(current);
                 moves[0].Apply(single);
                 var (s1, l1) = Evaluate(single, $"vòng {it} (riêng): {moves[0]}");
-                if (l1 < lossCur)
+                if (l1 < lossCur - MinGain)
                 {
                     (current, sumCur, lossCur) = (single, s1, l1);
                     foreach (var m in moves.Skip(1)) _tabu.Add(m.Key);
@@ -70,10 +74,21 @@ public sealed class AutoBalance
             Log("  → BỎ");
         }
 
-        return (current, Report(baseCfg, current, sumCur, lossStart, lossCur, noLever));
+        string holdout = "";
+        if (HoldoutGames > 0)
+        {
+            int seed = Seed, games = Games;
+            (Seed, Games) = (Seed + 7_777_777, HoldoutGames);
+            var (_, lb) = Evaluate(baseCfg, "kiểm định: gốc");
+            var (_, lr) = Evaluate(current, "kiểm định: mới");
+            (Seed, Games) = (seed, games);
+            holdout = $"Kiểm định trên {HoldoutGames} ván seed khác: gốc {lb:F4} → mới **{lr:F4}** " +
+                      (lr < lb ? "(cải thiện thật)" : "(KHÔNG cải thiện – thay đổi có thể chỉ khớp nhiễu, đừng áp)");
+        }
+        return (current, Report(baseCfg, current, sumCur, lossStart, lossCur, noLever, holdout));
     }
 
-    private (Summary, double) Evaluate(BalanceConfig cfg, string label)
+    public (Summary, double) Evaluate(BalanceConfig cfg, string label)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();
         GhostPool ghosts = AgentFactory.NeedsGhosts(Agents) ? Simulator.BuildGhosts(cfg, Warmup, GhostIters, Agents, Seed) : null;
@@ -107,16 +122,18 @@ public sealed class AutoBalance
             if (u.Locked) continue;
             var b = baseCfg.Units.First(x => x.Id == st.Id);
             int dir = st.Flag == "MẠNH" ? -1 : 1;
-            var m = PickMove(cur, u, b, baseCfg, dir, st.BattleWinRate);
-            if (m == null) noLever[u.Name] = $"{u.Name} ({st.BattleWinRate:P0})";
+            var m = PickMove(cur, u, b, baseCfg, dir, st.BattleWinRate, out bool triedAll);
+            if (m == null)
+                noLever[u.Name] = $"{u.Name} ({st.BattleWinRate:P0}) – " + (triedAll ? "đã thử mọi hướng chỉnh số, không cải thiện" : "hết biên chỉnh số");
             else moves.Add(m);
         }
         return moves;
     }
 
     /// <summary>Mạnh → giảm chỉ số lớn hơn trước; yếu → tăng chỉ số nhỏ hơn trước; hết biên → Value kỹ năng.</summary>
-    private Move PickMove(BalanceConfig cur, UnitConfig u, UnitConfig b, BalanceConfig baseCfg, int dir, double wr)
+    private Move PickMove(BalanceConfig cur, UnitConfig u, UnitConfig b, BalanceConfig baseCfg, int dir, double wr, out bool triedAll)
     {
+        triedAll = false;
         var options = new List<Move>();
         bool atkFirst = dir < 0 ? u.Attack >= u.Health : u.Attack <= u.Health;
         var atk = new Move(u.Id, u.Name, "attack", dir, wr);
@@ -131,7 +148,7 @@ public sealed class AutoBalance
 
         foreach (var m in options)
         {
-            if (_tabu.Contains(m.Key)) continue;
+            if (_tabu.Contains(m.Key)) { triedAll = true; continue; }
             if (m.Stat == "attack" && Within(u.Attack + dir, b.Attack, 1)) return m;
             if (m.Stat == "health" && Within(u.Health + dir, b.Health, 1)) return m;
             if (m.Stat == "ability")
@@ -147,12 +164,13 @@ public sealed class AutoBalance
 
     private bool Within(int value, int baseValue, int min) => value >= min && Math.Abs(value - baseValue) <= MaxDelta;
 
-    private string Report(BalanceConfig baseCfg, BalanceConfig result, Summary s, double lossStart, double lossEnd, SortedDictionary<string, string> noLever)
+    private string Report(BalanceConfig baseCfg, BalanceConfig result, Summary s, double lossStart, double lossEnd, SortedDictionary<string, string> noLever, string holdout)
     {
         var sb = new StringBuilder();
         sb.AppendLine($"# Auto-balance `{result.Version}`");
         sb.AppendLine();
         sb.AppendLine($"Agents {string.Join(",", Agents)} · {Games} ván/lần đo · seed {Seed} · tối đa ±{MaxDelta}/chỉ số. Hàm lỗi {lossStart:F4} → **{lossEnd:F4}** · hoà {s.DrawRate:P1}.");
+        if (holdout != "") sb.AppendLine().AppendLine(holdout);
         sb.AppendLine();
         sb.AppendLine("## Thay đổi đề xuất (so với gốc)");
         sb.AppendLine("| Quân | Trước | Sau | Kỹ năng | Thắng trận sau |");
@@ -171,7 +189,7 @@ public sealed class AutoBalance
         if (noLever.Count > 0)
         {
             sb.AppendLine();
-            sb.AppendLine("## Cần sửa thiết kế (hết biên chỉnh số)");
+            sb.AppendLine("## Cần người xem / sửa thiết kế");
             foreach (var n in noLever.Values) sb.AppendLine($"- {n}");
         }
         sb.AppendLine();

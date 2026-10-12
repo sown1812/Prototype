@@ -33,4 +33,6 @@ dotnet run -c Release -- autobalance --config ../configs/base.json --version v2-
 Mỗi vòng: chọn tối đa 4 quân bị đánh dấu MẠNH/YẾU lệch nhất → mạnh: giảm chỉ số lớn hơn, yếu: tăng chỉ số nhỏ hơn; hết biên thì chỉnh `abilities.<id>.value`. Chạy lại cùng seed; hàm lỗi (Σ(wr−50%)² theo quân + theo tier + phạt hoà > 10%) giảm thì giữ, không thì thử riêng thay đổi lệch nhất, vẫn không thì bỏ và không thử lại thay đổi đó.
 Khoá quân/kỹ năng không cho đổi: `"locked": true` trong config.
 
+Chỉ giữ thay đổi khi hàm lỗi giảm ≥ `--min-gain` (0.003); cuối lần chạy kiểm định gốc vs mới trên `--holdout` (1000) ván seed khác. Kiểm định riêng: `compare --config A.json --against B.json`.
+
 Kết quả: `configs/<version>.json` + `runs/<version>/autobalance.md` (bảng trước/sau, quân **cần sửa thiết kế** vì hết biên chỉnh số, nhật ký từng vòng). Người duyệt rồi mới chép số vào UnitData (B1 sẽ tự động hoá bước chép).
