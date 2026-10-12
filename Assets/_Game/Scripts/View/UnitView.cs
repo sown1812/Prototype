@@ -204,13 +204,13 @@ namespace Game.View
                 {
                     if (_attackPunch != null) StopCoroutine(_attackPunch);
                     _attack.transform.parent.localScale = Vector3.one;
-                    _attackPunch = StartCoroutine(Fx.Punch(_attack.transform.parent, 1.3f, 0.22f / AnimationSpeed));
+                    _attackPunch = StartCoroutine(Fx.Punch(_attack.transform.parent, 1.3f, 0.22f, () => AnimationSpeed));
                 }
                 if (_health.text != hp)
                 {
                     if (_healthPunch != null) StopCoroutine(_healthPunch);
                     _health.transform.parent.localScale = Vector3.one;
-                    _healthPunch = StartCoroutine(Fx.Punch(_health.transform.parent, 1.3f, 0.22f / AnimationSpeed));
+                    _healthPunch = StartCoroutine(Fx.Punch(_health.transform.parent, 1.3f, 0.22f, () => AnimationSpeed));
                 }
             }
             _attack.text = atk;
@@ -240,7 +240,7 @@ namespace Game.View
 
         private IEnumerator PopRoutine()
         {
-            yield return Fx.Punch(transform, 1.15f, 0.25f / AnimationSpeed);
+            yield return Fx.Punch(transform, 1.15f, 0.25f, () => AnimationSpeed);
         }
 
         public void Arrive()

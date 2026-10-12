@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -42,62 +43,63 @@ namespace Game.View
         }
 
         /// <summary>Nổ các hạt tròn bay ra rồi mờ dần.</summary>
-        public static void Burst(MonoBehaviour host, RectTransform parent, Vector2 pos, Color color, int count = 10, float speed = 380f, float life = 0.5f)
+        public static void Burst(MonoBehaviour host, RectTransform parent, Vector2 pos, Color color, int count = 10, float speed = 380f, float life = 0.5f, Func<float> speedScale = null)
         {
             if (host == null || !host.isActiveAndEnabled) return;
             for (int i = 0; i < count; i++)
             {
                 var img = Ui.Image("Particle", parent, color);
                 img.raycastTarget = false;
-                float size = Random.Range(10f, 22f);
+                float size = UnityEngine.Random.Range(10f, 22f);
                 img.rectTransform.Place(0.5f, 0.5f, pos, new Vector2(size, size));
-                float angle = Random.Range(0f, Mathf.PI * 2f);
-                var vel = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(speed * 0.5f, speed);
-                host.StartCoroutine(Particle(img, vel, life * Random.Range(0.7f, 1.2f)));
+                float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
+                var vel = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * UnityEngine.Random.Range(speed * 0.5f, speed);
+                host.StartCoroutine(Particle(img, vel, life * UnityEngine.Random.Range(0.7f, 1.2f), speedScale));
             }
         }
 
-        private static IEnumerator Particle(Image img, Vector2 vel, float life)
+        private static IEnumerator Particle(Image img, Vector2 vel, float life, Func<float> speedScale)
         {
             var rt = img.rectTransform;
             var c = img.color;
-            for (float t = 0; t < life; t += Time.deltaTime)
+            for (float t = 0; t < life; t += Time.deltaTime * (speedScale?.Invoke() ?? 1f))
             {
                 if (img == null) yield break;
-                vel += Vector2.down * (900f * Time.deltaTime);
-                rt.anchoredPosition += vel * Time.deltaTime;
+                vel += Vector2.down * (900f * Time.deltaTime * (speedScale?.Invoke() ?? 1f));
+                rt.anchoredPosition += vel * Time.deltaTime * (speedScale?.Invoke() ?? 1f);
                 float k = 1f - t / life;
                 c.a = k;
                 img.color = c;
                 rt.localScale = Vector3.one * (0.4f + 0.6f * k);
                 yield return null;
             }
-            if (img != null) Object.Destroy(img.gameObject);
+            if (img != null) UnityEngine.Object.Destroy(img.gameObject);
         }
 
         /// <summary>Đạn tròn bay vòng cung từ from tới to.</summary>
-        public static IEnumerator Projectile(RectTransform parent, Vector2 from, Vector2 to, Color color, float duration, float arc = 160f)
+        public static IEnumerator Projectile(RectTransform parent, Vector2 from, Vector2 to, Color color, float duration, float arc = 160f, Func<float> speedScale = null)
         {
             var img = Ui.Image("Projectile", parent, color);
             img.raycastTarget = false;
             img.rectTransform.Place(0.5f, 0.5f, from, new Vector2(28, 28));
             Ui.Outline(img);
-            for (float t = 0; t < duration; t += Time.deltaTime)
+            for (float t = 0; t < duration; t += Time.deltaTime * (speedScale?.Invoke() ?? 1f))
             {
+                if (img == null) yield break;
                 float k = t / duration;
                 img.rectTransform.anchoredPosition = Vector2.Lerp(from, to, k) + Vector2.up * (Mathf.Sin(k * Mathf.PI) * arc);
                 img.rectTransform.localRotation = Quaternion.Euler(0, 0, k * 720f);
                 yield return null;
             }
-            Object.Destroy(img.gameObject);
+            UnityEngine.Object.Destroy(img.gameObject);
         }
 
         /// <summary>Nhảy vòng cung từ vị trí hiện tại tới to (dùng cho tấn công / tiến lên).</summary>
-        public static IEnumerator Hop(RectTransform rt, Vector2 to, float duration, float height)
+        public static IEnumerator Hop(RectTransform rt, Vector2 to, float duration, float height, Func<float> speedScale = null)
         {
             if (rt == null) yield break;
             Vector2 from = rt.anchoredPosition;
-            for (float t = 0; t < duration; t += Time.deltaTime)
+            for (float t = 0; t < duration; t += Time.deltaTime * (speedScale?.Invoke() ?? 1f))
             {
                 if (rt == null) yield break;
                 float k = t / duration;
@@ -108,26 +110,26 @@ namespace Game.View
         }
 
         /// <summary>Rung ngang quanh vị trí hiện tại.</summary>
-        public static IEnumerator Shake(RectTransform rt, float strength, float duration)
+        public static IEnumerator Shake(RectTransform rt, float strength, float duration, Func<float> speedScale = null)
         {
             if (rt == null) yield break;
             Vector2 home = rt.anchoredPosition;
-            for (float t = 0; t < duration; t += Time.deltaTime)
+            for (float t = 0; t < duration; t += Time.deltaTime * (speedScale?.Invoke() ?? 1f))
             {
                 if (rt == null) yield break;
                 float k = 1f - t / duration;
-                rt.anchoredPosition = home + new Vector2(Random.Range(-1f, 1f), Random.Range(-0.5f, 0.5f)) * (strength * k);
+                rt.anchoredPosition = home + new Vector2(UnityEngine.Random.Range(-1f, 1f), UnityEngine.Random.Range(-0.5f, 0.5f)) * (strength * k);
                 yield return null;
             }
             if (rt != null) rt.anchoredPosition = home;
         }
 
         /// <summary>Phóng to rồi về 1 (nhấn mạnh con số/biểu tượng).</summary>
-        public static IEnumerator Punch(Transform tr, float scale = 1.35f, float duration = 0.22f)
+        public static IEnumerator Punch(Transform tr, float scale = 1.35f, float duration = 0.22f, Func<float> speedScale = null)
         {
             if (tr == null) yield break;
             Vector3 home = tr.localScale;
-            for (float t = 0; t < duration; t += Time.deltaTime)
+            for (float t = 0; t < duration; t += Time.deltaTime * (speedScale?.Invoke() ?? 1f))
             {
                 if (tr == null) yield break;
                 float k = t / duration;

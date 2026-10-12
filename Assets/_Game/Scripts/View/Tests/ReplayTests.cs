@@ -139,6 +139,47 @@ namespace Game.View.Tests
         }
 
         [UnityTest]
+        public IEnumerator ProjectilePrecedesDamageAndReplaySpeedAppliesToWholeSequence()
+        {
+            var a = new BattleUnit(0, BattleSide.A, _db.Find("mosquito").ToDef(), 2, 9);
+            var b = new BattleUnit(100, BattleSide.B, _db.Find("ant").ToDef(), 2, 9);
+            var result = new BattleResult(new List<BattleEvent> {
+                BattleEvent.AbilityEvent(0, AbilityIds.StartSnipeRandom),
+                BattleEvent.DamageEvent(0, 100, 1, 2, 8),
+                BattleEvent.BuffEvent(0, 0, 1, 1, 3, 10),
+                BattleEvent.AttackEvent(0, 100),
+                BattleEvent.DamageEvent(0, 100, 3, 2, 5),
+                BattleEvent.DamageEvent(100, 0, 2, 3, 8),
+                BattleEvent.EndEvent(BattleOutcome.Draw)
+            }, BattleOutcome.Draw, 1, new[] {new BattleUnitSnapshot(a)}, new[] {new BattleUnitSnapshot(b)});
+            var battle = BattleView.Create((RectTransform)_root.transform, _db, _abilities, _skin);
+            bool finished = false;
+            battle.Finished += () => finished = true;
+            float start = Time.realtimeSinceStartup;
+            battle.Play(result, RoundOutcome.Draw);
+            float deadline = start + 12;
+            while (!battle.GetComponentsInChildren<Image>().Any(i => i.name == "Projectile") && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(battle.GetComponentsInChildren<Image>().Any(i => i.name == "Projectile"), Is.True);
+            var enemy = battle.GetComponentsInChildren<UnitView>().Single(u => u.BattleId == 100);
+            Assert.That(enemy.GetComponentsInChildren<Text>().Single(t => t.transform.parent.name == "Hp").text, Is.EqualTo("9"));
+            while (!finished && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(finished, Is.True);
+            float normal = Time.realtimeSinceStartup - start;
+            Assert.That(enemy.GetComponentsInChildren<Text>().Single(t => t.transform.parent.name == "Hp").text, Is.EqualTo("5"));
+            Assert.That(enemy.Rect.anchoredPosition.x, Is.GreaterThan(0));
+            battle.ToggleSpeed();
+            finished = false;
+            start = Time.realtimeSinceStartup;
+            battle.Play(result, RoundOutcome.Draw);
+            deadline = start + 12;
+            while (!finished && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(finished, Is.True);
+            Assert.That(Time.realtimeSinceStartup - start, Is.LessThan(normal * 0.8f));
+            Assert.That(battle.GetComponentsInChildren<UnitView>().Single(u => u.BattleId == 100)
+                .GetComponentsInChildren<Text>().Single(t => t.transform.parent.name == "Hp").text, Is.EqualTo("5"));
+        }
+
+        [UnityTest]
         public IEnumerator SummonInsertsAtLiveIndexOnBothSidesAndUsesTokenData()
         {
             var a = new BattleUnit(0, BattleSide.A, _db.Find("ant").ToDef(), 2, 3);

@@ -71,3 +71,7 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 ## 2026-10-12 — Codex T4
 - Kéo shop/food/board bằng ghost không chặn raycast, thả vào board hoặc Bán gọi lại đường xử lý bấm-bấm. CheckBuy quyết định highlight; hủy kéo phục hồi alpha. Test chuỗi thao tác hợp lệ, mua khác loại/thiếu vàng, hủy kéo và reroll. Sửa kiểm tra null Unity cho CanvasGroup/CardFlip/ValuePunch.
 - Unity 6000.3.21f1, bản sao project: 104/104 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.
+
+## 2026-10-12 — Codex T5
+- Combat có vào sân so le, Hop va chạm/retreat, Shake + flash khi trúng, projectile trước Damage kỹ năng (kể cả nguồn đã faint), Buff hạt xanh + Punch, faint xoay/bay/mờ, banner nảy. Thời gian Fx/Wait/text đọc tốc độ replay x1/x2. Đồng bộ hai mô tả vừa đổi theo commit cân bằng của làn Logic.
+- Unity 6000.3.21f1, bản sao project: 105/105 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.

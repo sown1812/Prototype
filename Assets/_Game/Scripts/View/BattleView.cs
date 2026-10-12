@@ -26,6 +26,12 @@ namespace Game.View
         private bool _hasOutcome;
         private RoundOutcome _outcome;
         private int _hpLoss;
+        private UnitView _frontA;
+        private UnitView _frontB;
+        private Vector2 _homeA;
+        private Vector2 _homeB;
+        private bool _abilityDamage;
+        private readonly Dictionary<int, Vector2> _lastPositions = new Dictionary<int, Vector2>();
 
         private readonly Dictionary<int, UnitView> _views = new Dictionary<int, UnitView>();
         private readonly List<UnitView> _aliveA = new List<UnitView>();
@@ -78,6 +84,7 @@ namespace Game.View
         {
             _speed = _speed > 1f ? 1f : 2f;
             _speedButton.SetLabel(Localization.Format("speed", _speed));
+            foreach (var unit in _views.Values) if (unit != null) unit.AnimationSpeed = _speed;
         }
 
         public void Hide()
@@ -106,6 +113,9 @@ namespace Game.View
         {
             foreach (var v in _views.Values) if (v != null) Destroy(v.gameObject);
             _views.Clear();
+            _lastPositions.Clear();
+            _frontA = _frontB = null;
+            _abilityDamage = false;
             _aliveA.Clear();
             _aliveB.Clear();
             for (int i = _field.childCount - 1; i >= 0; i--) Destroy(_field.GetChild(i).gameObject);
@@ -115,6 +125,7 @@ namespace Game.View
         {
             var v = UnitView.Create(_field, _skin);
             v.BattleId = s.Id;
+            v.AnimationSpeed = _speed;
             v.Set(s.Def, s.Attack, s.Health, _db.Find(s.Def.Id));
             v.SetLevel(s.Level, -1);
             v.Face(s.Side == BattleSide.A);
@@ -133,34 +144,70 @@ namespace Game.View
 
         private IEnumerator Relayout()
         {
-            float d = 0.25f / _speed;
-            for (int i = 0; i < _aliveA.Count; i++) StartCoroutine(Tween.Move(_aliveA[i].Rect, SlotPos(true, i), d));
-            for (int i = 0; i < _aliveB.Count; i++) StartCoroutine(Tween.Move(_aliveB[i].Rect, SlotPos(false, i), d));
+            for (int i = 0; i < _aliveA.Count; i++) StartCoroutine(Fx.Hop(_aliveA[i].Rect, SlotPos(true, i), 0.25f, 18, () => _speed));
+            for (int i = 0; i < _aliveB.Count; i++) StartCoroutine(Fx.Hop(_aliveB[i].Rect, SlotPos(false, i), 0.25f, 18, () => _speed));
             yield return Wait(0.27f);
         }
 
-        private WaitForSeconds Wait(float seconds) => new WaitForSeconds(seconds / _speed);
+        private IEnumerator Wait(float seconds)
+        {
+            for (float t = 0; t < seconds; t += Time.deltaTime * _speed) yield return null;
+        }
+
+        private IEnumerator EnterTeams()
+        {
+            foreach (var unit in _aliveA) unit.Rect.anchoredPosition += Vector2.left * 1200;
+            foreach (var unit in _aliveB) unit.Rect.anchoredPosition += Vector2.right * 1200;
+            for (int i = 0; i < Mathf.Max(_aliveA.Count, _aliveB.Count); i++)
+            {
+                if (i < _aliveA.Count)
+                {
+                    var unit = _aliveA[i];
+                    var target = SlotPos(true, i);
+                    StartCoroutine(Fx.Hop(unit.Rect, target, 0.4f, 16, () => _speed));
+                }
+                if (i < _aliveB.Count)
+                {
+                    var unit = _aliveB[i];
+                    var target = SlotPos(false, i);
+                    StartCoroutine(Fx.Hop(unit.Rect, target, 0.4f, 16, () => _speed));
+                }
+                yield return Wait(0.05f);
+            }
+            yield return Wait(0.4f);
+        }
+
+        private IEnumerator ReturnFronts()
+        {
+            if (_frontA == null && _frontB == null) yield break;
+            if (_frontA != null) StartCoroutine(Fx.Hop(_frontA.Rect, _homeA, 0.16f, 12, () => _speed));
+            if (_frontB != null) StartCoroutine(Fx.Hop(_frontB.Rect, _homeB, 0.16f, 12, () => _speed));
+            yield return Wait(0.16f);
+            _frontA = _frontB = null;
+        }
 
         private UnitView Get(int id) => _views.TryGetValue(id, out var v) ? v : null;
 
         private IEnumerator Run(BattleResult result, RoundOutcome outcome)
         {
-            yield return Wait(0.5f);
+            yield return EnterTeams();
             bool needRelayout = false;
 
             foreach (var e in result.Events)
             {
+                if (e.Type != BattleEventType.Damage) yield return ReturnFronts();
                 switch (e.Type)
                 {
                     case BattleEventType.AbilityTrigger:
                     {
+                        _abilityDamage = true;
                         var v = Get(e.SourceId);
-                        var ability = _abilities.Get(e.AbilityId);
-                        if (v != null)
+                        if (v != null || _lastPositions.ContainsKey(e.SourceId))
                         {
-                            v.Flash(Ui.Highlight);
-                            FloatingText.SpawnLocalized(_field, v.Rect.anchoredPosition + new Vector2(0, 150),
-                                "ability", Ui.Highlight, 24, 1.2f / _speed);
+                            if (v != null) v.Flash(Ui.Highlight);
+                            var pos = v != null ? v.Rect.anchoredPosition : _lastPositions[e.SourceId];
+                            FloatingText.SpawnLocalized(_field, pos + new Vector2(0, 150),
+                                "ability", Ui.Highlight, 24, 1.2f, () => _speed);
                         }
                         yield return Wait(0.55f);
                         break;
@@ -172,10 +219,19 @@ namespace Game.View
                             yield return Relayout();
                             needRelayout = false;
                         }
-                        var a = Get(e.SourceId);
-                        var b = Get(e.TargetId);
-                        if (a != null) StartCoroutine(Lunge(a.Rect, 1));
-                        if (b != null) StartCoroutine(Lunge(b.Rect, -1));
+                        _abilityDamage = false;
+                        _frontA = Get(e.SourceId);
+                        _frontB = Get(e.TargetId);
+                        if (_frontA != null)
+                        {
+                            _homeA = _frontA.Rect.anchoredPosition;
+                            StartCoroutine(Fx.Hop(_frontA.Rect, new Vector2(-64, _homeA.y), 0.18f, 36, () => _speed));
+                        }
+                        if (_frontB != null)
+                        {
+                            _homeB = _frontB.Rect.anchoredPosition;
+                            StartCoroutine(Fx.Hop(_frontB.Rect, new Vector2(64, _homeB.y), 0.18f, 36, () => _speed));
+                        }
                         yield return Wait(0.18f);
                         break;
                     }
@@ -184,9 +240,19 @@ namespace Game.View
                         var v = Get(e.TargetId);
                         if (v != null)
                         {
+                            bool melee = !_abilityDamage && ((_frontA != null && _frontB != null) &&
+                                ((e.SourceId == _frontA.BattleId && e.TargetId == _frontB.BattleId) ||
+                                 (e.SourceId == _frontB.BattleId && e.TargetId == _frontA.BattleId)));
+                            var source = Get(e.SourceId);
+                            if (!melee && (source != null || _lastPositions.ContainsKey(e.SourceId)))
+                            {
+                                var from = source != null ? source.Rect.anchoredPosition : _lastPositions[e.SourceId];
+                                yield return Fx.Projectile(_field, from, v.Rect.anchoredPosition, Ui.AttackColor, 0.3f, 100, () => _speed);
+                            }
                             v.SetStats(e.Attack, e.Health);
                             v.Flash(Ui.Bad);
-                            FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 90), "-" + e.Amount, Ui.Bad, 48, 0.8f / _speed);
+                            StartCoroutine(Fx.Shake(v.Rect, 10, 0.12f, () => _speed));
+                            FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 90), "-" + e.Amount, Ui.Bad, 48, 0.8f, () => _speed);
                         }
                         yield return Wait(0.15f);
                         break;
@@ -198,8 +264,9 @@ namespace Game.View
                         {
                             v.SetStats(e.Attack, e.Health);
                             v.Flash(Ui.Good);
+                            Fx.Burst(this, _field, v.Rect.anchoredPosition, Ui.Good, 12, 260, 0.4f, () => _speed);
                             FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 90),
-                                "+" + e.AttackDelta + "/+" + e.HealthDelta, Ui.Good, 40, 0.9f / _speed);
+                                "+" + e.AttackDelta + "/+" + e.HealthDelta, Ui.Good, 40, 0.9f, () => _speed);
                         }
                         yield return Wait(0.35f);
                         break;
@@ -211,6 +278,7 @@ namespace Game.View
                         {
                             _aliveA.Remove(v);
                             _aliveB.Remove(v);
+                            _lastPositions[e.TargetId] = v.Rect.anchoredPosition;
                             _views.Remove(e.TargetId);
                             StartCoroutine(DieRoutine(v));
                         }
@@ -238,6 +306,7 @@ namespace Game.View
                     {
                         if (needRelayout) yield return Relayout();
                         ShowBanner(outcome);
+                        StartCoroutine(Fx.Punch(_banner.transform.parent, 1.15f, 0.35f, () => _speed));
                         yield return Wait(1.6f);
                         break;
                     }
@@ -277,18 +346,20 @@ namespace Game.View
             else _banner.text = Localization.Get("combat");
         }
 
-        private IEnumerator Lunge(RectTransform rt, int dir)
-        {
-            Vector2 home = rt.anchoredPosition;
-            yield return Tween.Move(rt, home + new Vector2(60 * dir, 0), 0.08f / _speed);
-            yield return Tween.Move(rt, home, 0.1f / _speed);
-        }
-
         private IEnumerator DieRoutine(UnitView v)
         {
             var cg = v.gameObject.AddComponent<CanvasGroup>();
-            StartCoroutine(Tween.Fade(cg, 0f, 0.25f / _speed));
-            yield return Tween.Scale(v.transform, 0.3f, 0.25f / _speed);
+            var home = v.Rect.anchoredPosition;
+            var rotation = v.Rect.localRotation;
+            for (float t = 0; t < 0.35f; t += Time.deltaTime * _speed)
+            {
+                if (v == null) yield break;
+                float k = t / 0.35f;
+                v.Rect.anchoredPosition = home + Vector2.up * (90 * k);
+                v.Rect.localRotation = rotation * Quaternion.Euler(0, 0, 35 * k);
+                cg.alpha = 1 - k;
+                yield return null;
+            }
             if (v != null) Destroy(v.gameObject);
         }
     }
