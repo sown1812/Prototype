@@ -1,0 +1,199 @@
+﻿using System;
+using Game.Data;
+using Game.Logic;
+using Game.Net;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Game.View
+{
+    /// <summary>Server events choose screens; the UI never advances a round or computes a result.</summary>
+    public sealed class OnlineGameController : MonoBehaviour
+    {
+        public OnlineMenuView Menu { get; private set; }
+        public PrepController Prep { get; private set; }
+        public BattleView Battle { get; private set; }
+        public PlayerTableView Players { get; private set; }
+        public GameOverView Result { get; private set; }
+        public IOnlineGameSession Session => _session;
+        private Func<IOnlineGameSession> _factory;
+        private IOnlineGameSession _session;
+        private UnitDatabase _db;
+        private UiSkin _skin;
+        private HudView _hud;
+        private RectTransform _root;
+        private GameObject _warning;
+        private GameObject _battleWait;
+        private StateDto _state;
+        private float _prepDeadline;
+        private int _lastPlayedRound = -1;
+        private int _shownRound = -1;
+        private bool _replaying;
+        private bool _disposed;
+
+        public static OnlineGameController Create(RectTransform parent, UnitDatabase db, UiSkin skin, Func<IOnlineGameSession> factory = null)
+        {
+            var root = Ui.Rect("OnlineGame", parent).Stretch();
+            var c = root.gameObject.AddComponent<OnlineGameController>();
+            c._root = root; c._db = db; c._skin = skin;
+            c._factory = factory ?? (() => new OnlineSessionAdapter(db));
+            c.Battle = BattleView.Create(root, db, AbilityRegistry.CreateDefault(), skin);
+            c.Battle.Finished += c.OnBattleFinished;
+            c._hud = HudView.Create(root, skin);
+            c.Players = PlayerTableView.Create(root);
+            c.Menu = OnlineMenuView.Create(root, skin);
+            c.Result = GameOverView.Create(root, skin);
+            c.Result.RestartRequested += c.FindMatch;
+            c.Menu.FindRequested += c.FindMatch;
+            c.Menu.CancelRequested += () => c.ReturnToStart("online_hint");
+            var warning = Ui.Surface("VersionWarning", root, new Color(0.98f, 0.80f, 0.34f));
+            warning.rectTransform.Place(0.5f, 0, Vector2.zero, new Vector2(1600, 28));
+            var label = Ui.LocalizedText("WarningText", warning.transform, "data_mismatch", 16, Ui.Dark);
+            label.rectTransform.Stretch();
+            c._warning = warning.gameObject;
+            var wait = Ui.Surface("BattleWait", root, Ui.Paper);
+            wait.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -250), new Vector2(1260, 64));
+            var waitText = Ui.LocalizedText("WaitingText", wait.transform, "waiting_opponents", 25, Ui.Dark);
+            waitText.rectTransform.Stretch();
+            c._battleWait = wait.gameObject;
+            c.ReturnToStart("online_hint");
+            return c;
+        }
+
+        public void FindMatch()
+        {
+            string url = Menu.ServerInput.text.Trim();
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || (address.Scheme != "ws" && address.Scheme != "wss") || string.IsNullOrEmpty(address.Host))
+            { Menu.ShowStart("invalid_server"); return; }
+            string name = Menu.NameInput.text.Trim();
+            if (name.Length == 0) name = Localization.Get("default_player");
+            PlayerPrefs.SetString(OnlineMenuView.NamePreference, name);
+            PlayerPrefs.SetString(OnlineMenuView.ServerPreference, url);
+            PlayerPrefs.Save();
+            DisconnectSession();
+            _state = null; _lastPlayedRound = _shownRound = -1; _replaying = false;
+            Battle.Hide(); Result.Hide(); Players.gameObject.SetActive(false); _hud.gameObject.SetActive(false); _battleWait.SetActive(false);
+            if (Prep != null) { Prep.Hide(); Destroy(Prep.gameObject); Prep = null; }
+            Menu.ShowStart(); Menu.SetBusy(true);
+            try
+            {
+                _session = _factory();
+                Prep = PrepController.Create(_root, _session.Shop, _db, AbilityRegistry.CreateDefault(), _hud, _skin);
+                Prep.ReadyRequested += OnReady;
+                Prep.Hide();
+                // HUD and player strip sit above prep; menu and result remain overlays.
+                _hud.transform.SetAsLastSibling(); Players.transform.SetAsLastSibling();
+                Menu.transform.SetAsLastSibling(); Result.transform.SetAsLastSibling(); _battleWait.transform.SetAsLastSibling(); _warning.transform.SetAsLastSibling();
+                Subscribe(_session, true);
+                _session.Connect(url, name);
+            }
+            catch (Exception) { ReturnToStart("connect_failed"); }
+        }
+
+        private void Subscribe(IOnlineGameSession session, bool add)
+        {
+            if (add)
+            {
+                session.Connected += OnConnected; session.LobbyChanged += OnLobby; session.StateChanged += OnState;
+                session.BattleReceived += OnBattle; session.GameOver += OnResult; session.Error += OnError; session.Disconnected += OnDisconnected;
+            }
+            else
+            {
+                session.Connected -= OnConnected; session.LobbyChanged -= OnLobby; session.StateChanged -= OnState;
+                session.BattleReceived -= OnBattle; session.GameOver -= OnResult; session.Error -= OnError; session.Disconnected -= OnDisconnected;
+            }
+        }
+        private void OnConnected() => _session?.QuickMatch();
+        private void OnLobby(LobbyDto lobby)
+        {
+            if (_session == null || lobby == null) return;
+            Menu.ShowLobby(lobby, _session.PlayerId);
+            _warning.SetActive(!_session.DefsMatch);
+        }
+        private bool SelfEliminated()
+        {
+            if (_session == null || _state?.players == null) return false;
+            foreach (var p in _state.players) if (p != null && p.id == _session.PlayerId) return p.eliminated;
+            return false;
+        }
+        private void OnState(StateDto state)
+        {
+            if (_session == null || state == null) return;
+            _state = state; _prepDeadline = Time.unscaledTime + Mathf.Max(0, state.timeLeft);
+            _warning.SetActive(!_session.DefsMatch);
+            Players.SetPlayers(state.players, _session.PlayerId);
+            Players.gameObject.SetActive(true);
+            _hud.gameObject.SetActive(true);
+            _hud.Refresh(_session.Shop.State, state.phase == "Prep" ? state.timeLeft : -1, true);
+            if (state.phase == "Prep")
+            {
+                _replaying = false; Battle.Hide(); _battleWait.SetActive(false);
+                if (SelfEliminated())
+                { Prep.Hide(); Menu.ShowWaiting(true); Players.transform.SetAsLastSibling(); return; }
+                Menu.Hide();
+                if (!Prep.gameObject.activeSelf || _shownRound != state.round)
+                { _shownRound = state.round; Prep.Show(state.timeLeft, state.ready); }
+                else Prep.SyncServer(state.timeLeft, state.ready, true);
+                if (!string.IsNullOrEmpty(state.lastResult) && Enum.TryParse(state.lastResult, out ShopResult error) && error != ShopResult.Ok)
+                    Prep.ShowServerError(error);
+            }
+            else
+            {
+                Prep.SyncServer(-1, state.ready, false); Prep.Hide();
+                if (state.phase == "Battle" && !_replaying && !Battle.gameObject.activeSelf)
+                { Menu.ShowWaiting(SelfEliminated()); Players.transform.SetAsLastSibling(); }
+            }
+        }
+        private void OnReady() { if (_state?.phase == "Prep" && !SelfEliminated()) _session?.ToggleReady(); }
+        private void OnBattle(BattleDto dto, BattleResult result)
+        {
+            if (_session == null || dto == null || result == null || dto.round <= _lastPlayedRound) return;
+            _lastPlayedRound = dto.round; _replaying = true;
+            Prep.Hide(); Menu.Hide(); Result.Hide(); _battleWait.SetActive(false);
+            Players.gameObject.SetActive(true); _hud.gameObject.SetActive(true);
+            var outcome = dto.outcome == "win" ? RoundOutcome.Win : dto.outcome == "loss" ? RoundOutcome.Loss : RoundOutcome.Draw;
+            Battle.Play(result, outcome, dto.hpLoss, dto.selfIsA, dto.opponentName, dto.ghost);
+        }
+        private void OnBattleFinished()
+        {
+            if (!_replaying || _session == null) return;
+            _replaying = false;
+            _battleWait.SetActive(true);
+            _session.BattleDone();
+        }
+        private void OnResult(ResultDto result)
+        {
+            if (_session == null || result == null) return;
+            _replaying = false; Battle.Hide(); Prep.Hide(); Menu.Hide(); _battleWait.SetActive(false);
+            _hud.gameObject.SetActive(false); Players.gameObject.SetActive(false);
+            Result.Show(result, _session.PlayerId);
+        }
+        private void OnError(string error) => ReturnToStart(error != null && error.StartsWith("Không kết nối", StringComparison.Ordinal) ? "connect_failed" : "server_error");
+        private void OnDisconnected() => ReturnToStart("disconnected");
+        private void Update()
+        {
+            if (_session == null) return;
+            _warning.SetActive(!_session.DefsMatch);
+            if (_state?.phase == "Prep" && Prep != null && Prep.gameObject.activeSelf)
+                Prep.SetDisplayedTime(Mathf.Max(0, _prepDeadline - Time.unscaledTime));
+        }
+        private void ReturnToStart(string message)
+        {
+            DisconnectSession(); _state = null; _replaying = false;
+            if (Prep != null) Prep.Hide();
+            Battle.Hide(); Result.Hide(); Players.gameObject.SetActive(false); _hud.gameObject.SetActive(false);
+            _warning.SetActive(false); _battleWait.SetActive(false); Menu.ShowStart(message);
+        }
+        private void DisconnectSession()
+        {
+            var old = _session; _session = null;
+            if (old == null) return;
+            Subscribe(old, false); old.Dispose();
+        }
+        private void OnDestroy()
+        {
+            if (_disposed) return;
+            _disposed = true; DisconnectSession();
+        }
+    }
+}

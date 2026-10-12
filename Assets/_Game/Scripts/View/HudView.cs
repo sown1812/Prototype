@@ -8,7 +8,10 @@ namespace Game.View
     /// <summary>Thanh trên cùng: Vàng, Máu, Cúp, Vòng, Đồng hồ.</summary>
     public sealed class HudView : MonoBehaviour
     {
+        private bool _online;
         private Text _gold;
+        /// <summary>Vị trí ô vàng – đích cho hiệu ứng xu bay.</summary>
+        public RectTransform GoldAnchor => _gold != null ? _gold.rectTransform : null;
         private Text _hp;
         private Text _wins;
         private Text _round;
@@ -60,14 +63,14 @@ namespace Game.View
         }
 
         /// <summary>timeLeft &lt; 0 = ẩn đồng hồ.</summary>
-        public void Refresh(PlayerState p, float timeLeft)
+        public void Refresh(PlayerState p, float timeLeft, bool online = false)
         {
             if (p == null) return;
             _player = p;
             _timeLeft = timeLeft;
             if (_shownGold != p.Gold) { if (_shownGold != int.MinValue && isActiveAndEnabled) PunchValue(_gold); _shownGold = p.Gold; _gold.text = p.Gold.ToString(); }
             if (_shownHp != p.Hp) { if (_shownHp != int.MinValue && isActiveAndEnabled) PunchValue(_hp); _shownHp = p.Hp; _hp.text = p.Hp.ToString(); }
-            if (_shownWins != p.Wins) { _shownWins = p.Wins; _wins.text = p.Wins + " / " + GameRules.WinsToVictory; }
+            if (_shownWins != p.Wins || _online != online) { _shownWins = p.Wins; _online = online; _wins.text = online ? p.Wins.ToString() : p.Wins + " / " + GameRules.WinsToVictory; }
             if (_shownRound != p.Round) { _shownRound = p.Round; _round.text = p.Round.ToString("00"); }
             int seconds = timeLeft >= 0 ? Mathf.CeilToInt(timeLeft) : -1;
             if (_shownSeconds != seconds)
@@ -88,6 +91,6 @@ namespace Game.View
 
         private void OnEnable() => Localization.Changed += RefreshLanguage;
         private void OnDisable() => Localization.Changed -= RefreshLanguage;
-        private void RefreshLanguage() => Refresh(_player, _timeLeft);
+        private void RefreshLanguage() => Refresh(_player, _timeLeft, _online);
     }
 }

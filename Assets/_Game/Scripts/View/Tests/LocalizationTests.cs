@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using Game.Data;
 using Game.Logic;
+using Game.Net;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.TestTools;
@@ -99,7 +100,7 @@ namespace Game.View.Tests
             loop.StartGame();
             loop.Player.Shop[0] = database.Find("turtle").ToDef();
             var hud = HudView.Create((RectTransform)_root.transform, skin);
-            var prep = PrepController.Create((RectTransform)_root.transform, loop, database, abilities, hud, skin, 30);
+            var prep = PrepController.Create((RectTransform)_root.transform, loop.Shop, database, abilities, hud, skin);
             prep.Show();
             prep.GetComponentsInChildren<Button>().Single(b => b.name == "Shop0").onClick.Invoke();
             var gold = loop.Player.Gold;
@@ -129,12 +130,12 @@ namespace Game.View.Tests
             var loop = new GameLoop(database.ToDefs(), new SeededRandom(1), AbilityRegistry.CreateDefault());
             loop.StartGame();
             var gameOver = GameOverView.Create((RectTransform)_root.transform, skin);
-            gameOver.Show(loop);
+            gameOver.Show(new ResultDto { placement = 1, standings = new[] { new PlayerSummaryDto { id = "self", name = "Player", hp = 10, wins = 10, placement = 1 } } }, "self");
             Localization.SetLanguage(GameLanguage.English, false);
             Assert.That(unit.GetComponentsInChildren<Text>().Single(t => t.name == "Name").text, Is.EqualTo("Crocodile"));
             Assert.That(unit.GetComponentsInChildren<Text>().Single(t => t.name == "Level").text, Is.EqualTo("Lv 2 3/5"));
             Assert.That(unit.GetComponentsInChildren<Text>().Any(t => t.text == "Frozen"), Is.True);
-            Assert.That(gameOver.GetComponentsInChildren<Text>().Single(t => t.name == "Detail").text, Does.StartWith("Round"));
+            Assert.That(gameOver.GetComponentsInChildren<Text>().Single(t => t.name == "Detail").text, Is.EqualTo(Localization.Get("first_place")));
             Localization.SetLanguage(GameLanguage.Vietnamese, false);
             Assert.That(unit.GetComponentsInChildren<Text>().Single(t => t.name == "Name").text, Is.EqualTo("Cá sấu"));
         }
@@ -151,7 +152,7 @@ namespace Game.View.Tests
             var loop = new GameLoop(database.ToDefs(), new SeededRandom(6), abilities);
             loop.StartGame();
             var hud = HudView.Create((RectTransform)_root.transform, skin);
-            var prep = PrepController.Create((RectTransform)_root.transform, loop, database, abilities, hud, skin, 0);
+            var prep = PrepController.Create((RectTransform)_root.transform, loop.Shop, database, abilities, hud, skin);
             var info = prep.GetComponentsInChildren<Text>(true).Single(t => t.name == "Info");
             foreach (var language in new[] {GameLanguage.Vietnamese, GameLanguage.English})
             {

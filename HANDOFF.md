@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-13 — Codex T9
+- Hoàn thiện phần VIEW online đang dở: GameBootstrap dùng OnlineGameController; PrepController nhận IShopActions, thao tác chỉ dự đoán tại chỗ và được StateChanged ghi đè. HUD, bảng 4 người, lobby, kết quả và cảnh báo dữ liệu có Việt/Anh. BattleView đảo hai phía theo selfIsA, phát Summon và chỉ gửi BattleDone khi replay kết thúc.
+- OnlineSessionAdapter / IOnlineGameSession là biên View để kiểm thử bằng session giả. ReplayTests bỏ fixture offline đã lỗi thời; OnlineFlowTests kiểm tra vòng 11, tier 6, sửa trạng thái khi server từ chối, sẵn sàng, replay trùng và hủy subscription. Giữ các hook Feel đã bàn giao.
+- Unity 6000.3.21f1 trên bản sao project: **121/121 test pass**, compile sạch. Smoke Editor + Windows build có sẵn trong `.utmp/editor-smoke.json` / `player-smoke.json`: cùng phòng C1107E, tới vòng 9, cả selfIsA true/false, replayMatches=true. Không sửa Logic/Online/Net/Server hoặc ProjectSettings.
+
 Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, chỉ ghi đề xuất ở đây.
 
 > **2026-10-12 – Chốt dùng bản trên `main` (M0–M7).** Bản M1+M2 trong worktree `game-logic` (`GameConstants`, `ShopResultCode`, `ShopLogic` static) **không dùng nữa** – agent làn đó cần rebase lên `main` và làm tiếp trên API dưới đây.

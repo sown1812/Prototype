@@ -164,6 +164,7 @@ namespace Game.View
             img.preserveAspect = false;
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
+            btn.onClick.AddListener(Feel.Click);
             if (onClick != null) btn.onClick.AddListener(() => onClick());
             var t = Text("Label", img.transform, label, 30, Color.white);
             t.rectTransform.Stretch();

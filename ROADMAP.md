@@ -102,7 +102,7 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [LOGIC] `Match` 4 người, kho quân chung kiểu TFT, ghép cặp + bóng, loại & xếp hạng; `IShopActions`.
 - [x] [LOGIC] Server .NET WebSocket (phòng, tìm trận nhanh, bot lấp chỗ, đồng hồ), giao thức `Game.Net`, phiên client `Game.Online`.
 - [x] [LOGIC] Kiểm tra: 4 client giả chơi hết ván, 0 lệch kết quả; test JsonUtility ↔ System.Text.Json trong Unity.
-- [ ] [VIEW] T9 trong `CODEX_TASKS.md`: màn bắt đầu, phòng chờ, prep online, bảng 4 người, battle online, kết thúc.
+- [x] [VIEW] T9 trong `CODEX_TASKS.md`: màn bắt đầu, phòng chờ, prep online, bảng 4 người, battle online, kết thúc.
 - [ ] Deploy server lên VPS (wss://).
 
 ## Sau prototype (chưa làm)

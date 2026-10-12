@@ -9,19 +9,22 @@ namespace Game.View
 {
     /// <summary>
     /// Pha chuẩn bị. Bấm quân shop → bấm ô trống để mua; bấm 2 ô bàn để đổi chỗ; chọn quân rồi bấm Bán.
-    /// Chỉ gọi ShopLogic / đọc PlayerState, không tự tính luật.
+    /// Chỉ gọi IShopActions / đọc PlayerState, không tự tính luật.
     /// </summary>
     public sealed class PrepController : MonoBehaviour
     {
         private const float SlotSpacing = 218f;
 
-        public event Action EndTurnRequested;
+        public event Action ReadyRequested;
 
-        private GameLoop _loop;
+        private IShopActions _shop;
+        private bool _actionsEnabled = true;
+        private bool _ready;
+        private bool _readyPending;
+        private Button _readyButton;
         private UnitDatabase _db;
         private AbilityRegistry _abilities;
         private HudView _hud;
-        private float _prepSeconds;
         private float _timeLeft;
         private UiSkin _skin;
 
@@ -58,21 +61,20 @@ namespace Game.View
         private int _selectedBoard = -1;
         private int _selectedFood = -1;
 
-        private ShopLogic Shop => _loop.Shop;
-        private PlayerState Player => _loop.Player;
+        private IShopActions Shop => _shop;
+        private PlayerState Player => _shop.State;
 
-        public static PrepController Create(RectTransform parent, GameLoop loop, UnitDatabase db, AbilityRegistry abilities,
-            HudView hud, UiSkin skin, float prepSeconds)
+        public static PrepController Create(RectTransform parent, IShopActions shop, UnitDatabase db, AbilityRegistry abilities,
+            HudView hud, UiSkin skin)
         {
             var root = Ui.Rect("Prep", parent).Stretch();
 
             var c = root.gameObject.AddComponent<PrepController>();
             c._root = root;
-            c._loop = loop;
+            c._shop = shop;
             c._db = db;
             c._abilities = abilities;
             c._hud = hud;
-            c._prepSeconds = prepSeconds;
             c._skin = skin;
             c.Build(skin);
             return c;
@@ -91,18 +93,18 @@ namespace Game.View
             _slotColor = Ui.Paper;
 
             var teamLabel = Ui.LocalizedText("TeamLabel", _root, "team", 40, Color.white, TextAnchor.MiddleLeft);
-            teamLabel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 320), new Vector2(1068, 64));
+            teamLabel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 284), new Vector2(1068, 64));
             Ui.Emphasize(teamLabel);
             Ui.Outline(teamLabel);
             var front = Ui.LocalizedText("FrontLine", _root, "front", 22, Color.white, TextAnchor.MiddleRight);
-            front.rectTransform.Place(0.5f, 0.5f, new Vector2(415, 316), new Vector2(238, 36));
+            front.rectTransform.Place(0.5f, 0.5f, new Vector2(415, 281), new Vector2(238, 36));
             Ui.Outline(front);
 
             for (int i = 0; i < GameRules.BoardSize; i++)
             {
                 int index = i;
                 // Index 0 = con đứng đầu, hiển thị bên phải cùng giống Super Auto Pets.
-                var pos = new Vector2((2 - i) * SlotSpacing, 140);
+                var pos = new Vector2((2 - i) * SlotSpacing, 105);
                 var slot = Ui.Surface("Board" + i, _root, _slotColor);
                 slot.rectTransform.Place(0.5f, 0.5f, pos, new Vector2(196, 250));
                 var btn = slot.gameObject.AddComponent<Button>();
@@ -187,9 +189,9 @@ namespace Game.View
             _freezeButton = Ui.Button("Freeze", footer.transform, "", Ui.Secondary, OnFreeze, btnSprite);
             ((RectTransform)_freezeButton.transform).Place(1, 0.5f, new Vector2(-566, 0), new Vector2(240, 78));
 
-            var endTurn = Ui.Button("EndTurn", footer.transform, "", Ui.Accent, () => RequestEndTurn(), btnSprite);
-            Ui.Localize(endTurn, () => Localization.Get("battle"));
-            ((RectTransform)endTurn.transform).Place(1, 0.5f, new Vector2(-22, 0), new Vector2(256, 78));
+            _readyButton = Ui.Button("Ready", footer.transform, "", Ui.Accent, () => RequestReady(), btnSprite);
+            Ui.Localize(_readyButton, () => Localization.Get(_ready ? "cancel_ready" : "ready"));
+            ((RectTransform)_readyButton.transform).Place(1, 0.5f, new Vector2(-22, 0), new Vector2(256, 78));
 
             var infoPanel = Ui.Surface("UnitDetails", _root, Ui.Paper);
             infoPanel.rectTransform.Place(1, 0.5f, new Vector2(-56, -210), new Vector2(584, 232));
@@ -207,10 +209,14 @@ namespace Game.View
             Ui.Outline(_message);
         }
 
-        public void Show()
+        public void Show(float timeLeft = -1, bool ready = false)
         {
             gameObject.SetActive(true);
-            _timeLeft = _prepSeconds;
+            Feel.PrepMusic();
+            _timeLeft = timeLeft;
+            _ready = ready;
+            _readyPending = false;
+            _actionsEnabled = true;
             ClearSelection();
             Refresh();
             ShowActivations();
@@ -224,30 +230,37 @@ namespace Game.View
             gameObject.SetActive(false);
         }
 
+        public void SyncServer(float timeLeft, bool ready, bool allowActions)
+        {
+            _timeLeft = timeLeft;
+            _ready = ready;
+            _readyPending = false;
+            _actionsEnabled = allowActions;
+            if (!allowActions) EndDrag();
+            Refresh();
+        }
+
+        public void SetDisplayedTime(float seconds)
+        {
+            _timeLeft = seconds;
+            _hud.Refresh(Player, seconds, true);
+        }
+
+        public void ShowServerError(ShopResult result) => ShowError(result);
+
         private void OnEnable() => Localization.Changed += RefreshLanguage;
         private void OnDisable() { Localization.Changed -= RefreshLanguage; EndDrag(); }
         private void RefreshLanguage()
         {
-            if (_loop == null || _info == null) return;
+            if (_shop == null || _info == null) return;
             Refresh();
             if (_messageTime > 0) _message.text = ErrorText(_lastError);
         }
 
         private void Update()
         {
-            if (_loop.Phase != GamePhase.Prep) return;
-
-            if (_prepSeconds > 0)
-            {
-                _timeLeft -= Time.deltaTime;
-                if (_timeLeft <= 0)
-                {
-                    _timeLeft = 0;
-                    RequestEndTurn();
-                    return;
-                }
-            }
-            _hud.Refresh(Player, _prepSeconds > 0 ? _timeLeft : -1);
+            if (_shop == null) return;
+            _hud.Refresh(Player, _timeLeft, true);
 
             if (_messageTime > 0)
             {
@@ -256,12 +269,15 @@ namespace Game.View
             }
         }
 
-        private void RequestEndTurn()
+        private void RequestReady()
         {
-            if (_loop.Phase != GamePhase.Prep) return;
+            if (!_actionsEnabled) return;
             EndDrag();
             ClearSelection();
-            EndTurnRequested?.Invoke();
+            _readyPending = true;
+            _readyButton.interactable = false;
+            Feel.Ready();
+            ReadyRequested?.Invoke();
         }
 
         private void BindDrag(Image slot, DragOrigin origin, int index)
@@ -272,7 +288,7 @@ namespace Game.View
 
         private void BeginDrag(DragOrigin origin, int index, Image slot, PointerEventData pointer)
         {
-            if (_loop.Phase != GamePhase.Prep || _dragIndex >= 0) return;
+            if (!_actionsEnabled || _dragIndex >= 0) return;
             UnitDef def = origin == DragOrigin.Shop ? Player.Shop[index] : origin == DragOrigin.Board ? Player.Board[index]?.Def : null;
             if (origin == DragOrigin.Food ? Player.FoodShop[index] == null : def == null) return;
             ClearSelection();
@@ -312,7 +328,7 @@ namespace Game.View
 
         private void DropOnBoard(int index)
         {
-            if (_dragIndex < 0 || _loop.Phase != GamePhase.Prep) return;
+            if (_dragIndex < 0 || !_actionsEnabled) return;
             // Reuse the click path, which delegates all validation and mutations to ShopLogic.
             int source = _dragIndex;
             _dragIndex = -1;
@@ -323,7 +339,7 @@ namespace Game.View
 
         private void DropOnSell()
         {
-            if (_dragIndex < 0 || _dragOrigin != DragOrigin.Board || _loop.Phase != GamePhase.Prep) return;
+            if (_dragIndex < 0 || _dragOrigin != DragOrigin.Board || !_actionsEnabled) return;
             _selectedBoard = _dragIndex;
             _dragIndex = -1;
             OnSell();
@@ -341,12 +357,12 @@ namespace Game.View
             if (!hadDrag) return;
             _ignoreClicksUntil = Time.unscaledTime + 0.1f;
             ClearSelection();
-            if (_loop != null && _info != null) Refresh();
+            if (_shop != null && _info != null) Refresh();
         }
 
         private void OnShopClicked(int index)
         {
-            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
+            if (IgnoreClick || !_actionsEnabled) return;
             if (Player.Shop[index] == null) return;
             _selectedBoard = -1;
             _selectedFood = -1;
@@ -356,12 +372,13 @@ namespace Game.View
 
         private void OnBoardClicked(int index)
         {
-            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
+            if (IgnoreClick || !_actionsEnabled) return;
             if (_selectedFood >= 0)
             {
                 var result = Shop.BuyFood(_selectedFood, index);
                 if (result == ShopResult.Ok)
                 {
+                    Feel.Food(_root, _boardSlots[index].rectTransform.anchoredPosition);
                     ClearSelection();
                     ShowActivations();
                     Refresh();
@@ -372,9 +389,13 @@ namespace Game.View
             else if (_selectedShop >= 0)
             {
                 int shopIndex = _selectedShop;
+                bool merging = Player.Board[index] != null;
                 var result = Shop.Buy(shopIndex, index);
                 if (result == ShopResult.Ok)
                 {
+                    var slotPos = _boardSlots[index].rectTransform.anchoredPosition;
+                    if (merging) Feel.Merge(_root, slotPos);
+                    else Feel.Buy(_root, slotPos);
                     ClearSelection();
                     Refresh();
                     _boardUnits[index].Arrive();
@@ -386,8 +407,16 @@ namespace Game.View
             {
                 if (_selectedBoard != index)
                 {
+                    var a = Player.Board[_selectedBoard];
+                    var b = Player.Board[index];
+                    bool merging = a != null && b != null && a.Def.Id == b.Def.Id;
                     var result = Shop.MoveOrMerge(_selectedBoard, index);
-                    if (result == ShopResult.Ok) ShowActivations();
+                    if (result == ShopResult.Ok)
+                    {
+                        if (merging) Feel.Merge(_root, _boardSlots[index].rectTransform.anchoredPosition);
+                        else Feel.Click();
+                        ShowActivations();
+                    }
                     else ShowError(result);
                 }
                 ClearSelection();
@@ -401,7 +430,7 @@ namespace Game.View
 
         private void OnSell()
         {
-            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
+            if (IgnoreClick || !_actionsEnabled) return;
             if (_selectedBoard < 0) return;
             int index = _selectedBoard;
             int goldBefore = Player.Gold;
@@ -410,6 +439,8 @@ namespace Game.View
             if (result == ShopResult.Ok)
             {
                 Fx.Burst(this, _root, pos, Ui.Gold);
+                var goldAnchor = _hud != null ? _hud.GoldAnchor : null;
+                Feel.Sell(_root, pos, goldAnchor != null ? Vfx.PosIn(_root, goldAnchor) : (Vector2?)null, Mathf.Clamp(Player.Gold - goldBefore, 1, 4));
                 FloatingText.SpawnGold(_root, pos + Vector2.up * 80, Player.Gold - goldBefore);
                 ShowActivations();
             }
@@ -420,11 +451,12 @@ namespace Game.View
 
         private void OnFreeze()
         {
-            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
+            if (IgnoreClick || !_actionsEnabled) return;
             if (_selectedFood >= 0)
             {
                 var foodResult = Shop.ToggleFoodFreeze(_selectedFood);
                 if (foodResult != ShopResult.Ok) ShowError(foodResult);
+                else Feel.Freeze(_root, _foodSlots[_selectedFood].rectTransform.anchoredPosition, Player.FoodFrozen[_selectedFood]);
                 ClearSelection();
                 Refresh();
                 return;
@@ -432,13 +464,14 @@ namespace Game.View
             if (_selectedShop < 0) return;
             var result = Shop.ToggleFreeze(_selectedShop);
             if (result != ShopResult.Ok) ShowError(result);
+            else Feel.Freeze(_root, _shopSlots[_selectedShop].rectTransform.anchoredPosition, Player.ShopFrozen[_selectedShop]);
             _selectedShop = -1;
             Refresh();
         }
 
         private void OnReroll()
         {
-            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
+            if (IgnoreClick || !_actionsEnabled) return;
             var result = Shop.Reroll();
             if (result != ShopResult.Ok) ShowError(result);
             _selectedShop = -1;
@@ -446,6 +479,7 @@ namespace Game.View
             Refresh();
             if (result == ShopResult.Ok)
             {
+                Feel.Reroll(_root, _shopSlots[_shopSlots.Length / 2].rectTransform.anchoredPosition);
                 for (int i = 0; i < _shopSlots.Length; i++)
                     if (_shopSlots[i].gameObject.activeSelf && !Player.ShopFrozen[i])
                         FlipCard(_shopSlots[i], i * 0.05f);
@@ -471,7 +505,7 @@ namespace Game.View
 
         private void OnFoodClicked(int index)
         {
-            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
+            if (IgnoreClick || !_actionsEnabled) return;
             if (Player.FoodShop[index] == null) return;
             _selectedBoard = -1;
             _selectedShop = -1;
@@ -483,14 +517,17 @@ namespace Game.View
         {
             foreach (var a in Shop.LastActivations)
             {
+                if (a.BoardIndex < 0 || a.BoardIndex >= _boardSlots.Length) continue;
                 var slot = _boardSlots[a.BoardIndex].rectTransform;
                 FloatingText.SpawnLocalized(_root, slot.anchoredPosition + new Vector2(0, 130),
                     "ability", Ui.Highlight, 24, 1.2f);
                 if (_boardUnits[a.BoardIndex].Def != null) _boardUnits[a.BoardIndex].Flash(Ui.Highlight);
+                Feel.AbilityShop(_root, slot.anchoredPosition);
             }
             int up = Shop.LastLevelUpIndex;
             if (up >= 0)
             {
+                Feel.LevelUp(_root, _boardSlots[up].rectTransform.anchoredPosition);
                 FloatingText.SpawnLocalized(_root, _boardSlots[up].rectTransform.anchoredPosition + new Vector2(0, 145), "level_up", Ui.Gold, 34, 1.4f);
                 Fx.Burst(this, _root, _boardSlots[up].rectTransform.anchoredPosition, Ui.Gold, 16);
                 _boardUnits[up].Flash(Ui.Gold);
@@ -501,6 +538,7 @@ namespace Game.View
         private void ShowError(ShopResult result)
         {
             _lastError = result;
+            Feel.Error();
             _message.text = ErrorText(result);
             _messageTime = 2f;
         }
@@ -523,7 +561,10 @@ namespace Game.View
 
         public void Refresh()
         {
-            if (Player == null) return;
+            if (_shop == null || Player == null) return;
+            if (_selectedShop >= 0 && Player.Shop[_selectedShop] == null) _selectedShop = -1;
+            if (_selectedFood >= 0 && Player.FoodShop[_selectedFood] == null) _selectedFood = -1;
+            if (_selectedBoard >= 0 && Player.Board[_selectedBoard] == null) _selectedBoard = -1;
             _hint.text = Localization.Get(_selectedFood >= 0 ? "feed_hint" : "prep_hint");
 
             for (int i = 0; i < GameRules.BoardSize; i++)
@@ -561,7 +602,9 @@ namespace Game.View
             _freezeButton.gameObject.SetActive(_selectedShop >= 0 || _selectedFood >= 0);
             if (_selectedShop >= 0) _freezeButton.SetLabel(Localization.Get(Player.ShopFrozen[_selectedShop] ? "unfreeze" : "freeze"));
             if (_selectedFood >= 0) _freezeButton.SetLabel(Localization.Get(Player.FoodFrozen[_selectedFood] ? "unfreeze" : "freeze"));
-            _rerollButton.interactable = Player.Gold >= GameRules.RerollCost;
+            _rerollButton.interactable = _actionsEnabled && Player.Gold >= GameRules.RerollCost;
+            _readyButton.interactable = _actionsEnabled && !_readyPending;
+            _readyButton.SetLabel(Localization.Get(_ready ? "cancel_ready" : "ready"));
 
             UnitDef selected = _selectedShop >= 0 ? Player.Shop[_selectedShop] : _selectedBoard >= 0 ? Player.Board[_selectedBoard]?.Def : null;
             _infoTitle.fontSize = selected != null || _selectedFood >= 0 ? 30 : 24;
@@ -587,7 +630,7 @@ namespace Game.View
                 _info.text = Localization.Get("prep_hint");
             }
 
-            _hud.Refresh(Player, _prepSeconds > 0 ? _timeLeft : -1);
+            _hud.Refresh(Player, _timeLeft, true);
         }
     }
 }

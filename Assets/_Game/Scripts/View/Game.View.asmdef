@@ -4,7 +4,9 @@
     "references": [
         "Game.Logic",
         "Game.Data",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Game.Online",
+        "Game.Net"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

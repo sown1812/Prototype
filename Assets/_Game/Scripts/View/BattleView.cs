@@ -29,6 +29,9 @@ namespace Game.View
         private bool _hasOutcome;
         private RoundOutcome _outcome;
         private int _hpLoss;
+        private bool _selfIsA = true;
+        private string _opponentName;
+        private bool _ghost;
         private UnitView _frontA;
         private UnitView _frontB;
         private Vector2 _homeA;
@@ -83,18 +86,19 @@ namespace Game.View
             ground.gameObject.SetActive(skin == null || skin.battleBackground == null);
 
             var you = Ui.LocalizedText("You", root, "you", 30, Color.white);
-            you.rectTransform.Place(0.5f, 0.5f, new Vector2(-500, 230), new Vector2(400, 60));
+            you.rectTransform.Place(0.5f, 0.5f, new Vector2(-500, 160), new Vector2(400, 60));
             Ui.Emphasize(you);
             Ui.Outline(you);
-            var enemy = Ui.LocalizedText("Enemy", root, "enemy", 30, Color.white);
-            enemy.rectTransform.Place(0.5f, 0.5f, new Vector2(500, 230), new Vector2(400, 60));
+            var enemy = Ui.Text("Enemy", root, "", 30, Color.white);
+            LocalizedLabel.Bind(enemy, () => (v._opponentName ?? Localization.Get("enemy")) + (v._ghost ? " " + Localization.Get("ghost") : ""));
+            enemy.rectTransform.Place(0.5f, 0.5f, new Vector2(500, 160), new Vector2(400, 60));
             Ui.Emphasize(enemy);
             Ui.Outline(enemy);
 
             v._field = Ui.Rect("Field", root).Stretch();
 
             var bannerPanel = Ui.Surface("BannerPanel", root, Ui.Panel);
-            bannerPanel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 300), new Vector2(1000, 90));
+            bannerPanel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 250), new Vector2(1000, 80));
             bannerPanel.raycastTarget = false;
             v._banner = Ui.Text("Banner", bannerPanel.transform, "", 42, Color.white);
             v._banner.rectTransform.Stretch();
@@ -120,8 +124,12 @@ namespace Game.View
             gameObject.SetActive(false);
         }
 
-        public void Play(BattleResult result, RoundOutcome outcome, int hpLoss = -1)
+        public void Play(BattleResult result, RoundOutcome outcome, int hpLoss = -1, bool selfIsA = true, string opponentName = null, bool ghost = false)
         {
+            Feel.BattleMusic();
+            _selfIsA = selfIsA;
+            _opponentName = opponentName;
+            _ghost = ghost;
             _hpLoss = hpLoss;
             _hasOutcome = false;
             gameObject.SetActive(true);
@@ -133,6 +141,8 @@ namespace Game.View
             foreach (var s in result.StartA) Spawn(s, _aliveA);
             foreach (var s in result.StartB) Spawn(s, _aliveB);
             LayoutInstant();
+            var enemy = GetComponentsInChildren<Text>(true);
+            foreach (var text in enemy) if (text.name == "Enemy") text.text = (_opponentName ?? Localization.Get("enemy")) + (_ghost ? " " + Localization.Get("ghost") : "");
             StartCoroutine(Run(result, outcome));
         }
 
@@ -155,13 +165,13 @@ namespace Game.View
             v.AnimationSpeed = _speed;
             v.Set(s.Def, s.Attack, s.Health, _db.Find(s.Def.Id));
             v.SetLevel(s.Level, -1);
-            v.Face(s.Side == BattleSide.A);
+            v.Face((s.Side == BattleSide.A) == _selfIsA);
             _views[s.Id] = v;
             list.Add(v);
         }
 
-        private static Vector2 SlotPos(bool sideA, int index) =>
-            new Vector2(sideA ? -(FrontX + index * Spacing) : FrontX + index * Spacing, -22 + index * 12);
+        private Vector2 SlotPos(bool sideA, int index) =>
+            new Vector2(sideA == _selfIsA ? -(FrontX + index * Spacing) : FrontX + index * Spacing, -22 + index * 12);
 
         private void LayoutInstant()
         {
@@ -187,8 +197,8 @@ namespace Game.View
 
         private IEnumerator EnterTeams()
         {
-            foreach (var unit in _aliveA) unit.Rect.anchoredPosition += Vector2.left * 1200;
-            foreach (var unit in _aliveB) unit.Rect.anchoredPosition += Vector2.right * 1200;
+            foreach (var unit in _aliveA) unit.Rect.anchoredPosition += (_selfIsA ? Vector2.left : Vector2.right) * 1200;
+            foreach (var unit in _aliveB) unit.Rect.anchoredPosition += (_selfIsA ? Vector2.right : Vector2.left) * 1200;
             for (int i = 0; i < Mathf.Max(_aliveA.Count, _aliveB.Count); i++)
             {
                 if (i < _aliveA.Count)
@@ -237,6 +247,7 @@ namespace Game.View
                         {
                             if (v != null) v.Flash(Ui.Highlight);
                             var pos = v != null ? v.Rect.anchoredPosition : _lastPositions[e.SourceId];
+                            Feel.Ability(_field, pos);
                             FloatingText.SpawnLocalized(_field, pos + new Vector2(0, 150),
                                 "ability", Ui.Highlight, 24, 1.2f, () => _speed);
                         }
@@ -251,17 +262,18 @@ namespace Game.View
                             needRelayout = false;
                         }
                         _abilityDamage = false;
+                        Feel.Attack();
                         _frontA = Get(e.SourceId);
                         _frontB = Get(e.TargetId);
                         if (_frontA != null)
                         {
                             _homeA = _frontA.Rect.anchoredPosition;
-                            StartCoroutine(Fx.Hop(_frontA.Rect, new Vector2(-64, _homeA.y), 0.18f, 36, () => _speed));
+                            StartCoroutine(Fx.Hop(_frontA.Rect, new Vector2(_selfIsA ? -64 : 64, _homeA.y), 0.18f, 36, () => _speed));
                         }
                         if (_frontB != null)
                         {
                             _homeB = _frontB.Rect.anchoredPosition;
-                            StartCoroutine(Fx.Hop(_frontB.Rect, new Vector2(64, _homeB.y), 0.18f, 36, () => _speed));
+                            StartCoroutine(Fx.Hop(_frontB.Rect, new Vector2(_selfIsA ? 64 : -64, _homeB.y), 0.18f, 36, () => _speed));
                         }
                         yield return Wait(0.18f);
                         break;
@@ -278,10 +290,12 @@ namespace Game.View
                             if (!melee && (source != null || _lastPositions.ContainsKey(e.SourceId)))
                             {
                                 var from = source != null ? source.Rect.anchoredPosition : _lastPositions[e.SourceId];
+                                Feel.Projectile();
                                 yield return Fx.Projectile(_field, from, v.Rect.anchoredPosition, Ui.AttackColor, 0.3f, 100, () => _speed);
                             }
                             v.SetStats(e.Attack, e.Health);
                             v.Flash(Ui.Bad);
+                            Feel.Hit(_field, v.Rect.anchoredPosition, e.Amount);
                             StartCoroutine(Fx.Shake(v.Rect, 10, 0.12f, () => _speed));
                             FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 90), "-" + e.Amount, Ui.Bad, 48, 0.8f, () => _speed);
                         }
@@ -295,6 +309,7 @@ namespace Game.View
                         {
                             v.SetStats(e.Attack, e.Health);
                             v.Flash(Ui.Good);
+                            Feel.Buff(_field, v.Rect.anchoredPosition);
                             Fx.Burst(this, _field, v.Rect.anchoredPosition, Ui.Good, 12, 260, 0.4f, () => _speed);
                             FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 90),
                                 "+" + e.AttackDelta + "/+" + e.HealthDelta, Ui.Good, 40, 0.9f, () => _speed);
@@ -310,6 +325,7 @@ namespace Game.View
                             _aliveA.Remove(v);
                             _aliveB.Remove(v);
                             _lastPositions[e.TargetId] = v.Rect.anchoredPosition;
+                            Feel.Faint(_field, v.Rect.anchoredPosition);
                             _views.Remove(e.TargetId);
                             StartCoroutine(DieRoutine(v));
                         }
@@ -329,6 +345,7 @@ namespace Game.View
                             new Vector2(UnitView.Size, UnitView.Size));
                         summoned.Pop();
                         summoned.Flash(Ui.Good);
+                        Feel.Summon(_field, summoned.Rect.anchoredPosition);
                         yield return Relayout();
                         needRelayout = false;
                         break;
@@ -337,6 +354,8 @@ namespace Game.View
                     {
                         if (needRelayout) yield return Relayout();
                         ShowBanner(outcome);
+                        Feel.Result(_field.root as RectTransform,
+                            outcome == RoundOutcome.Win ? "win" : outcome == RoundOutcome.Loss ? "loss" : "draw");
                         StartCoroutine(Fx.Punch(_banner.transform.parent, 1.15f, 0.35f, () => _speed));
                         yield return Wait(1.6f);
                         break;
