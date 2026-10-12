@@ -79,3 +79,7 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 ## 2026-10-13 — Codex T6
 - uGUI có bóng elip mềm cho prep/battle, nền hai lớp parallax, ArenaPlane hình thang và hàng quân chéo (cuối hàng nhỏ hơn 7%). Dọn chữ/hạt cũ khi đóng prep; nhãn Con giáp nằm riêng trên metadata. Smoke test thao tác qua nút UI với seed 2, thấy Phoenix tier 6 vòng 11, thắng 10 trận và kết thúc vòng 14. Đã render/kiểm tra Việt + Anh: .utmp/previews/; fixture dùng roster hiện tại.
 - Unity 6000.3.21f1, bản sao project: 111/111 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.
+
+## 2026-10-13 — Codex T7
+- ART_ORDER.md có 23 quân mới + 2 token + 4 đồ ăn, đúng 29 tên PNG theo ID/importer, 512×512, prefix chung, alpha thật, hướng phải và chi tiết văn hóa Việt cho Con giáp. Xóa toàn bộ mục beaver/dodo/flamingo; phân biệt 7 sprite quân đã có với đơn hàng mới. Kiểm tra tên file đối chiếu UnitData và UiSkin.
+- Unity 6000.3.21f1, bản sao project: 111/111 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.

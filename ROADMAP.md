@@ -117,4 +117,4 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [VIEW] T4: Kéo thả mua / ăn / xếp quân / bán.
 - [x] [VIEW] T5: Animation combat và tốc độ x1 / x2.
 - [x] [VIEW] T6: Cảnh 2.5D bằng uGUI: bóng, parallax và phối cảnh.
-- [ ] [VIEW] T7: ART_ORDER cho 23 quân, 2 token và 4 đồ ăn.
+- [x] [VIEW] T7: ART_ORDER cho 23 quân, 2 token và 4 đồ ăn.
