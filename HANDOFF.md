@@ -1,0 +1,33 @@
+# HANDOFF
+
+Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, chỉ ghi đề xuất ở đây.
+
+> **2026-10-12 – Chốt dùng bản trên `main` (M0–M7).** Bản M1+M2 trong worktree `game-logic` (`GameConstants`, `ShopResultCode`, `ShopLogic` static) **không dùng nữa** – agent làn đó cần rebase lên `main` và làm tiếp trên API dưới đây.
+
+## Assembly
+| Assembly | Thư mục | Ghi chú |
+|---|---|---|
+| `Game.Logic` | `Scripts/Logic` | C# thuần, `noEngineReferences: true` |
+| `Game.Logic.Tests` | `Tests` | EditMode, NUnit |
+| `Game.Data` | `Scripts/Data` | ScriptableObject, tham chiếu Game.Logic |
+| `Game.View` | `Scripts/View` | MonoBehaviour/uGUI, tham chiếu Game.Logic, Game.Data, Unity.InputSystem |
+
+## Logic API (namespace `Game.Logic`)
+- `GameRules` – hằng số (`BoardSize=5`, `ShopSize=3`, `UnitCost=3`, `SellValue=1`, `RerollCost=1`, `GoldPerRound=10`, `StartHp=5`, `LossDamage=1`, `WinsToVictory=10`, `MaxBattleTurns=200`, `MaxTier=3`) + `MaxTierForRound(round)`.
+- `UnitDef(id, name, attack, health, tier, abilityId)` – bất biến.
+- `UnitInstance(def)` – `Attack`, `Health` (đã gồm buff vĩnh viễn), `BuffAttack/BuffHealth`, `AddBuff()`, `Clone()`.
+- `PlayerState` – `Gold, Hp, Round, Wins, Board[5], Shop[3]`. **`Board[0]` = con đứng đầu.**
+- `IRandom.Next(max)`, `IRandom.Range(min, max)`; `SeededRandom(seed)`.
+- `ShopLogic(state, pool, random, abilities)` – `Buy(shop, board)`, `Sell(board)`, `Reroll()`, `Swap(a, b)`, `StartRound()` (Round+1, **vàng đặt lại 10** như SAP, reroll miễn phí), `RollShop()`. Trả `ShopResult` (`Ok, NotEnoughGold, InvalidIndex, ShopSlotEmpty, BoardSlotOccupied, BoardSlotEmpty, SameSlot`). `LastActivations` = kỹ năng OnBuy/OnSell vừa kích hoạt.
+- `BattleSimulator.Run(boardA, boardB, random, abilities)` → `BattleResult { Events, Winner, Turns, StartA, StartB }`. Id quân: bên A = index ô, bên B = 100 + index ô.
+- `BattleEvent` – `Attack` (2 con đầu lao vào nhau), `Damage`, `Die`, `AbilityTrigger`, `Buff`, `BattleEnd`. Damage/Buff mang sẵn chỉ số mới (`Attack/Health`) để View hiển thị, không cần tự tính.
+- `OpponentGenerator(pool).Generate(round, random)` – 2 quân ở vòng 1, +1 quân mỗi 2 vòng, cộng (round-1)*2 điểm chỉ số.
+- `GameLoop(pool, random, abilities)` – `StartGame()`, `EndTurn()` (sinh đối thủ, combat, áp kết quả, Phase=Battle), `NextRound()` (Prep, hoặc GameOver). `IsVictory/IsDefeat`.
+- `AbilityRegistry.CreateDefault()` + `AbilityIds` – 10 kỹ năng: OnFaint ×4, OnBattleStart ×3, OnBuy ×1, OnSell ×2.
+
+## View (namespace `Game.View`)
+- Scene `Assets/_Game/Scenes/Game.unity` chỉ có Camera + `GameBootstrap` (gán `UnitDatabase`, `UiSkin`, `seed`, `prepSeconds`). Toàn bộ UI dựng bằng code lúc chạy.
+- Art: xem `ART_ORDER.md`. Gán sprite vào `UnitData.sprite` và `UiSkin.asset`; ô trống = hình màu tạm.
+
+## Cần kiểm tra trong Editor
+- Logic đã compile + 72 test pass bằng dotnet/NUnit ngoài Unity. View đã compile với DLL của Unity 6000.3.21f1. **Chưa chạy Play mode / Test Runner trong Unity** (Editor đang mở nên không chạy batchmode được).
