@@ -92,5 +92,10 @@ API mới trong `OnlineSession` (commit kèm file này): `CreateRoom()`, `JoinRo
 - Trận có `battle.spectating`: tiêu đề "Đang xem: <subjectName>", không trừ mạng; bảng 4 người cho phép bấm tên người còn sống để `Spectate`.
 - Nút cài đặt: thanh trượt `AudioService.Instance.SetSfxVolume/SetMusicVolume`. Gọi `Feel.MatchFound()` khi phòng bắt đầu, `Feel.Tick()` mỗi giây trong 5 giây cuối.
 
+## T11 – Lỗi hiển thị (từ lần chạy thử bản build 2026-10-13)
+- Trận: thẻ quân bị vỡ – ô tên và nhãn "T1" trắng lơ lửng phía trên con vật, không có nền thẻ phía sau.
+- Trận: hai con đầu va nhau ở giữa thì tên chồng lên nhau ("Muỗi Muỗi", "Vịt Vịt") – tách khoảng cách hoặc ẩn tên khi va chạm.
+- HUD: ô chiến thắng hiện "0 / 10" trong trận nhưng chỉ "0" ở pha chuẩn bị – thống nhất một kiểu.
+
 ## Xong khi
 Compile sạch, toàn bộ test Logic + View pass, chơi được 1 ván tới vòng ≥ 11 thấy quân tier 6, Summon hiển thị đúng, cả hai ngôn ngữ không lỗi chữ.
