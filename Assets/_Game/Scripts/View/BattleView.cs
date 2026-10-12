@@ -64,7 +64,7 @@ namespace Game.View
             Ui.Outline(v._banner);
 
             v._speedButton = Ui.Button("Speed", root, "x1", new Color(0.3f, 0.3f, 0.4f), v.ToggleSpeed, skin != null ? skin.button : null);
-            ((RectTransform)v._speedButton.transform).Place(1f, 1f, new Vector2(-30, -120), new Vector2(140, 80));
+            ((RectTransform)v._speedButton.transform).Place(1f, 1f, new Vector2(-30, -120), new Vector2(200, 80));
             return v;
         }
 

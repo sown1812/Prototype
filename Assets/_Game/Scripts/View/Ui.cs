@@ -84,6 +84,9 @@ namespace Game.View
         public static Button Button(string name, Transform parent, string label, Color color, Action onClick, Sprite sprite = null)
         {
             var img = Image(name, parent, color, sprite);
+            // Nút nhỏ hơn viền 9-slice của sprite bị bóp dẹt → kéo giãn nguyên hình.
+            img.type = UnityEngine.UI.Image.Type.Simple;
+            img.preserveAspect = false;
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             if (onClick != null) btn.onClick.AddListener(() => onClick());
