@@ -3,6 +3,7 @@ using Game.Data;
 using Game.Logic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace Game.View
 {
@@ -45,6 +46,13 @@ namespace Game.View
         private ShopResult _lastError;
         private float _messageTime;
         private Color _slotColor;
+
+        private DragOrigin _dragOrigin;
+        private int _dragIndex = -1;
+        private RectTransform _dragGhost;
+        private CanvasGroup _dragSource;
+        private float _ignoreClicksUntil;
+        private bool IgnoreClick => _dragIndex >= 0 || Time.unscaledTime < _ignoreClicksUntil;
 
         private int _selectedShop = -1;
         private int _selectedBoard = -1;
@@ -101,6 +109,8 @@ namespace Game.View
                 btn.transition = Selectable.Transition.None;
                 btn.onClick.AddListener(() => OnBoardClicked(index));
                 _boardSlots[i] = slot;
+                BindDrag(slot, DragOrigin.Board, index);
+                slot.gameObject.AddComponent<PrepDropTarget>().Configure(() => DropOnBoard(index));
                 _boardEmpty[i] = Ui.LocalizedText("Empty", slot.transform, "empty", 21, Ui.Muted);
                 _boardEmpty[i].rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(170, 38));
                 _boardUnits[i] = UnitView.Create(slot.transform, skin);
@@ -132,6 +142,7 @@ namespace Game.View
                 btn.transition = Selectable.Transition.None;
                 btn.onClick.AddListener(() => OnShopClicked(index));
                 _shopSlots[i] = slot;
+                BindDrag(slot, DragOrigin.Shop, index);
                 _shopEmpty[i] = Ui.LocalizedText("Empty", slot.transform, "empty", 21, Ui.Muted);
                 _shopEmpty[i].rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(170, 38));
                 _shopUnits[i] = UnitView.Create(slot.transform, skin);
@@ -147,6 +158,7 @@ namespace Game.View
                 button.transition = Selectable.Transition.None;
                 button.onClick.AddListener(() => OnFoodClicked(index));
                 _foodSlots[i] = slot;
+                BindDrag(slot, DragOrigin.Food, index);
                 _foodEmpty[i] = Ui.LocalizedText("Empty", slot.transform, "empty", 19, Ui.Muted);
                 _foodEmpty[i].rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(138, 32));
                 _foodViews[i] = FoodView.Create(slot.transform);
@@ -167,6 +179,7 @@ namespace Game.View
             ((RectTransform)_rerollButton.transform).Place(1, 0.5f, new Vector2(-298, 0), new Vector2(248, 78));
 
             _sellButton = Ui.Button("Sell", footer.transform, "", new Color(0.68f, 0.27f, 0.22f), OnSell, btnSprite);
+            _sellButton.gameObject.AddComponent<PrepDropTarget>().Configure(DropOnSell);
             Ui.Localize(_sellButton, () => Localization.Format("sell", GameRules.SellValue));
             ((RectTransform)_sellButton.transform).Place(1, 0.5f, new Vector2(-566, 0), new Vector2(240, 78));
 
@@ -203,10 +216,10 @@ namespace Game.View
             ShowActivations();
         }
 
-        public void Hide() => gameObject.SetActive(false);
+        public void Hide() { EndDrag(); gameObject.SetActive(false); }
 
         private void OnEnable() => Localization.Changed += RefreshLanguage;
-        private void OnDisable() => Localization.Changed -= RefreshLanguage;
+        private void OnDisable() { Localization.Changed -= RefreshLanguage; EndDrag(); }
         private void RefreshLanguage()
         {
             if (_loop == null || _info == null) return;
@@ -240,12 +253,94 @@ namespace Game.View
         private void RequestEndTurn()
         {
             if (_loop.Phase != GamePhase.Prep) return;
+            EndDrag();
             ClearSelection();
             EndTurnRequested?.Invoke();
         }
 
+        private void BindDrag(Image slot, DragOrigin origin, int index)
+        {
+            slot.gameObject.AddComponent<PrepDragSource>().Configure(
+                e => BeginDrag(origin, index, slot, e), UpdateDrag, EndDrag);
+        }
+
+        private void BeginDrag(DragOrigin origin, int index, Image slot, PointerEventData pointer)
+        {
+            if (_loop.Phase != GamePhase.Prep || _dragIndex >= 0) return;
+            UnitDef def = origin == DragOrigin.Shop ? Player.Shop[index] : origin == DragOrigin.Board ? Player.Board[index]?.Def : null;
+            if (origin == DragOrigin.Food ? Player.FoodShop[index] == null : def == null) return;
+            ClearSelection();
+            _ignoreClicksUntil = 0;
+            _dragOrigin = origin;
+            _dragIndex = index;
+            if (origin == DragOrigin.Shop) _selectedShop = index;
+            else if (origin == DragOrigin.Board) _selectedBoard = index;
+            else _selectedFood = index;
+            Refresh();
+            _dragSource = slot.GetComponent<CanvasGroup>();
+            if (_dragSource == null) _dragSource = slot.gameObject.AddComponent<CanvasGroup>();
+            _dragSource.alpha = 0.4f;
+            _dragGhost = Ui.Rect("DragPreview", _root);
+            _dragGhost.sizeDelta = new Vector2(UnitView.Size, 232);
+            var group = _dragGhost.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            if (origin == DragOrigin.Food) FoodView.Create(_dragGhost).Set(Player.FoodShop[index], _skin, false);
+            else
+            {
+                var preview = UnitView.Create(_dragGhost, _skin);
+                var unit = origin == DragOrigin.Board ? Player.Board[index] : null;
+                preview.Set(def, unit?.Attack ?? def.Attack, unit?.Health ?? def.Health, _db.Find(def.Id));
+                if (unit != null) preview.SetLevel(unit.Level, unit.Exp);
+            }
+            _dragGhost.SetAsLastSibling();
+            UpdateDrag(pointer);
+        }
+
+        private void UpdateDrag(PointerEventData pointer)
+        {
+            if (_dragGhost == null) return;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_root, pointer.position, pointer.pressEventCamera, out var local))
+                _dragGhost.anchoredPosition = local;
+        }
+
+        private void DropOnBoard(int index)
+        {
+            if (_dragIndex < 0 || _loop.Phase != GamePhase.Prep) return;
+            // Reuse the click path, which delegates all validation and mutations to ShopLogic.
+            int source = _dragIndex;
+            _dragIndex = -1;
+            if (_dragOrigin == DragOrigin.Board) _selectedBoard = source;
+            OnBoardClicked(index);
+            EndDrag();
+        }
+
+        private void DropOnSell()
+        {
+            if (_dragIndex < 0 || _dragOrigin != DragOrigin.Board || _loop.Phase != GamePhase.Prep) return;
+            _selectedBoard = _dragIndex;
+            _dragIndex = -1;
+            OnSell();
+            EndDrag();
+        }
+
+        private void EndDrag()
+        {
+            bool hadDrag = _dragGhost != null || _dragIndex >= 0;
+            if (_dragGhost != null) Destroy(_dragGhost.gameObject);
+            _dragGhost = null;
+            if (_dragSource != null) _dragSource.alpha = 1;
+            _dragSource = null;
+            _dragIndex = -1;
+            if (!hadDrag) return;
+            _ignoreClicksUntil = Time.unscaledTime + 0.1f;
+            ClearSelection();
+            if (_loop != null && _info != null) Refresh();
+        }
+
         private void OnShopClicked(int index)
         {
+            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
             if (Player.Shop[index] == null) return;
             _selectedBoard = -1;
             _selectedFood = -1;
@@ -255,6 +350,7 @@ namespace Game.View
 
         private void OnBoardClicked(int index)
         {
+            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
             if (_selectedFood >= 0)
             {
                 var result = Shop.BuyFood(_selectedFood, index);
@@ -299,6 +395,7 @@ namespace Game.View
 
         private void OnSell()
         {
+            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
             if (_selectedBoard < 0) return;
             int index = _selectedBoard;
             int goldBefore = Player.Gold;
@@ -317,6 +414,7 @@ namespace Game.View
 
         private void OnFreeze()
         {
+            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
             if (_selectedFood >= 0)
             {
                 var foodResult = Shop.ToggleFoodFreeze(_selectedFood);
@@ -334,6 +432,7 @@ namespace Game.View
 
         private void OnReroll()
         {
+            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
             var result = Shop.Reroll();
             if (result != ShopResult.Ok) ShowError(result);
             _selectedShop = -1;
@@ -352,7 +451,8 @@ namespace Game.View
 
         private static void FlipCard(Image slot, float delay)
         {
-            var flip = slot.GetComponent<CardFlip>() ?? slot.gameObject.AddComponent<CardFlip>();
+            var flip = slot.GetComponent<CardFlip>();
+            if (flip == null) flip = slot.gameObject.AddComponent<CardFlip>();
             flip.Play(delay);
         }
 
@@ -365,6 +465,7 @@ namespace Game.View
 
         private void OnFoodClicked(int index)
         {
+            if (IgnoreClick || _loop.Phase != GamePhase.Prep) return;
             if (Player.FoodShop[index] == null) return;
             _selectedBoard = -1;
             _selectedShop = -1;
@@ -426,7 +527,8 @@ namespace Game.View
                 _boardUnits[i].Set(u != null ? u.Def : null, u != null ? u.Attack : 0, u != null ? u.Health : 0, u != null ? _db.Find(u.Def.Id) : null);
                 if (u != null) _boardUnits[i].SetLevel(u.Level, u.Exp);
                 bool targetable = _selectedShop >= 0 && Shop.CheckBuy(_selectedShop, i) == ShopResult.Ok;
-                if (_selectedFood >= 0) targetable = u != null;
+                if (_selectedFood >= 0) targetable = u != null && Player.Gold >= GameRules.FoodCost;
+                if (_dragIndex >= 0 && _dragOrigin == DragOrigin.Board) targetable = i != _dragIndex;
                 _boardSlots[i].color = i == _selectedBoard ? new Color(0.78f, 0.91f, 0.86f) : targetable ? new Color(0.86f, 0.94f, 0.76f) : _slotColor;
             }
 

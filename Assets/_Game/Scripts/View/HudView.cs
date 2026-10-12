@@ -81,7 +81,8 @@ namespace Game.View
         private void PunchValue(Text value)
         {
             // One routine per value; repeated updates never multiply the resting scale.
-            var effect = value.GetComponent<ValuePunch>() ?? value.gameObject.AddComponent<ValuePunch>();
+            var effect = value.GetComponent<ValuePunch>();
+            if (effect == null) effect = value.gameObject.AddComponent<ValuePunch>();
             effect.Play();
         }
 

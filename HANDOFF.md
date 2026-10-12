@@ -67,3 +67,7 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - **Cần làm ở View:** màn chọn chế độ (Thường / Blitz / Thử thách ngày – Daily dùng `new SeededRandom(GameSettings.DailySeed(...UTC hôm nay))`), GameBootstrap truyền settings + dùng `settings.PrepSeconds`, HUD hiển thị `Settings.WinsToVictory` thay vì hằng số 10.
 - **Cần sửa Localization:** mô tả `end_turn_grow_self` đổi thành "Cuối lượt: tự +1 máu (×cấp)." / "End of turn: gain +1 health (×level)."; `end_turn_buff_front` thành "+1/+1" thay vì "+2/+2".
 - Cân bằng chỉ số 19 UnitData theo mô phỏng 96k trận – xem `PLAYTEST.md`.
+
+## 2026-10-12 — Codex T4
+- Kéo shop/food/board bằng ghost không chặn raycast, thả vào board hoặc Bán gọi lại đường xử lý bấm-bấm. CheckBuy quyết định highlight; hủy kéo phục hồi alpha. Test chuỗi thao tác hợp lệ, mua khác loại/thiếu vàng, hủy kéo và reroll. Sửa kiểm tra null Unity cho CanvasGroup/CardFlip/ValuePunch.
+- Unity 6000.3.21f1, bản sao project: 104/104 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.

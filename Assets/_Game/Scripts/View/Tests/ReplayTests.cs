@@ -9,6 +9,7 @@ using UnityEditor.TestTools;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 namespace Game.View.Tests
 {
@@ -69,6 +70,72 @@ namespace Game.View.Tests
             prep.Show();
             Assert.That(prep.GetComponentsInChildren<Text>().Any(t => t.name == "Float" && t.text == Localization.Get("ability")), Is.True);
             Assert.That(loop.Player.Gold, Is.EqualTo(gold));
+        }
+
+        [UnityTest]
+        public IEnumerator DragRoutesBuyFoodMoveMergeSellAndRejectsInvalidPurchase()
+        {
+            var loop = new GameLoop(_db.ToDefs(), new SeededRandom(4), _abilities);
+            loop.StartGame();
+            loop.Player.Shop[0] = _db.Find("ant").ToDef();
+            loop.Player.Shop[1] = _db.Find("ant").ToDef();
+            loop.Player.Shop[2] = _db.Find("mosquito").ToDef();
+            loop.Player.FoodShop[0] = FoodCatalog.All.Single(f => f.Id == "apple");
+            var hud = HudView.Create((RectTransform)_root.transform, _skin);
+            var prep = PrepController.Create((RectTransform)_root.transform, loop, _db, _abilities, hud, _skin, 0);
+            prep.Show();
+            var eventRoot = new GameObject("Test events", typeof(EventSystem));
+            eventRoot.transform.SetParent(_root.transform);
+            var pointer = new PointerEventData(eventRoot.GetComponent<EventSystem>()) { position = new Vector2(300, 300) };
+            Drag(prep, "Shop0", "Board0", pointer);
+            Assert.That(loop.Player.Board[0].Def.Id, Is.EqualTo("ant"));
+            Assert.That(loop.Player.Gold, Is.EqualTo(7));
+            yield return new WaitForSeconds(0.12f);
+            Drag(prep, "Shop2", "Board0", pointer);
+            Assert.That(loop.Player.Shop[2], Is.Not.Null);
+            Assert.That(loop.Player.Gold, Is.EqualTo(7));
+            yield return new WaitForSeconds(0.12f);
+            Drag(prep, "Shop1", "Board0", pointer);
+            Assert.That(loop.Player.Board[0].Exp, Is.EqualTo(1));
+            yield return new WaitForSeconds(0.12f);
+            int attack = loop.Player.Board[0].Attack;
+            Drag(prep, "Food0", "Board0", pointer);
+            Assert.That(loop.Player.Board[0].Attack, Is.EqualTo(attack + 1));
+            Assert.That(loop.Player.FoodShop[0], Is.Null);
+            yield return new WaitForSeconds(0.12f);
+            Drag(prep, "Board0", "Board3", pointer);
+            Assert.That(loop.Player.Board[0], Is.Null);
+            Assert.That(loop.Player.Board[3], Is.Not.Null);
+            yield return new WaitForSeconds(0.12f);
+            int gold = loop.Player.Gold;
+            Drag(prep, "Board3", "Sell", pointer);
+            Assert.That(loop.Player.Board[3], Is.Null);
+            Assert.That(loop.Player.Gold, Is.EqualTo(gold + GameRules.SellValue));
+            yield return new WaitForSeconds(0.12f);
+            prep.GetComponentsInChildren<Button>().Single(b => b.name == "Reroll").onClick.Invoke();
+            yield return new WaitForSeconds(0.7f);
+            Assert.That(prep.GetComponentsInChildren<Button>().Single(b => b.name == "Shop2").transform.localScale, Is.EqualTo(Vector3.one));
+            // Cancellation restores the visual and does not buy; an unaffordable drag has no lit targets.
+            loop.Player.Gold = 0;
+            prep.Refresh();
+            var source = prep.GetComponentsInChildren<Button>().Single(b => b.name == "Shop2").gameObject;
+            ExecuteEvents.Execute(source, pointer, ExecuteEvents.beginDragHandler);
+            foreach (var board in prep.GetComponentsInChildren<Image>().Where(i => i.name.StartsWith("Board")))
+                Assert.That(board.color, Is.EqualTo(Ui.Paper));
+            ExecuteEvents.Execute(source, pointer, ExecuteEvents.endDragHandler);
+            Assert.That(source.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1));
+            Assert.That(loop.Player.Shop[2], Is.Not.Null);
+        }
+
+        private static void Drag(PrepController prep, string from, string to, PointerEventData pointer)
+        {
+            var buttons = prep.GetComponentsInChildren<Button>(true);
+            var source = buttons.Single(b => b.name == from).gameObject;
+            ExecuteEvents.Execute(source, pointer, ExecuteEvents.beginDragHandler);
+            var target = buttons.Single(b => b.name == to).gameObject;
+            Assert.That(target.activeInHierarchy, Is.True, to);
+            ExecuteEvents.Execute(target, pointer, ExecuteEvents.dropHandler);
+            ExecuteEvents.Execute(source, pointer, ExecuteEvents.endDragHandler);
         }
 
         [UnityTest]
