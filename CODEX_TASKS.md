@@ -1,0 +1,63 @@
+# CODEX TASKS – làn VIEW + DATA (2026-10-12)
+
+Đọc `AGENTS.md`. **Không sửa `Scripts/Logic/` và `Tests/`** (Claude giữ làn Logic). Logic đã xong & commit `fce71a2`, 91 test pass. Làm tuần tự T1→T7, mỗi task 1 commit (`VIEW: ...`), chạy test Unity như lần trước, cập nhật `ROADMAP.md` + ghi ngắn vào `HANDOFF.md`.
+
+## API Logic mới (chỉ đọc)
+- **Roster 32 UnitData** trong `Data/Units` (30 bán + 2 token tier 0). `UnitDef.IsZodiac` (bool), `UnitData.zodiac`. Tier 1–6 (`GameRules.MaxTier = 6`).
+- `BattleEventType.Summon`: `TargetId` = id mới (≥200), `SourceId` = con vừa bị hạ, `Side`, `Index` (vị trí trong hàng **còn sống** bên đó, 0 = đầu), `Def`, `Attack`, `Health`. Token: `SummonDefs.ToadBaby` (`toad_baby`), `SummonDefs.PhoenixChick` (`phoenix_chick`) – tra sprite bằng `UnitDatabase.Find(def.Id)` như thường.
+- Trigger mới: `OnHurt` (trong trận, đi qua `AbilityTrigger` event như cũ), `OnStartTurn` (chạy trong `ShopLogic.StartRound()`), `OnEndTurn` (chạy trong `GameLoop.EndTurn()` trước trận). Cả hai đều ghi `Shop.LastActivations` (abilityId, boardIndex).
+- 30 ability id: `AbilityIds` (10 cũ) + `AbilityIds2` (20 mới) – mô tả tiếng Việt ở `Ability.Description`.
+
+## T1 – Localization cho roster mới
+- `Localization.cs`: xoá `unit.beaver/dodo/flamingo`; thêm `unit.<id>` cho bảng dưới; thêm chuỗi Việt/Anh cho 20 ability id mới (tiếng Việt lấy nguyên `Description`, tiếng Anh dịch sát nghĩa, giữ "(×cấp)" → "(×level)").
+- Sửa test View đang giả định 10 quân → duyệt toàn bộ `UnitDatabase` (32), kiểm độ vừa chữ cho cả 30 mô tả.
+
+| id | VI | EN | | id | VI | EN |
+|---|---|---|---|---|---|---|
+| ant | Kiến | Ant | | crocodile | Cá sấu | Crocodile |
+| mosquito | Muỗi | Mosquito | | bear | Gấu | Bear |
+| toad | Cóc | Toad | | pig | Lợn (Hợi) | Pig (Hợi) |
+| duck | Vịt | Duck | | snake | Rắn (Tỵ) | Snake (Tỵ) |
+| rat | Chuột (Tý) | Rat (Tý) | | horse | Ngựa (Ngọ) | Horse (Ngọ) |
+| otter | Rái cá | Otter | | elephant | Voi | Elephant |
+| hedgehog | Nhím | Hedgehog | | saola | Sao la | Saola |
+| carp | Cá chép | Carp | | liondance | Lân | Lion Dancer |
+| rooster | Gà (Dậu) | Rooster (Dậu) | | buffalo | Trâu (Sửu) | Buffalo (Sửu) |
+| cat | Mèo (Mão) | Cat (Mão) | | tiger | Hổ (Dần) | Tiger (Dần) |
+| crane | Hạc | Crane | | dragon | Rồng (Thìn) | Dragon (Thìn) |
+| turtle | Rùa | Turtle | | phoenix | Phượng hoàng | Phoenix |
+| dog | Chó (Tuất) | Dog (Tuất) | | goldenturtle | Kim Quy | Golden Turtle |
+| goat | Dê (Mùi) | Goat (Mùi) | | lacbird | Chim Lạc | Lac Bird |
+| monkey | Khỉ (Thân) | Monkey (Thân) | | jaderabbit | Thỏ Ngọc | Jade Rabbit |
+| toad_baby | Cóc con | Toadlet | | phoenix_chick | Phượng non | Phoenix Chick |
+
+## T2 – Hỗ trợ cơ chế mới trong View
+- `BattleView`: xử lý `Summon` (tạo UnitView, chèn vào list sống đúng `Index`, relayout có tween).
+- Thẻ quân: nhãn nhỏ "Con giáp" / "Zodiac" khi `Def.IsZodiac`; tier hiển thị tới 6.
+- `PrepController.Show()`: hiện `Shop.LastActivations` (kỹ năng đầu lượt, vd Gà +vàng) như Buy/Sell đang làm.
+
+## T3 – Animation pha chuẩn bị (dùng `View/Fx.cs`: Burst, Projectile, Hop, Shake, Punch)
+- Idle: thân quân nhấp nhô nhẹ (sin, lệch pha ngẫu nhiên), không ảnh hưởng layout.
+- Mua: quân rơi xuống ô + nảy (scale 0→1.15→1). Bán: Burst + chữ "+N vàng" bay lên.
+- Reroll: thẻ shop lật (scaleX 1→0→1, so le 0.05s). Đóng băng: viền xanh băng fade-in.
+- Chỉ số đổi: badge Công/Máu `Punch`. HUD vàng/mạng đổi: `Punch` con số.
+- Lên cấp: Burst vàng + "Lên cấp!" (đã có chuỗi).
+
+## T4 – Kéo thả
+- Kéo quân shop → ô bàn (Buy, ô trùng loại = gộp), đồ ăn → quân (BuyFood), quân bàn → ô bàn (`MoveOrMerge`), quân bàn → nút Bán (Sell). Giữ nguyên thao tác bấm-bấm. Ô hợp lệ sáng lên khi đang kéo (dùng `Shop.CheckBuy`).
+
+## T5 – Animation trận
+- Mở trận: hai đội trượt vào từ hai mép (so le). Va chạm: hai con đầu `Hop` về giữa, rung + nháy đỏ khi trúng, rồi lùi về.
+- Kỹ năng gây sát thương (event Damage có `SourceId` ≠ con đang va chạm): `Projectile` từ nguồn tới mục tiêu trước khi trừ máu.
+- Bị hạ: xoay + bay lên + mờ; hàng sau `Hop` tiến lên. Buff: hạt xanh + Punch badge. Banner kết quả nảy vào.
+- Tốc độ x1/x2 áp dụng cho mọi thời lượng.
+
+## T6 – Cảnh 2.5D (vẫn uGUI/sprite 2D)
+- Bóng elip mờ dưới mỗi quân (prep + battle), nền trận 2 lớp parallax nhẹ, sân đấu dạng mặt phẳng nghiêng (ảnh nền + hàng quân hơi chéo/xa nhỏ hơn 5–8%). Không đổi renderer, không thêm package.
+
+## T7 – ART_ORDER.md
+- Thêm mục mới cho 23 quân chưa có hình + 2 token + 4 đồ ăn, **tên file = `<id>.png`** (đồ ăn: `food_apple/salad/chocolate/pear.png`) để `ArtAutoImporter` tự gán. Cùng style prefix, quay mặt phải, 512×512. Con giáp: thêm chi tiết văn hoá Việt (khăn, chuông, hoa văn trống đồng) để khác thú thường. Đã có hình: ant, mosquito, otter, hedgehog, turtle, crocodile, pig.
+- Xoá mục beaver/dodo/flamingo (đã gỡ khỏi game).
+
+## Xong khi
+Compile sạch, toàn bộ test Logic + View pass, chơi được 1 ván tới vòng ≥ 11 thấy quân tier 6, Summon hiển thị đúng, cả hai ngôn ngữ không lỗi chữ.
