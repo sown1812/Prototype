@@ -216,7 +216,13 @@ namespace Game.View
             ShowActivations();
         }
 
-        public void Hide() { EndDrag(); gameObject.SetActive(false); }
+        public void Hide()
+        {
+            EndDrag();
+            foreach (var text in GetComponentsInChildren<FloatingText>(true)) Destroy(text.gameObject);
+            Fx.Clear(_root);
+            gameObject.SetActive(false);
+        }
 
         private void OnEnable() => Localization.Changed += RefreshLanguage;
         private void OnDisable() { Localization.Changed -= RefreshLanguage; EndDrag(); }

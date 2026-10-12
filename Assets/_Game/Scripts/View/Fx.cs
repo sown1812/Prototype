@@ -8,6 +8,12 @@ namespace Game.View
     /// <summary>Hiệu ứng UI: hạt nổ, đạn bay vòng cung, rung, nhảy.</summary>
     public static class Fx
     {
+        public static void Clear(Transform parent)
+        {
+            if (parent == null) return;
+            foreach (var effect in parent.GetComponentsInChildren<FxTransient>(true)) UnityEngine.Object.Destroy(effect.gameObject);
+        }
+
         public static CanvasGroup FrozenFrame(RectTransform parent)
         {
             var root = Ui.Rect("IceBorder", parent).Stretch();
@@ -48,8 +54,9 @@ namespace Game.View
             if (host == null || !host.isActiveAndEnabled) return;
             for (int i = 0; i < count; i++)
             {
-                var img = Ui.Image("Particle", parent, color);
+                var img = Ui.Ellipse("Particle", parent, color);
                 img.raycastTarget = false;
+                img.gameObject.AddComponent<FxTransient>();
                 float size = UnityEngine.Random.Range(10f, 22f);
                 img.rectTransform.Place(0.5f, 0.5f, pos, new Vector2(size, size));
                 float angle = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
@@ -79,8 +86,9 @@ namespace Game.View
         /// <summary>Đạn tròn bay vòng cung từ from tới to.</summary>
         public static IEnumerator Projectile(RectTransform parent, Vector2 from, Vector2 to, Color color, float duration, float arc = 160f, Func<float> speedScale = null)
         {
-            var img = Ui.Image("Projectile", parent, color);
+            var img = Ui.Ellipse("Projectile", parent, color);
             img.raycastTarget = false;
+            img.gameObject.AddComponent<FxTransient>();
             img.rectTransform.Place(0.5f, 0.5f, from, new Vector2(28, 28));
             Ui.Outline(img);
             for (float t = 0; t < duration; t += Time.deltaTime * (speedScale?.Invoke() ?? 1f))

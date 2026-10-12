@@ -20,6 +20,9 @@ namespace Game.View
         private AbilityRegistry _abilities;
         private UiSkin _skin;
         private RectTransform _field;
+        private float _sceneryClock;
+        private RectTransform _farScenery;
+        private RectTransform _nearScenery;
         private Text _banner;
         private Button _speedButton;
         private float _speed = 1f;
@@ -49,6 +52,29 @@ namespace Game.View
                 skin != null ? skin.battleBackground : null);
             bg.rectTransform.Stretch();
             bg.preserveAspect = false;
+            bg.raycastTarget = false;
+            bg.rectTransform.offsetMin = new Vector2(-18, -12);
+            bg.rectTransform.offsetMax = new Vector2(18, 12);
+            v._farScenery = bg.rectTransform;
+
+            // A clipped foreground layer reuses the background art with stronger motion.
+            var nearMask = Ui.Rect("NearScenery", root).Stretch();
+            nearMask.anchorMax = new Vector2(1, 0.46f);
+            nearMask.gameObject.AddComponent<RectMask2D>();
+            var near = Ui.Image("NearBackground", nearMask, bg.color, bg.sprite);
+            near.raycastTarget = false;
+            near.preserveAspect = false;
+            near.rectTransform.anchorMin = Vector2.zero;
+            near.rectTransform.anchorMax = new Vector2(1, 1 / 0.46f);
+            near.rectTransform.offsetMin = new Vector2(-28, -16);
+            near.rectTransform.offsetMax = new Vector2(28, 16);
+            v._nearScenery = near.rectTransform;
+
+            var plane = Ui.Rect("ArenaPlane", root);
+            plane.Place(0.5f, 0.5f, new Vector2(0, -83), new Vector2(1870, 230));
+            var surface = plane.gameObject.AddComponent<ArenaPlane>();
+            surface.color = new Color(0.29f, 0.48f, 0.25f, 0.48f);
+            surface.raycastTarget = false;
 
             var ground = Ui.Image("Ground", root, new Color(0.35f, 0.6f, 0.3f));
             ground.rectTransform.anchorMin = Vector2.zero;
@@ -90,6 +116,7 @@ namespace Game.View
         public void Hide()
         {
             StopAllCoroutines();
+            _banner.transform.parent.localScale = Vector3.one;
             gameObject.SetActive(false);
         }
 
@@ -134,16 +161,20 @@ namespace Game.View
         }
 
         private static Vector2 SlotPos(bool sideA, int index) =>
-            new Vector2(sideA ? -(FrontX + index * Spacing) : FrontX + index * Spacing, -22);
+            new Vector2(sideA ? -(FrontX + index * Spacing) : FrontX + index * Spacing, -22 + index * 12);
 
         private void LayoutInstant()
         {
+            for (int i = 0; i < _aliveA.Count; i++) _aliveA[i].SetPerspective(1 - i * 0.0175f);
+            for (int i = 0; i < _aliveB.Count; i++) _aliveB[i].SetPerspective(1 - i * 0.0175f);
             for (int i = 0; i < _aliveA.Count; i++) _aliveA[i].Rect.Place(0.5f, 0.5f, SlotPos(true, i), new Vector2(UnitView.Size, UnitView.Size));
             for (int i = 0; i < _aliveB.Count; i++) _aliveB[i].Rect.Place(0.5f, 0.5f, SlotPos(false, i), new Vector2(UnitView.Size, UnitView.Size));
         }
 
         private IEnumerator Relayout()
         {
+            for (int i = 0; i < _aliveA.Count; i++) _aliveA[i].SetPerspective(1 - i * 0.0175f);
+            for (int i = 0; i < _aliveB.Count; i++) _aliveB[i].SetPerspective(1 - i * 0.0175f);
             for (int i = 0; i < _aliveA.Count; i++) StartCoroutine(Fx.Hop(_aliveA[i].Rect, SlotPos(true, i), 0.25f, 18, () => _speed));
             for (int i = 0; i < _aliveB.Count; i++) StartCoroutine(Fx.Hop(_aliveB[i].Rect, SlotPos(false, i), 0.25f, 18, () => _speed));
             yield return Wait(0.27f);
@@ -335,6 +366,14 @@ namespace Game.View
                     _banner.color = Color.white;
                     break;
             }
+        }
+
+        private void Update()
+        {
+            _sceneryClock += Time.deltaTime * _speed;
+            float drift = Mathf.Sin(_sceneryClock * 0.25f);
+            if (_farScenery != null) _farScenery.anchoredPosition = new Vector2(drift * 5, 0);
+            if (_nearScenery != null) _nearScenery.anchoredPosition = new Vector2(drift * 12, Mathf.Sin(_sceneryClock * 0.18f) * 2);
         }
 
         private void OnEnable() => Localization.Changed += RefreshLanguage;

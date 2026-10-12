@@ -10,6 +10,7 @@ namespace Game.View
         private static Font _font;
         private static Font _boldFont;
         private static Sprite _rounded;
+        private static Sprite _ellipse;
 
         public static Font Font
         {
@@ -65,6 +66,31 @@ namespace Game.View
                     SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
             }
             return Image(name, parent, color, _rounded);
+        }
+
+        public static Image Ellipse(string name, Transform parent, Color color)
+        {
+            if (_ellipse == null)
+            {
+                const int size = 64;
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                texture.name = "Soft ellipse";
+                texture.wrapMode = TextureWrapMode.Clamp;
+                var pixels = new Color[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float r = new Vector2((x + 0.5f) / size * 2 - 1, (y + 0.5f) / size * 2 - 1).magnitude;
+                        pixels[y * size + x] = new Color(1, 1, 1, Mathf.Clamp01((1 - r) * 4));
+                    }
+                texture.SetPixels(pixels);
+                texture.Apply(false, true);
+                _ellipse = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100);
+            }
+            var image = Image(name, parent, color, _ellipse);
+            image.preserveAspect = false;
+            image.raycastTarget = false;
+            return image;
         }
 
         public static Text LocalizedText(string name, Transform parent, string key, int size, Color color, TextAnchor anchor = TextAnchor.MiddleCenter)

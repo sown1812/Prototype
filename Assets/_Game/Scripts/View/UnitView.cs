@@ -25,10 +25,13 @@ namespace Game.View
         private int _displayExp;
         private bool _hasSprite;
         private float _idlePhase;
+        private float _idleClock;
         private bool _statsInitialized;
         private bool _isFrozen;
         private CanvasGroup _ice;
         private Coroutine _pop;
+        private Coroutine _arrivalHop;
+        private Vector3 _restScale = Vector3.one;
         private bool _arriving;
         private Vector2 _arrivalHome;
         private Coroutine _flashRoutine;
@@ -48,8 +51,11 @@ namespace Game.View
             v.Rect = rt;
             v._idlePhase = Random.Range(0f, Mathf.PI * 2f);
 
+            var shadow = Ui.Ellipse("Shadow", rt, new Color(0.04f, 0.08f, 0.06f, 0.24f));
+            shadow.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -70), new Vector2(112, 24));
+
             v._body = Ui.Image("Body", rt, Color.white);
-            v._body.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(138, 138));
+            v._body.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -8), new Vector2(126, 126));
             v._body.raycastTarget = false;
 
             v._flash = Ui.Image("Flash", v._body.transform, new Color(1, 1, 1, 0));
@@ -58,7 +64,7 @@ namespace Game.View
 
             // Chữ cái không nằm trong Body để không bị lật khi Face(false).
             v._letter = Ui.Text("Letter", rt, "", 64, new Color(1, 1, 1, 0.9f));
-            v._letter.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(138, 138));
+            v._letter.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -8), new Vector2(126, 126));
             v._letter.fontStyle = FontStyle.Bold;
             Ui.Outline(v._letter);
 
@@ -77,14 +83,16 @@ namespace Game.View
             v._zodiac.gameObject.SetActive(false);
 
             var metaPlate = Ui.Surface("MetaPlate", rt, new Color(0.99f, 0.97f, 0.91f, 0.92f));
-            metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, -10), new Vector2(162, 26));
+            metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, -10), new Vector2(162, 46));
             metaPlate.raycastTarget = false;
             v._tier = Ui.Text("Tier", metaPlate.transform, "", 16, Ui.Muted, TextAnchor.MiddleLeft);
-            v._tier.rectTransform.Place(0, 0.5f, new Vector2(8, 0), new Vector2(34, 26));
+            v._tier.rectTransform.Place(0, 0.5f, new Vector2(8, 8), new Vector2(34, 26));
 
             v._level = Ui.Text("Level", metaPlate.transform, "", 16, Ui.Accent, TextAnchor.MiddleRight);
-            v._level.rectTransform.Place(1, 0.5f, new Vector2(-8, 0), new Vector2(112, 26));
+            v._level.rectTransform.Place(1, 0.5f, new Vector2(-8, 8), new Vector2(112, 26));
             Ui.Emphasize(v._level);
+            v._zodiac.transform.SetParent(metaPlate.transform, false);
+            v._zodiac.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -14), new Vector2(110, 22));
 
             var frozen = Ui.Surface("Frozen", rt, new Color(0.78f, 0.92f, 0.99f));
             frozen.rectTransform.Place(0.5f, 0f, new Vector2(0, 28), new Vector2(94, 28));
@@ -167,7 +175,8 @@ namespace Game.View
         private void Update()
         {
             if (_body == null) return;
-            var offset = Vector2.up * (Mathf.Sin(Time.time * 2.2f + _idlePhase) * 3f);
+            _idleClock += Time.deltaTime * AnimationSpeed;
+            var offset = Vector2.up * (-8 + Mathf.Sin(_idleClock * 2.2f + _idlePhase) * 3f);
             _body.rectTransform.anchoredPosition = offset;
             _letter.rectTransform.anchoredPosition = offset;
         }
@@ -182,7 +191,7 @@ namespace Game.View
             if (_ice != null) _ice.alpha = _isFrozen ? 1 : 0;
             if (_attack != null) _attack.transform.parent.localScale = Vector3.one;
             if (_health != null) _health.transform.parent.localScale = Vector3.one;
-            transform.localScale = Vector3.one;
+            transform.localScale = _restScale;
             if (_arriving) Rect.anchoredPosition = _arrivalHome;
             _arriving = false;
         }
@@ -234,20 +243,38 @@ namespace Game.View
         public void Pop()
         {
             if (!isActiveAndEnabled) return;
+            CancelArrival();
             if (_pop != null) StopCoroutine(_pop);
+            transform.localScale = _restScale;
             _pop = StartCoroutine(PopRoutine());
         }
 
         private IEnumerator PopRoutine()
         {
             yield return Fx.Punch(transform, 1.15f, 0.25f, () => AnimationSpeed);
+            transform.localScale = _restScale;
         }
 
         public void Arrive()
         {
             if (!isActiveAndEnabled) return;
+            CancelArrival();
             if (_pop != null) StopCoroutine(_pop);
             _pop = StartCoroutine(ArrivalRoutine());
+        }
+
+        public void SetPerspective(float scale)
+        {
+            _restScale = Vector3.one * scale;
+            if (!_arriving) transform.localScale = _restScale;
+        }
+
+        private void CancelArrival()
+        {
+            if (!_arriving) return;
+            if (_arrivalHop != null) StopCoroutine(_arrivalHop);
+            Rect.anchoredPosition = _arrivalHome;
+            _arriving = false;
         }
 
         private IEnumerator ArrivalRoutine()
@@ -257,9 +284,9 @@ namespace Game.View
             var home = _arrivalHome;
             Rect.anchoredPosition = home + Vector2.up * 72;
             transform.localScale = Vector3.zero;
-            StartCoroutine(Fx.Hop(Rect, home, 0.22f / AnimationSpeed, 12));
-            yield return Tween.Scale(transform, 1.15f, 0.22f / AnimationSpeed);
-            yield return Tween.Scale(transform, 1, 0.13f / AnimationSpeed);
+            _arrivalHop = StartCoroutine(Fx.Hop(Rect, home, 0.22f, 12, () => AnimationSpeed));
+            yield return Tween.Scale(transform, _restScale.x * 1.15f, 0.22f / AnimationSpeed);
+            yield return Tween.Scale(transform, _restScale.x, 0.13f / AnimationSpeed);
             _arriving = false;
         }
 
