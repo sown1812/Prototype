@@ -7,6 +7,8 @@ using Game.Logic;
 //   export-config [--out configs/base.json]
 //   run --config configs/base.json [--games 2000] [--seed 1] [--agents heuristic] [--out runs/<version>] [--battles]
 //       [--warmup 400] [--ghost-iters 2]   (khi có agent search: số ván gom bóng, số lượt tự đấu)
+//   autobalance --config configs/base.json --version v2 [--iters 5] [--games 600] [--agents search] [--max-delta 2] [--units-per-step 4]
+//       → configs/<version>.json + runs/<version>/autobalance.md
 
 var opts = Args.Parse(args);
 string root = FindRepoRoot();
@@ -49,8 +51,33 @@ switch (opts.Command)
         Console.WriteLine($"{games} ván trong {sw.Elapsed.TotalSeconds:F1}s → {outDir}");
         return 0;
     }
+    case "autobalance":
+    {
+        var cfg = opts.Has("config") ? BalanceConfig.Load(opts.Get("config", null)) : BalanceConfig.FromProject(unitsDir);
+        string version = opts.Get("version", cfg.Version + "-auto");
+        var ab = new AutoBalance
+        {
+            Agents = opts.Get("agents", "search").Split(',', StringSplitOptions.RemoveEmptyEntries),
+            Games = int.Parse(opts.Get("games", "600")),
+            Seed = int.Parse(opts.Get("seed", "1")),
+            Warmup = int.Parse(opts.Get("warmup", "300")),
+            GhostIters = int.Parse(opts.Get("ghost-iters", "2")),
+            Iterations = int.Parse(opts.Get("iters", "5")),
+            MaxDelta = int.Parse(opts.Get("max-delta", "2")),
+            UnitsPerStep = int.Parse(opts.Get("units-per-step", "4")),
+        };
+        var (result, report) = ab.Run(cfg, version);
+        result.Save(Path.Combine(toolDir, "configs", version + ".json"));
+        string outDir = Path.Combine(toolDir, "runs", version);
+        Directory.CreateDirectory(outDir);
+        File.WriteAllText(Path.Combine(outDir, "autobalance.md"), report);
+        Console.WriteLine();
+        Console.WriteLine(report.Split("## Nhật ký")[0]);
+        Console.WriteLine($"→ configs/{version}.json, runs/{version}/autobalance.md");
+        return 0;
+    }
     default:
-        Console.WriteLine("Lệnh: export-config | run (xem đầu Program.cs)");
+        Console.WriteLine("Lệnh: export-config | run | autobalance (xem đầu Program.cs)");
         return 1;
 }
 

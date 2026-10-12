@@ -23,3 +23,14 @@ Sửa số để thử: copy `configs/base.json` → `configs/v2.json`, đổi `
 - `summary.md` – bảng đọc nhanh. Chỉ số chính **Thắng trận**: tỉ lệ thắng ở các trận chỉ một bên có quân đó (bỏ hoà), mục tiêu 45–55%. Cột **Hạng** chỉ so trong cùng tier (tier cao bị lệch vì người sống lâu mới có).
 - `games.jsonl` – mỗi dòng một ván: hạng, máu, đội cuối, số vòng mỗi quân ra sân (+ từng trận nếu `--battles`). Đầu vào cho phân tích Python (B3).
 - `config.json` – bản config đã chạy.
+
+## Auto-balance (B5)
+```bash
+dotnet run -c Release -- autobalance --config ../configs/base.json --version v2-auto --iters 6 --games 600
+#   --agents search (mặc định) | heuristic (thử nhanh, vài giây – số liệu kém tin cậy hơn)
+#   --max-delta 2 (mỗi chỉ số đổi tối đa ±2 so với gốc) · --units-per-step 4
+```
+Mỗi vòng: chọn tối đa 4 quân bị đánh dấu MẠNH/YẾU lệch nhất → mạnh: giảm chỉ số lớn hơn, yếu: tăng chỉ số nhỏ hơn; hết biên thì chỉnh `abilities.<id>.value`. Chạy lại cùng seed; hàm lỗi (Σ(wr−50%)² theo quân + theo tier + phạt hoà > 10%) giảm thì giữ, không thì thử riêng thay đổi lệch nhất, vẫn không thì bỏ và không thử lại thay đổi đó.
+Khoá quân/kỹ năng không cho đổi: `"locked": true` trong config.
+
+Kết quả: `configs/<version>.json` + `runs/<version>/autobalance.md` (bảng trước/sau, quân **cần sửa thiết kế** vì hết biên chỉnh số, nhật ký từng vòng). Người duyệt rồi mới chép số vào UnitData (B1 sẽ tự động hoá bước chép).
