@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/_Game/Scripts/Logic/**/*.cs" LinkBase="Shared/Logic" />
+    <Compile Include="../../Assets/_Game/Scripts/Net/**/*.cs" LinkBase="Shared/Net" />
+    <Compile Include="../GameServer/UnitDataLoader.cs" LinkBase="Shared" />
+  </ItemGroup>
+</Project>

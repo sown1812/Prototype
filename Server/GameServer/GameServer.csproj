@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Game.Server</RootNamespace>
+  </PropertyGroup>
+  <!-- Dùng chung code luật chơi + giao thức với client Unity. -->
+  <ItemGroup>
+    <Compile Include="../../Assets/_Game/Scripts/Logic/**/*.cs" LinkBase="Shared/Logic" />
+    <Compile Include="../../Assets/_Game/Scripts/Net/**/*.cs" LinkBase="Shared/Net" />
+  </ItemGroup>
+</Project>
