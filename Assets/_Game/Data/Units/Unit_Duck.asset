@@ -15,7 +15,7 @@ MonoBehaviour:
   id: duck
   displayName: Vịt
   attack: 3
-  health: 1
+  health: 2
   tier: 1
   abilityId: sell_gold
   zodiac: 0

@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: elephant
   displayName: Voi
-  attack: 4
-  health: 7
+  attack: 5
+  health: 8
   tier: 5
   abilityId: hurt_buff_behind
   zodiac: 0

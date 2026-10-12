@@ -15,7 +15,7 @@ MonoBehaviour:
   id: crocodile
   displayName: Cá sấu
   attack: 4
-  health: 4
+  health: 6
   tier: 4
   abilityId: start_snipe_last
   zodiac: 0

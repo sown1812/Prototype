@@ -181,8 +181,8 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds2.EndTurnGrowSelf;
         public override AbilityTrigger Trigger => AbilityTrigger.OnEndTurn;
-        public override string Description => "Cuối lượt: tự +1/+1 (×cấp).";
-        public override void OnEndTurn(ShopContext ctx, UnitInstance self, int boardIndex) => self.AddBuff(self.Level, self.Level);
+        public override string Description => "Cuối lượt: tự +1 máu (×cấp).";
+        public override void OnEndTurn(ShopContext ctx, UnitInstance self, int boardIndex) => self.AddBuff(0, self.Level);
     }
 
     public sealed class EndTurnHealthTwo : Ability
@@ -206,13 +206,13 @@ namespace Game.Logic
     {
         public override string Id => AbilityIds2.EndTurnBuffFront;
         public override AbilityTrigger Trigger => AbilityTrigger.OnEndTurn;
-        public override string Description => "Cuối lượt: +2/+2 cho đồng đội đứng đầu (×cấp).";
+        public override string Description => "Cuối lượt: +1/+1 cho đồng đội đứng đầu (×cấp).";
         public override void OnEndTurn(ShopContext ctx, UnitInstance self, int boardIndex)
         {
             foreach (var u in ctx.Player.Board)
             {
                 if (u == null || u == self) continue;
-                u.AddBuff(2 * self.Level, 2 * self.Level);
+                u.AddBuff(self.Level, self.Level);
                 return;
             }
         }

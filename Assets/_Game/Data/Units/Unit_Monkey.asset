@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: monkey
   displayName: Khỉ (Thân)
-  attack: 2
+  attack: 1
   health: 3
   tier: 3
   abilityId: end_turn_buff_front

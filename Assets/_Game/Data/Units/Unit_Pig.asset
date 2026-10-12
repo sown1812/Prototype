@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: pig
   displayName: Lợn (Hợi)
-  attack: 3
-  health: 5
+  attack: 4
+  health: 6
   tier: 4
   abilityId: end_turn_bank
   zodiac: 1

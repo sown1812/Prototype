@@ -15,7 +15,7 @@ MonoBehaviour:
   id: tiger
   displayName: Hổ (Dần)
   attack: 6
-  health: 4
+  health: 6
   tier: 5
   abilityId: faint_strike_front
   zodiac: 1

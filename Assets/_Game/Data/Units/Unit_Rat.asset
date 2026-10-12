@@ -15,7 +15,7 @@ MonoBehaviour:
   id: rat
   displayName: Chuột (Tý)
   attack: 1
-  health: 3
+  health: 1
   tier: 1
   abilityId: buy_buff_random
   zodiac: 1

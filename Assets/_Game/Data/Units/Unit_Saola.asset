@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: saola
   displayName: Sao la
-  attack: 4
-  health: 5
+  attack: 5
+  health: 7
   tier: 5
   abilityId: buy_exp_random
   zodiac: 0

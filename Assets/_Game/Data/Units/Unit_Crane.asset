@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: crane
   displayName: Hạc
-  attack: 3
-  health: 3
+  attack: 4
+  health: 4
   tier: 3
   abilityId: start_buff_ahead
   zodiac: 0

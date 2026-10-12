@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: carp
   displayName: Cá chép
-  attack: 2
+  attack: 1
   health: 2
   tier: 2
   abilityId: end_turn_grow_self

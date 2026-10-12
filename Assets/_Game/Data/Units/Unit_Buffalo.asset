@@ -15,7 +15,7 @@ MonoBehaviour:
   id: buffalo
   displayName: Trâu (Sửu)
   attack: 3
-  health: 8
+  health: 9
   tier: 5
   abilityId: start_fortify
   zodiac: 1

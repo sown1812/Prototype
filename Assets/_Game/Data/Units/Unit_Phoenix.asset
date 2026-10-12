@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: phoenix
   displayName: Phượng hoàng
-  attack: 5
-  health: 5
+  attack: 6
+  health: 7
   tier: 6
   abilityId: faint_rebirth
   zodiac: 0

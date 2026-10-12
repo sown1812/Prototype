@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: liondance
   displayName: Lân
-  attack: 5
-  health: 4
+  attack: 6
+  health: 6
   tier: 5
   abilityId: start_damage_front_two
   zodiac: 0

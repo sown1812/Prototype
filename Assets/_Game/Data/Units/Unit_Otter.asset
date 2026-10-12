@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: otter
   displayName: Rái cá
-  attack: 2
+  attack: 3
   health: 3
   tier: 2
   abilityId: sell_health_two

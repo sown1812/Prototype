@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: bear
   displayName: Gấu
-  attack: 4
-  health: 5
+  attack: 5
+  health: 6
   tier: 4
   abilityId: faint_buff_two_behind
   zodiac: 0

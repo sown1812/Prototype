@@ -15,7 +15,7 @@ MonoBehaviour:
   id: snake
   displayName: Rắn (Tỵ)
   attack: 4
-  health: 3
+  health: 5
   tier: 4
   abilityId: hurt_retaliate
   zodiac: 1

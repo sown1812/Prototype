@@ -15,7 +15,7 @@ MonoBehaviour:
   id: hedgehog
   displayName: Nhím
   attack: 3
-  health: 2
+  health: 3
   tier: 2
   abilityId: faint_damage_all
   zodiac: 0

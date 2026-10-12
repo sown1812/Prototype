@@ -15,7 +15,7 @@ MonoBehaviour:
   id: goat
   displayName: Dê (Mùi)
   attack: 2
-  health: 5
+  health: 4
   tier: 3
   abilityId: end_turn_health_two
   zodiac: 1

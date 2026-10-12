@@ -61,3 +61,9 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 ## 2026-10-12 — Codex T3
 - Idle chỉ dịch Body/Letter, mua rơi + nảy, bán Burst và số vàng từ chênh lệch Player.Gold, reroll lật so le (giữ ô frozen), viền băng fade, badge và HUD Punch, lên cấp Burst vàng. Hiệu ứng reset khi ẩn / reroll liên tục.
 - Unity 6000.3.21f1, bản sao project: 102/102 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.
+
+## 2026-10-12 — Logic: bot đối thủ, chế độ chơi, cân bằng (Claude)
+- `GameLoop(pool, random, abilities, settings = null)`; `GameSettings.Standard() / Blitz() / Daily()`, `GameSettings.DailySeed(y, m, d)`. `settings.PrepSeconds` để View đặt đồng hồ (Blitz 20s). Mặc định đối thủ là `BotPlayer` (mua quân theo luật, như "bóng" SAP); `BotOpponent = false` để quay lại đội ngẫu nhiên.
+- **Cần làm ở View:** màn chọn chế độ (Thường / Blitz / Thử thách ngày – Daily dùng `new SeededRandom(GameSettings.DailySeed(...UTC hôm nay))`), GameBootstrap truyền settings + dùng `settings.PrepSeconds`, HUD hiển thị `Settings.WinsToVictory` thay vì hằng số 10.
+- **Cần sửa Localization:** mô tả `end_turn_grow_self` đổi thành "Cuối lượt: tự +1 máu (×cấp)." / "End of turn: gain +1 health (×level)."; `end_turn_buff_front` thành "+1/+1" thay vì "+2/+2".
+- Cân bằng chỉ số 19 UnitData theo mô phỏng 96k trận – xem `PLAYTEST.md`.
