@@ -31,7 +31,7 @@ namespace Game.Logic
     }
 
     /// <summary>Luật pha chuẩn bị: mua, bán, reroll, đổi chỗ. Không throw – trả ShopResult.</summary>
-    public sealed class ShopLogic
+    public sealed class ShopLogic : IShopActions
     {
         private readonly List<AbilityActivation> _lastActivations = new List<AbilityActivation>();
 

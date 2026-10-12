@@ -1,0 +1,73 @@
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Channels;
+using Game.Net;
+
+namespace Game.Server;
+
+/// <summary>Một client WebSocket. Gửi tin qua hàng đợi để không bao giờ ghi song song vào socket.</summary>
+public sealed class Connection
+{
+    public static readonly JsonSerializerOptions Json = new() { IncludeFields = true };
+
+    private readonly WebSocket _socket;
+    private readonly Channel<string> _outbox = Channel.CreateUnbounded<string>();
+
+    public string PlayerId { get; } = "p_" + Guid.NewGuid().ToString("N")[..10];
+    public string Name { get; set; } = "Người chơi";
+    public Room Room { get; set; }
+    public bool IsOpen => _socket.State == WebSocketState.Open;
+
+    public Connection(WebSocket socket) => _socket = socket;
+
+    public void Send(NetMessage msg)
+    {
+        if (IsOpen) _outbox.Writer.TryWrite(JsonSerializer.Serialize(msg, Json));
+    }
+
+    public async Task RunSenderAsync(CancellationToken ct)
+    {
+        try
+        {
+            await foreach (var text in _outbox.Reader.ReadAllAsync(ct))
+            {
+                if (!IsOpen) break;
+                await _socket.SendAsync(Encoding.UTF8.GetBytes(text), WebSocketMessageType.Text, true, ct);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (WebSocketException) { }
+    }
+
+    /// <summary>Đọc tin tới khi đóng. Trả null khi kết nối kết thúc.</summary>
+    public async Task<NetMessage> ReceiveAsync(CancellationToken ct)
+    {
+        var buffer = new byte[16 * 1024];
+        using var ms = new MemoryStream();
+        while (true)
+        {
+            WebSocketReceiveResult r;
+            try { r = await _socket.ReceiveAsync(buffer, ct); }
+            catch (Exception) { return null; }
+            if (r.MessageType == WebSocketMessageType.Close) return null;
+            ms.Write(buffer, 0, r.Count);
+            if (ms.Length > 64 * 1024) return null;
+            if (!r.EndOfMessage) continue;
+            try { return JsonSerializer.Deserialize<NetMessage>(ms.ToArray(), Json); }
+            catch (JsonException) { return NetMessage.Of("invalid"); }
+        }
+    }
+
+    public void Complete() => _outbox.Writer.TryComplete();
+
+    public async Task CloseAsync()
+    {
+        Complete();
+        try
+        {
+            if (IsOpen) await _socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
+        }
+        catch (Exception) { }
+    }
+}
