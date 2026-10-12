@@ -25,5 +25,24 @@ namespace Game.Data
         public Sprite iconAttack;
         public Sprite iconHealth;
         public Sprite iconTimer;
+
+        [Header("Đồ ăn")]
+        public Sprite foodApple;
+        public Sprite foodSalad;
+        public Sprite foodChocolate;
+        public Sprite foodPear;
+
+        /// <summary>Sprite đồ ăn theo FoodDef.Id (null nếu chưa có art).</summary>
+        public Sprite FoodSprite(string foodId)
+        {
+            switch (foodId)
+            {
+                case "apple": return foodApple;
+                case "salad": return foodSalad;
+                case "chocolate": return foodChocolate;
+                case "pear": return foodPear;
+                default: return null;
+            }
+        }
     }
 }

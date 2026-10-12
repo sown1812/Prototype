@@ -69,7 +69,7 @@ namespace Game.Logic.Tests
             Assert.IsNotNull(r);
             Assert.AreEqual(GamePhase.Battle, loop.Phase);
             Assert.AreEqual(RoundOutcome.Loss, loop.LastOutcome);
-            Assert.AreEqual(GameRules.StartHp - GameRules.LossDamage, loop.Player.Hp);
+            Assert.AreEqual(GameRules.StartHp - GameRules.LossDamageForRound(1), loop.Player.Hp);
             Assert.IsNull(loop.EndTurn(), "Không EndTurn hai lần");
         }
 
@@ -126,7 +126,7 @@ namespace Game.Logic.Tests
             Assert.IsTrue(loop.IsDefeat);
             Assert.IsFalse(loop.IsVictory);
             Assert.AreEqual(0, loop.Player.Hp);
-            Assert.AreEqual(GameRules.StartHp, rounds);
+            Assert.AreEqual(6, rounds, "10 máu, mất 1,1,2,2,3,3");
         }
 
         [Test]

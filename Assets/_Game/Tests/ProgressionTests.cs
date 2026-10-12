@@ -211,6 +211,26 @@ namespace Game.Logic.Tests
         }
 
         [Test]
+        public void Food_BuyAndSlotsByRound()
+        {
+            _p.Board[0] = new UnitInstance(_ant);
+            _p.FoodShop[0] = FoodCatalog.All[0]; // Táo
+            Assert.AreEqual(ShopResult.Ok, _shop.BuyFood(0, 0));
+            Assert.AreEqual(3, _p.Board[0].Attack);
+            Assert.AreEqual(GameRules.GoldPerRound - GameRules.FoodCost, _p.Gold);
+            Assert.AreEqual(ShopResult.ShopSlotEmpty, _shop.BuyFood(0, 0));
+            _p.FoodShop[1] = FoodCatalog.All[2]; // Sô-cô-la
+            Assert.AreEqual(ShopResult.BoardSlotEmpty, _shop.BuyFood(1, 3));
+            _shop.BuyFood(1, 0);
+            Assert.AreEqual(1, _p.Board[0].Exp);
+
+            Assert.AreEqual(3, GameRules.PetSlotsForRound(1));
+            Assert.AreEqual(5, GameRules.PetSlotsForRound(9));
+            Assert.AreEqual(2, GameRules.FoodSlotsForRound(3));
+            Assert.AreEqual(3, GameRules.LossDamageForRound(7));
+        }
+
+        [Test]
         public void Opponent_LevelsScaleWithRound()
         {
             Assert.AreEqual(0, OpponentGenerator.MaxExpForRound(3));

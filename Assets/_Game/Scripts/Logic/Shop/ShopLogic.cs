@@ -37,6 +37,7 @@ namespace Game.Logic
 
         public PlayerState State { get; }
         public IReadOnlyList<UnitDef> Pool { get; }
+        public IReadOnlyList<FoodDef> FoodPool { get; set; } = FoodCatalog.All;
         public IRandom Random { get; }
         public AbilityRegistry Abilities { get; }
 
@@ -149,6 +150,34 @@ namespace Game.Logic
             return Swap(from, to);
         }
 
+        /// <summary>Mua đồ ăn ở ô foodIndex cho con ở boardIndex ăn.</summary>
+        public ShopResult BuyFood(int foodIndex, int boardIndex)
+        {
+            BeginAction();
+            if (!PlayerState.IsValidFoodIndex(foodIndex) || !PlayerState.IsValidBoardIndex(boardIndex)) return ShopResult.InvalidIndex;
+            var food = State.FoodShop[foodIndex];
+            if (food == null) return ShopResult.ShopSlotEmpty;
+            var target = State.Board[boardIndex];
+            if (target == null) return ShopResult.BoardSlotEmpty;
+            if (State.Gold < GameRules.FoodCost) return ShopResult.NotEnoughGold;
+
+            State.Gold -= GameRules.FoodCost;
+            State.FoodShop[foodIndex] = null;
+            State.FoodFrozen[foodIndex] = false;
+            if (FoodCatalog.Apply(food, State, target, Random)) LastLevelUpIndex = boardIndex;
+            return ShopResult.Ok;
+        }
+
+        /// <summary>Bật/tắt đóng băng ô đồ ăn.</summary>
+        public ShopResult ToggleFoodFreeze(int foodIndex)
+        {
+            BeginAction();
+            if (!PlayerState.IsValidFoodIndex(foodIndex)) return ShopResult.InvalidIndex;
+            if (State.FoodShop[foodIndex] == null) return ShopResult.ShopSlotEmpty;
+            State.FoodFrozen[foodIndex] = !State.FoodFrozen[foodIndex];
+            return ShopResult.Ok;
+        }
+
         /// <summary>Bật/tắt đóng băng ô shop.</summary>
         public ShopResult ToggleFreeze(int shopIndex)
         {
@@ -200,15 +229,29 @@ namespace Game.Logic
             return ShopResult.Ok;
         }
 
-        /// <summary>Lấp đầy shop bằng đơn vị ngẫu nhiên có tier phù hợp vòng hiện tại, giữ ô đóng băng. Không tốn vàng.</summary>
+        /// <summary>Lấp đầy ô pet + ô đồ ăn đang mở theo vòng, giữ ô đóng băng. Không tốn vàng.</summary>
         public void RollShop()
         {
-            var candidates = Candidates(Pool, GameRules.MaxTierForRound(State.Round));
+            int maxTier = GameRules.MaxTierForRound(State.Round);
+            var candidates = Candidates(Pool, maxTier);
+            int petSlots = GameRules.PetSlotsForRound(State.Round);
             for (int i = 0; i < GameRules.ShopSize; i++)
             {
                 if (State.ShopFrozen[i] && State.Shop[i] != null) continue;
                 State.ShopFrozen[i] = false;
-                State.Shop[i] = candidates.Count > 0 ? candidates[Random.Next(candidates.Count)] : null;
+                State.Shop[i] = i < petSlots && candidates.Count > 0 ? candidates[Random.Next(candidates.Count)] : null;
+            }
+
+            var foods = new List<FoodDef>();
+            if (FoodPool != null)
+                foreach (var f in FoodPool)
+                    if (f != null && f.Tier <= maxTier) foods.Add(f);
+            int foodSlots = GameRules.FoodSlotsForRound(State.Round);
+            for (int i = 0; i < GameRules.FoodShopSize; i++)
+            {
+                if (State.FoodFrozen[i] && State.FoodShop[i] != null) continue;
+                State.FoodFrozen[i] = false;
+                State.FoodShop[i] = i < foodSlots && foods.Count > 0 ? foods[Random.Next(foods.Count)] : null;
             }
         }
 

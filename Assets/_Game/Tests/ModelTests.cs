@@ -70,7 +70,7 @@ namespace Game.Logic.Tests
             Assert.IsFalse(PlayerState.IsValidBoardIndex(5));
             Assert.IsFalse(PlayerState.IsValidBoardIndex(-1));
             Assert.IsTrue(PlayerState.IsValidShopIndex(2));
-            Assert.IsFalse(PlayerState.IsValidShopIndex(3));
+            Assert.IsFalse(PlayerState.IsValidShopIndex(GameRules.ShopSize));
         }
 
         [Test]

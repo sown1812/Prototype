@@ -34,6 +34,10 @@ namespace Game.EditorTools
             { "icon_attack", nameof(UiSkin.iconAttack) },
             { "icon_health", nameof(UiSkin.iconHealth) },
             { "icon_timer", nameof(UiSkin.iconTimer) },
+            { "food_apple", nameof(UiSkin.foodApple) },
+            { "food_salad", nameof(UiSkin.foodSalad) },
+            { "food_chocolate", nameof(UiSkin.foodChocolate) },
+            { "food_pear", nameof(UiSkin.foodPear) },
         };
 
         /// <summary>Ảnh cần viền 9-slice (tỉ lệ viền so với cạnh ngắn).</summary>

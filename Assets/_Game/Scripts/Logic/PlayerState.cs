@@ -11,6 +11,8 @@ namespace Game.Logic
         public UnitDef[] Shop { get; } = new UnitDef[GameRules.ShopSize];
         /// <summary>Ô shop bị đóng băng được giữ nguyên khi reroll / sang vòng mới.</summary>
         public bool[] ShopFrozen { get; } = new bool[GameRules.ShopSize];
+        public FoodDef[] FoodShop { get; } = new FoodDef[GameRules.FoodShopSize];
+        public bool[] FoodFrozen { get; } = new bool[GameRules.FoodShopSize];
 
         public PlayerState()
         {
@@ -34,5 +36,6 @@ namespace Game.Logic
 
         public static bool IsValidBoardIndex(int i) => i >= 0 && i < GameRules.BoardSize;
         public static bool IsValidShopIndex(int i) => i >= 0 && i < GameRules.ShopSize;
+        public static bool IsValidFoodIndex(int i) => i >= 0 && i < GameRules.FoodShopSize;
     }
 }

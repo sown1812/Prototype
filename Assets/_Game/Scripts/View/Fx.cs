@@ -1,0 +1,105 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Game.View
+{
+    /// <summary>Hiệu ứng UI: hạt nổ, đạn bay vòng cung, rung, nhảy.</summary>
+    public static class Fx
+    {
+        /// <summary>Nổ các hạt tròn bay ra rồi mờ dần.</summary>
+        public static void Burst(MonoBehaviour host, RectTransform parent, Vector2 pos, Color color, int count = 10, float speed = 380f, float life = 0.5f)
+        {
+            if (host == null || !host.isActiveAndEnabled) return;
+            for (int i = 0; i < count; i++)
+            {
+                var img = Ui.Image("Particle", parent, color);
+                img.raycastTarget = false;
+                float size = Random.Range(10f, 22f);
+                img.rectTransform.Place(0.5f, 0.5f, pos, new Vector2(size, size));
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                var vel = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * Random.Range(speed * 0.5f, speed);
+                host.StartCoroutine(Particle(img, vel, life * Random.Range(0.7f, 1.2f)));
+            }
+        }
+
+        private static IEnumerator Particle(Image img, Vector2 vel, float life)
+        {
+            var rt = img.rectTransform;
+            var c = img.color;
+            for (float t = 0; t < life; t += Time.deltaTime)
+            {
+                if (img == null) yield break;
+                vel += Vector2.down * (900f * Time.deltaTime);
+                rt.anchoredPosition += vel * Time.deltaTime;
+                float k = 1f - t / life;
+                c.a = k;
+                img.color = c;
+                rt.localScale = Vector3.one * (0.4f + 0.6f * k);
+                yield return null;
+            }
+            if (img != null) Object.Destroy(img.gameObject);
+        }
+
+        /// <summary>Đạn tròn bay vòng cung từ from tới to.</summary>
+        public static IEnumerator Projectile(RectTransform parent, Vector2 from, Vector2 to, Color color, float duration, float arc = 160f)
+        {
+            var img = Ui.Image("Projectile", parent, color);
+            img.raycastTarget = false;
+            img.rectTransform.Place(0.5f, 0.5f, from, new Vector2(28, 28));
+            Ui.Outline(img);
+            for (float t = 0; t < duration; t += Time.deltaTime)
+            {
+                float k = t / duration;
+                img.rectTransform.anchoredPosition = Vector2.Lerp(from, to, k) + Vector2.up * (Mathf.Sin(k * Mathf.PI) * arc);
+                img.rectTransform.localRotation = Quaternion.Euler(0, 0, k * 720f);
+                yield return null;
+            }
+            Object.Destroy(img.gameObject);
+        }
+
+        /// <summary>Nhảy vòng cung từ vị trí hiện tại tới to (dùng cho tấn công / tiến lên).</summary>
+        public static IEnumerator Hop(RectTransform rt, Vector2 to, float duration, float height)
+        {
+            if (rt == null) yield break;
+            Vector2 from = rt.anchoredPosition;
+            for (float t = 0; t < duration; t += Time.deltaTime)
+            {
+                if (rt == null) yield break;
+                float k = t / duration;
+                rt.anchoredPosition = Vector2.Lerp(from, to, k) + Vector2.up * (Mathf.Sin(k * Mathf.PI) * height);
+                yield return null;
+            }
+            if (rt != null) rt.anchoredPosition = to;
+        }
+
+        /// <summary>Rung ngang quanh vị trí hiện tại.</summary>
+        public static IEnumerator Shake(RectTransform rt, float strength, float duration)
+        {
+            if (rt == null) yield break;
+            Vector2 home = rt.anchoredPosition;
+            for (float t = 0; t < duration; t += Time.deltaTime)
+            {
+                if (rt == null) yield break;
+                float k = 1f - t / duration;
+                rt.anchoredPosition = home + new Vector2(Random.Range(-1f, 1f), Random.Range(-0.5f, 0.5f)) * (strength * k);
+                yield return null;
+            }
+            if (rt != null) rt.anchoredPosition = home;
+        }
+
+        /// <summary>Phóng to rồi về 1 (nhấn mạnh con số/biểu tượng).</summary>
+        public static IEnumerator Punch(Transform tr, float scale = 1.35f, float duration = 0.22f)
+        {
+            if (tr == null) yield break;
+            for (float t = 0; t < duration; t += Time.deltaTime)
+            {
+                if (tr == null) yield break;
+                float k = t / duration;
+                tr.localScale = Vector3.one * (1f + (scale - 1f) * Mathf.Sin(k * Mathf.PI));
+                yield return null;
+            }
+            if (tr != null) tr.localScale = Vector3.one;
+        }
+    }
+}

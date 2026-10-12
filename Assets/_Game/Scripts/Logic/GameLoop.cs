@@ -32,6 +32,8 @@ namespace Game.Logic
         public BattleResult LastBattle { get; private set; }
         public UnitInstance[] LastOpponent { get; private set; }
         public RoundOutcome LastOutcome { get; private set; } = RoundOutcome.None;
+        /// <summary>Máu bị trừ ở trận gần nhất (0 nếu không thua).</summary>
+        public int LastHpLoss { get; private set; }
 
         public bool IsVictory => Player != null && Player.Wins >= GameRules.WinsToVictory;
         public bool IsDefeat => Player != null && !Player.IsAlive;
@@ -62,6 +64,7 @@ namespace Game.Logic
         {
             if (Phase != GamePhase.Prep) return null;
 
+            LastHpLoss = 0;
             LastOpponent = _opponents.Generate(Player.Round, Random);
             LastBattle = BattleSimulator.Run(Player.Board, LastOpponent, Random, Abilities);
 
@@ -72,7 +75,8 @@ namespace Game.Logic
                     LastOutcome = RoundOutcome.Win;
                     break;
                 case BattleOutcome.SideBWins:
-                    Player.Hp -= GameRules.LossDamage;
+                    LastHpLoss = GameRules.LossDamageForRound(Player.Round);
+                    Player.Hp -= LastHpLoss;
                     if (Player.Hp < 0) Player.Hp = 0;
                     LastOutcome = RoundOutcome.Loss;
                     break;

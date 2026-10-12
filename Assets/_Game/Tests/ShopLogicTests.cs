@@ -20,11 +20,15 @@ namespace Game.Logic.Tests
         {
             Assert.AreEqual(1, _p.Round);
             Assert.AreEqual(GameRules.GoldPerRound, _p.Gold);
-            foreach (var d in _p.Shop)
+            for (int i = 0; i < GameRules.ShopSize; i++)
             {
+                var d = _p.Shop[i];
+                if (i >= GameRules.PetSlotsForRound(1)) { Assert.IsNull(d, "Ô chưa mở"); continue; }
                 Assert.IsNotNull(d);
                 Assert.AreEqual(1, d.Tier, "Vòng 1 chỉ có tier 1");
             }
+            Assert.IsNotNull(_p.FoodShop[0]);
+            Assert.IsNull(_p.FoodShop[1], "Vòng 1 chỉ có 1 ô đồ ăn");
             _p.Gold = 2;
             _shop.StartRound();
             Assert.AreEqual(2, _p.Round);
@@ -70,7 +74,7 @@ namespace Game.Logic.Tests
         public void Buy_Fails_InvalidIndex()
         {
             Assert.AreEqual(ShopResult.InvalidIndex, _shop.Buy(-1, 0));
-            Assert.AreEqual(ShopResult.InvalidIndex, _shop.Buy(3, 0));
+            Assert.AreEqual(ShopResult.InvalidIndex, _shop.Buy(GameRules.ShopSize, 0));
             Assert.AreEqual(ShopResult.InvalidIndex, _shop.Buy(0, 5));
         }
 
@@ -96,7 +100,7 @@ namespace Game.Logic.Tests
         {
             Assert.AreEqual(ShopResult.Ok, _shop.Reroll());
             Assert.AreEqual(GameRules.GoldPerRound - GameRules.RerollCost, _p.Gold);
-            foreach (var d in _p.Shop) Assert.IsNotNull(d);
+            for (int i = 0; i < GameRules.PetSlotsForRound(1); i++) Assert.IsNotNull(_p.Shop[i]);
         }
 
         [Test]
@@ -149,7 +153,7 @@ namespace Game.Logic.Tests
             for (int i = 0; i < 50; i++)
             {
                 _shop.RollShop();
-                foreach (var d in _p.Shop) if (d.Tier > 1) sawHigh = true;
+                foreach (var d in _p.Shop) if (d != null && d.Tier > 1) sawHigh = true;
             }
             Assert.IsTrue(sawHigh);
         }
