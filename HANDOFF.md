@@ -94,3 +94,8 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - `Feel` (1 dòng / sự kiện): SFX + VFX + rung. `AudioService` (pool 14 voice, chống chồng tiếng, nhạc cross-fade, âm lượng lưu PlayerPrefs `Audio.Sfx`/`Audio.Music`, `Override(SfxId, AudioClip)` để thay bằng file thật). `SfxSynth` 25 âm tổng hợp, `MusicSynth` 2 bài ngũ cung (dây gảy Karplus–Strong, battle có trống). `Vfx`: Sparks/Stars/Smoke/Shockwave/IceShards/Coins/ScreenFlash/Shake/HitStop, texture vẽ bằng code (`VfxTextures`).
 - **Hook đã chèn vào file làn VIEW (chưa commit, nằm chung thay đổi T9 của Codex):** BattleView (Ability, Attack, Projectile, Hit, Buff, Faint, Summon, Result, nhạc battle), PrepController (Buy/Merge/Food/Sell + xu bay về HUD, Freeze, Reroll, Error, AbilityShop, LevelUp, Ready, nhạc prep), Ui.Button (tiếng click mọi nút), HudView.`GoldAnchor`, GameOverView (nhạc tắt + fanfare/thua). Codex commit chung khi xong T9.
 - Còn có thể thêm: tiếng gong `Feel.MatchFound()` khi phòng bắt đầu (OnlineMenuView), `Feel.Tick()` 5 giây cuối đồng hồ, thanh trượt âm lượng (`AudioService.SetSfxVolume/SetMusicVolume`).
+
+## 2026-10-13 — Logic B4: SearchAgent (Claude)
+- `SearchAgent(GhostPool) : IAgent` – thử mọi thao tác trên bản sao ShopLogic, đánh với `Samples` (16) đội bóng cùng vòng, chọn thao tác tốt nhất; cuối lượt tối ưu thứ tự xếp. Không có bóng → chơi như `BotPlayer`. Đấu chung phòng: hạng TB 2.01 so với 2.99 của `BotPlayer`.
+- `GhostPool.Add(round, board)` / `Sample(round, n, rng)`.
+- **Gợi ý (server/VIEW):** có thể dùng làm bot "Khó" khi lấp phòng: `player.Agent = new SearchAgent(pool)`; pool gom từ các trận đã chơi trên server. Tốn ~0.1 s/lượt/bot.

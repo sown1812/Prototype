@@ -11,6 +11,8 @@ cd Tools/Balance/BalanceSim
 dotnet run -c Release -- export-config                       # UnitData .asset + số mặc định → configs/base.json
 dotnet run -c Release -- run --config ../configs/base.json --games 4000 --seed 1
 #   --agents heuristic,heuristic0   (luân phiên theo ghế; heuristic0 = không reroll)
+#   --agents search                 (SearchAgent – nên dùng cho số liệu cân bằng; ~8 ván/giây)
+#   --warmup 400 --ghost-iters 2    (search: số ván gom bóng; lượt 1 bóng = heuristic, lượt sau = chính agent)
 #   --out ../runs/<tên>             (mặc định runs/<version>)
 #   --battles                       (ghi cả từng trận vào games.jsonl – file lớn)
 ```

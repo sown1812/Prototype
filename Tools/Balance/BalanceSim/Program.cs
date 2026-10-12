@@ -6,6 +6,7 @@ using Game.Logic;
 // BalanceSim – chạy ván Match 4 người headless bằng đúng code Logic, xuất games.jsonl + summary.
 //   export-config [--out configs/base.json]
 //   run --config configs/base.json [--games 2000] [--seed 1] [--agents heuristic] [--out runs/<version>] [--battles]
+//       [--warmup 400] [--ghost-iters 2]   (khi có agent search: số ván gom bóng, số lượt tự đấu)
 
 var opts = Args.Parse(args);
 string root = FindRepoRoot();
@@ -31,7 +32,10 @@ switch (opts.Command)
         bool battles = opts.Has("battles");
 
         var sw = Stopwatch.StartNew();
-        var records = Simulator.Run(cfg, games, seed, agents, battles);
+        GhostPool ghosts = null;
+        if (AgentFactory.NeedsGhosts(agents))
+            ghosts = Simulator.BuildGhosts(cfg, int.Parse(opts.Get("warmup", "400")), int.Parse(opts.Get("ghost-iters", "2")), agents, seed);
+        var records = Simulator.Run(cfg, games, seed, agents, battles, ghosts);
         sw.Stop();
 
         Directory.CreateDirectory(outDir);

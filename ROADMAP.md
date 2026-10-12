@@ -124,7 +124,7 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [ ] [DATA] B1: Export/import `UnitData` ↔ `balance_config.json` (Editor tool).
 - [x] [LOGIC] B2: `Tools/Balance/BalanceSim` – chạy `Match` 4 người headless, CRN, xuất `games.jsonl` + `summary.md` (4000 ván ≈ 1 giây).
 - [ ] [LOGIC] B3: Metrics Python – win rate + CI, hồi quy logistic, `report.md`.
-- [ ] [LOGIC] B4: Search agent (đánh thử với ghost).
+- [x] [LOGIC] B4: `SearchAgent` + `GhostPool` (đánh thử với bóng); sim `--agents search` tự gom bóng + tự đấu. Mạnh hơn bot cũ: hạng 2.01 vs 2.99.
 - [ ] [LOGIC] B5: Bộ điều khiển auto-balance nhanh + lịch sử config (MVP).
 - [ ] [LOGIC] B6: Surrogate LightGBM + SHAP combo.
 - [ ] [LOGIC] B7: LLM Advisor (Claude) đề xuất thiết kế.
