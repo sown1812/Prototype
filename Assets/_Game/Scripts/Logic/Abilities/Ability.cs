@@ -31,6 +31,17 @@ namespace Game.Logic
     /// <summary>Kỹ năng gắn với UnitDef qua abilityId. Chỉ override hàm ứng với Trigger.</summary>
     public abstract class Ability
     {
+        /// <summary>Độ lớn chính của kỹ năng (sát thương, lượng buff, vàng...) ở cấp 1. Chỉnh được để cân bằng.</summary>
+        public int Value { get; set; }
+        /// <summary>Số mục tiêu / số lần (với kỹ năng có), vd "2 đồng đội". Chỉnh được để cân bằng.</summary>
+        public int Count { get; set; }
+
+        protected Ability(int value = 1, int count = 1)
+        {
+            Value = value;
+            Count = count;
+        }
+
         public abstract string Id { get; }
         public abstract AbilityTrigger Trigger { get; }
         /// <summary>Mô tả ngắn để hiển thị.</summary>

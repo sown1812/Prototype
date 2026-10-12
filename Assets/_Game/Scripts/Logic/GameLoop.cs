@@ -55,7 +55,7 @@ namespace Game.Logic
         public void StartGame()
         {
             Player = new PlayerState { Hp = Settings.StartHp };
-            Shop = new ShopLogic(Player, _pool, Random, Abilities);
+            Shop = new ShopLogic(Player, _pool, Random, Abilities) { Economy = Settings.Economy };
             LastBattle = null;
             LastOpponent = null;
             LastOutcome = RoundOutcome.None;
@@ -65,7 +65,7 @@ namespace Game.Logic
             {
                 // Bot có RNG riêng (rút từ RNG ván) để cùng seed vẫn ra cùng đối thủ.
                 _bot = new BotPlayer(_pool, new SeededRandom(Random.Next(int.MaxValue)), Abilities);
-                _bot.StartGame();
+                _bot.StartGame(Settings.Economy);
             }
             Phase = GamePhase.Prep;
         }
@@ -92,7 +92,7 @@ namespace Game.Logic
                     LastOutcome = RoundOutcome.Win;
                     break;
                 case BattleOutcome.SideBWins:
-                    LastHpLoss = GameRules.LossDamageForRound(Player.Round);
+                    LastHpLoss = Settings.Economy.LossDamageForRound(Player.Round);
                     Player.Hp -= LastHpLoss;
                     if (Player.Hp < 0) Player.Hp = 0;
                     LastOutcome = RoundOutcome.Loss;

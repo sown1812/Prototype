@@ -118,3 +118,16 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [VIEW] T5: Animation combat và tốc độ x1 / x2.
 - [x] [VIEW] T6: Cảnh 2.5D bằng uGUI: bóng, parallax và phối cảnh.
 - [x] [VIEW] T7: ART_ORDER cho 23 quân, 2 token và 4 đồ ăn.
+
+## Auto-balance (thiết kế: `BALANCE_AI.md`, 2026-10-13)
+- [x] [LOGIC] B0: `Ability.Value/Count` chỉnh được, `Economy` (ShopLogic/Match/GameSettings), `IAgent` + `MatchPlayer.Agent`.
+- [ ] [DATA] B1: Export/import `UnitData` ↔ `balance_config.json` (Editor tool).
+- [ ] [LOGIC] B2: `Tools/Balance/BalanceSim` – chạy `Match` 4 người headless, CRN, xuất `games.jsonl`.
+- [ ] [LOGIC] B3: Metrics Python – win rate + CI, hồi quy logistic, `report.md`.
+- [ ] [LOGIC] B4: Search agent (đánh thử với ghost).
+- [ ] [LOGIC] B5: Bộ điều khiển auto-balance nhanh + lịch sử config (MVP).
+- [ ] [LOGIC] B6: Surrogate LightGBM + SHAP combo.
+- [ ] [LOGIC] B7: LLM Advisor (Claude) đề xuất thiết kế.
+- [ ] [LOGIC] B8: RL agent (MaskablePPO) + chế độ server.
+- [ ] [LOGIC] B9: Optuna/CMA-ES + đồng tiến hoá meta.
+- [ ] B10: Telemetry người chơi thật + Remote Config.

@@ -42,6 +42,7 @@ namespace Game.Logic
         public SharedUnitPool SharedPool { get; set; }
         public IRandom Random { get; }
         public AbilityRegistry Abilities { get; }
+        public Economy Economy { get; set; } = new Economy();
 
         /// <summary>Kỹ năng đã kích hoạt trong lần gọi Buy/Sell gần nhất.</summary>
         public IReadOnlyList<AbilityActivation> LastActivations => _lastActivations;
@@ -62,7 +63,7 @@ namespace Game.Logic
         {
             BeginAction();
             State.Round++;
-            State.Gold = GameRules.GoldPerRound;
+            State.Gold = Economy.GoldPerRound;
             RollShop();
             RunBoardTrigger(AbilityTrigger.OnStartTurn);
         }
@@ -99,7 +100,7 @@ namespace Game.Logic
 
             var def = State.Shop[shopIndex];
             var existing = State.Board[boardIndex];
-            State.Gold -= GameRules.UnitCost;
+            State.Gold -= Economy.UnitCost;
             State.Shop[shopIndex] = null;
             State.ShopFrozen[shopIndex] = false;
 
@@ -138,7 +139,7 @@ namespace Game.Logic
                 if (existing.Def.Id != def.Id) return ShopResult.BoardSlotOccupied;
                 if (existing.IsMaxLevel) return ShopResult.MaxLevel;
             }
-            if (State.Gold < GameRules.UnitCost) return ShopResult.NotEnoughGold;
+            if (State.Gold < Economy.UnitCost) return ShopResult.NotEnoughGold;
             return ShopResult.Ok;
         }
 
@@ -187,9 +188,9 @@ namespace Game.Logic
             if (food == null) return ShopResult.ShopSlotEmpty;
             var target = State.Board[boardIndex];
             if (target == null) return ShopResult.BoardSlotEmpty;
-            if (State.Gold < GameRules.FoodCost) return ShopResult.NotEnoughGold;
+            if (State.Gold < Economy.FoodCost) return ShopResult.NotEnoughGold;
 
-            State.Gold -= GameRules.FoodCost;
+            State.Gold -= Economy.FoodCost;
             State.FoodShop[foodIndex] = null;
             State.FoodFrozen[foodIndex] = false;
             if (FoodCatalog.Apply(food, State, target, Random)) LastLevelUpIndex = boardIndex;
@@ -224,7 +225,7 @@ namespace Game.Logic
             if (unit == null) return ShopResult.BoardSlotEmpty;
 
             State.Board[boardIndex] = null;
-            State.Gold += GameRules.SellValue;
+            State.Gold += Economy.SellValue;
             SharedPool?.Return(unit.Def, SharedUnitPool.CopiesIn(unit));
 
             var ability = Abilities != null ? Abilities.Get(unit.Def.AbilityId) : null;
@@ -239,8 +240,8 @@ namespace Game.Logic
         public ShopResult Reroll()
         {
             BeginAction();
-            if (State.Gold < GameRules.RerollCost) return ShopResult.NotEnoughGold;
-            State.Gold -= GameRules.RerollCost;
+            if (State.Gold < Economy.RerollCost) return ShopResult.NotEnoughGold;
+            State.Gold -= Economy.RerollCost;
             RollShop();
             return ShopResult.Ok;
         }

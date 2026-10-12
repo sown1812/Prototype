@@ -83,3 +83,9 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 ## 2026-10-13 — Codex T7
 - ART_ORDER.md có 23 quân mới + 2 token + 4 đồ ăn, đúng 29 tên PNG theo ID/importer, 512×512, prefix chung, alpha thật, hướng phải và chi tiết văn hóa Việt cho Con giáp. Xóa toàn bộ mục beaver/dodo/flamingo; phân biệt 7 sprite quân đã có với đơn hàng mới. Kiểm tra tên file đối chiếu UnitData và UiSkin.
 - Unity 6000.3.21f1, bản sao project: 111/111 test pass, compile sạch. Không sửa Logic / Tests của làn LOGIC.
+
+## 2026-10-13 — Logic B0: tham số cân bằng (Claude)
+- `Ability.Value` / `Ability.Count` (mặc định = số cũ, hành vi không đổi). `Description` nay nội suy từ `Value/Count`. Vd `registry.Get("sell_gold").Value = 2`.
+- `Economy` (UnitCost, SellValue, RerollCost, FoodCost, GoldPerRound, LossDamage[]) – có ở `ShopLogic.Economy`, `Match.Economy` (đặt trước AddPlayer), `GameSettings.Economy`. Mặc định = `GameRules`, nên View vẫn đọc `GameRules.*` được; nếu sau này đổi kinh tế thật thì View nên đọc `shop.Economy`.
+- `IAgent.Act(ShopLogic)` (không gọi EndTurn). `BotPlayer : IAgent`; `MatchPlayer.Agent` (mặc định = Bot), `Match.ResolveRound` gọi `Agent?.Act` rồi luôn `Shop.EndTurn()`. `BotPlayer.StartGame(Economy = null)`.
+- **Localization (VIEW):** mô tả kỹ năng ở View vẫn là chuỗi cố định – nếu số trong kỹ năng được chỉnh, cần cập nhật chuỗi hoặc format theo `Value/Count`.

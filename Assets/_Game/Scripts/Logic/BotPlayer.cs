@@ -6,7 +6,7 @@ namespace Game.Logic
     /// Người chơi máy dùng đúng luật ShopLogic (như "bóng" người chơi trong SAP):
     /// gộp quân trùng, mua quân mạnh nhất, thay quân yếu khi đầy, cho ăn, reroll có giới hạn, xếp quân trâu lên đầu.
     /// </summary>
-    public sealed class BotPlayer
+    public sealed class BotPlayer : IAgent
     {
         private readonly IReadOnlyList<UnitDef> _pool;
         private readonly IRandom _random;
@@ -35,21 +35,31 @@ namespace Game.Logic
             _pool = shop.Pool;
         }
 
-        public void StartGame()
+        public void StartGame(Economy economy = null)
         {
             State = new PlayerState();
-            Shop = new ShopLogic(State, _pool, _random, _abilities);
+            Shop = new ShopLogic(State, _pool, _random, _abilities) { Economy = economy ?? new Economy() };
             Shop.StartRound();
         }
 
         /// <summary>Chơi hết pha chuẩn bị rồi chạy OnEndTurn.</summary>
         public void PlayTurn()
         {
+            Act(Shop);
+            Shop.EndTurn();
+        }
+
+        /// <summary>Chơi pha chuẩn bị trên shop cho trước (gắn bot vào shop đó), không gọi EndTurn.</summary>
+        public void Act(ShopLogic shop)
+        {
+            Shop = shop;
+            State = shop.State;
+            var eco = shop.Economy;
             int rerolls = 0;
             for (int guard = 0; guard < 40; guard++)
             {
                 if (TryMerge() || TryBuyIntoEmpty() || TryUpgrade() || TryFeed()) continue;
-                if (rerolls < MaxRerollsPerTurn && State.Gold >= GameRules.UnitCost + GameRules.RerollCost
+                if (rerolls < MaxRerollsPerTurn && State.Gold >= eco.UnitCost + eco.RerollCost
                     && Shop.Reroll() == ShopResult.Ok)
                 {
                     rerolls++;
@@ -58,7 +68,6 @@ namespace Game.Logic
                 break;
             }
             Arrange();
-            Shop.EndTurn();
         }
 
         public void NextRound() => Shop.StartRound();
@@ -112,7 +121,7 @@ namespace Game.Logic
 
         private bool TryUpgrade()
         {
-            if (State.UnitCount < GameRules.BoardSize || State.Gold < GameRules.UnitCost) return false;
+            if (State.UnitCount < GameRules.BoardSize || State.Gold < Shop.Economy.UnitCost) return false;
             int s = BestShopIndex();
             if (s < 0) return false;
             int worst = -1;
@@ -124,7 +133,7 @@ namespace Game.Logic
 
         private bool TryFeed()
         {
-            if (State.Gold < GameRules.FoodCost || State.UnitCount == 0) return false;
+            if (State.Gold < Shop.Economy.FoodCost || State.UnitCount == 0) return false;
             for (int f = 0; f < GameRules.FoodShopSize; f++)
             {
                 if (State.FoodShop[f] == null) continue;

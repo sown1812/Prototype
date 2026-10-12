@@ -18,6 +18,8 @@ namespace Game.Logic
         public PlayerState State { get; }
         public ShopLogic Shop { get; }
         public BotPlayer Bot { get; }
+        /// <summary>Ai chơi pha chuẩn bị thay người này (mặc định = Bot nếu IsBot). Công cụ cân bằng gắn agent khác vào đây.</summary>
+        public IAgent Agent { get; set; }
         /// <summary>Hạng chung cuộc (1 = thắng). 0 = chưa xếp.</summary>
         public int Placement { get; set; }
         public bool Ready { get; set; }
@@ -31,7 +33,7 @@ namespace Game.Logic
             IsBot = isBot;
             Shop = shop;
             State = shop.State;
-            if (isBot) Bot = new BotPlayer(shop);
+            if (isBot) Agent = Bot = new BotPlayer(shop);
         }
     }
 
@@ -63,6 +65,8 @@ namespace Game.Logic
         public IRandom Random { get; }
         public AbilityRegistry Abilities { get; }
         public SharedUnitPool Pool { get; }
+        /// <summary>Kinh tế dùng chung cho mọi shop trong phòng. Đặt trước AddPlayer.</summary>
+        public Economy Economy { get; set; } = new Economy();
         public List<MatchPlayer> Players { get; } = new List<MatchPlayer>();
         public MatchPhase Phase { get; private set; } = MatchPhase.Lobby;
         public int Round { get; private set; }
@@ -93,7 +97,7 @@ namespace Game.Logic
         public MatchPlayer AddPlayer(string id, string name, bool isBot)
         {
             if (Phase != MatchPhase.Lobby || Players.Count >= MaxPlayers || Find(id) != null) return null;
-            var shop = new ShopLogic(new PlayerState(), _defs, new SeededRandom(Random.Next(int.MaxValue)), Abilities) { SharedPool = Pool };
+            var shop = new ShopLogic(new PlayerState(), _defs, new SeededRandom(Random.Next(int.MaxValue)), Abilities) { SharedPool = Pool, Economy = Economy };
             var p = new MatchPlayer(id, name, isBot, shop);
             Players.Add(p);
             return p;
@@ -121,8 +125,8 @@ namespace Game.Logic
             var alive = Alive();
             foreach (var p in alive)
             {
-                if (p.IsBot) p.Bot.PlayTurn();
-                else p.Shop.EndTurn();
+                p.Agent?.Act(p.Shop);
+                p.Shop.EndTurn();
                 p.Ready = false;
             }
 
@@ -140,7 +144,7 @@ namespace Game.Logic
                     BoardB = Snapshot(b.State),
                 };
                 battle.Result = BattleSimulator.Run(battle.BoardA, battle.BoardB, new SeededRandom(battle.Seed), Abilities);
-                int dmg = GameRules.LossDamageForRound(Round);
+                int dmg = Economy.LossDamageForRound(Round);
                 if (battle.Result.Winner == BattleOutcome.SideAWins)
                 {
                     a.State.Wins++;

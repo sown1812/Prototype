@@ -3,7 +3,7 @@
 Dự án: game auto-battler 2D trên Unity 6. Lộ trình ở `ROADMAP.md` – chỉ làm task được giao, xong thì đánh dấu [x].
 
 ## Phân làn
-- Agent LOGIC: chỉ sửa `Assets/_Game/Scripts/Logic/` và `Assets/_Game/Tests/`.
+- Agent LOGIC: chỉ sửa `Assets/_Game/Scripts/Logic/`, `Assets/_Game/Tests/` và `Tools/Balance/` (công cụ cân bằng, xem `BALANCE_AI.md`).
 - Agent VIEW: chỉ sửa `Assets/_Game/Scripts/View/`, `Assets/_Game/Scripts/Data/`, `Assets/_Game/Data/`, `Assets/_Game/Prefabs/`, `Assets/_Game/Scenes/`.
 - Muốn thay đổi file của làn kia (vd đổi API trong Logic): KHÔNG sửa, ghi đề xuất vào `HANDOFF.md`.
 
