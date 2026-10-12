@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44eacba0ad3d2fb8a74e3d17a320efec, type: 3}
+  m_Name: UnitDatabase
+  m_EditorClassIdentifier: Game.Data::Game.Data.UnitDatabase
+  units:
+  - {fileID: 11400000, guid: 9b637b5f18637c4f8e951271be122af9, type: 2}
+  - {fileID: 11400000, guid: a7546e403275d11e04a50d4d00cf4334, type: 2}
+  - {fileID: 11400000, guid: 7d4fbeae12255b753decc735a399ec3a, type: 2}
+  - {fileID: 11400000, guid: bb7a8baf5d25441b24d03a8bcbd2f8b3, type: 2}
+  - {fileID: 11400000, guid: e0836b3cbb9ff1bfd4a3c099eaf86784, type: 2}
+  - {fileID: 11400000, guid: 906e00493732e88a1dd650b8b2ed6cd4, type: 2}
+  - {fileID: 11400000, guid: b11defc1a41afbb29202b78a78900f33, type: 2}
+  - {fileID: 11400000, guid: 4e788a22073cf5180e0ef1a4579fe187, type: 2}
+  - {fileID: 11400000, guid: 6d151f308e2014cd4cf74de29eba05e2, type: 2}
+  - {fileID: 11400000, guid: 7993b5cc5b95d69bd91ce41a54ca8919, type: 2}

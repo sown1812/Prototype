@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4ab69f48c01b2a93f8c78351200ad7a, type: 3}
+  m_Name: UiSkin
+  m_EditorClassIdentifier: Game.Data::Game.Data.UiSkin
+  prepBackground: {fileID: 0}
+  battleBackground: {fileID: 0}
+  boardSlot: {fileID: 0}
+  shopSlot: {fileID: 0}
+  panel: {fileID: 0}
+  button: {fileID: 0}
+  iconGold: {fileID: 0}
+  iconHeart: {fileID: 0}
+  iconTrophy: {fileID: 0}
+  iconAttack: {fileID: 0}
+  iconHealth: {fileID: 0}
+  iconTimer: {fileID: 0}
