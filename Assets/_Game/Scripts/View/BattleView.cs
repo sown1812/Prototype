@@ -32,6 +32,7 @@ namespace Game.View
         private bool _selfIsA = true;
         private string _opponentName;
         private bool _ghost;
+        private string _spectatingSubject;
         private UnitView _frontA;
         private UnitView _frontB;
         private Vector2 _homeA;
@@ -85,7 +86,9 @@ namespace Game.View
             ground.rectTransform.offsetMin = ground.rectTransform.offsetMax = Vector2.zero;
             ground.gameObject.SetActive(skin == null || skin.battleBackground == null);
 
-            var you = Ui.LocalizedText("You", root, "you", 30, Color.white);
+            var you = Ui.Text("You", root, "", 30, Color.white);
+            LocalizedLabel.Bind(you, () => v._spectatingSubject == null ? Localization.Get("you") : Localization.Format("spectating", v._spectatingSubject));
+            you.resizeTextForBestFit = true; you.resizeTextMinSize = 18; you.resizeTextMaxSize = 30;
             you.rectTransform.Place(0.5f, 0.5f, new Vector2(-500, 160), new Vector2(400, 60));
             Ui.Emphasize(you);
             Ui.Outline(you);
@@ -124,13 +127,14 @@ namespace Game.View
             gameObject.SetActive(false);
         }
 
-        public void Play(BattleResult result, RoundOutcome outcome, int hpLoss = -1, bool selfIsA = true, string opponentName = null, bool ghost = false)
+        public void Play(BattleResult result, RoundOutcome outcome, int hpLoss = -1, bool selfIsA = true, string opponentName = null, bool ghost = false, string spectatingSubject = null)
         {
             Feel.BattleMusic();
             _selfIsA = selfIsA;
             _opponentName = opponentName;
             _ghost = ghost;
-            _hpLoss = hpLoss;
+            _spectatingSubject = spectatingSubject;
+            _hpLoss = spectatingSubject == null ? hpLoss : -1;
             _hasOutcome = false;
             gameObject.SetActive(true);
             StopAllCoroutines();
@@ -143,6 +147,7 @@ namespace Game.View
             LayoutInstant();
             var enemy = GetComponentsInChildren<Text>(true);
             foreach (var text in enemy) if (text.name == "Enemy") text.text = (_opponentName ?? Localization.Get("enemy")) + (_ghost ? " " + Localization.Get("ghost") : "");
+            foreach (var text in enemy) if (text.name == "You") text.text = _spectatingSubject == null ? Localization.Get("you") : Localization.Format("spectating", _spectatingSubject);
             StartCoroutine(Run(result, outcome));
         }
 

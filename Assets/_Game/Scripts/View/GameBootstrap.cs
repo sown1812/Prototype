@@ -32,6 +32,7 @@ namespace Game.View
 
             OnlineGameController.Create(canvas, database, skin);
             LanguageSelector.Create(canvas, skin);
+            AudioSettingsView.Create(canvas, skin);
         }
 
         private static void EnsureCamera()
