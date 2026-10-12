@@ -122,7 +122,7 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 ## Auto-balance (thiết kế: `BALANCE_AI.md`, 2026-10-13)
 - [x] [LOGIC] B0: `Ability.Value/Count` chỉnh được, `Economy` (ShopLogic/Match/GameSettings), `IAgent` + `MatchPlayer.Agent`.
 - [ ] [DATA] B1: Export/import `UnitData` ↔ `balance_config.json` (Editor tool).
-- [ ] [LOGIC] B2: `Tools/Balance/BalanceSim` – chạy `Match` 4 người headless, CRN, xuất `games.jsonl`.
+- [x] [LOGIC] B2: `Tools/Balance/BalanceSim` – chạy `Match` 4 người headless, CRN, xuất `games.jsonl` + `summary.md` (4000 ván ≈ 1 giây).
 - [ ] [LOGIC] B3: Metrics Python – win rate + CI, hồi quy logistic, `report.md`.
 - [ ] [LOGIC] B4: Search agent (đánh thử với ghost).
 - [ ] [LOGIC] B5: Bộ điều khiển auto-balance nhanh + lịch sử config (MVP).

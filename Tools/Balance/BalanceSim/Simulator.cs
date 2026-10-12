@@ -1,0 +1,172 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Game.Logic;
+
+namespace Game.Balance;
+
+/// <summary>Chạy nhiều ván Match song song. Ván i dùng seed + i (Common Random Numbers khi so 2 config).</summary>
+public static class Simulator
+{
+    public static readonly JsonSerializerOptions JsonLine = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    public static MatchRecord[] Run(BalanceConfig cfg, int games, int seed, string[] agents, bool withBattles)
+    {
+        var defs = cfg.BuildDefs();
+        var records = new MatchRecord[games];
+        Parallel.For(0, games, i => records[i] = PlayOne(cfg, defs, seed + i, agents, withBattles));
+        return records;
+    }
+
+    public static MatchRecord PlayOne(BalanceConfig cfg, List<UnitDef> defs, int seed, string[] agents, bool withBattles)
+    {
+        var match = new Match(defs, new SeededRandom(seed), cfg.BuildAbilities()) { Economy = cfg.BuildEconomy() };
+        for (int p = 0; p < Match.MaxPlayers; p++)
+        {
+            var mp = match.AddPlayer("p" + p, "P" + p, true);
+            mp.Agent = AgentFactory.Create(agents[p % agents.Length], mp);
+        }
+
+        var rec = new MatchRecord { Seed = seed, Battles = withBattles ? new List<BattleRecord>() : null };
+        var lastBoard = new Dictionary<string, UnitRecord[]>();
+        var fielded = new Dictionary<string, Dictionary<string, int>>();
+        foreach (var p in match.Players) fielded[p.Id] = new Dictionary<string, int>();
+
+        match.Start();
+        while (true)
+        {
+            var battles = match.ResolveRound();
+            foreach (var b in battles)
+            {
+                rec.BattleCount++;
+                if (b.Result.Winner == BattleOutcome.Draw) rec.Draws++;
+                var boardA = Units(b.BoardA);
+                lastBoard[b.PlayerAId] = boardA;
+                Count(fielded[b.PlayerAId], boardA);
+                if (!b.BIsGhost)
+                {
+                    var boardB = Units(b.BoardB);
+                    lastBoard[b.PlayerBId] = boardB;
+                    Count(fielded[b.PlayerBId], boardB);
+                }
+                CountExclusive(rec.UnitBattles, b);
+                rec.Battles?.Add(new BattleRecord
+                {
+                    Round = match.Round, A = b.PlayerAId, B = b.PlayerBId, Ghost = b.BIsGhost,
+                    Winner = (int)b.Result.Winner, Turns = b.Result.Turns,
+                    BoardA = boardA, BoardB = Units(b.BoardB),
+                });
+            }
+            if (!match.NextRound()) break;
+        }
+
+        rec.Rounds = match.Round;
+        foreach (var p in match.Players)
+            rec.Players.Add(new PlayerRecord
+            {
+                Id = p.Id,
+                Agent = agents[int.Parse(p.Id[1..]) % agents.Length],
+                Placement = p.Placement,
+                Hp = p.State.Hp,
+                Wins = p.State.Wins,
+                FinalBoard = lastBoard.TryGetValue(p.Id, out var fb) ? fb : Array.Empty<UnitRecord>(),
+                Fielded = fielded[p.Id],
+            });
+        return rec;
+    }
+
+    private static UnitRecord[] Units(UnitInstance[] board)
+    {
+        var list = new List<UnitRecord>();
+        foreach (var u in board)
+            if (u != null) list.Add(new UnitRecord { Id = u.Def.Id, Lvl = u.Level, Atk = u.Attack, Hp = u.Health });
+        return list.ToArray();
+    }
+
+    /// <summary>Quân có ở đúng một bên → ghi 1 trận, thắng nếu bên đó thắng. Bỏ trận hoà.</summary>
+    private static void CountExclusive(Dictionary<string, int[]> stats, MatchBattle b)
+    {
+        if (b.Result.Winner == BattleOutcome.Draw) return;
+        var a = Ids(b.BoardA);
+        var o = Ids(b.BoardB);
+        foreach (var id in a) if (!o.Contains(id)) Add(stats, id, b.Result.Winner == BattleOutcome.SideAWins);
+        foreach (var id in o) if (!a.Contains(id)) Add(stats, id, b.Result.Winner == BattleOutcome.SideBWins);
+    }
+
+    private static HashSet<string> Ids(UnitInstance[] board)
+    {
+        var set = new HashSet<string>();
+        foreach (var u in board) if (u != null) set.Add(u.Def.Id);
+        return set;
+    }
+
+    private static void Add(Dictionary<string, int[]> stats, string id, bool won)
+    {
+        if (!stats.TryGetValue(id, out var s)) stats[id] = s = new int[2];
+        s[0]++;
+        if (won) s[1]++;
+    }
+
+    private static void Count(Dictionary<string, int> fielded, UnitRecord[] board)
+    {
+        foreach (var u in board) fielded[u.Id] = fielded.TryGetValue(u.Id, out var n) ? n + 1 : 1;
+    }
+}
+
+/// <summary>Tạo agent theo tên. B4 sẽ thêm "search".</summary>
+public static class AgentFactory
+{
+    public static IAgent Create(string name, MatchPlayer player) => name switch
+    {
+        "heuristic" => player.Bot,
+        "heuristic0" => new BotPlayer(player.Shop) { MaxRerollsPerTurn = 0 },
+        _ => throw new ArgumentException($"Agent không hỗ trợ: {name}"),
+    };
+}
+
+public sealed class MatchRecord
+{
+    public int Seed { get; set; }
+    public int Rounds { get; set; }
+    public int BattleCount { get; set; }
+    public int Draws { get; set; }
+    public List<PlayerRecord> Players { get; set; } = new();
+    public List<BattleRecord> Battles { get; set; }
+    /// <summary>Theo quân: số trận chỉ một bên có quân đó (không hoà) và số trận bên đó thắng. Không ghi ra jsonl.</summary>
+    [JsonIgnore] public Dictionary<string, int[]> UnitBattles { get; } = new();
+}
+
+public sealed class PlayerRecord
+{
+    public string Id { get; set; }
+    public string Agent { get; set; }
+    public int Placement { get; set; }
+    public int Hp { get; set; }
+    public int Wins { get; set; }
+    public UnitRecord[] FinalBoard { get; set; }
+    /// <summary>Số vòng mỗi loại quân có mặt trên bàn khi vào trận.</summary>
+    public Dictionary<string, int> Fielded { get; set; }
+}
+
+public sealed class BattleRecord
+{
+    public int Round { get; set; }
+    public string A { get; set; }
+    public string B { get; set; }
+    public bool Ghost { get; set; }
+    public int Winner { get; set; }
+    public int Turns { get; set; }
+    public UnitRecord[] BoardA { get; set; }
+    public UnitRecord[] BoardB { get; set; }
+}
+
+public sealed class UnitRecord
+{
+    public string Id { get; set; }
+    public int Lvl { get; set; }
+    public int Atk { get; set; }
+    public int Hp { get; set; }
+}

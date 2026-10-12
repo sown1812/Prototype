@@ -1,0 +1,23 @@
+# Tools/Balance – công cụ tự cân bằng
+
+Thiết kế tổng: `BALANCE_AI.md` (gốc repo). Làn sở hữu: LOGIC.
+
+## BalanceSim (B2)
+.NET console, link thẳng code `Assets/_Game/Scripts/Logic` – luật chơi giống hệt game/server.
+Chạy `Match` 4 người (kho chung, ghost) toàn bot, song song; ván i dùng seed `seed + i` nên hai config chạy cùng seed được so trên cùng bộ ván (Common Random Numbers). Cùng config + seed → output giống hệt.
+
+```bash
+cd Tools/Balance/BalanceSim
+dotnet run -c Release -- export-config                       # UnitData .asset + số mặc định → configs/base.json
+dotnet run -c Release -- run --config ../configs/base.json --games 4000 --seed 1
+#   --agents heuristic,heuristic0   (luân phiên theo ghế; heuristic0 = không reroll)
+#   --out ../runs/<tên>             (mặc định runs/<version>)
+#   --battles                       (ghi cả từng trận vào games.jsonl – file lớn)
+```
+
+Sửa số để thử: copy `configs/base.json` → `configs/v2.json`, đổi `version`, `units[].attack/health`, `abilities.<id>.value/count`, `economy.*`; `enabled: false` để bỏ quân khỏi pool. Chưa tự áp ngược vào `.asset` (B1).
+
+## Output (`runs/<version>/`)
+- `summary.md` – bảng đọc nhanh. Chỉ số chính **Thắng trận**: tỉ lệ thắng ở các trận chỉ một bên có quân đó (bỏ hoà), mục tiêu 45–55%. Cột **Hạng** chỉ so trong cùng tier (tier cao bị lệch vì người sống lâu mới có).
+- `games.jsonl` – mỗi dòng một ván: hạng, máu, đội cuối, số vòng mỗi quân ra sân (+ từng trận nếu `--battles`). Đầu vào cho phân tích Python (B3).
+- `config.json` – bản config đã chạy.
