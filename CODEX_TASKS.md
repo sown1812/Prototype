@@ -59,5 +59,9 @@
 - Thêm mục mới cho 23 quân chưa có hình + 2 token + 4 đồ ăn, **tên file = `<id>.png`** (đồ ăn: `food_apple/salad/chocolate/pear.png`) để `ArtAutoImporter` tự gán. Cùng style prefix, quay mặt phải, 512×512. Con giáp: thêm chi tiết văn hoá Việt (khăn, chuông, hoa văn trống đồng) để khác thú thường. Đã có hình: ant, mosquito, otter, hedgehog, turtle, crocodile, pig.
 - Xoá mục beaver/dodo/flamingo (đã gỡ khỏi game).
 
+## T8 – Chế độ chơi + sửa chữ (thêm sau, xem HANDOFF.md mục "bot đối thủ, chế độ chơi")
+- Màn chọn chế độ: Thường / Blitz / Thử thách ngày. GameBootstrap tạo `GameLoop(..., settings)`, đồng hồ dùng `settings.PrepSeconds`, HUD dùng `Settings.WinsToVictory`. Daily: `new SeededRandom(GameSettings.DailySeed(năm, tháng, ngày UTC))`.
+- Localization: cập nhật mô tả `end_turn_grow_self` (+1 máu) và `end_turn_buff_front` (+1/+1).
+
 ## Xong khi
 Compile sạch, toàn bộ test Logic + View pass, chơi được 1 ván tới vòng ≥ 11 thấy quân tier 6, Summon hiển thị đúng, cả hai ngôn ngữ không lỗi chữ.
