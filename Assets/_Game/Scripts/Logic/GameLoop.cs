@@ -65,6 +65,7 @@ namespace Game.Logic
             if (Phase != GamePhase.Prep) return null;
 
             LastHpLoss = 0;
+            Shop.EndTurn();
             LastOpponent = _opponents.Generate(Player.Round, Random);
             LastBattle = BattleSimulator.Run(Player.Board, LastOpponent, Random, Abilities);
 

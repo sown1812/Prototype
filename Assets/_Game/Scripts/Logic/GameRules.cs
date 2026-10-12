@@ -16,7 +16,7 @@ namespace Game.Logic
         public const int StartHp = 10;
         public const int WinsToVictory = 10;
         public const int MaxBattleTurns = 200;
-        public const int MaxTier = 3;
+        public const int MaxTier = 6;
         public const int MaxLevel = 3;
         public const int ExpForLevel2 = 2;
         public const int ExpForLevel3 = 5;
@@ -35,7 +35,7 @@ namespace Game.Logic
         /// <summary>Ô đồ ăn: 1 ô, từ vòng 3 → 2 ô.</summary>
         public static int FoodSlotsForRound(int round) => round >= 3 ? 2 : 1;
 
-        /// <summary>Tier cao nhất xuất hiện trong shop ở vòng này: vòng 1-2 → 1, vòng 3-4 → 2, vòng 5+ → 3.</summary>
+        /// <summary>Tier cao nhất trong shop: mở thêm 1 tier mỗi 2 vòng (vòng 11+ → tier 6).</summary>
         public static int MaxTierForRound(int round)
         {
             if (round < 1) round = 1;

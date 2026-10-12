@@ -30,7 +30,7 @@ namespace Game.Logic.Tests
                 Assert.AreNotEqual(AbilityTrigger.None, a.Trigger);
                 Assert.AreSame(a, _abilities.Get(a.Id));
             }
-            Assert.AreEqual(10, n);
+            Assert.AreEqual(30, n);
             Assert.IsNull(_abilities.Get(""));
             Assert.IsNull(_abilities.Get(null));
             Assert.IsNull(_abilities.Get("nope"));

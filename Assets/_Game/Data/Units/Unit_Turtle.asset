@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: turtle
   displayName: Rùa
-  attack: 3
-  health: 6
+  attack: 2
+  health: 5
   tier: 3
   abilityId: faint_health_behind
+  zodiac: 0
   sprite: {fileID: 21300000, guid: 05ba02ab86634a7391b46fedef2c1711, type: 3}
   color: {r: 0.25, g: 0.55, b: 0.45, a: 1}

@@ -14,6 +14,8 @@ namespace Game.Logic
         Buff,
         /// <summary>Trận kết thúc với Outcome.</summary>
         BattleEnd,
+        /// <summary>TargetId mới xuất hiện bên Side ở vị trí Index (tính trong các con còn sống), loại Def, chỉ số Attack/Health.</summary>
+        Summon,
     }
 
     public enum BattleOutcome
@@ -37,6 +39,9 @@ namespace Game.Logic
         public int Health { get; private set; }
         public string AbilityId { get; private set; } = "";
         public BattleOutcome Outcome { get; private set; }
+        public UnitDef Def { get; private set; }
+        public BattleSide Side { get; private set; }
+        public int Index { get; private set; }
 
         private BattleEvent() { }
 
@@ -55,6 +60,9 @@ namespace Game.Logic
         public static BattleEvent BuffEvent(int sourceId, int targetId, int attackDelta, int healthDelta, int attack, int health) =>
             new BattleEvent { Type = BattleEventType.Buff, SourceId = sourceId, TargetId = targetId, AttackDelta = attackDelta, HealthDelta = healthDelta, Attack = attack, Health = health };
 
+        public static BattleEvent SummonEvent(int sourceId, BattleUnit unit, int index) =>
+            new BattleEvent { Type = BattleEventType.Summon, SourceId = sourceId, TargetId = unit.Id, Def = unit.Def, Side = unit.Side, Index = index, Attack = unit.Attack, Health = unit.Health };
+
         public static BattleEvent EndEvent(BattleOutcome outcome) =>
             new BattleEvent { Type = BattleEventType.BattleEnd, Outcome = outcome };
 
@@ -67,6 +75,7 @@ namespace Game.Logic
                 case BattleEventType.Die: return "Die " + TargetId;
                 case BattleEventType.AbilityTrigger: return "Ability " + SourceId + " " + AbilityId;
                 case BattleEventType.Buff: return "Buff " + SourceId + "->" + TargetId + " +" + AttackDelta + "/+" + HealthDelta + " (" + Attack + "/" + Health + ")";
+                case BattleEventType.Summon: return "Summon " + SourceId + "->" + TargetId + " " + (Def != null ? Def.Id : "?") + " @" + Index;
                 default: return "End " + Outcome;
             }
         }

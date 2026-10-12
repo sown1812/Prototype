@@ -14,9 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: otter
   displayName: Rái cá
-  attack: 1
+  attack: 2
   health: 3
-  tier: 1
-  abilityId: buy_buff_random
+  tier: 2
+  abilityId: sell_health_two
+  zodiac: 0
   sprite: {fileID: 21300000, guid: 846244620d1e43e3a2ae109b4fc08fbb, type: 3}
   color: {r: 0.55, g: 0.4, b: 0.25, a: 1}

@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: Unit_Pig
   m_EditorClassIdentifier: Game.Data::Game.Data.UnitData
   id: pig
-  displayName: Heo
-  attack: 4
-  health: 1
-  tier: 1
-  abilityId: sell_gold
+  displayName: Lợn (Hợi)
+  attack: 3
+  health: 5
+  tier: 4
+  abilityId: end_turn_bank
+  zodiac: 1
   sprite: {fileID: 21300000, guid: 4f9a65cdfc0a40a4a795b49442b234c2, type: 3}
   color: {r: 0.95, g: 0.6, b: 0.7, a: 1}

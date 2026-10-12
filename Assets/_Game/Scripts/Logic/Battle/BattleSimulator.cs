@@ -21,7 +21,7 @@ namespace Game.Logic
             var ctx = new BattleContext(sideA, sideB, random);
 
             RunStartOfBattle(ctx, abilities);
-            ResolveDeaths(ctx, abilities);
+            Resolve(ctx, abilities);
 
             int turns = 0;
             while (sideA.Count > 0 && sideB.Count > 0 && turns < GameRules.MaxBattleTurns)
@@ -34,7 +34,7 @@ namespace Game.Logic
                 int dmgToA = b.Attack;
                 ctx.DealDamage(a, b, dmgToB);
                 ctx.DealDamage(b, a, dmgToA);
-                ResolveDeaths(ctx, abilities);
+                Resolve(ctx, abilities);
             }
 
             BattleOutcome outcome;
@@ -93,17 +93,18 @@ namespace Game.Logic
             }
         }
 
-        /// <summary>Đánh dấu con hết máu là chết, kích hoạt OnFaint (có thể gây chết dây chuyền), rồi dọn hàng.</summary>
-        private static void ResolveDeaths(BattleContext ctx, AbilityRegistry abilities)
+        /// <summary>
+        /// Lặp tới khi ổn định: con hết máu bị hạ (OnFaint, có thể triệu hồi / gây chết dây chuyền),
+        /// con trúng đòn còn sống kích hoạt OnHurt. Sau đó dọn hàng.
+        /// </summary>
+        private static void Resolve(BattleContext ctx, AbilityRegistry abilities)
         {
-            while (true)
+            for (int guard = 0; guard < 500; guard++)
             {
                 var newlyDead = new List<BattleUnit>();
                 foreach (var side in new[] { BattleSide.A, BattleSide.B })
                     foreach (var u in ctx.RawSide(side))
                         if (!u.IsDead && u.Health <= 0) newlyDead.Add(u);
-
-                if (newlyDead.Count == 0) break;
 
                 foreach (var u in newlyDead)
                 {
@@ -118,6 +119,19 @@ namespace Game.Logic
                     ctx.Events.Add(BattleEvent.AbilityEvent(u.Id, ability.Id));
                     ability.OnFaint(ctx, u);
                 }
+
+                bool hurtFired = false;
+                foreach (var u in ctx.TakeHurt())
+                {
+                    if (u.IsDead || u.Health <= 0) continue;
+                    var ability = abilities != null ? abilities.Get(u.AbilityId) : null;
+                    if (ability == null || ability.Trigger != AbilityTrigger.OnHurt) continue;
+                    ctx.Events.Add(BattleEvent.AbilityEvent(u.Id, ability.Id));
+                    ability.OnHurt(ctx, u);
+                    hurtFired = true;
+                }
+
+                if (newlyDead.Count == 0 && !hurtFired) break;
             }
 
             ctx.RawSide(BattleSide.A).RemoveAll(u => u.IsDead);

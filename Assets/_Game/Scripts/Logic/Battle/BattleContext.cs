@@ -8,8 +8,34 @@ namespace Game.Logic
         private readonly List<BattleUnit> _sideA;
         private readonly List<BattleUnit> _sideB;
 
+        private readonly List<BattleUnit> _hurt = new List<BattleUnit>();
+        private int _nextSummonId = 200;
+
         public IRandom Random { get; }
         public List<BattleEvent> Events { get; } = new List<BattleEvent>();
+
+        /// <summary>Lấy và xoá danh sách con vừa trúng đòn (để kích hoạt OnHurt).</summary>
+        public List<BattleUnit> TakeHurt()
+        {
+            var list = new List<BattleUnit>(_hurt);
+            _hurt.Clear();
+            return list;
+        }
+
+        /// <summary>Triệu hồi def ngay sau vị trí của source (thường là con vừa bị hạ). Trả null nếu bên đó đã đủ quân.</summary>
+        public BattleUnit Summon(BattleUnit source, UnitDef def, int attack, int health)
+        {
+            if (source == null || def == null) return null;
+            var list = RawSide(source.Side);
+            if (Alive(source.Side).Count >= GameRules.BoardSize) return null;
+            var unit = new BattleUnit(_nextSummonId++, source.Side, def, attack, health);
+            int at = list.IndexOf(source) + 1;
+            list.Insert(at, unit);
+            int aliveIndex = 0;
+            for (int i = 0; i < at; i++) if (!list[i].IsDead) aliveIndex++;
+            Events.Add(BattleEvent.SummonEvent(source.Id, unit, aliveIndex));
+            return unit;
+        }
 
         public BattleContext(List<BattleUnit> sideA, List<BattleUnit> sideB, IRandom random)
         {
@@ -78,6 +104,7 @@ namespace Game.Logic
         {
             if (target == null || target.IsDead || amount <= 0) return;
             target.Health -= amount;
+            if (!_hurt.Contains(target)) _hurt.Add(target);
             Events.Add(BattleEvent.DamageEvent(source != null ? source.Id : -1, target.Id, amount, target.Attack, target.Health));
         }
 

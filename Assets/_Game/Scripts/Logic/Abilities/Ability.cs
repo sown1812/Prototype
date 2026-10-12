@@ -7,6 +7,12 @@ namespace Game.Logic
         OnFaint,
         OnBuy,
         OnSell,
+        /// <summary>Trong trận: bị trúng đòn mà vẫn sống.</summary>
+        OnHurt,
+        /// <summary>Đầu pha chuẩn bị (sau khi nhận vàng).</summary>
+        OnStartTurn,
+        /// <summary>Cuối pha chuẩn bị (ngay trước trận) – buff vĩnh viễn.</summary>
+        OnEndTurn,
     }
 
     /// <summary>Ngữ cảnh cho kỹ năng pha chuẩn bị (OnBuy/OnSell).</summary>
@@ -36,5 +42,8 @@ namespace Game.Logic
         public virtual void OnBuy(ShopContext ctx, UnitInstance self, int boardIndex) { }
         /// <summary>self đã bị gỡ khỏi bàn (ô formerIndex đã trống).</summary>
         public virtual void OnSell(ShopContext ctx, UnitInstance self, int formerIndex) { }
+        public virtual void OnHurt(BattleContext ctx, BattleUnit self) { }
+        public virtual void OnStartTurn(ShopContext ctx, UnitInstance self, int boardIndex) { }
+        public virtual void OnEndTurn(ShopContext ctx, UnitInstance self, int boardIndex) { }
     }
 }

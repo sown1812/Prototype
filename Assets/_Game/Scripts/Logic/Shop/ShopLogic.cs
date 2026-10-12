@@ -58,9 +58,34 @@ namespace Game.Logic
         /// <summary>Sang vòng mới: Round+1, vàng đặt lại GoldPerRound, reroll shop miễn phí.</summary>
         public void StartRound()
         {
+            BeginAction();
             State.Round++;
             State.Gold = GameRules.GoldPerRound;
             RollShop();
+            RunBoardTrigger(AbilityTrigger.OnStartTurn);
+        }
+
+        /// <summary>Kết thúc pha chuẩn bị: kích hoạt OnEndTurn của các con trên bàn (GameLoop gọi trước trận).</summary>
+        public void EndTurn()
+        {
+            BeginAction();
+            RunBoardTrigger(AbilityTrigger.OnEndTurn);
+        }
+
+        private void RunBoardTrigger(AbilityTrigger trigger)
+        {
+            if (Abilities == null) return;
+            var ctx = new ShopContext(State, Random);
+            for (int i = 0; i < GameRules.BoardSize; i++)
+            {
+                var u = State.Board[i];
+                if (u == null) continue;
+                var ability = Abilities.Get(u.Def.AbilityId);
+                if (ability == null || ability.Trigger != trigger) continue;
+                if (trigger == AbilityTrigger.OnStartTurn) ability.OnStartTurn(ctx, u, i);
+                else ability.OnEndTurn(ctx, u, i);
+                _lastActivations.Add(new AbilityActivation(ability.Id, i));
+            }
         }
 
         /// <summary>Mua quân shop đặt vào ô trống, hoặc gộp vào quân cùng loại trên ô đó (+1/+1, +1 exp).</summary>
@@ -266,7 +291,7 @@ namespace Game.Logic
             var list = new List<UnitDef>();
             if (pool == null) return list;
             foreach (var d in pool)
-                if (d != null && d.Tier <= maxTier) list.Add(d);
+                if (d != null && d.Tier >= 1 && d.Tier <= maxTier) list.Add(d);
             return list;
         }
     }

@@ -38,6 +38,7 @@ namespace Game.Logic
             r.Register(new BuyBuffRandom());
             r.Register(new SellGold());
             r.Register(new SellHealthTwo());
+            foreach (var a in ZodiacAbilities.All()) r.Register(a);
             return r;
         }
     }
