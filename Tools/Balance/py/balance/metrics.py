@@ -215,7 +215,7 @@ def phase_note(row) -> str:
     return ""
 
 
-def analyze(run: Run, l2: float = 2.0) -> dict:
+def analyze(run: Run, l2: float = 2.0, bands: bool = True) -> dict:
     ids = run.unit_ids
     excl = exclusive_winrates(run.battles, ids)
     freq, lvl = presence(run.battles, ids)
@@ -225,7 +225,7 @@ def analyze(run: Run, l2: float = 2.0) -> dict:
     table = table.join(tier_centered(fit, run.units, freq, lvl))
 
     band_fits = {}
-    for band in BANDS:
+    for band in BANDS if bands else ():
         sub = [b for b in run.battles if round_band(b.round) == band]
         if len(sub) < 2000:
             continue

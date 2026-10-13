@@ -62,3 +62,19 @@ Output trong thư mục run: `report.md`, `report.json` (cho optimizer / LLM adv
 - Mô hình đầy đủ (107 đặc trưng: số con mỗi quân, từng ô – quân (categorical)/công/máu/cấp, tổng chỉ số, vòng) → so log-loss/AUC/Brier/ECE với Bradley–Terry; SHAP → **ô đứng ưa thích** (khử hai chiều quân × ô).
 - Mô hình combo (chỉ số con mỗi quân) → **SHAP interaction**: cộng hưởng cùng đội và khắc chế đối đầu.
 - Mỗi cặp được **kiểm chứng trên dữ liệu thật** bằng phần dư Bradley–Terry (thắng thật − BT dự đoán, Wilson CI): `xác nhận` / `mâu thuẫn` / `chưa rõ`. Chỉ hành động trên cặp `xác nhận`.
+
+## LLM Advisor (B7) – `py/balance/advisor.py`
+Claude (`claude-opus-5-5`, adaptive thinking, effort `high`) đọc `report.md` của một run, tự điều tra bằng tool rồi ghi đề xuất sửa thiết kế cho người duyệt. Cần `ANTHROPIC_API_KEY` (hoặc `ant auth login`).
+
+```bash
+cd Tools/Balance/py
+uv run python -m balance ../runs/b3-search                  # cần report.json trước
+uv run python -m balance.advisor ../runs/b3-search          # --max-sims 10 --max-turns 40 --effort high
+uv run python -m balance.advisor ../runs/b3-search --selftest   # chạy thử mọi tool, không gọi API
+```
+
+Tool của Claude: `get_unit` (mọi số liệu + combo/vị trí của một quân), `get_ability_source` (mã C# thật của kỹ năng), `get_battles` (trận thật bất ngờ nhất theo Bradley–Terry), `run_sim` (BalanceSim với bản vá số, so với gốc cùng seed rồi chạy B3; heuristic để sàng lọc, search để xác nhận; có giới hạn lượt), `record_proposal` (đề xuất có cấu trúc: loại số/luật/kinh tế, vấn đề, nguyên nhân, patch, bằng chứng, đã xác nhận chưa, rủi ro).
+
+Sau phiên, code (không phải Claude) gộp các patch số thành `configs/<run>-advisor.json` và kiểm định trên **seed holdout** Claude chưa thấy (`--holdout-agents search --holdout-games 600`).
+Output: `proposals/<run>.md` + `.json` (commit để duyệt), `runs/<run>/advisor-transcript.jsonl` (toàn bộ hội thoại). Đề xuất luật → làn LOGIC; không có gì tự áp vào game.
+Chi phí: in ra cuối phiên (giá Opus 5.5 $4/$20 mỗi 1M token, có prompt caching). Model có thể chuyển sang model dự phòng nếu bị từ chối (`fallbacks: "default"`).

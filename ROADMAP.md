@@ -129,7 +129,10 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [LOGIC] B4: `SearchAgent` + `GhostPool` (đánh thử với bóng); sim `--agents search` tự gom bóng + tự đấu. Mạnh hơn bot cũ: hạng 2.01 vs 2.99.
 - [x] [LOGIC] B5: `BalanceSim autobalance` – chỉnh ±1 theo quân lệch nhất, CRN, giữ nếu hàm lỗi giảm; báo quân cần sửa thiết kế.
 - [x] [LOGIC] B6: Surrogate LightGBM (AUC 0.82 vs BT 0.66) + SHAP: giá trị quân, ô ưa thích, combo/khắc chế qua SHAP interaction, kiểm chứng bằng phần dư BT.
-- [ ] [LOGIC] B7: LLM Advisor (Claude) đề xuất thiết kế.
+- [x] [LOGIC] B7: LLM Advisor (Claude Opus 5.5 + tool: số liệu, mã kỹ năng, trận ví dụ, sim CRN, ghi đề xuất) → `proposals/<run>.md`, config gộp + kiểm định holdout. Chưa chạy phiên thật (máy chưa có API key).
 - [ ] [LOGIC] B8: RL agent (MaskablePPO) + chế độ server.
 - [ ] [LOGIC] B9: Optuna/CMA-ES + đồng tiến hoá meta.
 - [ ] B10: Telemetry người chơi thật + Remote Config.
+
+## Visual polish — task bổ sung 2026-10-13
+- [x] [VIEW] Tối ưu thẻ quân/chỉ số, viền chọn và đóng băng, bóng panel, nút 9-slice, bảng người chơi và nền giữ tỷ lệ. Sửa nhãn HUD/ngôn ngữ khi canvas thu nhỏ; kiểm tra render Việt/Anh ở 1920×1080, 1280×800, 1024×768 và 2560×1080.

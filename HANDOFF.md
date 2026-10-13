@@ -126,3 +126,14 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - Combo đã xác nhận trên dữ liệu thật: Mèo+Chó (+4.7 điểm %), Chó+Chuột (+3.5); kỵ nhau: Nhím+Lợn (−8.6), Chó+Nhím (−6.1). Khắc chế: Rắn→Nhím (+11.7), Cá sấu→Nhím (+8.4).
 - Vị trí: Kiến hợp ô đầu, Cóc/Ngựa/Cá sấu hợp ô cuối – View có thể gợi ý khi xếp quân.
 - **Đề xuất cho B5 (không tự sửa):** `AutoBalance` nên dùng Elo hiệu dụng (hoặc `Strength.cs` đang làm) thay cho win rate thô; với quân "mạnh nhờ lên cấp" nên chỉnh hệ số nhân theo cấp của kỹ năng thay vì atk/hp gốc.
+
+## 2026-10-13 — Visual polish (VIEW)
+- `Ui.Background` dùng `BackdropImage` crop UV để phủ kín màn hình và giữ tỷ lệ sprite; không chạy Update. Prep, menu và hai lớp nền battle dùng helper này. `Ui.Elevate` thêm bóng nhẹ; `Ui.Focus` hiển thị viền chọn; `Ui.TierColor` thống nhất màu bậc. Nút giữ 9-slice, thu border bằng `pixelsPerUnitMultiplier = 4`.
+- Thẻ quân tách metadata khỏi hình và badge Công/Máu; sprite thật giữ alpha, flash theo silhouette, quân thiếu art có thẻ bo góc màu dịu. Nhãn đóng băng nằm trên metadata và viền bao toàn thẻ. PlayerTable giữ màu rõ khi không thể spectate, phân biệt trạng thái sẵn sàng/bị loại. Bộ chọn ngôn ngữ có nền sáng.
+- Tăng chiều cao caption HUD/ngôn ngữ để TextGenerator vẫn tạo glyph khi canvas thu nhỏ. `VisualLayoutTests` có 4 test về crop, khoảng trống thẻ, chuyển sprite/fallback và caption ở scale nhỏ. Hai file mới có `.meta`.
+- Unity 6000.3.21f1 trên `.utmp/visual-validation`: toàn bộ **135/135 test pass**; kiểm tra View/render **29/29 pass**; sau tinh chỉnh caption chạy lại **5/5 test layout/render pass**. Compile sạch. Đã xem ảnh Việt/Anh ở 4 kích thước; 16 ảnh prep/menu nằm trong `.utmp/visual-previews/`, các ảnh combat/lobby/result trong `.utmp/visual-validation/.utmp/previews/`. Probe render chỉ nằm trong bản sao kiểm tra.
+
+## 2026-10-13 — Balance B7: LLM Advisor (Claude, `Tools/Balance/py/balance/advisor.py`)
+- `uv run python -m balance.advisor ../runs/<run>` – Claude điều tra report bằng tool (số liệu, mã C# kỹ năng, trận ví dụ, sim có patch số) rồi ghi `Tools/Balance/proposals/<run>.md`. Patch số gộp vào `configs/<run>-advisor.json`, kiểm định trên seed holdout.
+- **Làn LOGIC:** đề xuất loại "luật" trong `proposals/*.md` là việc của làn LOGIC (advisor không sửa code). **Làn DATA (B1):** áp `configs/*-advisor.json` vào UnitData sau khi người duyệt.
+- Cần `ANTHROPIC_API_KEY`; chưa chạy phiên thật trên máy này. `--selftest` chạy mọi tool không cần API.
