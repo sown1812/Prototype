@@ -11,6 +11,8 @@ using Game.Logic;
 //       → configs/<version>.json + runs/<version>/autobalance.md
 //   validate [--config base.json] [--games 20000] [--full]   (kiểm định tính đúng đắn → reports/validation.md)
 //   compare --config A.json --against B.json [--games 1000] [--seed 7777778]   (kiểm định trên seed khác)
+//   serve --config configs/base.json [--envs 16]   (môi trường RL qua stdin/stdout JSON-lines – xem Rl/RlServer.cs)
+//   Agent RL (B8) dùng được ở mọi lệnh: --agents rl:<model.onnx>,heuristic
 
 var opts = Args.Parse(args);
 string root = FindRepoRoot();
@@ -101,6 +103,11 @@ switch (opts.Command)
         Console.WriteLine($"→ {outPath}");
         return 0;
     }
+    case "serve":
+    {
+        var cfg = opts.Has("config") ? BalanceConfig.Load(opts.Get("config", null)) : BalanceConfig.FromProject(unitsDir);
+        return Game.Balance.Rl.RlServer.Run(cfg, int.Parse(opts.Get("envs", "16")));
+    }
     case "compare":
     {
         // compare --config A.json --against B.json [--games 1000] [--seed 7777778] [--agents search]
@@ -124,15 +131,20 @@ switch (opts.Command)
         return 0;
     }
     default:
-        Console.WriteLine("Lệnh: export-config | run | autobalance | compare | validate (xem đầu Program.cs)");
+        Console.WriteLine("Lệnh: export-config | run | autobalance | compare | validate | serve (xem đầu Program.cs)");
         return 1;
 }
 
 static string FindRepoRoot()
 {
-    var dir = new DirectoryInfo(AppContext.BaseDirectory);
-    while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Assets", "_Game"))) dir = dir.Parent;
-    return dir?.FullName ?? throw new InvalidOperationException("Không tìm thấy thư mục project (Assets/_Game).");
+    // Dò từ thư mục exe, rồi từ thư mục làm việc (exe build ra ngoài repo, vd khi đang có tiến trình giữ bin/).
+    foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+    {
+        var dir = new DirectoryInfo(start);
+        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "Assets", "_Game"))) dir = dir.Parent;
+        if (dir != null) return dir.FullName;
+    }
+    throw new InvalidOperationException("Không tìm thấy thư mục project (Assets/_Game).");
 }
 
 sealed class Args

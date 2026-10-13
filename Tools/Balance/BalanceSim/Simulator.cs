@@ -145,12 +145,15 @@ public static class Simulator
     }
 }
 
-/// <summary>Tạo agent theo tên: heuristic (BotPlayer), heuristic0 (không reroll), search (SearchAgent, cần kho bóng).</summary>
+/// <summary>Tạo agent theo tên: heuristic (BotPlayer), heuristic0 (không reroll), search (SearchAgent, cần kho bóng), rl:&lt;model.onnx&gt;.</summary>
 public static class AgentFactory
 {
     public static bool NeedsGhosts(IEnumerable<string> agents) => agents.Any(a => a.StartsWith("search"));
 
-    public static IAgent Create(string name, MatchPlayer player, GhostPool ghosts) => name switch
+    public static IAgent Create(string name, MatchPlayer player, GhostPool ghosts) =>
+        name.StartsWith("rl:") ? new Rl.RlAgent(name[3..])                       // policy RL đã xuất ONNX (B8), chọn tất định
+        : name.StartsWith("rls:") ? new Rl.RlAgent(name[4..]) { Sample = true }  // lấy mẫu theo softmax (đa dạng hơn)
+        : name switch
     {
         "heuristic" => player.Bot,
         "random" => new RandomAgent(),

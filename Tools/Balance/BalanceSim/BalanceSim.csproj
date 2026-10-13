@@ -7,6 +7,10 @@
     <RootNamespace>Game.Balance</RootNamespace>
     <ServerGarbageCollection>true</ServerGarbageCollection>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Agent RL (B8): chạy policy ONNX. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.20.1" />
+  </ItemGroup>
   <!-- Dùng chung đúng code luật chơi với client/server – không viết lại luật. -->
   <ItemGroup>
     <Compile Include="../../../Assets/_Game/Scripts/Logic/**/*.cs" LinkBase="Shared/Logic" />

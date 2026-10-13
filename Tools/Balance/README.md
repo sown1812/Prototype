@@ -104,3 +104,29 @@ uv run python -m balance ../runs/live-v1                       # B3/B6 trên d�
 uv run python -m balance.telemetry compare ../runs/live-v1 ../runs/b3-search-v2   # → runs/live-v1/drift.md
 ```
 `compare`: Elo thật vs sim, **Elo kết hợp** (sim làm prior + sai số mô hình τ, dữ liệu thật cập nhật theo độ chính xác) và cờ **lệch** khi |thật − sim| > 40 Elo ngoài CI (đủ ≥ 300 trận thật) – dấu hiệu bot thiếu chiến thuật hoặc người chơi chưa hiểu quân. A/B: `collect --variant a` và `--variant b` thành hai run rồi so meta (hoà, rms Elo) giữa chúng.
+
+## Tối ưu toàn cục + đồng tiến hoá (B9) – `py/balance/optimize.py`
+```bash
+cd Tools/Balance/py
+uv run python -m balance.optimize run --config ../configs/base.json --name v3-search --agents search8 --games 400 --trials 60
+uv run python -m balance.optimize coevolve --config ../configs/base.json --name v3-coevo --rounds 3 --trials 150   # tối ưu heuristic ↔ kiểm định search
+```
+- Biến: δ nguyên ±2 cho công/máu các quân đang lệch (+ Value kỹ năng riêng của chúng, bỏ giá trị đặc biệt > 20). Mục tiêu = hàm lỗi của AutoBalance (đã trừ nhiễu mẫu) + γ·Σ|δ|. Mỗi lần đánh giá chạy đúng BalanceSim cùng bộ seed (CRN), có cache.
+- `--sampler cmaes` (mặc định): CMA-ES có margin cho biến nguyên (`cmaes.CMAwM`), σ khởi đầu nhỏ quanh điểm gốc; mỗi thế hệ sinh `prescreen×λ` ứng viên, **surrogate** (ridge δ → tỉ lệ thắng từng quân, học từ các lần sim) chọn λ ứng viên để sim thật; dừng sớm khi CMA hội tụ. `--sampler tpe`: Optuna TPE, ứng viên bị surrogate loại báo PRUNED.
+- **Kiểm định:** so cặp trên 3 seed chưa dùng (`--confirm-seeds`), đạt khi giảm lỗi > 0.003 **và** cận dưới 2 SE > 0, ở cả agent tối ưu lẫn agent mạnh. Không đạt → không ghi `configs/<name>.json`.
+- **coevolve:** mỗi vòng tối ưu bằng agent nhanh từ điểm vòng trước, giữ vòng chỉ khi agent mạnh (SearchAgent tự gom bóng theo meta mới) xác nhận trên K seed; dừng khi bị bác hoặc meta ổn định.
+- **Bài học đã đo (2026-10-13):** tối ưu bằng `heuristic` làm lỗi theo `search` *tăng* (0.087 → 0.135) – bot đơn giản dẫn sai hướng; một lần chọn theo 1 seed 600 ván search từng cho "cải thiện" giả (0.095 → 0.074, seed độc lập: 0.090 → 0.116). Vì vậy kiểm định nhiều seed là bắt buộc và nên tối ưu bằng agent mạnh (`search8`) hoặc RL.
+
+## RL agent (B8) – `BalanceSim serve` + `py/balance/rl.py`
+```bash
+cd Tools/Balance/py
+uv run python -m balance.rl train --name v1 --steps 3000000 --envs 32           # MaskablePPO, self-play với checkpoint ONNX
+uv run python -m balance.rl train --name v2 --resume ../runs/rl/v1/model.zip --steps 7000000
+uv run python -m balance.rl eval ../models/rl-v2.onnx --games 1000 [--vs search8]
+# dùng như mọi agent khác:
+cd ../BalanceSim && dotnet run -c Release -- run --agents rls:../models/rl-v2.onnx,heuristic --games 2000
+```
+- Môi trường: `BalanceSim serve` (Rl/RlServer.cs) chạy N ván song song trong một tiến trình, giao tiếp JSON-lines; ghế RL ngẫu nhiên, 3 đối thủ chọn mỗi ván (heuristic, bot yếu, checkpoint cũ của chính nó).
+- Quan sát 383 số (bàn, shop, đồ ăn, vàng, máu, vòng, bộ đếm lượt) và 74 hành động có mặt nạ – mã hoá ở **một chỗ** (Rl/RlEnv.cs `RlSpec`) dùng cho cả huấn luyện lẫn `RlAgent` (ONNX Runtime) → không lệch giữa train và chạy. Thưởng: ±0.05 mỗi trận, cuối ván theo hạng (+1 / +0.35 / −0.35 / −1).
+- ONNX xuất ra được kiểm tra cho cùng logits với PyTorch (onnx ReferenceEvaluator) trước khi dùng; `.json` đi kèm giữ từ vựng quân – đổi roster thì `RlAgent` báo lỗi thay vì chơi sai.
+- `rl:` chọn hành động logit cao nhất, `rls:` lấy mẫu (cách policy được huấn luyện – thường mạnh hơn).
