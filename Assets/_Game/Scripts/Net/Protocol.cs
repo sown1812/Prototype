@@ -38,6 +38,7 @@ namespace Game.Net
         public const string Error = "error";            // message
         public const string Profile = "profile";        // profile
         public const string Leaderboard = "leaderboard"; // leaderboard
+        public const string Balance = "balance";        // balance + defsHash (của quân sau khi áp) – gửi khi vào/vào lại phòng
     }
 
     /// <summary>Phong bì chung. Chỉ các trường ứng với type có ý nghĩa.</summary>
@@ -64,6 +65,8 @@ namespace Game.Net
         public ResultDto result;
         public ProfileDto profileInfo;
         public LeaderboardEntryDto[] leaderboard;
+        /// <summary>Bản cân bằng của phòng (tin "balance"). Client áp vào Defs/Abilities/Economy trước khi dự đoán và mô phỏng lại.</summary>
+        public BalanceDto balance;
 
         public static NetMessage Of(string type) => new NetMessage { type = type };
         public static NetMessage Action(string type, int a = -1, int b = -1) => new NetMessage { type = type, a = a, b = b };

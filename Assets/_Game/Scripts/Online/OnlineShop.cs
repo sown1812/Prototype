@@ -20,6 +20,13 @@ namespace Game.Online
         public PlayerState State { get; } = new PlayerState();
         public IReadOnlyList<AbilityActivation> LastActivations => _activations;
         public int LastLevelUpIndex { get; private set; } = -1;
+        /// <summary>Kinh tế của phòng (giá mua/bán/reroll...) – OnlineSession đặt theo bản cân bằng server gửi.</summary>
+        public Economy Economy
+        {
+            get => _local.Economy;
+            set => _local.Economy = value ?? new Economy();
+        }
+
         /// <summary>Số thao tác đã gửi nhưng chưa có phản hồi.</summary>
         public int Pending => _pending;
 
@@ -45,8 +52,8 @@ namespace Game.Online
         /// <summary>Reroll: chỉ trừ vàng tại chỗ; quân mới do server rút từ kho chung.</summary>
         public ShopResult Reroll()
         {
-            if (State.Gold < GameRules.RerollCost) return ShopResult.NotEnoughGold;
-            State.Gold -= GameRules.RerollCost;
+            if (State.Gold < Economy.RerollCost) return ShopResult.NotEnoughGold;
+            State.Gold -= Economy.RerollCost;
             return Predict(ShopResult.Ok, MsgType.Reroll);
         }
 

@@ -34,6 +34,9 @@ public sealed class Room
     /// <summary>playerId → id hồ sơ rank (rỗng nếu client không gửi khoá hồ sơ).</summary>
     private readonly Dictionary<string, string> _profileIds = new();
     private readonly ProfileStore _profiles;
+    private readonly TelemetryWriter _telemetry;
+    private readonly GameRecorder _recorder = new();
+    private readonly int _seed;
     private readonly ServerConfig _config;
     private readonly ILogger _log;
     private DateTime _deadline;
@@ -44,11 +47,16 @@ public sealed class Room
     public bool IsPrivate { get; }
     public string HostId { get; private set; } = "";
     public Match Match { get; }
+    /// <summary>Bản cân bằng của phòng (nhánh A/B) – gửi cho client khi vào phòng.</summary>
+    public BalanceVariant Balance { get; }
     public bool IsClosed { get; private set; }
 
-    public Room(IReadOnlyList<UnitDef> defs, AbilityRegistry abilities, ServerConfig config, ILogger log, bool isPrivate, Func<string, bool> codeTaken, ProfileStore profiles = null)
+    public Room(BalanceVariant balance, ServerConfig config, ILogger log, bool isPrivate, Func<string, bool> codeTaken,
+        ProfileStore profiles = null, TelemetryWriter telemetry = null)
     {
         _profiles = profiles;
+        _telemetry = telemetry;
+        Balance = balance;
         _config = config;
         _log = log;
         IsPrivate = isPrivate;
@@ -57,7 +65,8 @@ public sealed class Room
         do code = new string(Enumerable.Range(0, 6).Select(_ => CodeChars[rng.Next(CodeChars.Length)]).ToArray());
         while (codeTaken(code));
         Id = code;
-        Match = new Match(defs, new SeededRandom(rng.Next()), abilities);
+        _seed = rng.Next();
+        Match = new Match(balance.Defs, new SeededRandom(_seed), balance.Abilities) { Economy = balance.CreateEconomy() };
         _deadline = isPrivate ? DateTime.UtcNow.AddMinutes(config.PrivateLobbyMinutes) : DateTime.UtcNow.AddSeconds(config.LobbyWaitSeconds);
     }
 
@@ -67,6 +76,9 @@ public sealed class Room
     }
 
     public bool CanQuickJoin => !IsPrivate && CanJoin;
+
+    private void SendBalance(Connection conn) =>
+        conn.Send(new NetMessage { type = MsgType.Balance, balance = Balance.Dto, defsHash = Balance.DefsHash });
 
     private float TimeLeft => Math.Max(0f, (float)(_deadline - DateTime.UtcNow).TotalSeconds);
     private bool IsConnected(string id) => _conns.TryGetValue(id, out var c) && c.IsOpen;
@@ -79,6 +91,7 @@ public sealed class Room
             _conns[conn.PlayerId] = conn;
             _profileIds[conn.PlayerId] = conn.ProfileId ?? "";
             conn.Room = this;
+            SendBalance(conn);
             if (string.IsNullOrEmpty(HostId)) HostId = conn.PlayerId;
             _log.LogInformation("Room {Room}{Private}: {Name} joined ({Count}/4)", Id, IsPrivate ? " (private)" : "", conn.Name, Match.Players.Count);
             if (Match.Players.Count >= Match.MaxPlayers)
@@ -106,6 +119,7 @@ public sealed class Room
             _conns[playerId] = conn;
             if (Match.Phase == MatchPhase.Prep) p.Ready = false;
             conn.Send(new NetMessage { type = MsgType.Rejoined, playerId = playerId, roomCode = Id });
+            SendBalance(conn);
             _log.LogInformation("Room {Room}: {Name} rejoined", Id, p.Name);
 
             if (Match.Phase == MatchPhase.Lobby) BroadcastLobby();
@@ -219,6 +233,7 @@ public sealed class Room
                 case MatchPhase.Prep:
                     if (now < _deadline && !Match.AllHumansReady()) return;
                     Match.ResolveRound();
+                    _recorder.AddRound(Match);
                     _battleDone.Clear();
                     foreach (var p in Match.Players) if (!p.IsBot) SendBattleTo(p);
                     _deadline = now.AddSeconds(_config.MaxBattleSeconds);
@@ -278,6 +293,7 @@ public sealed class Room
     {
         // Chỉ phòng nhanh tính rank (phòng riêng dễ dàn xếp); cả hai đều ghi lịch sử.
         var changes = _profiles?.RecordMatch(Match, Id, !IsPrivate, ProfileOf) ?? new Dictionary<string, RatingChange>();
+        _telemetry?.Write(_recorder.Build(Match, _seed, Id, IsPrivate, Balance));
         var standings = Match.Players.OrderBy(p => p.Placement).Select(p =>
         {
             var dto = NetUtil.Summary(p, IsConnected(p.Id), true);
@@ -357,18 +373,21 @@ public sealed class RoomManager
     private readonly List<Room> _rooms = new();
     /// <summary>token → (phòng, playerId) để kết nối lại.</summary>
     private readonly Dictionary<string, (Room room, string playerId)> _seats = new();
-    private readonly IReadOnlyList<UnitDef> _defs;
-    private readonly AbilityRegistry _abilities = AbilityRegistry.CreateDefault();
+    private readonly BalanceStore _balance;
     private readonly ServerConfig _config;
     private readonly ILogger<RoomManager> _log;
     private readonly ProfileStore _profiles;
+    private readonly TelemetryWriter _telemetry;
 
+    /// <summary>Băm dữ liệu quân GỐC (UnitData) – gửi trong welcome để client kiểm tra bản build; bản cân bằng gửi riêng khi vào phòng.</summary>
     public string DefsHash { get; }
 
-    public RoomManager(IReadOnlyList<UnitDef> defs, ServerConfig config, ILogger<RoomManager> log, ProfileStore profiles = null)
+    public RoomManager(IReadOnlyList<UnitDef> defs, BalanceStore balance, ServerConfig config, ILogger<RoomManager> log,
+        ProfileStore profiles = null, TelemetryWriter telemetry = null)
     {
         _profiles = profiles;
-        _defs = defs;
+        _telemetry = telemetry;
+        _balance = balance;
         _config = config;
         _log = log;
         DefsHash = NetUtil.DefsHash(defs);
@@ -376,7 +395,7 @@ public sealed class RoomManager
 
     private Room NewRoom(bool isPrivate)
     {
-        var room = new Room(_defs, _abilities, _config, _log, isPrivate, code => _rooms.Any(r => r.Id == code), _profiles);
+        var room = new Room(_balance.Pick(isPrivate), _config, _log, isPrivate, code => _rooms.Any(r => r.Id == code), _profiles, _telemetry);
         _rooms.Add(room);
         return room;
     }

@@ -41,6 +41,33 @@ namespace Game.Online.Tests
         }
 
         [Test]
+        public void ServerBalance_ParsesAndAppliesWithJsonUtility()
+        {
+            // economy null (server không có file cân bằng) → JsonUtility tạo EconomyDto toàn 0 → phải ra kinh tế mặc định.
+            var plain = JsonUtility.FromJson<NetMessage>(@"{""type"":""balance"",""defsHash"":""x"",""balance"":{""version"":""default"",""variant"":""a"",""units"":[],""abilities"":[],""economy"":null}}");
+            Assert.AreEqual(GameRules.GoldPerRound, plain.balance.CreateEconomy().GoldPerRound);
+            Assert.AreEqual(GameRules.UnitCost, plain.balance.CreateEconomy().UnitCost);
+
+            var msg = JsonUtility.FromJson<NetMessage>(@"{""type"":""balance"",""defsHash"":""x"",""balance"":{""version"":""v2"",""variant"":""b"",""units"":[{""id"":""ant"",""attack"":9,""health"":8,""enabled"":true}],""abilities"":[{""id"":""faint_attack_behind"",""value"":5,""count"":1}],""economy"":{""unitCost"":3,""sellValue"":1,""rerollCost"":2,""foodCost"":3,""goldPerRound"":12,""lossDamage"":[1,2,3]}}}");
+            Assert.AreEqual("b", msg.balance.variant);
+            var defs = NetUtil.DefsById(new[] { new UnitDef("ant", "Kiến", 2, 2, 1, AbilityIds.FaintAttackBehind) });
+            Assert.AreEqual(1, msg.balance.ApplyDefs(defs));
+            Assert.AreEqual(9, defs["ant"].Attack);
+            var abilities = AbilityRegistry.CreateDefault();
+            msg.balance.ApplyAbilities(abilities);
+            Assert.AreEqual(5, abilities.Get(AbilityIds.FaintAttackBehind).Value);
+            Assert.AreEqual(12, msg.balance.CreateEconomy().GoldPerRound);
+            Assert.AreEqual(2, msg.balance.CreateEconomy().RerollCost);
+
+            // File config định dạng BalanceSim (abilities là object) đọc bằng MiniJson.
+            var cfg = BalanceDto.FromConfigJson(@"{""version"":""v3"",""units"":[{""id"":""ant"",""attack"":3,""health"":4,""enabled"":false}],""abilities"":{""sell_gold"":{""value"":2,""count"":1,""locked"":false}}}");
+            Assert.AreEqual("v3", cfg.version);
+            Assert.IsFalse(cfg.units[0].enabled);
+            Assert.AreEqual(2, cfg.abilities[0].value);
+            Assert.AreEqual(GameRules.GoldPerRound, cfg.CreateEconomy().GoldPerRound);
+        }
+
+        [Test]
         public void ServerProfileAndLeaderboard_ParseWithJsonUtility()
         {
             var profile = JsonUtility.FromJson<NetMessage>(@"{""type"":""profile"",""profileInfo"":{""id"":""a1b2c3"",""name"":""Lan"",""rating"":1013,""tier"":""silver"",""rank"":2,""games"":3,""firsts"":1,""topTwo"":2,""recent"":[{""finishedUtc"":""2026-10-13T10:00:00Z"",""rounds"":12,""placement"":1,""ratingBefore"":993,""ratingAfter"":1013,""standings"":[""Lan"",""Bot Tý""],""board"":[{""IsEmpty"":false,""id"":""ant"",""attack"":5,""health"":4,""exp"":2,""copies"":3}]}]},""leaderboard"":null}");

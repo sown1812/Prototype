@@ -3,6 +3,7 @@
     "rootNamespace": "Game.EditorTools",
     "references": [
         "Game.Logic",
+        "Game.Net",
         "Game.Data"
     ],
     "includePlatforms": [

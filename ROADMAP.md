@@ -123,7 +123,7 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 
 ## Auto-balance (thiết kế: `BALANCE_AI.md`, 2026-10-13)
 - [x] [LOGIC] B0: `Ability.Value/Count` chỉnh được, `Economy` (ShopLogic/Match/GameSettings), `IAgent` + `MatchPlayer.Agent`.
-- [ ] [DATA] B1: Export/import `UnitData` ↔ `balance_config.json` (Editor tool).
+- [x] [DATA] B1: Unity menu Game ▸ Balance ▸ Export/Import config: UnitData + `Data/Balance/balance.json` ↔ config BalanceSim, xem trước thay đổi, Undo (làm bởi làn LOGIC theo yêu cầu, chỉ thêm file Editor mới).
 - [x] [LOGIC] B2: `Tools/Balance/BalanceSim` – chạy `Match` 4 người headless, CRN, xuất `games.jsonl` + `summary.md` (4000 ván ≈ 1 giây).
 - [x] [LOGIC] B3: Metrics Python – win rate + Wilson CI, Bradley–Terry L2 (Elo theo tier, Lv1 + mỗi cấp, theo dải vòng, SE cluster theo ván), meta health, `report.md/json`.
 - [x] [LOGIC] B4: `SearchAgent` + `GhostPool` (đánh thử với bóng); sim `--agents search` tự gom bóng + tự đấu. Mạnh hơn bot cũ: hạng 2.01 vs 2.99.
@@ -132,7 +132,7 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [LOGIC] B7: LLM Advisor (Claude Opus 5.5 + tool: số liệu, mã kỹ năng, trận ví dụ, sim CRN, ghi đề xuất) → `proposals/<run>.md`, config gộp + kiểm định holdout. Chưa chạy phiên thật (máy chưa có API key).
 - [ ] [LOGIC] B8: RL agent (MaskablePPO) + chế độ server.
 - [ ] [LOGIC] B9: Optuna/CMA-ES + đồng tiến hoá meta.
-- [ ] B10: Telemetry người chơi thật + Remote Config.
+- [x] B10: Remote config tự host (server gửi bản cân bằng khi vào phòng, client áp trước khi mô phỏng; A/B theo phòng; `/admin/balance/reload`) + telemetry `games-*.jsonl` cùng schema sim + `balance.telemetry collect/compare` (Elo thật vs sim, ước lượng kết hợp, cờ lệch). Thay Unity Remote Config theo quyết định 2026-10-13.
 
 ## Visual polish — task bổ sung 2026-10-13
 - [x] [VIEW] Tối ưu thẻ quân/chỉ số, viền chọn và đóng băng, bóng panel, nút 9-slice, bảng người chơi và nền giữ tỷ lệ. Sửa nhãn HUD/ngôn ngữ khi canvas thu nhỏ; kiểm tra render Việt/Anh ở 1920×1080, 1280×800, 1024×768 và 2560×1080.

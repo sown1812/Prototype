@@ -11,6 +11,8 @@ WORKDIR /app
 COPY --from=build /out .
 # Dữ liệu quân dùng chung với client Unity.
 COPY Assets/_Game/Data/Units ./Units
+# Bản cân bằng mặc định (B1 xuất từ Unity). Đổi số không cần cập nhật app: đặt BALANCE_FILE hoặc POST /admin/balance/reload.
+COPY Assets/_Game/Data/Balance ./Balance
 ENV PORT=8080
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "GameServer.dll"]

@@ -3,6 +3,8 @@ using Game.Net;
 using Game.Server;
 
 // Server phòng 4 người. Chạy: dotnet run --project Server/GameServer -- [--port 5080] [--units <thư mục UnitData>] [--lobby 15] [--prep 30] [--data <thư mục rank/lịch sử>]
+//   [--balance <config cân bằng .json>] [--balance-b <nhánh B> --ab 0.5] [--no-telemetry]
+//   Biến môi trường tương ứng: PORT, DATA_DIR, BALANCE_FILE, BALANCE_B_FILE, AB_RATIO, TELEMETRY=0, ADMIN_TOKEN (bật POST /admin/balance/reload).
 var argList = args.ToList();
 string Arg(string name, string fallback)
 {
@@ -13,6 +15,11 @@ string Arg(string name, string fallback)
 int port = int.Parse(Arg("--port", Environment.GetEnvironmentVariable("PORT") ?? "5080"));
 string unitsDir = Arg("--units", FindUnitsDir());
 string dataDir = Arg("--data", Environment.GetEnvironmentVariable("DATA_DIR") ?? Path.Combine(Directory.GetCurrentDirectory(), "data"));
+string balanceA = Arg("--balance", Environment.GetEnvironmentVariable("BALANCE_FILE") ?? FindBalanceFile());
+string balanceB = Arg("--balance-b", Environment.GetEnvironmentVariable("BALANCE_B_FILE") ?? "");
+double abRatio = double.Parse(Arg("--ab", Environment.GetEnvironmentVariable("AB_RATIO") ?? "0.5"), System.Globalization.CultureInfo.InvariantCulture);
+bool telemetry = !argList.Contains("--no-telemetry") && Environment.GetEnvironmentVariable("TELEMETRY") != "0";
+string adminToken = Environment.GetEnvironmentVariable("ADMIN_TOKEN") ?? "";
 var config = new ServerConfig
 {
     LobbyWaitSeconds = float.Parse(Arg("--lobby", "15"), System.Globalization.CultureInfo.InvariantCulture),
@@ -25,16 +32,38 @@ builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 builder.Services.AddSingleton(config);
 builder.Services.AddSingleton<IReadOnlyList<UnitDef>>(defs);
 builder.Services.AddSingleton(sp => new ProfileStore(dataDir, sp.GetRequiredService<ILogger<ProfileStore>>()));
-builder.Services.AddSingleton<RoomManager>();
+builder.Services.AddSingleton(sp => new BalanceStore(defs, balanceA, balanceB, abRatio, sp.GetRequiredService<ILogger<BalanceStore>>()));
+builder.Services.AddSingleton(sp => new TelemetryWriter(dataDir, telemetry, sp.GetRequiredService<ILogger<TelemetryWriter>>()));
+builder.Services.AddSingleton(sp => new RoomManager(defs, sp.GetRequiredService<BalanceStore>(), config,
+    sp.GetRequiredService<ILogger<RoomManager>>(), sp.GetRequiredService<ProfileStore>(), sp.GetRequiredService<TelemetryWriter>()));
 var app = builder.Build();
 
 var rooms = app.Services.GetRequiredService<RoomManager>();
 var profiles = app.Services.GetRequiredService<ProfileStore>();
+var balance = app.Services.GetRequiredService<BalanceStore>();
 app.Logger.LogInformation("Loaded {Count} units from {Dir}, defs hash {Hash}", defs.Count, unitsDir, rooms.DefsHash);
 _ = rooms.RunAsync(app.Lifetime.ApplicationStopping);
 
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
-app.MapGet("/health", () => Results.Ok(new { ok = true, units = defs.Count, hash = rooms.DefsHash }));
+app.MapGet("/health", () => Results.Ok(new { ok = true, units = defs.Count, hash = rooms.DefsHash, balance = balance.A.Dto.version }));
+app.MapGet("/balance", () => Results.Json(balance.Describe()));
+// Nạp lại file cân bằng không cần khởi động lại: phòng mới dùng bản mới. Tắt nếu không đặt ADMIN_TOKEN.
+app.MapPost("/admin/balance/reload", (HttpRequest req) =>
+{
+    if (adminToken.Length == 0) return Results.NotFound();
+    if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(req.Headers["X-Admin-Token"].ToString()), System.Text.Encoding.UTF8.GetBytes(adminToken)))
+        return Results.Unauthorized();
+    try
+    {
+        balance.Reload();
+        return Results.Json(balance.Describe());
+    }
+    catch (Exception e)
+    {
+        return Results.BadRequest(new { error = e.Message });
+    }
+});
 app.MapGet("/leaderboard", (int? top) => Results.Json(profiles.Leaderboard(top ?? 50), Connection.Json));
 app.MapGet("/history", (int? limit) => Results.Json(profiles.History(limit ?? 20), Connection.Json));
 app.Map("/ws", async context =>
@@ -99,6 +128,20 @@ app.Map("/ws", async context =>
 });
 
 app.Run();
+
+static string FindBalanceFile()
+{
+    // Assets/_Game/Data/Balance/balance.json (dev, B1 xuất từ Unity) hoặc ./Balance/balance.json (bản deploy). Không có = dữ liệu gốc.
+    var dir = new DirectoryInfo(AppContext.BaseDirectory);
+    while (dir != null)
+    {
+        var candidate = Path.Combine(dir.FullName, "Assets", "_Game", "Data", "Balance", "balance.json");
+        if (File.Exists(candidate)) return candidate;
+        dir = dir.Parent;
+    }
+    var deployed = Path.Combine(AppContext.BaseDirectory, "Balance", "balance.json");
+    return File.Exists(deployed) ? deployed : "";
+}
 
 static string FindUnitsDir()
 {

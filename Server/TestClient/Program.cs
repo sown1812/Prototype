@@ -32,7 +32,7 @@ int exit = scenario switch
     "rank" => await RankTest(),
     _ => await Quick(),
 };
-Console.WriteLine($"DONE scenario={scenario} battles={stats.Battles} spectated={stats.Spectated} mismatches={stats.Mismatches} rejoins={stats.Rejoins} exit={exit}");
+Console.WriteLine($"DONE scenario={scenario} battles={stats.Battles} spectated={stats.Spectated} mismatches={stats.Mismatches} rejoins={stats.Rejoins} balanceMsgs={stats.BalanceMsgs} exit={exit}");
 return exit;
 
 async Task<int> Quick()
@@ -137,7 +137,7 @@ async Task<(ProfileDto, LeaderboardEntryDto[])> Query(string profileKey)
 
 sealed class Stats
 {
-    public int Battles, Spectated, Mismatches, Rejoins;
+    public int Battles, Spectated, Mismatches, Rejoins, BalanceMsgs;
 }
 
 /// <summary>Người chơi giả: thao tác ngẫu nhiên, sẵn sàng, xem trận, mô phỏng lại để so.</summary>
@@ -146,8 +146,10 @@ sealed class Bot
     private readonly int _index;
     private readonly string _url;
     private readonly JsonSerializerOptions _json;
-    private readonly IDictionary<string, UnitDef> _defs;
-    private readonly AbilityRegistry _abilities;
+    private readonly IDictionary<string, UnitDef> _baseDefs;
+    // Bản riêng của mỗi bot – áp bản cân bằng của phòng giống OnlineSession.
+    private IDictionary<string, UnitDef> _defs;
+    private AbilityRegistry _abilities;
     private readonly Stats _stats;
     private readonly Random _rng;
     private ClientWebSocket _ws;
@@ -167,8 +169,9 @@ sealed class Bot
         _index = index;
         _url = url;
         _json = json;
-        _defs = defs;
-        _abilities = abilities;
+        _baseDefs = defs;
+        _defs = new Dictionary<string, UnitDef>(defs);
+        _abilities = AbilityRegistry.CreateDefault();
         _stats = stats;
         _rng = new Random(index * 31 + 7);
     }
@@ -221,6 +224,18 @@ sealed class Bot
             {
                 case MsgType.Welcome:
                     if (string.IsNullOrEmpty(_token)) _token = msg.token;
+                    break;
+                case MsgType.Balance:
+                    _defs = new Dictionary<string, UnitDef>(_baseDefs);
+                    msg.balance.ApplyDefs(_defs);
+                    _abilities = AbilityRegistry.CreateDefault();
+                    msg.balance.ApplyAbilities(_abilities);
+                    Interlocked.Increment(ref _stats.BalanceMsgs);
+                    if (msg.defsHash != NetUtil.DefsHash(_defs.Values))
+                    {
+                        Console.WriteLine($"[{_index}] BALANCE HASH MISMATCH {msg.defsHash}");
+                        Interlocked.Increment(ref _stats.Mismatches);
+                    }
                     break;
                 case MsgType.Rejoined:
                     Rejoined = true;

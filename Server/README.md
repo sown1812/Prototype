@@ -54,3 +54,11 @@ Repo đã có sẵn `render.yaml` + `Server/Dockerfile` + `.dockerignore`.
 Giới hạn gói free: ngủ sau 15 phút không có kết nối (lần vào đầu chờ ~30–60 giây), 512 MB RAM, 750 giờ/tháng. Đủ cho thử nghiệm. Khi có người chơi thật: nâng gói Starter (~7 USD/tháng, không ngủ) hoặc VPS.
 
 Tự host: `dotnet publish Server/GameServer -c Release -o out`, chép `Assets/_Game/Data/Units` vào `out/Units`, chạy `PORT=8080 dotnet out/GameServer.dll` sau reverse proxy có TLS.
+
+## Bản cân bằng (remote config) + A/B + telemetry
+Đổi số cân bằng **không cần cập nhật app**: server đọc file config (định dạng `Tools/Balance/configs/*.json` của BalanceSim – chỉ số quân, Value/Count kỹ năng, kinh tế) và gửi xuống client khi vào phòng (tin `balance` + `defsHash` sau khi áp). Client (`OnlineSession.ApplyBalance`) áp vào Defs/Abilities/Economy trước khi dự đoán shop và mô phỏng lại trận → kết quả vẫn khớp server.
+- Mặc định: `Assets/_Game/Data/Balance/balance.json` (Unity: menu **Game ▸ Balance ▸ Import config** ghi file này), bản deploy: `./Balance/balance.json`. Không có file = dữ liệu gốc.
+- `--balance <file>` / `BALANCE_FILE`; nhánh B: `--balance-b <file> --ab 0.3` / `BALANCE_B_FILE`, `AB_RATIO` – phòng nhanh vào B với xác suất 0.3, phòng riêng luôn A.
+- `GET /balance`: phiên bản + mã băm từng nhánh. `POST /admin/balance/reload` (header `X-Admin-Token: $ADMIN_TOKEN`; không đặt `ADMIN_TOKEN` thì tắt) đọc lại file – phòng mới dùng bản mới, phòng đang chơi giữ bản cũ.
+- **Telemetry:** mỗi ván xong ghi một dòng vào `<DATA_DIR>/telemetry/games-YYYYMMDD.jsonl` – cùng schema `games.jsonl` của BalanceSim + `variant`, `balanceVersion`, `humans`; id ghế p0–p3, không có tên/khoá hồ sơ. Tắt: `--no-telemetry` / `TELEMETRY=0`. Phân tích: `Tools/Balance/README.md` (B10).
+- Kiểm tra: chạy server với `--balance-b <config đã đổi> --ab 1` rồi `TestClient quick` – `mismatches=0` nghĩa là client áp bản cân bằng và mô phỏng lại khớp server; `balanceMsgs` = số lần nhận bản cân bằng.

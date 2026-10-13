@@ -44,6 +44,8 @@ namespace Game.Online
         public event Action<ProfileDto> ProfileReceived;
         /// <summary>Top bảng xếp hạng (sau RequestLeaderboard).</summary>
         public event Action<LeaderboardEntryDto[]> LeaderboardReceived;
+        /// <summary>Đã áp bản cân bằng của phòng (server có thể đổi số mà không cần cập nhật app).</summary>
+        public event Action<BalanceDto> BalanceApplied;
 
         public AbilityRegistry Abilities { get; private set; }
         public IDictionary<string, UnitDef> Defs { get; private set; }
@@ -60,6 +62,10 @@ namespace Game.Online
         public StateDto LastState { get; private set; }
         public BattleDto LastBattle { get; private set; }
         public ProfileDto LastProfile { get; private set; }
+        /// <summary>Bản cân bằng đang áp (rỗng = dữ liệu gốc trong UnitDatabase).</summary>
+        public BalanceDto Balance { get; private set; } = new BalanceDto();
+
+        private List<UnitDef> _baseDefs = new List<UnitDef>();
 
         public static OnlineSession Create(UnitDatabase database, AbilityRegistry abilities = null)
         {
@@ -67,7 +73,8 @@ namespace Game.Online
             DontDestroyOnLoad(go);
             var s = go.AddComponent<OnlineSession>();
             s.Abilities = abilities ?? AbilityRegistry.CreateDefault();
-            s.Defs = NetUtil.DefsById(database.ToDefs());
+            s._baseDefs = database.ToDefs();
+            s.Defs = NetUtil.DefsById(s._baseDefs);
             s.Shop = new OnlineShop(s.Defs, s.Abilities, s._client.Send);
             return s;
         }
@@ -229,7 +236,29 @@ namespace Game.Online
                 case MsgType.Leaderboard:
                     LeaderboardReceived?.Invoke(msg.leaderboard ?? new LeaderboardEntryDto[0]);
                     break;
+                case MsgType.Balance:
+                    ApplyBalance(msg.balance, msg.defsHash);
+                    break;
             }
+        }
+
+        /// <summary>
+        /// Về dữ liệu gốc rồi áp bản cân bằng của phòng (phòng trước có thể dùng nhánh A/B khác). Sửa tại chỗ
+        /// Defs/Abilities mà Shop đang giữ, để dự đoán shop và mô phỏng lại trận khớp server.
+        /// </summary>
+        public void ApplyBalance(BalanceDto balance, string expectedDefsHash = "")
+        {
+            Balance = balance ?? new BalanceDto();
+            foreach (var kv in NetUtil.DefsById(_baseDefs)) Defs[kv.Key] = kv.Value;
+            Balance.ApplyDefs(Defs);
+            Balance.ApplyAbilities(Abilities);
+            Shop.Economy = Balance.CreateEconomy();
+            if (!string.IsNullOrEmpty(expectedDefsHash))
+            {
+                DefsMatch = expectedDefsHash == NetUtil.DefsHash(Defs.Values);
+                if (!DefsMatch) Debug.LogWarning("[Net] Dữ liệu quân sau khi áp bản cân bằng vẫn khác server: " + expectedDefsHash);
+            }
+            BalanceApplied?.Invoke(Balance);
         }
 
         private string _pendingToken = "";

@@ -89,3 +89,18 @@ Báo cáo: `reports/validation*.md`. Chi tiết từng phép thử và lý do: `
 **Cấu hình khuyến nghị khi tạo đề xuất thật** (theo kết quả V7/V8): `autobalance --strategy greedy --restarts 3` – trên phép thử khôi phục, cấu hình này không đổi oan quân nào, còn `batch` một lần đổi oan 5 quân.
 
 `reports/v2-auto.md` / `configs/v2-auto.json` được tạo **trước** khi sửa RNG và CI → không còn hiệu lực, giữ lại để đối chiếu.
+
+## Unity ↔ config (B1)
+Unity menu **Game ▸ Balance**:
+- **Export config (Unity → JSON)** – UnitData + `Assets/_Game/Data/Balance/balance.json` → file config (định dạng ở trên) để chạy sim/autobalance/advisor.
+- **Import config (JSON → Unity)** – hiện danh sách thay đổi để xác nhận → ghi công/máu vào UnitData (Undo được) + ghi toàn bộ config vào `balance.json` (kỹ năng, kinh tế, cờ `enabled`). Server đọc `balance.json` làm bản mặc định và gửi xuống client; build mới mang theo file này.
+
+## Dữ liệu người chơi thật (B10) – `py/balance/telemetry.py`
+Server ghi `<DATA_DIR>/telemetry/games-*.jsonl` cùng schema với sim (xem `Server/README.md`).
+```bash
+cd Tools/Balance/py
+uv run python -m balance.telemetry collect <thư mục telemetry> --config ../configs/<bản đang chạy>.json --out ../runs/live-v1 --version v1 [--variant b]
+uv run python -m balance ../runs/live-v1                       # B3/B6 trên dữ liệu thật
+uv run python -m balance.telemetry compare ../runs/live-v1 ../runs/b3-search-v2   # → runs/live-v1/drift.md
+```
+`compare`: Elo thật vs sim, **Elo kết hợp** (sim làm prior + sai số mô hình τ, dữ liệu thật cập nhật theo độ chính xác) và cờ **lệch** khi |thật − sim| > 40 Elo ngoài CI (đủ ≥ 300 trận thật) – dấu hiệu bot thiếu chiến thuật hoặc người chơi chưa hiểu quân. A/B: `collect --variant a` và `--variant b` thành hai run rồi so meta (hoà, rms Elo) giữa chúng.
