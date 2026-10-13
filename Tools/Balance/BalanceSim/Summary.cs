@@ -16,6 +16,11 @@ public sealed class Summary
     public SortedDictionary<int, double> TierPlacement { get; set; } = new();
     public SortedDictionary<int, double> TierWinRate { get; set; } = new();
     public SortedDictionary<string, double> AgentPlacement { get; set; } = new();
+    /// <summary>Hạng trung bình theo ghế (p0..p3) – luật ghép cặp công bằng thì đều ≈ 2.5.</summary>
+    public SortedDictionary<string, double> SeatPlacement { get; set; } = new();
+    public SortedDictionary<string, double> SeatCi { get; set; } = new();
+    /// <summary>Kỳ vọng của Σ(wr−0.5)² do nhiễu mẫu thuần tuý = Σ SE² (quân đủ mẫu). Hàm lỗi dưới mức này là không phân biệt được với cân bằng hoàn hảo.</summary>
+    public double NoiseFloor { get; set; }
 
     public static Summary Build(MatchRecord[] records, BalanceConfig cfg)
     {
@@ -24,6 +29,8 @@ public sealed class Summary
         var fielded = new Dictionary<string, Acc>();
         var agents = new Dictionary<string, Acc>();
         var battleWr = new Dictionary<string, int[]>();
+        var cluster = new Dictionary<string, double[]>();   // Σn, Σw, Σw², Σn², Σwn, số ván
+        var seats = new Dictionary<string, Acc>();
         long battles = 0, draws = 0, rounds = 0;
 
         foreach (var m in records)
@@ -36,10 +43,14 @@ public sealed class Summary
                 if (!battleWr.TryGetValue(id, out var t)) battleWr[id] = t = new int[2];
                 t[0] += v[0];
                 t[1] += v[1];
+                if (!cluster.TryGetValue(id, out var c)) cluster[id] = c = new double[6];
+                double n = v[0], w = v[1];
+                c[0] += n; c[1] += w; c[2] += w * w; c[3] += n * n; c[4] += w * n; c[5] += 1;
             }
             foreach (var p in m.Players)
             {
                 Get(agents, p.Agent).Add(p.Placement);
+                Get(seats, p.Id).Add(p.Placement);
                 foreach (var id in p.FinalBoard.Select(u => u.Id).Distinct()) Get(final, id).Add(p.Placement);
                 // "Đã dùng" = có trên bàn ít nhất 3 vòng – loại quân mua tạm rồi bán.
                 foreach (var (id, n) in p.Fielded) if (n >= 3) Get(fielded, id).Add(p.Placement);
@@ -49,6 +60,11 @@ public sealed class Summary
         s.AvgRounds = (double)rounds / Math.Max(1, records.Length);
         s.DrawRate = (double)draws / Math.Max(1, battles);
         foreach (var (agent, acc) in agents) s.AgentPlacement[agent] = acc.Mean;
+        foreach (var (seat, acc) in seats)
+        {
+            s.SeatPlacement[seat] = acc.Mean;
+            s.SeatCi[seat] = acc.Ci95;
+        }
 
         var tierAcc = new Dictionary<int, Acc>();
         var tierWr = new Dictionary<int, int[]>();
@@ -64,7 +80,9 @@ public sealed class Summary
                 FieldedN = d.N, FieldedPlacement = d.Mean, FieldedCi = d.Ci95,
                 BattleN = bw[0], BattleWinRate = bw[0] == 0 ? double.NaN : (double)bw[1] / bw[0],
             };
-            stat.BattleCi = bw[0] == 0 ? double.NaN : 1.96 * Math.Sqrt(stat.BattleWinRate * (1 - stat.BattleWinRate) / bw[0]);
+            stat.BattleSe = ClusterSe(cluster.GetValueOrDefault(u.Id), stat.BattleWinRate);
+            stat.BattleCi = 1.96 * stat.BattleSe;
+            if (stat.BattleN >= MinSamples) s.NoiseFloor += stat.BattleSe * stat.BattleSe;
             stat.Flag = Flag(stat.BattleWinRate, stat.BattleCi, stat.BattleN);
             if (!tierWr.TryGetValue(u.Tier, out var tw)) tierWr[u.Tier] = tw = new int[2];
             tw[0] += bw[0];
@@ -82,10 +100,24 @@ public sealed class Summary
         return s;
     }
 
+    public const int MinSamples = 300;
+
+    /// <summary>
+    /// Sai số chuẩn tính theo cụm ván (ratio estimator): các trận trong cùng một ván không độc lập (cùng người chơi,
+    /// cùng đội hình qua nhiều vòng), nên công thức nhị thức p(1−p)/n cho CI quá hẹp.
+    /// </summary>
+    private static double ClusterSe(double[] c, double p)
+    {
+        if (c == null || c[0] == 0 || c[5] < 2) return double.NaN;
+        double ss = c[2] - 2 * p * c[4] + p * p * c[3];   // Σ (w_i − p·n_i)²
+        double m = c[5];
+        return Math.Sqrt(Math.Max(0, ss) * m / (m - 1)) / c[0];
+    }
+
     /// <summary>Chỉ số chính: tỉ lệ thắng trận khi chỉ một bên có quân. Đánh dấu khi ngoài 45–55% và CI không chứa 50%.</summary>
     private static string Flag(double wr, double ci, int n)
     {
-        if (n < 300) return "ít mẫu";
+        if (n < MinSamples) return "ít mẫu";
         if (wr - ci > 0.5 && wr > 0.55) return "MẠNH";
         if (wr + ci < 0.5 && wr < 0.45) return "YẾU";
         return "";
@@ -168,5 +200,7 @@ public sealed class UnitStat
     public int BattleN { get; set; }
     public double BattleWinRate { get; set; }
     public double BattleCi { get; set; }
+    /// <summary>Sai số chuẩn theo cụm ván (BattleCi = 1.96·BattleSe).</summary>
+    public double BattleSe { get; set; }
     public string Flag { get; set; }
 }

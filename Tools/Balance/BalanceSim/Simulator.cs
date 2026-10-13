@@ -14,11 +14,11 @@ public static class Simulator
     };
 
     public static MatchRecord[] Run(BalanceConfig cfg, int games, int seed, string[] agents, bool withBattles,
-        GhostPool ghosts = null, bool collectBoards = false)
+        GhostPool ghosts = null, bool collectBoards = false, bool collectPairs = false)
     {
         var defs = cfg.BuildDefs();
         var records = new MatchRecord[games];
-        Parallel.For(0, games, i => records[i] = PlayOne(cfg, defs, seed + i, agents, withBattles, ghosts, collectBoards));
+        Parallel.For(0, games, i => records[i] = PlayOne(cfg, defs, seed + i, agents, withBattles, ghosts, collectBoards, collectPairs));
         return records;
     }
 
@@ -26,7 +26,7 @@ public static class Simulator
     /// Tạo kho bóng cho SearchAgent: chạy warmup ván heuristic, rồi (iters-1) lần chạy lại bằng chính agents
     /// với kho vừa có (tự đấu) – bóng mạnh dần theo trình độ agent. Seed warmup tách khỏi seed chính.
     /// </summary>
-    public static GhostPool BuildGhosts(BalanceConfig cfg, int warmup, int iters, string[] agents, int seed)
+    public static GhostPool BuildGhosts(BalanceConfig cfg, int warmup, int iters, string[] agents, int seed, bool quiet = false)
     {
         GhostPool pool = null;
         for (int it = 0; it < Math.Max(1, iters); it++)
@@ -37,13 +37,13 @@ public static class Simulator
             foreach (var r in recs)
                 foreach (var (round, board) in r.Boards) next.Add(round, board);
             pool = next;
-            Console.WriteLine($"  bóng lượt {it + 1}/{iters}: {pool.Count} đội ({string.Join(",", who)})");
+            if (!quiet) Console.WriteLine($"  bóng lượt {it + 1}/{iters}: {pool.Count} đội ({string.Join(",", who)})");
         }
         return pool;
     }
 
     public static MatchRecord PlayOne(BalanceConfig cfg, List<UnitDef> defs, int seed, string[] agents, bool withBattles,
-        GhostPool ghosts = null, bool collectBoards = false)
+        GhostPool ghosts = null, bool collectBoards = false, bool collectPairs = false)
     {
         var match = new Match(defs, new SeededRandom(seed), cfg.BuildAbilities()) { Economy = cfg.BuildEconomy() };
         for (int p = 0; p < Match.MaxPlayers; p++)
@@ -80,6 +80,8 @@ public static class Simulator
                     Count(fielded[b.PlayerBId], boardB);
                 }
                 CountExclusive(rec.UnitBattles, b);
+                if (collectPairs && b.Result.Winner != BattleOutcome.Draw)
+                    rec.Pairs.Add((Ids(b.BoardA).ToArray(), Ids(b.BoardB).ToArray(), b.Result.Winner == BattleOutcome.SideAWins));
                 rec.Battles?.Add(new BattleRecord
                 {
                     Round = match.Round, A = b.PlayerAId, B = b.PlayerBId, Ghost = b.BIsGhost,
@@ -151,11 +153,31 @@ public static class AgentFactory
     public static IAgent Create(string name, MatchPlayer player, GhostPool ghosts) => name switch
     {
         "heuristic" => player.Bot,
+        "random" => new RandomAgent(),
         "heuristic0" => new BotPlayer(player.Shop) { MaxRerollsPerTurn = 0 },
         "search" => new SearchAgent(ghosts),
         "search8" => new SearchAgent(ghosts) { Samples = 8 },
         _ => throw new ArgumentException($"Agent không hỗ trợ: {name}"),
     };
+}
+
+/// <summary>Mốc trình độ thấp nhất: mua quân ngẫu nhiên vào ô trống hoặc gộp, không reroll, không xếp.</summary>
+public sealed class RandomAgent : IAgent
+{
+    public void Act(ShopLogic shop)
+    {
+        var st = shop.State;
+        for (int guard = 0; guard < 20; guard++)
+        {
+            var options = new List<(int s, int b)>();
+            for (int s = 0; s < GameRules.ShopSize; s++)
+                for (int b = 0; b < GameRules.BoardSize; b++)
+                    if (shop.CheckBuy(s, b) == ShopResult.Ok) options.Add((s, b));
+            if (options.Count == 0) return;
+            var (si, bi) = options[shop.Random.Next(options.Count)];
+            shop.Buy(si, bi);
+        }
+    }
 }
 
 public sealed class MatchRecord
@@ -168,6 +190,8 @@ public sealed class MatchRecord
     public List<BattleRecord> Battles { get; set; }
     /// <summary>Theo quân: số trận chỉ một bên có quân đó (không hoà) và số trận bên đó thắng. Không ghi ra jsonl.</summary>
     [JsonIgnore] public Dictionary<string, int[]> UnitBattles { get; } = new();
+    /// <summary>Quân hai bên của mỗi trận không hoà + bên A thắng không (chỉ khi collectPairs, cho hồi quy).</summary>
+    [JsonIgnore] public List<(string[] A, string[] B, bool AWins)> Pairs { get; } = new();
     /// <summary>Đội mang vào trận theo vòng (chỉ khi gom bóng).</summary>
     [JsonIgnore] public List<(int Round, UnitInstance[] Board)> Boards { get; } = new();
 }

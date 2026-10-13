@@ -114,7 +114,8 @@ namespace Game.Logic
         {
             if (Phase != MatchPhase.Lobby || Players.Count == 0) return;
             Round = 1;
-            foreach (var p in Players) p.Shop.StartRound();
+            // Thứ tự xáo mỗi vòng: kho quân chung có hạn nên ai đổ shop / thao tác trước sẽ có lợi.
+            foreach (var p in Shuffled(Players)) p.Shop.StartRound();
             Phase = MatchPhase.Prep;
         }
 
@@ -123,7 +124,7 @@ namespace Game.Logic
         {
             if (Phase != MatchPhase.Prep) return LastBattles;
             var alive = Alive();
-            foreach (var p in alive)
+            foreach (var p in Shuffled(alive))
             {
                 p.Agent?.Act(p.Shop);
                 p.Shop.EndTurn();
@@ -162,20 +163,22 @@ namespace Game.Logic
                 LastBattles.Add(battle);
             }
 
-            // Xếp hạng người vừa bị loại: còn lại bao nhiêu người thì hạng = số đó + 1 (cùng vòng: máu cao hơn xếp trên).
-            var newlyOut = new List<MatchPlayer>();
+            // Xếp hạng người vừa bị loại: còn lại bao nhiêu người thì hạng = số đó + 1. Cùng vòng: máu trước khi kẹp về 0
+            // cao hơn xếp trên, rồi nhiều trận thắng hơn, rồi bốc thăm – không để thứ tự ghế quyết định.
+            var newlyOut = new List<(MatchPlayer p, int hp, int lot)>();
             foreach (var p in alive)
                 if (p.Eliminated)
                 {
+                    newlyOut.Add((p, p.State.Hp, Random.Next(int.MaxValue)));
                     if (p.State.Hp < 0) p.State.Hp = 0;
-                    newlyOut.Add(p);
                 }
-            newlyOut.Sort((x, y) => x.State.Hp.CompareTo(y.State.Hp));
+            newlyOut.Sort((x, y) => x.hp != y.hp ? x.hp.CompareTo(y.hp)
+                : x.p.State.Wins != y.p.State.Wins ? x.p.State.Wins.CompareTo(y.p.State.Wins) : x.lot.CompareTo(y.lot));
             int remaining = Alive().Count;
             for (int i = 0; i < newlyOut.Count; i++)
             {
-                newlyOut[i].Placement = remaining + newlyOut.Count - i;
-                newlyOut[i].Shop.ReturnAllToPool();
+                newlyOut[i].p.Placement = remaining + newlyOut.Count - i;
+                newlyOut[i].p.Shop.ReturnAllToPool();
             }
 
             Phase = MatchPhase.Battle;
@@ -189,13 +192,16 @@ namespace Game.Logic
             var alive = Alive();
             if (alive.Count <= 1 || Round >= MaxRounds)
             {
-                alive.Sort((x, y) => y.State.Hp != x.State.Hp ? y.State.Hp.CompareTo(x.State.Hp) : y.State.Wins.CompareTo(x.State.Wins));
+                var lots = new Dictionary<MatchPlayer, int>();
+                foreach (var p in alive) lots[p] = Random.Next(int.MaxValue);
+                alive.Sort((x, y) => y.State.Hp != x.State.Hp ? y.State.Hp.CompareTo(x.State.Hp)
+                    : y.State.Wins != x.State.Wins ? y.State.Wins.CompareTo(x.State.Wins) : lots[x].CompareTo(lots[y]));
                 for (int i = 0; i < alive.Count; i++) alive[i].Placement = i + 1;
                 Phase = MatchPhase.Finished;
                 return false;
             }
             Round++;
-            foreach (var p in alive) p.Shop.StartRound();
+            foreach (var p in Shuffled(alive)) p.Shop.StartRound();
             Phase = MatchPhase.Prep;
             return true;
         }
@@ -205,6 +211,19 @@ namespace Game.Logic
             foreach (var p in Alive())
                 if (!p.IsBot && !p.Ready) return false;
             return true;
+        }
+
+        private List<MatchPlayer> Shuffled(List<MatchPlayer> players)
+        {
+            var list = new List<MatchPlayer>(players);
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = Random.Next(i + 1);
+                var t = list[i];
+                list[i] = list[j];
+                list[j] = t;
+            }
+            return list;
         }
 
         private static UnitInstance[] Snapshot(PlayerState s)

@@ -7,8 +7,9 @@ using Game.Logic;
 //   export-config [--out configs/base.json]
 //   run --config configs/base.json [--games 2000] [--seed 1] [--agents heuristic] [--out runs/<version>] [--battles]
 //       [--warmup 400] [--ghost-iters 2]   (khi có agent search: số ván gom bóng, số lượt tự đấu)
-//   autobalance --config configs/base.json --version v2 [--iters 5] [--games 600] [--agents search] [--max-delta 2] [--units-per-step 4]
+//   autobalance --config configs/base.json --version v2 [--iters 5] [--games 600] [--agents search] [--max-delta 2] [--units-per-step 4] [--strategy batch|greedy] [--restarts 3]
 //       → configs/<version>.json + runs/<version>/autobalance.md
+//   validate [--config base.json] [--games 20000] [--full]   (kiểm định tính đúng đắn → reports/validation.md)
 //   compare --config A.json --against B.json [--games 1000] [--seed 7777778]   (kiểm định trên seed khác)
 
 var opts = Args.Parse(args);
@@ -68,6 +69,9 @@ switch (opts.Command)
             UnitsPerStep = int.Parse(opts.Get("units-per-step", "4")),
             MinGain = double.Parse(opts.Get("min-gain", "0.003"), System.Globalization.CultureInfo.InvariantCulture),
             HoldoutGames = int.Parse(opts.Get("holdout", "1000")),
+            Restarts = int.Parse(opts.Get("restarts", "1")),
+            Strategy = opts.Get("strategy", "batch"),
+            Band = double.Parse(opts.Get("band", "0.05"), System.Globalization.CultureInfo.InvariantCulture),
         };
         var (result, report) = ab.Run(cfg, version);
         result.Save(Path.Combine(toolDir, "configs", version + ".json"));
@@ -77,6 +81,24 @@ switch (opts.Command)
         Console.WriteLine();
         Console.WriteLine(report.Split("## Nhật ký")[0]);
         Console.WriteLine($"→ configs/{version}.json, runs/{version}/autobalance.md");
+        return 0;
+    }
+    case "validate":
+    {
+        // validate [--config base.json] [--games 20000] [--full]  → reports/validation.md
+        var cfg = opts.Has("config") ? BalanceConfig.Load(opts.Get("config", null)) : BalanceConfig.FromProject(unitsDir);
+        var v = new Validation
+        {
+            Games = int.Parse(opts.Get("games", "20000")),
+            Seed = int.Parse(opts.Get("seed", "424242")),
+            Full = opts.Has("full"),
+            SearchGames = int.Parse(opts.Get("search-games", "600")),
+        };
+        string md = v.Run(cfg);
+        string outPath = opts.Get("out", Path.Combine(toolDir, "reports", "validation.md"));
+        Directory.CreateDirectory(Path.GetDirectoryName(outPath));
+        File.WriteAllText(outPath, md);
+        Console.WriteLine($"→ {outPath}");
         return 0;
     }
     case "compare":
@@ -102,7 +124,7 @@ switch (opts.Command)
         return 0;
     }
     default:
-        Console.WriteLine("Lệnh: export-config | run | autobalance | compare (xem đầu Program.cs)");
+        Console.WriteLine("Lệnh: export-config | run | autobalance | compare | validate (xem đầu Program.cs)");
         return 1;
 }
 
