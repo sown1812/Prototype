@@ -15,9 +15,11 @@ string Arg(string name, string fallback)
 int port = int.Parse(Arg("--port", Environment.GetEnvironmentVariable("PORT") ?? "5080"));
 string unitsDir = Arg("--units", FindUnitsDir());
 string dataDir = Arg("--data", Environment.GetEnvironmentVariable("DATA_DIR") ?? Path.Combine(Directory.GetCurrentDirectory(), "data"));
-string balanceA = Arg("--balance", Environment.GetEnvironmentVariable("BALANCE_FILE") ?? FindBalanceFile());
-string balanceB = Arg("--balance-b", Environment.GetEnvironmentVariable("BALANCE_B_FILE") ?? "");
-double abRatio = double.Parse(Arg("--ab", Environment.GetEnvironmentVariable("AB_RATIO") ?? "0.5"), System.Globalization.CultureInfo.InvariantCulture);
+// Biến môi trường rỗng (docker compose truyền "${X:-}") = chưa đặt.
+string Env(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : null;
+string balanceA = Arg("--balance", Env("BALANCE_FILE") ?? FindBalanceFile());
+string balanceB = Arg("--balance-b", Env("BALANCE_B_FILE") ?? "");
+double abRatio = double.Parse(Arg("--ab", Env("AB_RATIO") ?? "0.5"), System.Globalization.CultureInfo.InvariantCulture);
 bool telemetry = !argList.Contains("--no-telemetry") && Environment.GetEnvironmentVariable("TELEMETRY") != "0";
 string adminToken = Environment.GetEnvironmentVariable("ADMIN_TOKEN") ?? "";
 var config = new ServerConfig

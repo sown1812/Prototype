@@ -1,0 +1,5 @@
+# Caddy tự xin/gia hạn chứng chỉ TLS cho {$DOMAIN}; WebSocket (/ws) đi qua reverse_proxy không cần cấu hình thêm.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy game:8080
+}

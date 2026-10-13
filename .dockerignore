@@ -3,6 +3,7 @@
 !Assets/_Game/Scripts/Logic/**
 !Assets/_Game/Scripts/Net/**
 !Assets/_Game/Data/Units/**
+!Assets/_Game/Data/Balance/**
 !Server/GameServer/**
 Server/GameServer/bin
 Server/GameServer/obj

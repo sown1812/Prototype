@@ -1,0 +1,44 @@
+# VPS: game server + Caddy (TLS tự động từ Let's Encrypt → wss://<DOMAIN>/ws).
+# Chạy từ thư mục gốc bản sao repo trên VPS:  docker compose -f Server/deploy/docker-compose.yml --env-file Server/deploy/.env up -d --build
+services:
+  game:
+    build:
+      context: ../..
+      dockerfile: Server/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DATA_DIR: /data
+      # Bản cân bằng đang chạy: mặc định file trong image (Data/Balance/balance.json).
+      # Đổi số không cần build lại: đặt file vào ./live/ rồi BALANCE_FILE=/live/<file>.json, hoặc POST /admin/balance/reload.
+      BALANCE_FILE: ${BALANCE_FILE:-}
+      BALANCE_B_FILE: ${BALANCE_B_FILE:-}
+      AB_RATIO: ${AB_RATIO:-0.5}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      TELEMETRY: ${TELEMETRY:-1}
+    volumes:
+      - game-data:/data          # rank, lịch sử, telemetry – bền qua các lần deploy
+      - ./live:/live:ro          # file cân bằng đẩy lên khi đang chạy
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2.8.4
+    restart: unless-stopped
+    depends_on:
+      - game
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Đặt DOMAIN trong .env (tên miền đã trỏ A record về VPS)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  game-data:
+  caddy-data:
+  caddy-config:

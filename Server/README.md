@@ -62,3 +62,13 @@ Tự host: `dotnet publish Server/GameServer -c Release -o out`, chép `Assets/_
 - `GET /balance`: phiên bản + mã băm từng nhánh. `POST /admin/balance/reload` (header `X-Admin-Token: $ADMIN_TOKEN`; không đặt `ADMIN_TOKEN` thì tắt) đọc lại file – phòng mới dùng bản mới, phòng đang chơi giữ bản cũ.
 - **Telemetry:** mỗi ván xong ghi một dòng vào `<DATA_DIR>/telemetry/games-YYYYMMDD.jsonl` – cùng schema `games.jsonl` của BalanceSim + `variant`, `balanceVersion`, `humans`; id ghế p0–p3, không có tên/khoá hồ sơ. Tắt: `--no-telemetry` / `TELEMETRY=0`. Phân tích: `Tools/Balance/README.md` (B10).
 - Kiểm tra: chạy server với `--balance-b <config đã đổi> --ab 1` rồi `TestClient quick` – `mismatches=0` nghĩa là client áp bản cân bằng và mô phỏng lại khớp server; `balanceMsgs` = số lần nhận bản cân bằng.
+
+## Deploy VPS (wss:// thật, dữ liệu bền)
+Cần: VPS Ubuntu/Debian có SSH, tên miền có A record trỏ về IP VPS, cổng 80/443 mở.
+```bash
+Server/deploy/deploy.sh <user@host> <domain> [ssh_key]
+```
+Script gói đúng phần server cần từ commit hiện tại (`git archive HEAD`), chép lên `~/zodiac-server`, cài Docker nếu thiếu, tạo `Server/deploy/.env` (ADMIN_TOKEN ngẫu nhiên, chỉ nằm trên VPS) rồi `docker compose up -d --build`: game server + Caddy (tự xin chứng chỉ Let's Encrypt). Xong: client dùng `wss://<domain>/ws`.
+- Dữ liệu rank/lịch sử/telemetry nằm trong volume `game-data` – deploy lại không mất.
+- Đổi bản cân bằng khi đang chạy: chép file vào `~/zodiac-server/Server/deploy/live/`, đặt `BALANCE_FILE=/live/<file>.json` trong `.env`, `docker compose … up -d`; hoặc ghi đè file đó rồi `curl -X POST -H "X-Admin-Token: …" https://<domain>/admin/balance/reload`.
+- Lấy telemetry về máy: `ssh <host> 'docker run --rm -v zodiac-server_game-data:/d alpine tar -cz -C /d telemetry' | tar -xz -C Tools/Balance/runs/live-raw`.
