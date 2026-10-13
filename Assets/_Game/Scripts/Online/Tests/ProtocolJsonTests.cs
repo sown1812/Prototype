@@ -41,6 +41,20 @@ namespace Game.Online.Tests
         }
 
         [Test]
+        public void ServerProfileAndLeaderboard_ParseWithJsonUtility()
+        {
+            var profile = JsonUtility.FromJson<NetMessage>(@"{""type"":""profile"",""profileInfo"":{""id"":""a1b2c3"",""name"":""Lan"",""rating"":1013,""tier"":""silver"",""rank"":2,""games"":3,""firsts"":1,""topTwo"":2,""recent"":[{""finishedUtc"":""2026-10-13T10:00:00Z"",""rounds"":12,""placement"":1,""ratingBefore"":993,""ratingAfter"":1013,""standings"":[""Lan"",""Bot Tý""],""board"":[{""IsEmpty"":false,""id"":""ant"",""attack"":5,""health"":4,""exp"":2,""copies"":3}]}]},""leaderboard"":null}");
+            Assert.AreEqual(MsgType.Profile, profile.type);
+            Assert.AreEqual(1013, profile.profileInfo.rating);
+            Assert.AreEqual("Bot Tý", profile.profileInfo.recent[0].standings[1]);
+            Assert.AreEqual("ant", profile.profileInfo.recent[0].board[0].id);
+
+            var board = JsonUtility.FromJson<NetMessage>(@"{""type"":""leaderboard"",""leaderboard"":[{""rank"":1,""id"":""x"",""name"":""Minh"",""rating"":1240,""tier"":""gold"",""games"":9,""firsts"":4}]}");
+            Assert.AreEqual(1, board.leaderboard.Length);
+            Assert.AreEqual("gold", board.leaderboard[0].tier);
+        }
+
+        [Test]
         public void ClientMessage_RoundTrips()
         {
             var json = JsonUtility.ToJson(NetMessage.Action(MsgType.Buy, 2, 4));

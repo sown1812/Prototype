@@ -11,6 +11,7 @@ using Game.Server;
 //   rooms     : người 0 tạo phòng riêng, người khác vào bằng mã, chủ phòng bắt đầu; đếm trận xem (spectate)
 //   reconnect : 2 người, người 1 rớt mạng giữa ván rồi vào lại bằng token
 //   spam      : gửi 300 tin liên tục, server phải còn sống
+//   rank      : 2 người có khoá hồ sơ chơi phòng nhanh, kiểm tra điểm rank, hồ sơ, bảng xếp hạng, /leaderboard
 string scenario = args.Length > 0 ? args[0] : "quick";
 string url = args.Length > 1 ? args[1] : "ws://localhost:5080/ws";
 int humans = args.Length > 2 ? int.Parse(args[2]) : scenario == "rooms" ? 3 : 2;
@@ -28,6 +29,7 @@ int exit = scenario switch
     "rooms" => await Rooms(),
     "reconnect" => await ReconnectTest(),
     "spam" => await Spam(),
+    "rank" => await RankTest(),
     _ => await Quick(),
 };
 Console.WriteLine($"DONE scenario={scenario} battles={stats.Battles} spectated={stats.Spectated} mismatches={stats.Mismatches} rejoins={stats.Rejoins} exit={exit}");
@@ -89,6 +91,50 @@ async Task<int> Spam()
     return health.Contains("\"ok\":true") ? 0 : 1;
 }
 
+async Task<int> RankTest()
+{
+    string run = Guid.NewGuid().ToString("N")[..6];
+    var players = Enumerable.Range(0, 2).Select(i => new Bot(i, url, json, defsById, abilities, stats) { Profile = "test-" + run + "-" + i }).ToArray();
+    var placements = await Task.WhenAll(players.Select(p => p.RunAsync(b => b.Send(NetMessage.Of(MsgType.QuickMatch)))));
+    bool ok = placements.All(r => r >= 1);
+    foreach (var p in players)
+    {
+        var (profile, board) = await Query(p.Profile);
+        bool expected = profile.games >= 1 && profile.rating == p.RatingAfter && p.RatingBefore > 0
+            && (p.Placement == 1 ? p.RatingAfter > p.RatingBefore : true) && profile.recent.Length >= 1
+            && profile.recent[0].placement == p.Placement && board.Any(e => e.id == profile.id);
+        Console.WriteLine($"[{p.Profile}] #{p.Placement} rating {p.RatingBefore}->{p.RatingAfter} tier={p.Tier} profile games={profile.games} rank={profile.rank} ok={expected}");
+        ok &= expected;
+    }
+    using var http = new HttpClient();
+    string lb = await http.GetStringAsync(url.Replace("ws://", "http://").Replace("/ws", "/leaderboard"));
+    ok &= lb.Contains("\"rating\"");
+    return stats.Mismatches == 0 && ok ? 0 : 1;
+}
+
+async Task<(ProfileDto, LeaderboardEntryDto[])> Query(string profileKey)
+{
+    using var ws = new ClientWebSocket();
+    await ws.ConnectAsync(new Uri(url), CancellationToken.None);
+    async Task Send(NetMessage m) => await ws.SendAsync(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(m, json)), WebSocketMessageType.Text, true, CancellationToken.None);
+    await Send(new NetMessage { type = MsgType.Hello, name = "Q", profile = profileKey });
+    await Send(NetMessage.Of(MsgType.GetProfile));
+    await Send(NetMessage.Of(MsgType.GetLeaderboard));
+    ProfileDto profile = null;
+    LeaderboardEntryDto[] board = null;
+    var buffer = new byte[256 * 1024];
+    while (profile == null || board == null)
+    {
+        int len = 0;
+        WebSocketReceiveResult r;
+        do { r = await ws.ReceiveAsync(new ArraySegment<byte>(buffer, len, buffer.Length - len), CancellationToken.None); len += r.Count; } while (!r.EndOfMessage);
+        var msg = JsonSerializer.Deserialize<NetMessage>(buffer.AsSpan(0, len), json);
+        if (msg.type == MsgType.Profile) profile = msg.profileInfo;
+        if (msg.type == MsgType.Leaderboard) board = msg.leaderboard;
+    }
+    return (profile, board);
+}
+
 sealed class Stats
 {
     public int Battles, Spectated, Mismatches, Rejoins;
@@ -112,6 +158,9 @@ sealed class Bot
     public int DropAtRound = -1;
     public bool Rejoined;
     public string RoomSeen = "";
+    public string Profile = "";
+    public int Placement, RatingBefore, RatingAfter;
+    public string Tier = "";
 
     public Bot(int index, string url, JsonSerializerOptions json, IDictionary<string, UnitDef> defs, AbilityRegistry abilities, Stats stats)
     {
@@ -138,7 +187,7 @@ sealed class Bot
         {
             _ws = new ClientWebSocket();
             await _ws.ConnectAsync(new Uri(_url), CancellationToken.None);
-            Send(new NetMessage { type = MsgType.Hello, name = "Tester" + _index, token = first ? "" : _token });
+            Send(new NetMessage { type = MsgType.Hello, name = "Tester" + _index, token = first ? "" : _token, profile = Profile });
             if (first) afterHello(this);
             first = false;
             var r = await Loop();
@@ -223,6 +272,10 @@ sealed class Bot
                     break;
                 case MsgType.GameOver:
                     Console.WriteLine($"[{_index}] GAME OVER #{msg.result.placement}");
+                    Placement = msg.result.placement;
+                    RatingBefore = msg.result.ratingBefore;
+                    RatingAfter = msg.result.ratingAfter;
+                    Tier = msg.result.tier;
                     try { await _ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", CancellationToken.None); } catch (WebSocketException) { }
                     return msg.result.placement;
                 case MsgType.Error:

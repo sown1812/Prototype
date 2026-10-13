@@ -2,7 +2,7 @@ using Game.Logic;
 using Game.Net;
 using Game.Server;
 
-// Server phòng 4 người. Chạy: dotnet run --project Server/GameServer -- [--port 5080] [--units <thư mục UnitData>] [--lobby 15] [--prep 30]
+// Server phòng 4 người. Chạy: dotnet run --project Server/GameServer -- [--port 5080] [--units <thư mục UnitData>] [--lobby 15] [--prep 30] [--data <thư mục rank/lịch sử>]
 var argList = args.ToList();
 string Arg(string name, string fallback)
 {
@@ -12,6 +12,7 @@ string Arg(string name, string fallback)
 
 int port = int.Parse(Arg("--port", Environment.GetEnvironmentVariable("PORT") ?? "5080"));
 string unitsDir = Arg("--units", FindUnitsDir());
+string dataDir = Arg("--data", Environment.GetEnvironmentVariable("DATA_DIR") ?? Path.Combine(Directory.GetCurrentDirectory(), "data"));
 var config = new ServerConfig
 {
     LobbyWaitSeconds = float.Parse(Arg("--lobby", "15"), System.Globalization.CultureInfo.InvariantCulture),
@@ -23,15 +24,19 @@ var builder = WebApplication.CreateBuilder();
 builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 builder.Services.AddSingleton(config);
 builder.Services.AddSingleton<IReadOnlyList<UnitDef>>(defs);
+builder.Services.AddSingleton(sp => new ProfileStore(dataDir, sp.GetRequiredService<ILogger<ProfileStore>>()));
 builder.Services.AddSingleton<RoomManager>();
 var app = builder.Build();
 
 var rooms = app.Services.GetRequiredService<RoomManager>();
+var profiles = app.Services.GetRequiredService<ProfileStore>();
 app.Logger.LogInformation("Loaded {Count} units from {Dir}, defs hash {Hash}", defs.Count, unitsDir, rooms.DefsHash);
 _ = rooms.RunAsync(app.Lifetime.ApplicationStopping);
 
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
 app.MapGet("/health", () => Results.Ok(new { ok = true, units = defs.Count, hash = rooms.DefsHash }));
+app.MapGet("/leaderboard", (int? top) => Results.Json(profiles.Leaderboard(top ?? 50), Connection.Json));
+app.MapGet("/history", (int? limit) => Results.Json(profiles.History(limit ?? 20), Connection.Json));
 app.Map("/ws", async context =>
 {
     if (!context.WebSockets.IsWebSocketRequest)
@@ -58,8 +63,15 @@ app.Map("/ws", async context =>
         {
             case MsgType.Hello:
                 if (!string.IsNullOrWhiteSpace(msg.name)) conn.Name = msg.name.Trim()[..Math.Min(16, msg.name.Trim().Length)];
+                if (!string.IsNullOrWhiteSpace(msg.profile) && msg.profile.Length <= 128) conn.ProfileId = ProfileStore.PublicId(msg.profile);
                 // Có token của trận đang chơi → vào lại chỗ cũ.
                 if (conn.Room == null && rooms.TryRejoin(conn, msg.token) != null) break;
+                break;
+            case MsgType.GetProfile:
+                conn.Send(new NetMessage { type = MsgType.Profile, profileInfo = profiles.Profile(conn.ProfileId, conn.Name) });
+                break;
+            case MsgType.GetLeaderboard:
+                conn.Send(new NetMessage { type = MsgType.Leaderboard, leaderboard = profiles.Leaderboard(20) });
                 break;
             case MsgType.QuickMatch:
                 if (conn.Room == null && rooms.QuickMatch(conn) == null)

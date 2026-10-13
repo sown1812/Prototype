@@ -16,6 +16,7 @@ dotnet run --project Server/TestClient -- quick ws://localhost:5080/ws 4   # tì
 dotnet run --project Server/TestClient -- rooms                          # phòng riêng bằng mã + chủ phòng bắt đầu
 dotnet run --project Server/TestClient -- reconnect                      # rớt mạng giữa ván rồi vào lại bằng token
 dotnet run --project Server/TestClient -- spam                           # 300 tin liên tục, server vẫn sống
+dotnet run --project Server/TestClient -- rank                           # 2 người có hồ sơ chơi xong → điểm, hồ sơ, bảng xếp hạng
 ```
 Mong đợi: `exit=0`, `mismatches=0`.
 
@@ -24,6 +25,15 @@ Mong đợi: `exit=0`, `mismatches=0`.
 - **Kết nối lại:** `welcome` trả `token`; client gửi lại token trong `hello` → server trả `rejoined` rồi gửi lại trạng thái (và trận nếu đang ở pha Battle). Trong lúc rớt mạng, đội hình vẫn đánh và người chơi được coi là "sẵn sàng".
 - **Xem trận:** người đã bị loại tự nhận trận của người còn nhiều máu nhất (`battle.spectating = true`, `subjectName`); đổi người xem bằng `spectate` + `targetId`.
 - **Chống spam:** 20 tin/giây (dồn tối đa 40), vượt quá bị bỏ; spam liên tục (>200 tin bị bỏ) thì ngắt kết nối.
+
+## Rank / MMR + lịch sử trận
+- Client gửi `profile` (khoá ngẫu nhiên, tạo 1 lần/thiết bị – `OnlineSession.ProfileKey`) trong `hello`. Server chỉ lưu id công khai = 10 ký tự đầu SHA-256 của khoá. Không phải tài khoản: xoá PlayerPrefs là mất hồ sơ.
+- **Chỉ phòng nhanh tính rank** (phòng riêng dễ dàn xếp, vẫn ghi lịch sử). Elo theo cặp trên hạng cuối ván (`Game.Logic.Rating`, K = 40 chia cho 3 cặp), bot cố định 1000, khởi điểm 1000. Bậc: Đồng < 900 ≤ Bạc < 1100 ≤ Vàng < 1300 ≤ Bạch kim < 1500 ≤ Kim cương < 1700 ≤ Cao thủ.
+- `game_over.result` có `ratingBefore`, `ratingAfter`, `tier`; `standings[].rating` = điểm sau ván. Lobby gửi `players[].rating`.
+- Tin `get_profile` → `profile` (`profileInfo`: điểm, bậc, hạng, số ván, 10 ván gần nhất); `get_leaderboard` → `leaderboard` (top 20). Không cần ở trong phòng.
+- HTTP: `GET /leaderboard?top=50`, `GET /history?limit=20`.
+- Lưu ở `--data <thư mục>` (mặc định `./data`, hoặc biến môi trường `DATA_DIR`): `profiles.json`, `history.json` (1000 ván gần nhất), ghi đè nguyên tử sau mỗi ván. **Render free không có ổ đĩa bền** – dữ liệu mất khi deploy lại / ngủ dậy; cần Persistent Disk (gói trả phí) hoặc VPS.
+- Kiểm tra: `dotnet run --project Server/TestClient -- rank`.
 
 ## Luồng phòng
 1. **Lobby:** đủ 4 người hoặc sau `--lobby` giây → thêm bot cho đủ 4.

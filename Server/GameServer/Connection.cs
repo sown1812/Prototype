@@ -35,6 +35,8 @@ public sealed class Connection
         return true;
     }
     public string Name { get; set; } = "Người chơi";
+    /// <summary>Id công khai của hồ sơ rank (từ khoá client gửi trong hello). Rỗng = không tính rank.</summary>
+    public string ProfileId { get; set; } = "";
     public Room Room { get; set; }
     public bool IsOpen => _socket.State == WebSocketState.Open;
 

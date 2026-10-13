@@ -25,6 +25,8 @@ namespace Game.Net
         public const string Ready = "ready";            // kết thúc lượt sớm
         public const string BattleDone = "battle_done"; // client phát xong trận
         public const string Leave = "leave";
+        public const string GetProfile = "get_profile";        // không cần ở trong phòng
+        public const string GetLeaderboard = "get_leaderboard"; // không cần ở trong phòng
 
         // Server → Client
         public const string Welcome = "welcome";        // playerId, defsHash, token (lưu lại để kết nối lại)
@@ -34,6 +36,8 @@ namespace Game.Net
         public const string Battle = "battle";          // battle
         public const string GameOver = "game_over";     // result
         public const string Error = "error";            // message
+        public const string Profile = "profile";        // profile
+        public const string Leaderboard = "leaderboard"; // leaderboard
     }
 
     /// <summary>Phong bì chung. Chỉ các trường ứng với type có ý nghĩa.</summary>
@@ -49,6 +53,8 @@ namespace Game.Net
         public string defsHash = "";
         /// <summary>Mã bí mật để kết nối lại (welcome → client lưu; hello → client gửi lại).</summary>
         public string token = "";
+        /// <summary>Khoá hồ sơ cố định của thiết bị (hello) – server giữ điểm rank theo khoá này. Không phải tài khoản.</summary>
+        public string profile = "";
         public string roomCode = "";
         public string targetId = "";
         public string message = "";
@@ -56,6 +62,8 @@ namespace Game.Net
         public StateDto state;
         public BattleDto battle;
         public ResultDto result;
+        public ProfileDto profileInfo;
+        public LeaderboardEntryDto[] leaderboard;
 
         public static NetMessage Of(string type) => new NetMessage { type = type };
         public static NetMessage Action(string type, int a = -1, int b = -1) => new NetMessage { type = type, a = a, b = b };
@@ -116,6 +124,8 @@ namespace Game.Net
         public bool eliminated;
         public int placement;
         public bool ready;
+        /// <summary>Điểm rank (0 nếu bot / chưa biết).</summary>
+        public int rating;
         public UnitDto[] board = new UnitDto[0];
     }
 
@@ -182,6 +192,51 @@ namespace Game.Net
     {
         public int placement;
         public PlayerSummaryDto[] standings = new PlayerSummaryDto[0];
+        /// <summary>Điểm rank của người nhận trước/sau ván (bằng nhau nếu server không tính rank).</summary>
+        public int ratingBefore;
+        public int ratingAfter;
+        /// <summary>Id bậc rank sau ván (Rating.Tiers), View tra "rank_" + id.</summary>
+        public string tier = "";
+    }
+
+    [Serializable]
+    public class MatchHistoryDto
+    {
+        public string finishedUtc = "";
+        public int rounds;
+        public int placement;
+        public int ratingBefore;
+        public int ratingAfter;
+        /// <summary>Tên các người chơi theo hạng 1→4.</summary>
+        public string[] standings = new string[0];
+        public UnitDto[] board = new UnitDto[0];
+    }
+
+    [Serializable]
+    public class ProfileDto
+    {
+        public string id = "";
+        public string name = "";
+        public int rating;
+        public string tier = "";
+        /// <summary>Hạng trên bảng xếp hạng (1 = cao nhất), 0 nếu chưa chơi ván nào.</summary>
+        public int rank;
+        public int games;
+        public int firsts;
+        public int topTwo;
+        public MatchHistoryDto[] recent = new MatchHistoryDto[0];
+    }
+
+    [Serializable]
+    public class LeaderboardEntryDto
+    {
+        public int rank;
+        public string id = "";
+        public string name = "";
+        public int rating;
+        public string tier = "";
+        public int games;
+        public int firsts;
     }
 
     public static class NetUtil

@@ -15,6 +15,7 @@ namespace Game.Online
     {
         public const string DefaultUrl = "ws://localhost:5080/ws";
         private const string TokenPref = "Online.Token";
+        private const string ProfilePref = "Online.Profile";
         private const int MaxReconnectAttempts = 3;
 
         private readonly NetClient _client = new NetClient();
@@ -39,6 +40,10 @@ namespace Game.Online
         public event Action<int> Reconnecting;
         /// <summary>Đã vào lại trận cũ sau khi rớt mạng; trạng thái/trận sẽ được gửi lại ngay sau đó.</summary>
         public event Action Rejoined;
+        /// <summary>Hồ sơ rank của mình (sau RequestProfile).</summary>
+        public event Action<ProfileDto> ProfileReceived;
+        /// <summary>Top bảng xếp hạng (sau RequestLeaderboard).</summary>
+        public event Action<LeaderboardEntryDto[]> LeaderboardReceived;
 
         public AbilityRegistry Abilities { get; private set; }
         public IDictionary<string, UnitDef> Defs { get; private set; }
@@ -54,6 +59,7 @@ namespace Game.Online
         public LobbyDto Lobby { get; private set; }
         public StateDto LastState { get; private set; }
         public BattleDto LastBattle { get; private set; }
+        public ProfileDto LastProfile { get; private set; }
 
         public static OnlineSession Create(UnitDatabase database, AbilityRegistry abilities = null)
         {
@@ -78,7 +84,7 @@ namespace Game.Online
                 await _client.ConnectAsync(_url);
                 _wasConnected = true;
                 // Gửi token cũ (nếu có): server cho vào lại trận đang chơi dở, không có thì bỏ qua.
-                _client.Send(new NetMessage { type = MsgType.Hello, name = PlayerName, token = SavedToken });
+                _client.Send(new NetMessage { type = MsgType.Hello, name = PlayerName, token = SavedToken, profile = ProfileKey });
                 Connected?.Invoke();
             }
             catch (Exception e)
@@ -99,6 +105,9 @@ namespace Game.Online
         public void ToggleReady() => _client.Send(NetMessage.Of(MsgType.Ready));
         /// <summary>Gọi khi BattleView phát xong trận để server sang vòng sớm.</summary>
         public void BattleDone() => _client.Send(NetMessage.Of(MsgType.BattleDone));
+        /// <summary>Xin hồ sơ rank + lịch sử gần đây (không cần ở trong phòng).</summary>
+        public void RequestProfile() => _client.Send(NetMessage.Of(MsgType.GetProfile));
+        public void RequestLeaderboard() => _client.Send(NetMessage.Of(MsgType.GetLeaderboard));
 
         public void Leave()
         {
@@ -134,7 +143,7 @@ namespace Game.Online
                 {
                     await _client.ConnectAsync(_url);
                     _wasConnected = true;
-                    _client.Send(new NetMessage { type = MsgType.Hello, name = PlayerName, token = SavedToken });
+                    _client.Send(new NetMessage { type = MsgType.Hello, name = PlayerName, token = SavedToken, profile = ProfileKey });
                     _reconnecting = false;
                     return;
                 }
@@ -152,6 +161,26 @@ namespace Game.Online
         {
             get { try { return PlayerPrefs.GetString(TokenPref, ""); } catch { return ""; } }
             set { try { PlayerPrefs.SetString(TokenPref, value ?? ""); PlayerPrefs.Save(); } catch { /* bỏ qua */ } }
+        }
+
+        /// <summary>Khoá hồ sơ ngẫu nhiên, tạo một lần cho mỗi thiết bị – server giữ điểm rank theo khoá này.</summary>
+        public static string ProfileKey
+        {
+            get
+            {
+                try
+                {
+                    string key = PlayerPrefs.GetString(ProfilePref, "");
+                    if (key.Length == 0)
+                    {
+                        key = Guid.NewGuid().ToString("N");
+                        PlayerPrefs.SetString(ProfilePref, key);
+                        PlayerPrefs.Save();
+                    }
+                    return key;
+                }
+                catch { return ""; }
+            }
         }
 
         private void Dispatch(NetMessage msg)
@@ -192,6 +221,13 @@ namespace Game.Online
                     break;
                 case MsgType.Error:
                     Error?.Invoke(msg.message);
+                    break;
+                case MsgType.Profile:
+                    LastProfile = msg.profileInfo;
+                    ProfileReceived?.Invoke(msg.profileInfo);
+                    break;
+                case MsgType.Leaderboard:
+                    LeaderboardReceived?.Invoke(msg.leaderboard ?? new LeaderboardEntryDto[0]);
                     break;
             }
         }

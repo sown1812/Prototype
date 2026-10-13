@@ -104,3 +104,17 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - `SearchAgent(GhostPool) : IAgent` – thử mọi thao tác trên bản sao ShopLogic, đánh với `Samples` (16) đội bóng cùng vòng, chọn thao tác tốt nhất; cuối lượt tối ưu thứ tự xếp. Không có bóng → chơi như `BotPlayer`. Đấu chung phòng: hạng TB 2.01 so với 2.99 của `BotPlayer`.
 - `GhostPool.Add(round, board)` / `Sample(round, n, rng)`.
 - **Gợi ý (server/VIEW):** có thể dùng làm bot "Khó" khi lấp phòng: `player.Agent = new SearchAgent(pool)`; pool gom từ các trận đã chơi trên server. Tốn ~0.1 s/lượt/bot.
+
+## 2026-10-13 — Rank/MMR + lịch sử trận (Claude)
+- Logic: `Rating.Update(ratings, placements)` (Elo theo cặp, K 40 chia n-1, sàn 0), `Rating.TierFor(r).Id` ∈ bronze/silver/gold/platinum/diamond/master. Test `RatingTests`.
+- Server: `ProfileStore` (`--data`, mặc định `./data`), chỉ phòng nhanh tính rank. Xem `Server/README.md` mục Rank. TestClient `rank` pass; `quick/rooms/reconnect/spam` vẫn pass, 0 lệch.
+- Net/Online: `hello.profile`; `MsgType.GetProfile/GetLeaderboard` → `Profile` (`profileInfo`: `ProfileDto`) / `Leaderboard` (`LeaderboardEntryDto[]`); `ResultDto.ratingBefore/ratingAfter/tier`; `PlayerSummaryDto.rating`. `OnlineSession.RequestProfile()/RequestLeaderboard()`, sự kiện `ProfileReceived/LeaderboardReceived`, `LastProfile`, `OnlineSession.ProfileKey`.
+- **VIEW – chưa commit, nhờ Codex kiểm tra rồi commit chung với T11** (user cho phép Claude sửa làn VIEW lần này; sửa lúc Codex đang làm T11 nên có thể cần gộp tay):
+  - Mới: `LeaderboardView.cs` (+ .meta): hồ sơ, top 10, 4 ván gần nhất, nút `CloseLeaderboard`.
+  - `IOnlineGameSession` + `OnlineSessionAdapter`: `ProfileReceived`, `LeaderboardReceived`, `RequestProfile()`, `RequestLeaderboard()`.
+  - `OnlineMenuView`: nút `OpenLeaderboard` ("Xếp hạng"); hàng 3 nút Tìm trận / Tạo phòng / Xếp hạng rộng 288.
+  - `OnlineGameController`: `ConnectionRequest.Leaderboard` (kết nối → xin hồ sơ + bảng → hiện `Leaderboard`; Quay lại = ngắt phiên, về màn đầu), property `Leaderboard`.
+  - `GameOverView`: nối "Điểm rank a → b (+d) · Bậc" vào `Detail` khi `ratingAfter > 0`.
+  - `Localization`: `leaderboard*`, `profile_*`, `recent_*`, `rating_change`, `rank_<tier>`.
+  - `OnlineFlowTests`: FakeSession có thêm 2 sự kiện + 2 hàm; test mới `LeaderboardShowsServerRankingAndResultShowsRatingChange` (chụp `leaderboard-Vietnamese/English`).
+  - Chưa chạy Unity test được (Editor đang mở project) – cần chạy trên bản copy như T9.

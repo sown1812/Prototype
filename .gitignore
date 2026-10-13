@@ -112,3 +112,7 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Dữ liệu rank/lịch sử của server chạy local
+/data/
+/Server/GameServer/data/

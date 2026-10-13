@@ -31,6 +31,9 @@ public sealed class Room
     private readonly Dictionary<string, Connection> _conns = new();
     private readonly Dictionary<string, string> _spectateTarget = new();
     private readonly HashSet<string> _battleDone = new();
+    /// <summary>playerId → id hồ sơ rank (rỗng nếu client không gửi khoá hồ sơ).</summary>
+    private readonly Dictionary<string, string> _profileIds = new();
+    private readonly ProfileStore _profiles;
     private readonly ServerConfig _config;
     private readonly ILogger _log;
     private DateTime _deadline;
@@ -43,8 +46,9 @@ public sealed class Room
     public Match Match { get; }
     public bool IsClosed { get; private set; }
 
-    public Room(IReadOnlyList<UnitDef> defs, AbilityRegistry abilities, ServerConfig config, ILogger log, bool isPrivate, Func<string, bool> codeTaken)
+    public Room(IReadOnlyList<UnitDef> defs, AbilityRegistry abilities, ServerConfig config, ILogger log, bool isPrivate, Func<string, bool> codeTaken, ProfileStore profiles = null)
     {
+        _profiles = profiles;
         _config = config;
         _log = log;
         IsPrivate = isPrivate;
@@ -73,6 +77,7 @@ public sealed class Room
         {
             if (Match.AddPlayer(conn.PlayerId, conn.Name, false) == null) return false;
             _conns[conn.PlayerId] = conn;
+            _profileIds[conn.PlayerId] = conn.ProfileId ?? "";
             conn.Room = this;
             if (string.IsNullOrEmpty(HostId)) HostId = conn.PlayerId;
             _log.LogInformation("Room {Room}{Private}: {Name} joined ({Count}/4)", Id, IsPrivate ? " (private)" : "", conn.Name, Match.Players.Count);
@@ -123,6 +128,7 @@ public sealed class Room
             {
                 Match.RemovePlayer(conn.PlayerId);
                 _conns.Remove(conn.PlayerId);
+                _profileIds.Remove(conn.PlayerId);
                 if (HostId == conn.PlayerId) HostId = Match.Players.FirstOrDefault(p => !p.IsBot)?.Id ?? "";
                 BroadcastLobby();
             }
@@ -270,16 +276,32 @@ public sealed class Room
 
     private void Finish()
     {
-        var standings = Match.Players.OrderBy(p => p.Placement).Select(p => NetUtil.Summary(p, IsConnected(p.Id), true)).ToArray();
+        // Chỉ phòng nhanh tính rank (phòng riêng dễ dàn xếp); cả hai đều ghi lịch sử.
+        var changes = _profiles?.RecordMatch(Match, Id, !IsPrivate, ProfileOf) ?? new Dictionary<string, RatingChange>();
+        var standings = Match.Players.OrderBy(p => p.Placement).Select(p =>
+        {
+            var dto = NetUtil.Summary(p, IsConnected(p.Id), true);
+            dto.rating = changes.TryGetValue(p.Id, out var ch) ? ch.After : 0;
+            return dto;
+        }).ToArray();
         foreach (var (id, c) in _conns)
         {
             var p = Match.Find(id);
-            c.Send(new NetMessage { type = MsgType.GameOver, result = new ResultDto { placement = p?.Placement ?? 0, standings = standings } });
+            var result = new ResultDto { placement = p?.Placement ?? 0, standings = standings };
+            if (changes.TryGetValue(id, out var change))
+            {
+                result.ratingBefore = change.Before;
+                result.ratingAfter = change.After;
+                result.tier = Rating.TierFor(change.After).Id;
+            }
+            c.Send(new NetMessage { type = MsgType.GameOver, result = result });
             if (c.Room == this) c.Room = null;
         }
         _log.LogInformation("Room {Room}: finished, winner {Winner}", Id, standings.FirstOrDefault()?.name);
         IsClosed = true;
     }
+
+    private string ProfileOf(string playerId) => _profileIds.TryGetValue(playerId, out var pid) ? pid : "";
 
     private void CloseWithError(string message)
     {
@@ -317,7 +339,13 @@ public sealed class Room
             startsIn = waitingForHost ? -1f : TimeLeft,
             isPrivate = IsPrivate,
             hostId = HostId,
-            players = Match.Players.Select(p => NetUtil.Summary(p, IsConnected(p.Id), false)).ToArray(),
+            players = Match.Players.Select(p =>
+            {
+                var dto = NetUtil.Summary(p, IsConnected(p.Id), false);
+                string pid = ProfileOf(p.Id);
+                dto.rating = p.IsBot || _profiles == null || pid.Length == 0 ? 0 : _profiles.RatingOf(pid);
+                return dto;
+            }).ToArray(),
         };
         foreach (var c in _conns.Values) c.Send(new NetMessage { type = MsgType.Lobby, lobby = lobby });
     }
@@ -333,11 +361,13 @@ public sealed class RoomManager
     private readonly AbilityRegistry _abilities = AbilityRegistry.CreateDefault();
     private readonly ServerConfig _config;
     private readonly ILogger<RoomManager> _log;
+    private readonly ProfileStore _profiles;
 
     public string DefsHash { get; }
 
-    public RoomManager(IReadOnlyList<UnitDef> defs, ServerConfig config, ILogger<RoomManager> log)
+    public RoomManager(IReadOnlyList<UnitDef> defs, ServerConfig config, ILogger<RoomManager> log, ProfileStore profiles = null)
     {
+        _profiles = profiles;
         _defs = defs;
         _config = config;
         _log = log;
@@ -346,7 +376,7 @@ public sealed class RoomManager
 
     private Room NewRoom(bool isPrivate)
     {
-        var room = new Room(_defs, _abilities, _config, _log, isPrivate, code => _rooms.Any(r => r.Id == code));
+        var room = new Room(_defs, _abilities, _config, _log, isPrivate, code => _rooms.Any(r => r.Id == code), _profiles);
         _rooms.Add(room);
         return room;
     }

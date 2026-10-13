@@ -104,6 +104,8 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [LOGIC] Kiểm tra: 4 client giả chơi hết ván, 0 lệch kết quả; test JsonUtility ↔ System.Text.Json trong Unity.
 - [x] [VIEW] T9 trong `CODEX_TASKS.md`: màn bắt đầu, phòng chờ, prep online, bảng 4 người, battle online, kết thúc.
 - [ ] Deploy server lên VPS (wss://).
+- [x] [LOGIC] Rank/MMR + lịch sử trận: `Rating` (Elo nhiều người), `ProfileStore` (JSON), tin `get_profile`/`get_leaderboard`, `/leaderboard`, `/history`, `OnlineSession.RequestProfile/RequestLeaderboard`.
+- [ ] [VIEW] Rank UI: `LeaderboardView`, nút "Xếp hạng", dòng điểm ở màn kết quả – code đã có trong working tree, Codex kiểm tra + commit (xem HANDOFF 2026-10-13 Rank).
 
 ## Sau prototype (chưa làm)
 - Online: Netcode for GameObjects + Lobby/Matchmaker, phòng 4 người, server chạy ShopLogic + BattleSimulator.
