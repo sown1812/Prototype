@@ -11,3 +11,9 @@ services:
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
+      # Bật POST /admin/balance/reload (header X-Admin-Token). Render tự sinh giá trị – xem ở tab Environment.
+      - key: ADMIN_TOKEN
+        generateValue: true
+      # Gói free không có ổ đĩa bền: rank/lịch sử/telemetry mất khi deploy lại hoặc ngủ dậy. Cần giữ → VPS (Server/deploy).
+      - key: TELEMETRY
+        value: "1"
