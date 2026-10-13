@@ -36,3 +36,29 @@ Khoá quân/kỹ năng không cho đổi: `"locked": true` trong config.
 Chỉ giữ thay đổi khi hàm lỗi giảm ≥ `--min-gain` (0.003); cuối lần chạy kiểm định gốc vs mới trên `--holdout` (1000) ván seed khác. Kiểm định riêng: `compare --config A.json --against B.json`.
 
 Kết quả: `configs/<version>.json` + `runs/<version>/autobalance.md` (bảng trước/sau, quân **cần sửa thiết kế** vì hết biên chỉnh số, nhật ký từng vòng). Người duyệt rồi mới chép số vào UnitData (B1 sẽ tự động hoá bước chép).
+
+## Phân tích ML (B3 + B6) – `py/`
+Python (uv). Cần chạy sim với `--battles` (ghi từng trận).
+
+```bash
+cd Tools/Balance/BalanceSim
+dotnet run -c Release -- run --config ../configs/base.json --games 3000 --agents search --battles --out ../runs/b3-search
+cd ../py
+uv sync                                         # lần đầu: numpy, pandas, lightgbm, shap...
+uv run python -m balance ../runs/b3-search      # ~2 phút; --no-surrogate = chỉ B3 (vài giây)
+uv run python -m balance ../runs/b3-search --publish   # chép report sang reports/<run>-analysis.md (commit)
+uv run pytest -q
+```
+
+Output trong thư mục run: `report.md`, `report.json` (cho optimizer / LLM advisor B7), `surrogate_model.txt` (LightGBM).
+
+**B3 – `metrics.py`.** Hồi quy logistic Bradley–Terry trên `φ(A) − φ(B)`: mỗi quân có hệ số "số con" và "mỗi cấp thêm", phạt L2, Newton + line search, sai số **cluster-robust theo ván** (các trận trong một ván không độc lập). Hệ số quy ra **Elo so với trung bình cùng tier** (trọng số theo tần suất):
+- `Elo hiệu dụng` (chỉ số chính, ở cấp TB thực tế), `Elo Lv1`, `Elo/cấp` – tách được quân "mạnh vì gộp" (Chuột, Cá chép) khỏi quân mạnh sẵn.
+- Fit riêng theo dải vòng 1–4 / 5–8 / 9+ → mạnh sớm / mạnh muộn.
+- Đánh dấu MẠNH/YẾU khi |Elo| > 35 (≈55%) và CI không chứa 0; ghi chú khi win rate thô (`summary.md`) kết luận khác – lệch do quân đi cùng / cấp / vòng.
+- Meta: tỉ lệ hoà, lợi thế bên A, đa dạng đội vô địch (exp entropy "lõi 3 quân"), tỉ lệ dùng, hạng TB.
+
+**B6 – `surrogate.py`.** Dữ liệu nhân đôi đối xứng (A,B,y)+(B,A,1−y), hoà = hai dòng trọng số 0.5, chia train/valid/test **theo seed ván**.
+- Mô hình đầy đủ (107 đặc trưng: số con mỗi quân, từng ô – quân (categorical)/công/máu/cấp, tổng chỉ số, vòng) → so log-loss/AUC/Brier/ECE với Bradley–Terry; SHAP → **ô đứng ưa thích** (khử hai chiều quân × ô).
+- Mô hình combo (chỉ số con mỗi quân) → **SHAP interaction**: cộng hưởng cùng đội và khắc chế đối đầu.
+- Mỗi cặp được **kiểm chứng trên dữ liệu thật** bằng phần dư Bradley–Terry (thắng thật − BT dự đoán, Wilson CI): `xác nhận` / `mâu thuẫn` / `chưa rõ`. Chỉ hành động trên cặp `xác nhận`.

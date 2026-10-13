@@ -118,3 +118,11 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
   - `Localization`: `leaderboard*`, `profile_*`, `recent_*`, `rating_change`, `rank_<tier>`.
   - `OnlineFlowTests`: FakeSession có thêm 2 sự kiện + 2 hàm; test mới `LeaderboardShowsServerRankingAndResultShowsRatingChange` (chụp `leaderboard-Vietnamese/English`).
   - Chưa chạy Unity test được (Editor đang mở project) – cần chạy trên bản copy như T9.
+
+## 2026-10-13 — Balance B3 + B6: phân tích ML (Claude, `Tools/Balance/py/`)
+- `uv run python -m balance ../runs/<run>` trên output `BalanceSim run ... --battles` → `report.md`, `report.json`, `surrogate_model.txt`. Hướng dẫn: `Tools/Balance/README.md`. Báo cáo mẫu: `Tools/Balance/reports/b3-search-analysis.md` (3000 ván SearchAgent, base config).
+- Kết luận chính (SearchAgent): **MẠNH** Chuột (+52 Elo, nhưng Lv1 −28 → mạnh hoàn toàn nhờ +194 Elo/cấp), Cá chép (+124/cấp), Hổ (+47). **YẾU** Lân (−67), Voi (−74), Khỉ (−53 dù +140/cấp). Sao la / Thỏ Ngọc ít mẫu nhưng rất thấp. Hoà 18.7%.
+- Win rate thô trong `summary.md` đánh giá sai Chó, Dê, Chim Lạc, Rồng (thô 56–63% nhưng khử nhiễu chỉ +13..+27) – không nên để autobalance nerf theo số thô.
+- Combo đã xác nhận trên dữ liệu thật: Mèo+Chó (+4.7 điểm %), Chó+Chuột (+3.5); kỵ nhau: Nhím+Lợn (−8.6), Chó+Nhím (−6.1). Khắc chế: Rắn→Nhím (+11.7), Cá sấu→Nhím (+8.4).
+- Vị trí: Kiến hợp ô đầu, Cóc/Ngựa/Cá sấu hợp ô cuối – View có thể gợi ý khi xếp quân.
+- **Đề xuất cho B5 (không tự sửa):** `AutoBalance` nên dùng Elo hiệu dụng (hoặc `Strength.cs` đang làm) thay cho win rate thô; với quân "mạnh nhờ lên cấp" nên chỉnh hệ số nhân theo cấp của kỹ năng thay vì atk/hp gốc.

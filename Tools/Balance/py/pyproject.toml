@@ -1,0 +1,22 @@
+[project]
+name = "balance"
+version = "0.1.0"
+description = "B3/B6: metrics, Bradley-Terry, surrogate LightGBM + SHAP trên games.jsonl của BalanceSim"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "scikit-learn>=1.5",
+    "lightgbm>=4.5",
+    "shap>=0.46",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

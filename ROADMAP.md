@@ -125,10 +125,10 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [LOGIC] B0: `Ability.Value/Count` chỉnh được, `Economy` (ShopLogic/Match/GameSettings), `IAgent` + `MatchPlayer.Agent`.
 - [ ] [DATA] B1: Export/import `UnitData` ↔ `balance_config.json` (Editor tool).
 - [x] [LOGIC] B2: `Tools/Balance/BalanceSim` – chạy `Match` 4 người headless, CRN, xuất `games.jsonl` + `summary.md` (4000 ván ≈ 1 giây).
-- [ ] [LOGIC] B3: Metrics Python – win rate + CI, hồi quy logistic, `report.md`.
+- [x] [LOGIC] B3: Metrics Python – win rate + Wilson CI, Bradley–Terry L2 (Elo theo tier, Lv1 + mỗi cấp, theo dải vòng, SE cluster theo ván), meta health, `report.md/json`.
 - [x] [LOGIC] B4: `SearchAgent` + `GhostPool` (đánh thử với bóng); sim `--agents search` tự gom bóng + tự đấu. Mạnh hơn bot cũ: hạng 2.01 vs 2.99.
 - [x] [LOGIC] B5: `BalanceSim autobalance` – chỉnh ±1 theo quân lệch nhất, CRN, giữ nếu hàm lỗi giảm; báo quân cần sửa thiết kế.
-- [ ] [LOGIC] B6: Surrogate LightGBM + SHAP combo.
+- [x] [LOGIC] B6: Surrogate LightGBM (AUC 0.82 vs BT 0.66) + SHAP: giá trị quân, ô ưa thích, combo/khắc chế qua SHAP interaction, kiểm chứng bằng phần dư BT.
 - [ ] [LOGIC] B7: LLM Advisor (Claude) đề xuất thiết kế.
 - [ ] [LOGIC] B8: RL agent (MaskablePPO) + chế độ server.
 - [ ] [LOGIC] B9: Optuna/CMA-ES + đồng tiến hoá meta.

@@ -1,3 +1,6 @@
 runs/
 BalanceSim/bin/
 BalanceSim/obj/
+py/.venv/
+__pycache__/
+.pytest_cache/
