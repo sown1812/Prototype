@@ -137,3 +137,8 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - `uv run python -m balance.advisor ../runs/<run>` – Claude điều tra report bằng tool (số liệu, mã C# kỹ năng, trận ví dụ, sim có patch số) rồi ghi `Tools/Balance/proposals/<run>.md`. Patch số gộp vào `configs/<run>-advisor.json`, kiểm định trên seed holdout.
 - **Làn LOGIC:** đề xuất loại "luật" trong `proposals/*.md` là việc của làn LOGIC (advisor không sửa code). **Làn DATA (B1):** áp `configs/*-advisor.json` vào UnitData sau khi người duyệt.
 - Cần `ANTHROPIC_API_KEY`; chưa chạy phiên thật trên máy này. `--selftest` chạy mọi tool không cần API.
+
+## 2026-10-13 — Logic: RNG mới + xếp hạng công bằng (Claude)
+- **`SeededRandom` đổi thuật toán** từ `System.Random` sang SplitMix64 tự cài. Lý do: seed liên tiếp của System.Random cho dãy số tương quan, và thuật toán có thể khác giữa Unity (Mono) và .NET trên server. API không đổi. **Hệ quả:** cùng seed giờ ra shop/trận khác trước – Daily cùng ngày sẽ khác bản cũ, replay/seed lưu từ trước không phát lại đúng. Client và server dùng chung code nên vẫn khớp nhau.
+- **`Match`**: hạng người bị loại cùng vòng xếp theo máu trước khi kẹp về 0 → số trận thắng → bốc thăm (trước: thứ tự ghế quyết định); thứ tự đổ shop / bot thao tác xáo mỗi vòng (trước: p0 luôn đi trước trong kho chung). Ảnh hưởng điểm xếp hạng trên server – công bằng hơn.
+- **Báo cáo phân tích cần tạo lại:** `reports/b3-search-analysis.md` và đề xuất của B7 advisor được tạo từ `games.jsonl` sinh *trước* khi sửa RNG (ván không độc lập, ghế p0 lợi thế) → chạy lại BalanceSim rồi phân tích lại trước khi dùng kết luận.

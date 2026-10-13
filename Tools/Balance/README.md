@@ -78,3 +78,14 @@ Tool của Claude: `get_unit` (mọi số liệu + combo/vị trí của một q
 Sau phiên, code (không phải Claude) gộp các patch số thành `configs/<run>-advisor.json` và kiểm định trên **seed holdout** Claude chưa thấy (`--holdout-agents search --holdout-games 600`).
 Output: `proposals/<run>.md` + `.json` (commit để duyệt), `runs/<run>/advisor-transcript.jsonl` (toàn bộ hội thoại). Đề xuất luật → làn LOGIC; không có gì tự áp vào game.
 Chi phí: in ra cuối phiên (giá Opus 5.5 $4/$20 mỗi 1M token, có prompt caching). Model có thể chuyển sang model dự phòng nếu bị từ chối (`fallbacks: "default"`).
+
+## Kiểm định tính đúng đắn (bắt buộc trước khi áp đề xuất)
+```bash
+dotnet run -c Release -- validate --config ../configs/base.json            # V1–V8, heuristic, ~6 phút
+dotnet run -c Release -- validate --config ../configs/base.json --full     # + V9–V10 dùng SearchAgent
+```
+Báo cáo: `reports/validation*.md`. Chi tiết từng phép thử và lý do: `BALANCE_AI.md` mục 10.
+
+**Cấu hình khuyến nghị khi tạo đề xuất thật** (theo kết quả V7/V8): `autobalance --strategy greedy --restarts 3` – trên phép thử khôi phục, cấu hình này không đổi oan quân nào, còn `batch` một lần đổi oan 5 quân.
+
+`reports/v2-auto.md` / `configs/v2-auto.json` được tạo **trước** khi sửa RNG và CI → không còn hiệu lực, giữ lại để đối chiếu.

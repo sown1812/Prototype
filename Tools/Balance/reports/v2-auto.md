@@ -1,3 +1,5 @@
+> **KHÔNG CÒN HIỆU LỰC (2026-10-13):** tạo trước khi bộ kiểm định tìm ra lỗi RNG tương quan và CI quá hẹp. Đừng áp vào game; xem `validation-*.md`.
+
 # Auto-balance `v2-auto`
 
 Agents search · 600 ván/lần đo · seed 1 · tối đa ±2/chỉ số. Hàm lỗi 0.0805 → **0.0505** · hoà 18.7%.

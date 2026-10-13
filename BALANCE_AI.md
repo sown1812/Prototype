@@ -212,3 +212,48 @@ python Tools/Balance/py/advisor.py runs/v13
 # áp vào Unity
 Unity Editor: Tools ▸ Balance ▸ Import config...
 ```
+
+---
+
+## 10. Kiểm định tính đúng đắn (2026-10-13) – học theo Riot
+
+**Riot làm gì (nguồn: GDC 2023, Ran Cao – "Simulating Teamfight Tactics Using Deep Learning for Fast RL AI Training"):**
+- Mục tiêu: AI giúp quy trình thiết kế, vì playtest khó lặp lại tình huống và cần 8 người chơi ngang trình độ.
+- Game TFT viết lại bằng Python ngoài engine; combat dự đoán bằng mạng nơ-ron (CNN + Transformer) để AI chơi một ván trong vài giây.
+- Chia 2 agent: Shop AI (thưởng dài hạn: thắng ván) + Deployment AI (thưởng ngắn hạn: thắng trận vòng đó) – học nhanh hơn hẳn một agent làm cả.
+- **Kiểm chứng bằng bản vá thật (12.17B):** AI phát hiện quân bị nerf "trong vài giờ"; quân khó chơi mất "vài ngày" để lộ ra.
+- Dùng AI cho thí nghiệm không làm được trên người thật (đổi cách thưởng: thắng-ăn-cả / theo hạng / top 4).
+- Hạn chế tự nêu: khó theo kịp game live; vẫn phải kiểm lại trên server thật.
+
+**Áp dụng cho mình:** combat của mình tất định và rẻ (~µs/trận) nên không cần mạng nơ-ron thay combat – mô phỏng chính xác luôn.
+Chưa có dữ liệu người chơi thật để làm "đáp án" như bản vá 12.17B → **cài đáp án** (buff/nerf có chủ đích) và kiểm tra hệ thống có phát hiện + sửa ngược được không.
+
+**Bộ kiểm định `BalanceSim validate`** (báo cáo: `Tools/Balance/reports/validation-*.md`):
+
+| # | Kiểm tra | Câu hỏi |
+|---|---|---|
+| V1 | Tất định | Cùng seed → cùng từng byte? |
+| V2 | Công bằng ghế | Cùng bot ở 4 ghế → hạng ≈ 2.50? |
+| V3 | A/A | CI có đúng 95%? nhiễu nền của hàm lỗi bao nhiêu? |
+| V4 | Quân nhân bản | Hai quân giống hệt → cùng tỉ lệ thắng? |
+| V5 | Hai thước đo | Tỉ lệ thắng trận có khớp hồi quy logistic (tách quân đi cùng)? |
+| V6 | Cài lệch | Buff/nerf 6 quân → phát hiện đúng hướng? tách được khỏi lan truyền (AUC)? |
+| V7 | Khôi phục | Optimizer có đưa 6 quân bị cài về đúng chỉ số gốc mà không đổi oan quân khác? |
+| V8 | Ổn định | 3 lần chạy khác seed có đề xuất giống nhau? |
+| V9 | Thang trình độ | random < heuristic < search? |
+| V10 | Theo trình độ | Quân lệch ở cả 2 trình độ (vấn đề thật) hay chỉ 1 (quân kỹ thuật / bot kém)? |
+
+**Lỗi bộ kiểm định đã tìm ra và sửa:**
+1. `SeededRandom` dùng `System.Random`: seed liên tiếp cho dãy tương quan (Next(10) thứ hai là cấp số cộng) → ván mô phỏng không độc lập, ghế p0 lợi thế, "độ ổn định 100%" giả. Thay bằng SplitMix64 tự cài (giống nhau trên Unity và server).
+2. `Match`: người bị loại cùng vòng đều bị kẹp máu về 0 rồi sort không ổn định → thứ tự ghế quyết định hạng; ai đổ shop / thao tác trước luôn là p0 (kho chung có hạn). Sửa: xếp theo máu trước khi kẹp → số trận thắng → bốc thăm; xáo thứ tự mỗi vòng.
+3. CI nhị thức hẹp hơn thực tế 1.4× (các trận trong cùng ván không độc lập) → dùng sai số theo cụm ván.
+4. Hệ số hồi quy không xác định được (cộng hằng số vào mọi β gần như không đổi mô hình) → thêm biến chênh số quân + trừ trung bình.
+5. Optimizer kiểu "batch" sửa cả quân bị ảnh hưởng ké → thêm "greedy" (chọn thay đổi giảm tổng lỗi nhiều nhất = nguyên nhân gốc) + đồng thuận 3 lần chạy: 0 thay đổi oan trên phép thử khôi phục.
+
+**Giới hạn đã đo được (không giấu):**
+- Các quân liên kết mạnh: đổi 6 quân thì ~5/23 quân khác đổi ≥ 2% tỉ lệ thắng (meta thật, không phải lỗi đo).
+- Nhiều bộ số khác nhau cho cùng một bảng tỉ lệ thắng "cân bằng" → hệ thống tìm được *một* bộ cân bằng, không đảm bảo là bộ ít thay đổi nhất; đồng thuận + giới hạn ±2 giảm rủi ro này.
+- Quân mà sức mạnh nằm ở kỹ năng (vd Dê) gần như không nhạy với công/máu → phát hiện và sửa bằng số kém; cần người thiết kế.
+- 1 điểm chỉ số ≈ 2–3% tỉ lệ thắng → không cân bằng mịn hơn ±2–3% bằng chỉ số nguyên.
+
+**Quy tắc áp dụng vào game:** chỉ áp đề xuất khi (1) `validate` không có HỎNG trên đúng phiên bản code, (2) chạy `--strategy greedy --restarts 3`, (3) kiểm định seed chưa dùng cải thiện vượt nhiễu nền (V3), (4) người duyệt từng dòng. Đề xuất `v2-auto` (tạo trước các sửa trên) **không còn hiệu lực**.
