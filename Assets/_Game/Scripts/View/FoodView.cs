@@ -28,7 +28,7 @@ namespace Game.View
             view._fallback.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(88, 88));
             view._fallback.raycastTarget = false;
             view._icon = Ui.Image("Icon", root, Color.white);
-            view._icon.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(88, 88));
+            view._icon.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 8), new Vector2(124, 124));
             view._icon.raycastTarget = false;
             view._letter = Ui.Text("Letter", root, "", 40, Ui.Accent);
             view._letter.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(88, 88));

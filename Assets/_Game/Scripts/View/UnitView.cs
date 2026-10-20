@@ -29,7 +29,10 @@ namespace Game.View
         private int _displayLevel = 1;
         private int _displayExp;
         private bool _hasSprite;
-        private float _bodyHomeY = -18f;
+        // Ảnh quân lớn nhất vừa khoảng giữa dải bậc (trên) và huy hiệu Công/Máu (dưới); Con giáp chừa thêm dòng nhãn.
+        private const float PortraitSize = 126f, PortraitY = -11f;
+        private const float ZodiacPortraitSize = 106f, ZodiacPortraitY = -21f;
+        private float _bodyHomeY = PortraitY;
         private float _idlePhase;
         private float _idleClock;
         private bool _statsInitialized;
@@ -68,7 +71,7 @@ namespace Game.View
 
             v._body = Ui.Surface("Body", rt, Color.white);
             v._fallbackSprite = v._body.sprite;
-            v._body.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -18), new Vector2(112, 112));
+            v._body.rectTransform.Place(0.5f, 0.5f, new Vector2(0, PortraitY), new Vector2(PortraitSize, PortraitSize));
             v._body.raycastTarget = false;
 
             v._flash = Ui.Image("Flash", v._body.transform, new Color(1, 1, 1, 0));
@@ -77,7 +80,7 @@ namespace Game.View
 
             // Chữ cái không nằm trong Body để không bị lật khi Face(false).
             v._letter = Ui.Text("Letter", rt, "", 52, Ui.Dark);
-            v._letter.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -18), new Vector2(112, 112));
+            v._letter.rectTransform.Place(0.5f, 0.5f, new Vector2(0, PortraitY), new Vector2(PortraitSize, PortraitSize));
             Ui.Emphasize(v._letter);
 
             var namePlate = Ui.Surface("NamePlate", rt, Ui.Paper);
@@ -96,10 +99,10 @@ namespace Game.View
 
             var metaPlate = Ui.Surface("MetaPlate", rt, Ui.Paper);
             v._metaPlate = metaPlate;
-            metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, -10), new Vector2(148, 24));
+            metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, -10), new Vector2(148, 20));
             metaPlate.raycastTarget = false;
             v._tierChip = Ui.Surface("TierChip", metaPlate.transform, Ui.TierColor(1));
-            v._tierChip.rectTransform.Place(0, 0.5f, new Vector2(4, 0), new Vector2(36, 20));
+            v._tierChip.rectTransform.Place(0, 0.5f, new Vector2(3, 0), new Vector2(36, 16));
             v._tierChip.raycastTarget = false;
             v._tier = Ui.Text("Tier", v._tierChip.transform, "", 14, Color.white);
             v._tier.rectTransform.Stretch();
@@ -107,9 +110,11 @@ namespace Game.View
             Ui.Emphasize(v._tier);
 
             v._level = Ui.Text("Level", metaPlate.transform, "", 14, Ui.Accent, TextAnchor.MiddleRight);
-            v._level.rectTransform.Place(1, 0.5f, new Vector2(-8, 0), new Vector2(104, 24));
+            v._level.rectTransform.Place(1, 0.5f, new Vector2(-8, 0), new Vector2(104, 20));
+            v._level.verticalOverflow = VerticalWrapMode.Overflow;
             Ui.Emphasize(v._level);
-            v._zodiac.rectTransform.Place(0.5f, 1, new Vector2(0, -36), new Vector2(110, 20));
+            v._zodiac.rectTransform.Place(0.5f, 1, new Vector2(0, -30), new Vector2(110, 20));
+            v._zodiac.verticalOverflow = VerticalWrapMode.Overflow;
 
             var frozen = Ui.Surface("Frozen", rt, new Color(0.78f, 0.92f, 0.99f));
             frozen.rectTransform.Place(1, 1, new Vector2(-11, -10), new Vector2(100, 24));
@@ -162,8 +167,8 @@ namespace Game.View
             _body.preserveAspect = hasSprite;
             _body.color = hasSprite ? Color.white : Color.Lerp(Ui.Paper, data != null ? data.color : Ui.Muted, 0.40f);
             _letter.color = Ui.Dark;
-            _bodyHomeY = def.IsZodiac ? -24f : -18f;
-            var portraitSize = Vector2.one * (def.IsZodiac ? 100 : 112);
+            _bodyHomeY = def.IsZodiac ? ZodiacPortraitY : PortraitY;
+            var portraitSize = Vector2.one * (def.IsZodiac ? ZodiacPortraitSize : PortraitSize);
             _body.rectTransform.sizeDelta = _letter.rectTransform.sizeDelta = portraitSize;
             _body.rectTransform.anchoredPosition = _letter.rectTransform.anchoredPosition = Vector2.up * _bodyHomeY;
             _flash.sprite = _body.sprite;
