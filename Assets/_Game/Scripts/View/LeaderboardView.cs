@@ -37,7 +37,7 @@ namespace Game.View
             dim.rectTransform.Stretch();
             FullBleed.Apply(dim.rectTransform);
             var v = dim.gameObject.AddComponent<LeaderboardView>();
-            var panel = Ui.Surface("Panel", dim.transform, Ui.Paper);
+            var panel = Ui.ParchmentPanel("Panel", dim.transform);
             Ui.Elevate(panel, 8);
             panel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, ScreenLayout.Compact ? -36 : -28), new Vector2(1380, 864));
             FitInParent.Apply(panel.rectTransform);
@@ -92,6 +92,7 @@ namespace Game.View
                 Ui.Emphasize(v._places[i]);
                 Ui.Emphasize(v._ratings[i]);
                 v._rows[i].resizeTextForBestFit = true;
+                v._rows[i].verticalOverflow = VerticalWrapMode.Truncate; // Best Fit chỉ co chữ khi bị cắt
                 v._rows[i].resizeTextMinSize = 16;
                 v._rows[i].resizeTextMaxSize = 20;
             }

@@ -80,7 +80,7 @@ namespace Game.View
                 v._frame[i].raycastTarget = false;
             }
 
-            var bubble = Ui.Surface("TutorialBubble", visual, Ui.Paper);
+            var bubble = Ui.ParchmentPanel("TutorialBubble", visual);
             Ui.Elevate(bubble, 8f);
             Ui.Focus(bubble, true);
             v._bubble = bubble.rectTransform;
@@ -98,6 +98,7 @@ namespace Game.View
             v._text.rectTransform.offsetMin = new Vector2(26, 88);
             v._text.rectTransform.offsetMax = new Vector2(-26, -48);
             v._text.resizeTextForBestFit = true;
+            v._text.verticalOverflow = VerticalWrapMode.Truncate; // Best Fit chỉ co chữ khi bị cắt
             v._text.resizeTextMinSize = 18;
             v._text.resizeTextMaxSize = 26;
 

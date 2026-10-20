@@ -77,7 +77,7 @@ namespace Game.View
             var label = Ui.LocalizedText("WarningText", warning.transform, "data_mismatch", 16, Ui.Dark);
             label.rectTransform.Stretch();
             c._warning = warning.gameObject;
-            var wait = Ui.Surface("BattleWait", root, Ui.Paper);
+            var wait = Ui.ParchmentPanel("BattleWait", root);
             if (ScreenLayout.Portrait) wait.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -560), new Vector2(860, 64));
             else wait.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -250), new Vector2(1260, 64));
             var waitText = Ui.LocalizedText("WaitingText", wait.transform, "waiting_opponents", 25, Ui.Dark);

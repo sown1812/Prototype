@@ -16,7 +16,7 @@ namespace Game.View
             shade.rectTransform.Stretch();
             FullBleed.Apply(shade.rectTransform);
             var view = shade.gameObject.AddComponent<StatusView>();
-            var panel = Ui.Surface("StatusPanel", shade.transform, Ui.Paper);
+            var panel = Ui.ParchmentPanel("StatusPanel", shade.transform);
             panel.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(820, 388));
             FitInParent.Apply(panel.rectTransform);
             Ui.Elevate(panel, 8);

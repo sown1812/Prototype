@@ -38,7 +38,7 @@ namespace Game.View
             shade.rectTransform.Stretch();
             shade.raycastTarget = false;
             var v = dim.gameObject.AddComponent<GameOverView>();
-            var panel = Ui.Surface("Panel", dim.transform, Ui.Paper);
+            var panel = Ui.ParchmentPanel("Panel", dim.transform);
             v._panel = panel.rectTransform;
             Ui.Elevate(panel, 8f);
             panel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, ScreenLayout.Compact ? -36 : -30), new Vector2(1160, 840));

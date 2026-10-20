@@ -24,7 +24,9 @@ namespace Game.View
         // Portrait layout (900 wide): team row under the HUD stack, pets, food and a two-tier action bar.
         private const float PortraitTeamSpacing = 174f;
         private const float PortraitScale = 0.86f;
-        private const float PortraitBoardY = -452f;
+        // Dọc: đội hình neo giữa màn (không neo mép trên) để nằm giữa dải người chơi và shop trên mọi chiều cao máy.
+        private const float PortraitBoardCenterY = 190f;
+        private const float PortraitTeamLabelRise = 146f;
         private const float PortraitShopSpacing = 186f;
         private const float PortraitShopY = 542f;
         private const float PortraitFoodY = 288f;
@@ -148,8 +150,8 @@ namespace Game.View
             var front = Ui.Plate("FrontLine", _root, () => Localization.Get("front"), _compact ? 18 : 20);
             if (portrait)
             {
-                Ui.PlateRect(teamLabel).Place(0.5f, 1, new Vector2(-rowEdge, -306), Vector2.zero);
-                Ui.PlateRect(front).Place(0.5f, 1, new Vector2(rowEdge, -306), Vector2.zero);
+                Ui.PlateRect(teamLabel).Place(0.5f, 0.5f, new Vector2(-rowEdge, PortraitBoardCenterY + PortraitTeamLabelRise), Vector2.zero);
+                Ui.PlateRect(front).Place(0.5f, 0.5f, new Vector2(rowEdge, PortraitBoardCenterY + PortraitTeamLabelRise), Vector2.zero);
             }
             else if (compact)
             {
@@ -170,7 +172,7 @@ namespace Game.View
                 // Index 0 = con đứng đầu, hiển thị bên phải cùng giống Super Auto Pets.
                 var pos = new Vector2((2 - i) * SlotSpacing, 105);
                 var slot = Ui.Surface("Board" + i, _root, Color.clear);
-                if (portrait) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 1), new Vector2((2 - i) * PortraitTeamSpacing, PortraitBoardY), new Vector2(196, 250), PortraitScale);
+                if (portrait) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2((2 - i) * PortraitTeamSpacing, PortraitBoardCenterY), new Vector2(196, 250), PortraitScale);
                 else if (compact) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 1), new Vector2((2 - i) * CompactTeamSpacing, -302), new Vector2(196, 250), CompactTeamScale);
                 else slot.rectTransform.Place(0.5f, 0.5f, pos, new Vector2(196, 250));
                 var btn = slot.gameObject.AddComponent<Button>();

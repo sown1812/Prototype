@@ -14,7 +14,7 @@ namespace Game.View
             shade.rectTransform.Stretch();
             FullBleed.Apply(shade.rectTransform);
             var view = shade.gameObject.AddComponent<HelpView>();
-            var panel = Ui.Surface("HelpPanel", shade.transform, Ui.Paper);
+            var panel = Ui.ParchmentPanel("HelpPanel", shade.transform);
             panel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, ScreenLayout.Compact ? -36 : -28), new Vector2(1140, 780));
             FitInParent.Apply(panel.rectTransform);
             Ui.Elevate(panel, 8);

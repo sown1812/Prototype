@@ -161,6 +161,7 @@ namespace Game.View
             t.rectTransform.offsetMin = new Vector2(4, 2);
             t.rectTransform.offsetMax = new Vector2(-4, -2);
             t.resizeTextForBestFit = true;
+            t.verticalOverflow = VerticalWrapMode.Truncate; // Best Fit chỉ co chữ khi bị cắt
             t.resizeTextMinSize = 18;
             t.resizeTextMaxSize = 34;
             Ui.Emphasize(t);

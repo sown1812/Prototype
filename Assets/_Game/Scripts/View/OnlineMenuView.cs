@@ -61,7 +61,7 @@ namespace Game.View
             var shade = Ui.Image("MenuShade", bg.transform, new Color(0.04f, 0.12f, 0.12f, 0.32f));
             shade.rectTransform.Stretch();
             shade.raycastTarget = false;
-            var panel = Ui.Surface("MenuPanel", bg.transform, Ui.Paper);
+            var panel = Ui.ParchmentPanel("MenuPanel", bg.transform);
             v._panel = panel;
             Ui.Elevate(panel, 8f);
             panel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, ScreenLayout.Compact ? -36 : -30), new Vector2(1160, 820));

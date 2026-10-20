@@ -94,6 +94,7 @@ namespace Game.View
                 }
                 else view._names[i].rectTransform.Place(0, 1, new Vector2(vertical ? 70 : 16, -4), new Vector2(vertical ? 670 : 262, 30));
                 view._names[i].resizeTextForBestFit = true;
+                view._names[i].verticalOverflow = VerticalWrapMode.Truncate; // Best Fit chỉ co chữ khi bị cắt
                 view._names[i].resizeTextMinSize = 16;
                 view._names[i].resizeTextMaxSize = 22;
                 Ui.Emphasize(view._names[i]);

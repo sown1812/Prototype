@@ -114,6 +114,56 @@ namespace Game.View
             return Image(name, parent, color, _rounded);
         }
 
+        private static Sprite _ring;
+
+        /// <summary>
+        /// Panel giấy da trong khung gỗ (menu, phòng chờ, kết quả, xếp hạng, cài đặt…): nền kem giữ chữ tối dễ đọc,
+        /// viền gỗ cùng tông thanh thao tác để mọi màn cùng một chất liệu.
+        /// </summary>
+        public static Image ParchmentPanel(string name, Transform parent)
+        {
+            var panel = Surface(name, parent, Paper);
+            if (_ring == null)
+            {
+                const int size = 64;
+                const float radius = 22, thickness = 11;
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                texture.name = "UI wood ring";
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.filterMode = FilterMode.Bilinear;
+                var pixels = new Color[size * size];
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float outer = RoundedDistance(x, y, size, radius, 0);
+                        float inner = RoundedDistance(x, y, size, radius - thickness, thickness);
+                        float alpha = Mathf.Clamp01(-outer + 0.5f) * Mathf.Clamp01(inner + 0.5f);
+                        pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                    }
+                texture.SetPixels(pixels);
+                texture.Apply(false, true);
+                _ring = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100, 0,
+                    SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+            }
+            var frame = Image("WoodFrame", panel.transform, WoodRaised, _ring);
+            frame.type = UnityEngine.UI.Image.Type.Sliced;
+            frame.raycastTarget = false;
+            frame.rectTransform.Stretch();
+            frame.rectTransform.offsetMin = new Vector2(-9, -9);
+            frame.rectTransform.offsetMax = new Vector2(9, 9);
+            return panel;
+        }
+
+        /// <summary>Khoảng cách có dấu tới mép hình chữ nhật bo góc (âm = bên trong), inset tính từ mép ảnh.</summary>
+        private static float RoundedDistance(int x, int y, int size, float radius, float inset)
+        {
+            float half = size / 2f - inset;
+            float px = Mathf.Abs(x + 0.5f - size / 2f) - (half - radius);
+            float py = Mathf.Abs(y + 0.5f - size / 2f) - (half - radius);
+            float outside = new Vector2(Mathf.Max(px, 0), Mathf.Max(py, 0)).magnitude;
+            return outside + Mathf.Min(Mathf.Max(px, py), 0) - radius;
+        }
+
         /// <summary>Nền gỗ sẫm dùng chung cho thanh thao tác, dải người chơi và bong bóng thông tin.</summary>
         public static Image WoodSurface(string name, Transform parent)
         {
@@ -215,7 +265,8 @@ namespace Game.View
             t.color = color;
             t.alignment = anchor;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Truncate;
+            // Overflow: ô thấp hơn dòng chữ vài px thì chữ vẫn hiện (Truncate xoá mất cả dòng).
+            t.verticalOverflow = VerticalWrapMode.Overflow;
             t.supportRichText = false;
             t.raycastTarget = false;
             return t;
@@ -237,6 +288,7 @@ namespace Game.View
             t.rectTransform.offsetMin = new Vector2(16, 8);
             t.rectTransform.offsetMax = new Vector2(-16, -8);
             t.resizeTextForBestFit = true;
+            t.verticalOverflow = VerticalWrapMode.Truncate; // Best Fit chỉ co chữ khi bị cắt
             t.resizeTextMinSize = 22;
             t.resizeTextMaxSize = 28;
             Emphasize(t);

@@ -27,7 +27,7 @@ namespace Game.View
             overlay.rectTransform.Stretch();
             FullBleed.Apply(overlay.rectTransform);
             view._overlay = overlay.gameObject;
-            var panel = Ui.Surface("SettingsPanel", overlay.transform, Ui.Paper);
+            var panel = Ui.ParchmentPanel("SettingsPanel", overlay.transform);
             Ui.Elevate(panel, 8);
             panel.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(820, 660));
             FitInParent.Apply(panel.rectTransform);
