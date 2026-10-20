@@ -38,6 +38,7 @@ namespace Game.View
             var cost = Ui.Text("Cost", root, "", 19, Ui.Muted);
             cost.rectTransform.Place(0.5f, 0, new Vector2(0, 12), new Vector2(136, 28));
             LocalizedLabel.Bind(cost, () => Localization.Format("food_cost", GameRules.FoodCost));
+            cost.gameObject.SetActive(false); // giá nằm trên nhãn "Đồ ăn" – dưới món là bệ đứng
             var frozen = Ui.Surface("Frozen", root, new Color(0.78f, 0.92f, 0.99f));
             frozen.rectTransform.Place(0.5f, 0, new Vector2(0, 48), new Vector2(94, 28));
             frozen.raycastTarget = false;

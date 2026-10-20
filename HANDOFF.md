@@ -186,3 +186,10 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - Bảng xem cạnh art gốc ở kích thước 120 px: `ART_PREVIEW_NEW.png`. Kiểm tra đủ 29 tên file, RGBA/kích thước, GUID duy nhất, import Sprite Single, alpha và liên kết dữ liệu đều pass.
 - Unity 6000.3.21f1 compile sạch. Lượt EditMode đầy đủ: 144 pass, 1 fail do test fallback mặc định Rồng chưa có sprite, 2 preview Explicit bỏ qua. Đã sửa `VisualLayoutTests.PortraitCanSwitchBetweenArtAndRoundedFallbackWithoutLosingItsShape` để yêu cầu fallback bằng `data = null` và kiểm tra chuyển về sprite; chạy lại cả nhóm `VisualLayoutTests`: 4/4 pass. Kết quả trong `.utmp/art-tests.xml` và `.utmp/art-layout-tests.xml`.
 - 2026-10-20 (sau khi có đủ art): ảnh quân trong thẻ 126px (Con giáp 106px, nhãn "Con giáp" sát dải bậc), dải bậc cao 20px; ảnh đồ ăn 124px. Hằng số `PortraitSize/ZodiacPortraitSize` trong `UnitView`. 145/145 test pass (chạy trên bản sao `.utmp/visual-validation` vì Editor đang mở project).
+
+## 2026-10-20 — Polish kiểu Super Auto Pets (Claude, làn VIEW)
+- Font Baloo 2 (Medium/ExtraBold, đã thu gọn metrics dòng về 1.36 em như Noto) – `Ui.RegularFontPath/BoldFontPath`.
+- `UnitView` không còn thẻ: ảnh 150px trên bóng, huy hiệu Công/Máu (icon art) dưới chân, cấp là viên tối trên đầu (chỉ khi có exp), chip bậc + "Con giáp" ở góc (ẩn trong trận). Tên quân không hiện trên quân – xem ở panel thông tin.
+- `StageSpot` (mới): bệ gỗ dưới mỗi ô bàn/shop/đồ ăn + vầng sáng vàng (đang chọn) / xanh (thả được). Ô bấm trong suốt; `PrepController` gọi `StageSpot.Attach/Set` thay cho đổi màu ô.
+- HUD: dải tối mờ, số trắng. Giá đồ ăn nằm trên nhãn "Đồ ăn · 3 vàng".
+- Lưu ý cho bố cục dọc: giữa đội hình và shop còn khoảng trống lớn – có thể dồn đội hình xuống hoặc phóng to quân.

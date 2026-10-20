@@ -25,8 +25,8 @@ namespace Game.View
 
         public static HudView Create(RectTransform parent, UiSkin skin)
         {
-            var bar = Ui.Surface("Hud", parent, Ui.Paper);
-            Ui.Elevate(bar, 6f);
+            // Dải tối mờ trên nền ảnh (kiểu SAP): số trắng to, chú thích nhạt.
+            var bar = Ui.Surface("Hud", parent, Ui.PlateColor);
             bar.rectTransform.anchorMin = new Vector2(0, 1);
             bar.rectTransform.anchorMax = new Vector2(1, 1);
             bar.rectTransform.pivot = new Vector2(0.5f, 1);
@@ -61,9 +61,9 @@ namespace Game.View
                 img.raycastTarget = false;
                 textX = iconSize + (portrait ? 6 : compact ? 10 : 14);
             }
-            var caption = Ui.LocalizedText("Caption", root, label, compact ? 17 : 19, Ui.Muted, TextAnchor.MiddleLeft);
+            var caption = Ui.LocalizedText("Caption", root, label, compact ? 17 : 19, new Color(1f, 1f, 1f, 0.72f), TextAnchor.MiddleLeft);
             caption.rectTransform.Place(0, 1, new Vector2(textX, compact ? 0 : -2), new Vector2(width - textX, compact ? 24 : 34));
-            var t = Ui.Text("Value", root, "", compact ? 32 : 34, Ui.Dark, TextAnchor.MiddleLeft);
+            var t = Ui.Text("Value", root, "", compact ? 32 : 36, Color.white, TextAnchor.MiddleLeft);
             t.rectTransform.Place(0, 0, new Vector2(textX, compact ? 0 : 4), new Vector2(width - textX, compact ? 44 : 60));
             Ui.Emphasize(t);
             return t;
@@ -84,7 +84,7 @@ namespace Game.View
             {
                 _shownSeconds = seconds;
                 _timer.text = seconds >= 0 ? seconds + "s" : "—";
-                _timer.color = seconds >= 0 && seconds <= 5 ? new Color(0.75f, 0.22f, 0.22f) : Ui.Dark;
+                _timer.color = seconds >= 0 && seconds <= 5 ? new Color(1f, 0.45f, 0.40f) : Color.white;
             }
         }
 

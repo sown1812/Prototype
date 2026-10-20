@@ -31,7 +31,6 @@ namespace Game.View
         private const float PortraitFoodSpacing = 132f;
         private const float PortraitFooterHeight = 164f;
         /// <summary>Ô trống trong suốt để thấy nền; có quân thì thành thẻ giấy đặc.</summary>
-        public static readonly Color EmptySlotColor = new Color(1f, 1f, 1f, 0.16f);
 
         public event Action ReadyRequested;
 
@@ -67,7 +66,9 @@ namespace Game.View
         private Text _hint;
         private ShopResult _lastError;
         private float _messageTime;
-        private Color _slotColor;
+        private readonly StageSpot[] _boardSpots = new StageSpot[GameRules.BoardSize];
+        private readonly StageSpot[] _shopSpots = new StageSpot[GameRules.ShopSize];
+        private readonly StageSpot[] _foodSpots = new StageSpot[GameRules.FoodShopSize];
         private bool _compact;
         private bool _portrait;
 
@@ -138,7 +139,6 @@ namespace Game.View
             FullBleed.Apply(shade.rectTransform);
             shade.raycastTarget = false;
 
-            _slotColor = Ui.Paper;
 
             // Nhãn trên nền ảnh dùng viên nền tối để luôn đọc được, không phụ thuộc vùng sáng/tối của ảnh.
             float rowEdge = portrait ? 2 * PortraitTeamSpacing + 84 : compact ? 2 * CompactTeamSpacing + 88 : 2 * SlotSpacing + 98;
@@ -167,10 +167,7 @@ namespace Game.View
                 int index = i;
                 // Index 0 = con đứng đầu, hiển thị bên phải cùng giống Super Auto Pets.
                 var pos = new Vector2((2 - i) * SlotSpacing, 105);
-                var slot = Ui.Surface("Board" + i, _root, EmptySlotColor);
-                var rim = slot.gameObject.AddComponent<Outline>();
-                rim.effectColor = new Color(1, 1, 1, 0.5f);
-                rim.effectDistance = new Vector2(2, -2);
+                var slot = Ui.Surface("Board" + i, _root, Color.clear);
                 if (portrait) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 1), new Vector2((2 - i) * PortraitTeamSpacing, PortraitBoardY), new Vector2(196, 250), PortraitScale);
                 else if (compact) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 1), new Vector2((2 - i) * CompactTeamSpacing, -302), new Vector2(196, 250), CompactTeamScale);
                 else slot.rectTransform.Place(0.5f, 0.5f, pos, new Vector2(196, 250));
@@ -185,6 +182,7 @@ namespace Game.View
                 _boardEmpty[i].rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(170, 38));
                 _boardUnits[i] = UnitView.Create(slot.transform, skin);
                 _boardUnits[i].Rect.Place(0.5f, 0.5f, new Vector2(0, 8), new Vector2(UnitView.Size, UnitView.Size));
+                _boardSpots[i] = StageSpot.Attach(slot, 8 - 66);
             }
 
             // Compact shop row: 5 pets from x=24, food after a 22px gap, details fill the remaining width.
@@ -194,7 +192,7 @@ namespace Game.View
             float labelY = CompactShopCenterY + 116 * CompactShopScale + 4;
             int labelSize = _compact ? 18 : 22;
             var shopLabel = Ui.Plate("ShopLabel", _root, () => Localization.Get("shop") + "  ·  " + Localization.Format("cost", GameRules.UnitCost), labelSize);
-            var foodLabel = Ui.Plate("FoodLabel", _root, () => Localization.Get("food"), labelSize);
+            var foodLabel = Ui.Plate("FoodLabel", _root, () => Localization.Get("food") + "  ·  " + Localization.Format("food_cost", GameRules.FoodCost), labelSize);
             var details = Ui.Plate("DetailsLabel", _root, () => Localization.Get("selection"), labelSize);
             // Portrait: food cards on the left, details panel fills the rest of that row.
             float portraitFoodLeft = 12;
@@ -224,8 +222,7 @@ namespace Game.View
             {
                 int index = i;
                 var pos = new Vector2(52 + i * 176, -210);
-                var slot = Ui.Surface("Shop" + i, _root, Ui.Paper);
-                Ui.Elevate(slot);
+                var slot = Ui.Surface("Shop" + i, _root, Color.clear);
                 if (portrait) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 0),
                     new Vector2((i - 2) * PortraitShopSpacing, PortraitShopY), new Vector2(160, 232), PortraitScale);
                 else if (compact) PlaceCentered(slot.rectTransform, Vector2.zero,
@@ -241,13 +238,13 @@ namespace Game.View
                 _shopEmpty[i].rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(170, 38));
                 _shopUnits[i] = UnitView.Create(slot.transform, skin);
                 _shopUnits[i].Rect.Place(0.5f, 0.5f, Vector2.zero, new Vector2(UnitView.Size, UnitView.Size));
+                _shopSpots[i] = StageSpot.Attach(slot, -66);
             }
 
             for (int i = 0; i < GameRules.FoodShopSize; i++)
             {
                 int index = i;
-                var slot = Ui.Surface("Food" + i, _root, Ui.Paper);
-                Ui.Elevate(slot);
+                var slot = Ui.Surface("Food" + i, _root, Color.clear);
                 if (portrait) PlaceCentered(slot.rectTransform, Vector2.zero,
                     new Vector2(portraitFoodLeft + 72 * PortraitScale + i * PortraitFoodSpacing, PortraitFoodY), new Vector2(144, 232), PortraitScale);
                 else if (compact) PlaceCentered(slot.rectTransform, Vector2.zero,
@@ -262,6 +259,7 @@ namespace Game.View
                 Ui.Outline(_foodEmpty[i]);
                 _foodEmpty[i].rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(138, 32));
                 _foodViews[i] = FoodView.Create(slot.transform);
+                _foodSpots[i] = StageSpot.Attach(slot, -62);
             }
 
             var btnSprite = skin != null ? skin.button : null;
@@ -712,10 +710,7 @@ namespace Game.View
                 bool targetable = _selectedShop >= 0 && Shop.CheckBuy(_selectedShop, i) == ShopResult.Ok;
                 if (_selectedFood >= 0) targetable = u != null && Player.Gold >= GameRules.FoodCost;
                 if (_dragIndex >= 0 && _dragOrigin == DragOrigin.Board) targetable = i != _dragIndex;
-                _boardSlots[i].color = i == _selectedBoard ? new Color(0.78f, 0.91f, 0.86f)
-                    : targetable ? new Color(0.86f, 0.94f, 0.76f, u != null ? 1f : 0.75f)
-                    : u != null ? _slotColor : EmptySlotColor;
-                Ui.Focus(_boardSlots[i], i == _selectedBoard || targetable);
+                _boardSpots[i].Set(u != null, i == _selectedBoard, targetable);
             }
 
             for (int i = 0; i < GameRules.ShopSize; i++)
@@ -725,8 +720,7 @@ namespace Game.View
                 _shopEmpty[i].gameObject.SetActive(d == null);
                 _shopUnits[i].Set(d, d != null ? d.Attack : 0, d != null ? d.Health : 0, d != null ? _db.Find(d.Id) : null);
                 if (d != null) _shopUnits[i].SetFrozen(Player.ShopFrozen[i]);
-                _shopSlots[i].color = i == _selectedShop ? new Color(0.78f, 0.91f, 0.86f) : d != null ? Ui.Paper : EmptySlotColor;
-                Ui.Focus(_shopSlots[i], i == _selectedShop);
+                _shopSpots[i].Set(d != null, i == _selectedShop, false);
             }
 
             for (int i = 0; i < GameRules.FoodShopSize; i++)
@@ -735,8 +729,7 @@ namespace Game.View
                 var food = Player.FoodShop[i];
                 _foodEmpty[i].gameObject.SetActive(food == null);
                 _foodViews[i].Set(food, _skin, Player.FoodFrozen[i]);
-                _foodSlots[i].color = i == _selectedFood ? new Color(0.78f, 0.91f, 0.86f) : food != null ? Ui.Paper : EmptySlotColor;
-                Ui.Focus(_foodSlots[i], i == _selectedFood);
+                _foodSpots[i].Set(food != null, i == _selectedFood, false);
             }
 
             _sellButton.gameObject.SetActive(_selectedBoard >= 0);
