@@ -147,4 +147,4 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [VIEW] Chuẩn bị: nhãn trên viên nền tối (`Ui.Plate`), ô trống trong suốt, chip màu bậc T1–T6, lỗi hiện trong thanh dưới, panel thông tin không lặp hướng dẫn.
 - [x] [VIEW] Trận: hàng quân đứng trên bãi cỏ, tên đội dưới hàng quân, băng-rôn đổi màu thắng/thua/hòa, số sát thương viền đậm trên ảnh quân.
 - [x] [VIEW] Kết quả: nền ảnh, huy chương vàng/bạc/đồng/xám theo hạng, sao bay khi về nhất.
-- [ ] [DATA] Art 25 quân + 4 đồ ăn bằng ChatGPT theo `ART_PROMPTS_CHATGPT.md`.
+- [x] [DATA] Art 25 quân + 4 đồ ăn bằng ChatGPT theo `ART_PROMPTS_CHATGPT.md`.

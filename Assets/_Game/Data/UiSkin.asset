@@ -24,3 +24,7 @@ MonoBehaviour:
   iconAttack: {fileID: 21300000, guid: 8927180e69af475f8340625b54c5df53, type: 3}
   iconHealth: {fileID: 21300000, guid: 0b370c2a7d874d4ca25656e1cffb9eb4, type: 3}
   iconTimer: {fileID: 21300000, guid: 601800ff69a24bccaa0b7b206ef40679, type: 3}
+  foodApple: {fileID: 21300000, guid: dee2121e27cd4634c9ef9bcc301638f3, type: 3}
+  foodSalad: {fileID: 21300000, guid: b6ced7b381aa8f5489fea9ac42552ad1, type: 3}
+  foodChocolate: {fileID: 21300000, guid: c620a27cc9140934f9e0e89a4a13ad1c, type: 3}
+  foodPear: {fileID: 21300000, guid: bc64a7fc031a7e34ba54f13f5071b325, type: 3}

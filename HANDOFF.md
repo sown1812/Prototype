@@ -178,3 +178,10 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - **Ảnh duyệt giao diện:** `VisualPreviewTests` ([Explicit]) chơi thật với bot và chụp `.utmp/screens/` (desktop 1920×1080 + điện thoại 1820×840): `-runTests -testPlatform EditMode -testFilter Game.View.Tests.VisualPreviewTests`. Lưu ý: trong EditMode test `WaitForSeconds` chỉ chờ 1 frame – dùng vòng chờ `Time.realtimeSinceStartup`.
 - Art còn thiếu (25 quân, 4 đồ ăn): prompt ChatGPT chi tiết ở `ART_PROMPTS_CHATGPT.md`.
 - Unity 6000.3.21f1: 145/145 test pass (2 test preview Explicit bỏ qua).
+
+## 2026-10-20 — Bộ art còn thiếu (Codex, DATA/VIEW)
+- Đã tạo đủ 25 sprite quân (23 quân chính + Cóc con, Phượng non) và 4 icon đồ ăn bằng công cụ `imagegen` tích hợp, theo bộ prompt `ART_PROMPTS_CHATGPT.md`; tham chiếu art otter/turtle/ant có sẵn. Đã sửa Vịt để chỉ giữ túi tiền, không mang khăn Con giáp.
+- PNG RGBA 1024×1024, nền alpha thật; căn giữa với lề tối thiểu 8% cho quân chính, token nhỏ hơn và đồ ăn chiếm khoảng 75% khung. Quân lưu tại `Assets/_Game/Art/Units/`, đồ ăn tại `Assets/_Game/Art/UI/`, có đủ `.meta` do Unity tạo.
+- Đã import bằng `ArtAutoImporter` và gán vào 25 `Unit_*.asset` cùng `UiSkin.foodApple/foodPear/foodSalad/foodChocolate`; cả 32 quân hiện đều có sprite. Không đổi API Logic/View.
+- Bảng xem cạnh art gốc ở kích thước 120 px: `ART_PREVIEW_NEW.png`. Kiểm tra đủ 29 tên file, RGBA/kích thước, GUID duy nhất, import Sprite Single, alpha và liên kết dữ liệu đều pass.
+- Unity 6000.3.21f1 compile sạch. Lượt EditMode đầy đủ: 144 pass, 1 fail do test fallback mặc định Rồng chưa có sprite, 2 preview Explicit bỏ qua. Đã sửa `VisualLayoutTests.PortraitCanSwitchBetweenArtAndRoundedFallbackWithoutLosingItsShape` để yêu cầu fallback bằng `data = null` và kiểm tra chuyển về sprite; chạy lại cả nhóm `VisualLayoutTests`: 4/4 pass. Kết quả trong `.utmp/art-tests.xml` và `.utmp/art-layout-tests.xml`.

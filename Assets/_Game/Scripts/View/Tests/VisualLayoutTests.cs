@@ -94,11 +94,15 @@ namespace Game.View.Tests
             var dragon = database.Find("dragon");
             view.Set(ant.ToDef(), ant.attack, ant.health, ant);
             Assert.That(body.sprite, Is.SameAs(ant.sprite));
-            view.Set(dragon.ToDef(), dragon.attack, dragon.health, dragon);
+            // Request the fallback explicitly now that every unit has a portrait.
+            view.Set(dragon.ToDef(), dragon.attack, dragon.health, null);
             Assert.That(body.sprite, Is.Not.Null);
             Assert.That(body.sprite.border.sqrMagnitude, Is.GreaterThan(0));
             Assert.That(body.type, Is.EqualTo(Image.Type.Sliced));
             Assert.That(body.color.a, Is.EqualTo(1));
+            view.Set(ant.ToDef(), ant.attack, ant.health, ant);
+            Assert.That(body.sprite, Is.SameAs(ant.sprite));
+            Assert.That(body.type, Is.EqualTo(Image.Type.Simple));
         }
 
         [UnityTest]
