@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 6
   abilityId: start_shield_front
   zodiac: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 7b1cae0de8f55e44d921eb8c585c700c, type: 3}
   color: {r: 0.9, g: 0.75, b: 0.3, a: 1}

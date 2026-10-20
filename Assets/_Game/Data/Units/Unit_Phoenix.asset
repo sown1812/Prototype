@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 6
   abilityId: faint_rebirth
   zodiac: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: b419283e33e4f344cbb7963945d41486, type: 3}
   color: {r: 0.95, g: 0.4, b: 0.2, a: 1}

@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 6
   abilityId: end_turn_buff_all
   zodiac: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: dbb06f0877ec5d949afd59e1eb2e4b83, type: 3}
   color: {r: 0.4, g: 0.55, b: 0.75, a: 1}

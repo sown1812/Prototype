@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 6
   abilityId: start_zodiac_blessing
   zodiac: 1
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: eb86a59e67bce954182491735d31a803, type: 3}
   color: {r: 0.2, g: 0.65, b: 0.55, a: 1}
