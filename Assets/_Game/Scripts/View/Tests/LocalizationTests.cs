@@ -198,8 +198,8 @@ namespace Game.View.Tests
         [Test]
         public void BundledFontsContainVietnameseGlyphsAndButtonCaptionsFit()
         {
-            var regular = Resources.Load<Font>("Fonts/NotoSans-Regular");
-            var bold = Resources.Load<Font>("Fonts/NotoSans-SemiBold");
+            var regular = Resources.Load<Font>(Ui.RegularFontPath);
+            var bold = Resources.Load<Font>(Ui.BoldFontPath);
             Assert.That(regular, Is.Not.Null);
             Assert.That(bold, Is.Not.Null);
             foreach (var font in new[] {regular, bold})

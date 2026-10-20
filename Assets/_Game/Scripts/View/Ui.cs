@@ -7,6 +7,9 @@ namespace Game.View
     /// <summary>Hàm tiện ích dựng uGUI bằng code (không cần prefab).</summary>
     public static class Ui
     {
+        /// <summary>Baloo 2 – font tròn, đậm kiểu game, đủ dấu tiếng Việt (Data/Resources/Fonts, OFL).</summary>
+        public const string RegularFontPath = "Fonts/Baloo2-Medium";
+        public const string BoldFontPath = "Fonts/Baloo2-ExtraBold";
         private static Font _font;
         private static Font _boldFont;
         private static Sprite _rounded;
@@ -16,7 +19,7 @@ namespace Game.View
         {
             get
             {
-                if (_font == null) _font = Resources.Load<Font>("Fonts/NotoSans-Regular") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                if (_font == null) _font = Resources.Load<Font>(RegularFontPath) ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 return _font;
             }
         }
@@ -76,7 +79,7 @@ namespace Game.View
 
         public static void Emphasize(Text text)
         {
-            if (_boldFont == null) _boldFont = Resources.Load<Font>("Fonts/NotoSans-SemiBold");
+            if (_boldFont == null) _boldFont = Resources.Load<Font>(BoldFontPath);
             text.font = _boldFont != null ? _boldFont : Font;
             text.fontStyle = _boldFont != null ? FontStyle.Normal : FontStyle.Bold;
         }
