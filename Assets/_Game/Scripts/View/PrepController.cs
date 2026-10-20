@@ -21,6 +21,15 @@ namespace Game.View
         private const float CompactFoodSpacing = 138f;
         private const float CompactShopScale = 0.88f;
         private const float CompactShopCenterY = 216f;
+        // Portrait layout (900 wide): team row under the HUD stack; pets, then food + details, then a two-tier action bar.
+        private const float PortraitTeamSpacing = 174f;
+        private const float PortraitScale = 0.86f;
+        private const float PortraitBoardY = -452f;
+        private const float PortraitShopSpacing = 186f;
+        private const float PortraitShopY = 542f;
+        private const float PortraitFoodY = 288f;
+        private const float PortraitFoodSpacing = 132f;
+        private const float PortraitFooterHeight = 164f;
         /// <summary>Ô trống trong suốt để thấy nền; có quân thì thành thẻ giấy đặc.</summary>
         public static readonly Color EmptySlotColor = new Color(1f, 1f, 1f, 0.16f);
 
@@ -60,6 +69,7 @@ namespace Game.View
         private float _messageTime;
         private Color _slotColor;
         private bool _compact;
+        private bool _portrait;
 
         private DragOrigin _dragOrigin;
         private int _dragIndex = -1;
@@ -74,6 +84,9 @@ namespace Game.View
 
         private IShopActions Shop => _shop;
         private PlayerState Player => _shop.State;
+        /// <summary>Chỉ đọc – cho hướng dẫn theo dõi người chơi đã làm tới đâu.</summary>
+        public PlayerState State => _shop?.State;
+        public int SelectedShop => _selectedShop;
 
         public static PrepController Create(RectTransform parent, IShopActions shop, UnitDatabase db, AbilityRegistry abilities,
             HudView hud, UiSkin skin)
@@ -114,8 +127,10 @@ namespace Game.View
 
         private void Build(UiSkin skin)
         {
-            _compact = ScreenLayout.Compact;
-            bool compact = _compact;
+            _portrait = ScreenLayout.Portrait;
+            _compact = ScreenLayout.Compact || _portrait;
+            bool portrait = _portrait;
+            bool compact = _compact && !portrait;
             var background = Ui.Background("Background", _root, skin != null ? skin.prepBackground : null, new Color(0.32f, 0.55f, 0.36f));
             FullBleed.Apply(background.rectTransform);
             var shade = Ui.Image("BackdropShade", _root, new Color(0.08f, 0.17f, 0.19f, 0.28f));
@@ -126,10 +141,15 @@ namespace Game.View
             _slotColor = Ui.Paper;
 
             // Nhãn trên nền ảnh dùng viên nền tối để luôn đọc được, không phụ thuộc vùng sáng/tối của ảnh.
-            float rowEdge = compact ? 2 * CompactTeamSpacing + 88 : 2 * SlotSpacing + 98;
-            var teamLabel = Ui.Plate("TeamLabel", _root, () => Localization.Get("team"), compact ? 24 : 28);
-            var front = Ui.Plate("FrontLine", _root, () => Localization.Get("front"), compact ? 18 : 20);
-            if (compact)
+            float rowEdge = portrait ? 2 * PortraitTeamSpacing + 84 : compact ? 2 * CompactTeamSpacing + 88 : 2 * SlotSpacing + 98;
+            var teamLabel = Ui.Plate("TeamLabel", _root, () => Localization.Get("team"), _compact ? 24 : 28);
+            var front = Ui.Plate("FrontLine", _root, () => Localization.Get("front"), _compact ? 18 : 20);
+            if (portrait)
+            {
+                Ui.PlateRect(teamLabel).Place(0.5f, 1, new Vector2(-rowEdge, -306), Vector2.zero);
+                Ui.PlateRect(front).Place(0.5f, 1, new Vector2(rowEdge, -306), Vector2.zero);
+            }
+            else if (compact)
             {
                 Ui.PlateRect(teamLabel).Place(0.5f, 1, new Vector2(-rowEdge, -170), Vector2.zero);
                 Ui.PlateRect(front).Place(0.5f, 1, new Vector2(rowEdge, -170), Vector2.zero);
@@ -151,7 +171,8 @@ namespace Game.View
                 var rim = slot.gameObject.AddComponent<Outline>();
                 rim.effectColor = new Color(1, 1, 1, 0.5f);
                 rim.effectDistance = new Vector2(2, -2);
-                if (compact) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 1), new Vector2((2 - i) * CompactTeamSpacing, -302), new Vector2(196, 250), CompactTeamScale);
+                if (portrait) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 1), new Vector2((2 - i) * PortraitTeamSpacing, PortraitBoardY), new Vector2(196, 250), PortraitScale);
+                else if (compact) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 1), new Vector2((2 - i) * CompactTeamSpacing, -302), new Vector2(196, 250), CompactTeamScale);
                 else slot.rectTransform.Place(0.5f, 0.5f, pos, new Vector2(196, 250));
                 var btn = slot.gameObject.AddComponent<Button>();
                 btn.transition = Selectable.Transition.None;
@@ -171,11 +192,21 @@ namespace Game.View
             float foodLeft = shopRight + 22;
             float detailsLeft = foodLeft + CompactFoodSpacing + 144 * CompactShopScale + 22;
             float labelY = CompactShopCenterY + 116 * CompactShopScale + 4;
-            int labelSize = compact ? 18 : 22;
+            int labelSize = _compact ? 18 : 22;
             var shopLabel = Ui.Plate("ShopLabel", _root, () => Localization.Get("shop") + "  ·  " + Localization.Format("cost", GameRules.UnitCost), labelSize);
             var foodLabel = Ui.Plate("FoodLabel", _root, () => Localization.Get("food"), labelSize);
             var details = Ui.Plate("DetailsLabel", _root, () => Localization.Get("selection"), labelSize);
-            if (compact)
+            // Portrait: food cards on the left, details panel fills the rest of that row.
+            float portraitFoodLeft = 12;
+            float portraitDetailsLeft = portraitFoodLeft + PortraitFoodSpacing + 144 * PortraitScale + 14;
+            float portraitHalf = 116 * PortraitScale;
+            if (portrait)
+            {
+                Ui.PlateRect(shopLabel).Place(0, 0, new Vector2(12, PortraitShopY + portraitHalf + 8), Vector2.zero);
+                Ui.PlateRect(foodLabel).Place(0, 0, new Vector2(portraitFoodLeft, PortraitFoodY + portraitHalf + 8), Vector2.zero);
+                Ui.PlateRect(details).Place(0, 0, new Vector2(portraitDetailsLeft, PortraitFoodY + portraitHalf + 8), Vector2.zero);
+            }
+            else if (compact)
             {
                 Ui.PlateRect(shopLabel).Place(0, 0, new Vector2(24, labelY), Vector2.zero);
                 Ui.PlateRect(foodLabel).Place(0, 0, new Vector2(foodLeft, labelY), Vector2.zero);
@@ -195,7 +226,9 @@ namespace Game.View
                 var pos = new Vector2(52 + i * 176, -210);
                 var slot = Ui.Surface("Shop" + i, _root, Ui.Paper);
                 Ui.Elevate(slot);
-                if (compact) PlaceCentered(slot.rectTransform, Vector2.zero,
+                if (portrait) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 0),
+                    new Vector2((i - 2) * PortraitShopSpacing, PortraitShopY), new Vector2(160, 232), PortraitScale);
+                else if (compact) PlaceCentered(slot.rectTransform, Vector2.zero,
                     new Vector2(24 + 80 * CompactShopScale + i * CompactShopSpacing, CompactShopCenterY), new Vector2(160, 232), CompactShopScale);
                 else slot.rectTransform.Place(0, 0.5f, pos, new Vector2(160, 232));
                 var btn = slot.gameObject.AddComponent<Button>();
@@ -215,7 +248,9 @@ namespace Game.View
                 int index = i;
                 var slot = Ui.Surface("Food" + i, _root, Ui.Paper);
                 Ui.Elevate(slot);
-                if (compact) PlaceCentered(slot.rectTransform, Vector2.zero,
+                if (portrait) PlaceCentered(slot.rectTransform, Vector2.zero,
+                    new Vector2(portraitFoodLeft + 72 * PortraitScale + i * PortraitFoodSpacing, PortraitFoodY), new Vector2(144, 232), PortraitScale);
+                else if (compact) PlaceCentered(slot.rectTransform, Vector2.zero,
                     new Vector2(foodLeft + 72 * CompactShopScale + i * CompactFoodSpacing, CompactShopCenterY), new Vector2(144, 232), CompactShopScale);
                 else slot.rectTransform.Place(0, 0.5f, new Vector2(942 + i * 160, -210), new Vector2(144, 232));
                 var button = slot.gameObject.AddComponent<Button>();
@@ -235,36 +270,45 @@ namespace Game.View
             footer.rectTransform.anchorMin = new Vector2(0, 0);
             footer.rectTransform.anchorMax = new Vector2(1, 0);
             footer.rectTransform.pivot = new Vector2(0.5f, 0);
-            footer.rectTransform.sizeDelta = compact ? new Vector2(-16, 96) : new Vector2(-64, 132);
-            footer.rectTransform.anchoredPosition = new Vector2(0, compact ? 8 : 32);
-            _hint = Ui.Text("Help", footer.transform, "", compact ? 21 : 22, Ui.Muted, TextAnchor.MiddleLeft);
-            if (compact) PlaceSpan(_hint.rectTransform, Vector2.zero, Vector2.one, new Vector2(20, 6), new Vector2(-712, -6));
+            footer.rectTransform.sizeDelta = portrait ? new Vector2(-16, PortraitFooterHeight) : compact ? new Vector2(-16, 96) : new Vector2(-64, 132);
+            footer.rectTransform.anchoredPosition = new Vector2(0, _compact ? 8 : 32);
+            _hint = Ui.Text("Help", footer.transform, "", _compact ? 21 : 22, Ui.Muted, TextAnchor.MiddleLeft);
+            // Portrait: hint/error on the upper tier, three buttons share the lower tier.
+            if (portrait) PlaceSpan(_hint.rectTransform, Vector2.zero, Vector2.one, new Vector2(20, 92), new Vector2(-20, -6));
+            else if (compact) PlaceSpan(_hint.rectTransform, Vector2.zero, Vector2.one, new Vector2(20, 6), new Vector2(-712, -6));
             else _hint.rectTransform.Place(0, 0.5f, new Vector2(28, 0), new Vector2(960, 88));
             LocalizedLabel.Bind(_hint, () => Localization.Get(_selectedFood >= 0 ? "feed_hint" : "prep_hint"));
             _rerollButton = Ui.Button("Reroll", footer.transform, "", Ui.Secondary, OnReroll, btnSprite);
             Ui.Localize(_rerollButton, () => Localization.Format("reroll", GameRules.RerollCost));
-            if (compact) ((RectTransform)_rerollButton.transform).Place(1, 0.5f, new Vector2(-244, 0), new Vector2(230, 80));
+            if (portrait) ((RectTransform)_rerollButton.transform).Place(0, 0, new Vector2(14, 10), new Vector2(270, 76));
+            else if (compact) ((RectTransform)_rerollButton.transform).Place(1, 0.5f, new Vector2(-244, 0), new Vector2(230, 80));
             else ((RectTransform)_rerollButton.transform).Place(1, 0.5f, new Vector2(-298, 0), new Vector2(248, 78));
 
             _sellButton = Ui.Button("Sell", footer.transform, "", new Color(0.68f, 0.27f, 0.22f), OnSell, btnSprite);
             _sellButton.gameObject.AddComponent<PrepDropTarget>().Configure(DropOnSell);
             Ui.Localize(_sellButton, () => Localization.Format("sell", GameRules.SellValue));
-            if (compact) ((RectTransform)_sellButton.transform).Place(1, 0.5f, new Vector2(-486, 0), new Vector2(210, 80));
+            if (portrait) ((RectTransform)_sellButton.transform).Place(0.5f, 0, new Vector2(0, 10), new Vector2(260, 76));
+            else if (compact) ((RectTransform)_sellButton.transform).Place(1, 0.5f, new Vector2(-486, 0), new Vector2(210, 80));
             else ((RectTransform)_sellButton.transform).Place(1, 0.5f, new Vector2(-566, 0), new Vector2(240, 78));
 
             // Cùng vị trí với nút Bán: Bán hiện khi chọn quân trên bàn, Đóng băng hiện khi chọn quân shop.
             _freezeButton = Ui.Button("Freeze", footer.transform, "", Ui.Secondary, OnFreeze, btnSprite);
-            if (compact) ((RectTransform)_freezeButton.transform).Place(1, 0.5f, new Vector2(-486, 0), new Vector2(210, 80));
+            if (portrait) ((RectTransform)_freezeButton.transform).Place(0.5f, 0, new Vector2(0, 10), new Vector2(260, 76));
+            else if (compact) ((RectTransform)_freezeButton.transform).Place(1, 0.5f, new Vector2(-486, 0), new Vector2(210, 80));
             else ((RectTransform)_freezeButton.transform).Place(1, 0.5f, new Vector2(-566, 0), new Vector2(240, 78));
 
             _readyButton = Ui.Button("Ready", footer.transform, "", Ui.Accent, () => RequestReady(), btnSprite);
             Ui.Localize(_readyButton, () => Localization.Get(_readyPending ? "sending_ready" : _ready ? "cancel_ready" : "ready"));
-            if (compact) ((RectTransform)_readyButton.transform).Place(1, 0.5f, new Vector2(-12, 0), new Vector2(220, 80));
+            if (portrait) ((RectTransform)_readyButton.transform).Place(1, 0, new Vector2(-14, 10), new Vector2(270, 76));
+            else if (compact) ((RectTransform)_readyButton.transform).Place(1, 0.5f, new Vector2(-12, 0), new Vector2(220, 80));
             else ((RectTransform)_readyButton.transform).Place(1, 0.5f, new Vector2(-22, 0), new Vector2(256, 78));
 
             var infoPanel = Ui.Surface("UnitDetails", _root, Ui.Paper);
             Ui.Elevate(infoPanel);
-            if (compact)
+            if (portrait)
+                PlaceSpan(infoPanel.rectTransform, Vector2.zero, new Vector2(1, 0),
+                    new Vector2(portraitDetailsLeft, PortraitFoodY - portraitHalf), new Vector2(-12, PortraitFoodY + portraitHalf));
+            else if (compact)
             {
                 float half = 116 * CompactShopScale;
                 PlaceSpan(infoPanel.rectTransform, Vector2.zero, new Vector2(1, 0),
@@ -272,19 +316,20 @@ namespace Game.View
             }
             else infoPanel.rectTransform.Place(1, 0.5f, new Vector2(-56, -210), new Vector2(584, 232));
             _infoTitle = Ui.Text("Name", infoPanel.transform, "", 30, Ui.Dark, TextAnchor.MiddleLeft);
-            if (compact) PlaceSpan(_infoTitle.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(20, -52), new Vector2(-150, -10));
+            if (_compact) PlaceSpan(_infoTitle.rectTransform, new Vector2(0, 1), Vector2.one, new Vector2(20, -52), new Vector2(-150, -10));
             else _infoTitle.rectTransform.Place(0, 1, new Vector2(28, -22), new Vector2(528, 44));
             Ui.Emphasize(_infoTitle);
-            _infoMeta = Ui.Text("Meta", infoPanel.transform, "", compact ? 18 : 19, Ui.Muted, compact ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
-            if (compact) _infoMeta.rectTransform.Place(1, 1, new Vector2(-20, -12), new Vector2(130, 38));
+            _infoMeta = Ui.Text("Meta", infoPanel.transform, "", _compact ? 18 : 19, Ui.Muted, _compact ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+            if (_compact) _infoMeta.rectTransform.Place(1, 1, new Vector2(-20, -12), new Vector2(130, 38));
             else _infoMeta.rectTransform.Place(0, 1, new Vector2(28, -70), new Vector2(528, 30));
             _info = Ui.Text("Info", infoPanel.transform, "", 23, Ui.Dark, TextAnchor.UpperLeft);
-            if (compact) PlaceSpan(_info.rectTransform, Vector2.zero, Vector2.one, new Vector2(20, 10), new Vector2(-20, -58));
+            if (_compact) PlaceSpan(_info.rectTransform, Vector2.zero, Vector2.one, new Vector2(20, 10), new Vector2(-20, -58));
             else _info.rectTransform.Place(0, 1, new Vector2(28, -110), new Vector2(528, 104));
 
             // Lỗi thao tác thay chỗ dòng gợi ý trong thanh dưới – không đè lên shop hay thẻ quân.
             _errorSurface = Ui.Surface("ShopErrorSurface", footer.transform, new Color(0.99f, 0.88f, 0.84f));
-            if (compact) PlaceSpan(_errorSurface.rectTransform, Vector2.zero, Vector2.one, new Vector2(10, 10), new Vector2(-702, -10));
+            if (portrait) PlaceSpan(_errorSurface.rectTransform, Vector2.zero, Vector2.one, new Vector2(10, 94), new Vector2(-10, -8));
+            else if (compact) PlaceSpan(_errorSurface.rectTransform, Vector2.zero, Vector2.one, new Vector2(10, 10), new Vector2(-702, -10));
             else _errorSurface.rectTransform.Place(0, 0.5f, new Vector2(16, 0), new Vector2(984, 76));
             _errorSurface.raycastTarget = false;
             _errorSurface.gameObject.SetActive(false);
@@ -392,7 +437,8 @@ namespace Game.View
             _dragSource.alpha = 0.4f;
             _dragGhost = Ui.Rect("DragPreview", _root);
             _dragGhost.sizeDelta = new Vector2(UnitView.Size, 232);
-            if (_compact) _dragGhost.localScale = new Vector3(CompactTeamScale, CompactTeamScale, 1);
+            float ghostScale = _portrait ? PortraitScale : CompactTeamScale;
+            if (_compact) _dragGhost.localScale = new Vector3(ghostScale, ghostScale, 1);
             var group = _dragGhost.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
             group.interactable = false;

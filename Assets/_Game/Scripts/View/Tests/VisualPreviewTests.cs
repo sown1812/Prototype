@@ -19,11 +19,14 @@ namespace Game.View.Tests
     public sealed class VisualPreviewTests
     {
         private GameObject _root;
+        private bool _tutorialDone;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
             yield return new EnterPlayMode();
+            _tutorialDone = TutorialView.Completed;
+            TutorialView.Completed = true;
             Localization.SetLanguage(GameLanguage.Vietnamese, false);
             _root = new GameObject("Preview", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             _root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
@@ -38,6 +41,8 @@ namespace Game.View.Tests
         {
             Time.timeScale = 1;
             ScreenLayout.Override = null;
+            ScreenLayout.PortraitOverride = null;
+            TutorialView.Completed = _tutorialDone;
             Object.DestroyImmediate(_root);
             yield return new ExitPlayMode();
         }
@@ -134,6 +139,94 @@ namespace Game.View.Tests
                 Time.timeScale = 8;
                 while (!view.Prep.gameObject.activeSelf) yield return null;
             }
+        }
+
+        /// <summary>Bố cục dọc: canvas 900×1950 (iPhone 19.5:9) – menu, chuẩn bị, giữa trận.</summary>
+        [UnityTest, Timeout(600000)]
+        public IEnumerator RenderPortraitScreens()
+        {
+            ScreenLayout.Override = true;
+            ScreenLayout.PortraitOverride = true;
+            var db = AssetDatabase.LoadAssetAtPath<UnitDatabase>("Assets/_Game/Data/UnitDatabase.asset");
+            var skin = AssetDatabase.LoadAssetAtPath<UiSkin>("Assets/_Game/Data/UiSkin.asset");
+            var balance = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Game/Data/Balance/balance.json").text;
+            LocalMatchSession session = null;
+            var view = OnlineGameController.Create((RectTransform)_root.transform, db, skin, botFactory: () => session = LocalMatchSession.Create(db, 7, balance));
+            LanguageSelector.Create((RectTransform)_root.transform, skin);
+            AudioSettingsView.Create((RectTransform)_root.transform, skin);
+            view.Menu.NameInput.text = "Sơn";
+            yield return Capture("portrait-menu", 900, 1950);
+            Button(view.Menu, "PlayBots").onClick.Invoke();
+            for (int round = 1; round <= 3; round++)
+            {
+                while (!view.Prep.gameObject.activeSelf) yield return null;
+                Time.timeScale = 1;
+                BuyWhatFits(session.Shop);
+                view.Prep.Refresh();
+                if (round == 3)
+                {
+                    yield return Capture("portrait-prep", 900, 1950);
+                    yield return Capture("portrait-prep-16x9", 900, 1600);
+                    Button(view.Prep, "Shop0").onClick.Invoke();
+                    yield return Capture("portrait-prep-selected", 900, 1950);
+                    Button(view.Prep, "Shop0").onClick.Invoke();
+                }
+                Button(view.Prep, "Ready").onClick.Invoke();
+                while (!view.Battle.gameObject.activeSelf) yield return null;
+                if (round == 3)
+                {
+                    yield return WaitReal(1.8f);
+                    yield return Capture("portrait-battle", 900, 1950);
+                    break;
+                }
+                Time.timeScale = 8;
+                while (!view.Prep.gameObject.activeSelf) yield return null;
+            }
+            Time.timeScale = 1;
+        }
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator RenderTutorialPortrait() => RenderTutorial(true, 900, 1950);
+
+        [UnityTest, Timeout(600000)]
+        public IEnumerator RenderTutorialLandscape() => RenderTutorial(false, 1820, 840);
+
+        /// <summary>Hướng dẫn tương tác: chụp từng bước của vòng 1 và trận đầu.</summary>
+        private IEnumerator RenderTutorial(bool portrait, int width, int height)
+        {
+            ScreenLayout.Override = true;
+            ScreenLayout.PortraitOverride = portrait;
+            TutorialView.Completed = false;
+            string prefix = portrait ? "tutorial-portrait-" : "tutorial-phone-";
+            var db = AssetDatabase.LoadAssetAtPath<UnitDatabase>("Assets/_Game/Data/UnitDatabase.asset");
+            var skin = AssetDatabase.LoadAssetAtPath<UiSkin>("Assets/_Game/Data/UiSkin.asset");
+            var balance = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Game/Data/Balance/balance.json").text;
+            var view = OnlineGameController.Create((RectTransform)_root.transform, db, skin, botFactory: () => LocalMatchSession.Create(db, 7, balance));
+            LanguageSelector.Create((RectTransform)_root.transform, skin);
+            AudioSettingsView.Create((RectTransform)_root.transform, skin);
+            Button(view.Menu, "PlayBots").onClick.Invoke();
+            while (!view.Prep.gameObject.activeSelf) yield return null;
+            var next = Button(view.Tutorial, "TutorialNext");
+            yield return Capture(prefix + "1-welcome", width, height);
+            next.onClick.Invoke();
+            yield return Capture(prefix + "2-gold", width, height);
+            next.onClick.Invoke();
+            yield return Capture(prefix + "3-pick", width, height);
+            Button(view.Prep, "Shop0").onClick.Invoke();
+            yield return null;
+            yield return Capture(prefix + "4-place", width, height);
+            Button(view.Prep, "Board0").onClick.Invoke();
+            yield return null;
+            yield return Capture(prefix + "5-stats", width, height);
+            next.onClick.Invoke();
+            yield return Capture(prefix + "6-more", width, height);
+            next.onClick.Invoke();
+            yield return Capture(prefix + "7-ready", width, height);
+            Assert.That(view.Tutorial.Running, Is.True);
+            Button(view.Prep, "Ready").onClick.Invoke();
+            while (!view.Battle.gameObject.activeSelf) yield return null;
+            yield return WaitReal(0.6f);
+            yield return Capture(prefix + "8-battle", width, height);
         }
 
         /// <summary>Mua quân shop vào ô trống hoặc gộp được, tới khi hết vàng.</summary>

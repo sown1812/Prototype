@@ -23,8 +23,18 @@ namespace Game.View
         {
             var root = Ui.Rect(vertical ? "Standings" : "Players", parent);
             // Compact (phone) strip spans the safe width right under the shorter HUD.
-            bool strip = !vertical && ScreenLayout.Compact;
-            if (strip)
+            // Portrait: 2×2 grid under the settings row (four cards would be too narrow for names).
+            bool grid = !vertical && ScreenLayout.Portrait;
+            bool strip = !vertical && (ScreenLayout.Compact || grid);
+            if (grid)
+            {
+                root.anchorMin = new Vector2(0, 1);
+                root.anchorMax = Vector2.one;
+                root.pivot = new Vector2(0.5f, 1);
+                root.sizeDelta = new Vector2(-16, 120);
+                root.anchoredPosition = new Vector2(0, -156);
+            }
+            else if (strip)
             {
                 root.anchorMin = new Vector2(0, 1);
                 root.anchorMax = Vector2.one;
@@ -38,7 +48,15 @@ namespace Game.View
             {
                 var card = Ui.Surface("Player" + i, root, Ui.Paper);
                 Ui.Elevate(card, 3f);
-                if (strip)
+                if (grid)
+                {
+                    int col = i % 2, row = i / 2;
+                    card.rectTransform.anchorMin = new Vector2(col / 2f, row == 0 ? 0.5f : 0);
+                    card.rectTransform.anchorMax = new Vector2((col + 1) / 2f, row == 0 ? 1 : 0.5f);
+                    card.rectTransform.offsetMin = new Vector2(col == 0 ? 0 : 5, row == 0 ? 4 : 0);
+                    card.rectTransform.offsetMax = new Vector2(col == 0 ? -5 : 0, row == 0 ? 0 : -4);
+                }
+                else if (strip)
                 {
                     card.rectTransform.anchorMin = new Vector2(i / 4f, 0);
                     card.rectTransform.anchorMax = new Vector2((i + 1) / 4f, 1);

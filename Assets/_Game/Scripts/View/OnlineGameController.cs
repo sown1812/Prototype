@@ -17,6 +17,8 @@ namespace Game.View
         public GameOverView Result { get; private set; }
         public LeaderboardView Leaderboard { get; private set; }
         public IOnlineGameSession Session => _session;
+        public HudView Hud => _hud;
+        public TutorialView Tutorial { get; private set; }
         private Func<IOnlineGameSession> _factory;
         private Func<IOnlineGameSession> _botFactory;
         private IOnlineGameSession _session;
@@ -71,12 +73,13 @@ namespace Game.View
             c.Leaderboard.RetryRequested += c.RetryLeaderboard;
             c.Leaderboard.FindRequested += c.FindMatch;
             var warning = Ui.Surface("VersionWarning", root, new Color(0.98f, 0.80f, 0.34f));
-            warning.rectTransform.Place(0.5f, 0, Vector2.zero, new Vector2(ScreenLayout.Compact ? 1200 : 1600, 28));
+            warning.rectTransform.Place(0.5f, 0, Vector2.zero, new Vector2(ScreenLayout.Portrait ? 880 : ScreenLayout.Compact ? 1200 : 1600, 28));
             var label = Ui.LocalizedText("WarningText", warning.transform, "data_mismatch", 16, Ui.Dark);
             label.rectTransform.Stretch();
             c._warning = warning.gameObject;
             var wait = Ui.Surface("BattleWait", root, Ui.Paper);
-            wait.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -250), new Vector2(1260, 64));
+            if (ScreenLayout.Portrait) wait.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -560), new Vector2(860, 64));
+            else wait.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -250), new Vector2(1260, 64));
             var waitText = Ui.LocalizedText("WaitingText", wait.transform, "waiting_opponents", 25, Ui.Dark);
             waitText.rectTransform.Stretch();
             c._battleWait = wait.gameObject;
@@ -85,6 +88,7 @@ namespace Game.View
             c._reconnectMessage = reconnectText;
             LocalizedLabel.Bind(reconnectText, () => Localization.Format("reconnecting", c._reconnectAttempt));
             c._reconnectOverlay = reconnect.gameObject;
+            c.Tutorial = TutorialView.Create(root, c, skin);
             c.ReturnToStart("online_hint");
             return c;
         }
@@ -138,6 +142,8 @@ namespace Game.View
                 _hud.transform.SetAsLastSibling(); Players.transform.SetAsLastSibling();
                 Menu.transform.SetAsLastSibling(); Result.transform.SetAsLastSibling(); _battleWait.transform.SetAsLastSibling(); _warning.transform.SetAsLastSibling();
                 _reconnectOverlay.transform.SetAsLastSibling();
+                // Hướng dẫn chỉ chạy ở ván với máy – ván online có đồng hồ server không dừng được.
+                if (bots) Tutorial.Begin(); else Tutorial.Stop();
                 if (request == ConnectionRequest.Leaderboard) Leaderboard.ShowLoading();
                 Subscribe(_session, true);
                 _session.Connect(url, name);
@@ -238,7 +244,7 @@ namespace Game.View
         {
             if (_session == null || result == null) return;
             _replaying = false; Battle.Hide(); Prep.Hide(); Menu.Hide(); _battleWait.SetActive(false);
-            _hud.gameObject.SetActive(false); Players.gameObject.SetActive(false);
+            _hud.gameObject.SetActive(false); Players.gameObject.SetActive(false); Tutorial.Stop();
             Result.Show(result, _session.PlayerId, _request == ConnectionRequest.Bots);
         }
         private void OnError(string error)
@@ -266,8 +272,11 @@ namespace Game.View
         {
             if (_session == null || _reconnecting) return;
             _warning.SetActive(!_session.DefsMatch);
+            bool held = Tutorial.Running && _session is LocalMatchSession;
+            if (_session is LocalMatchSession local) local.HoldPrep = held;
             if (_state?.phase == "Prep" && Prep != null && Prep.gameObject.activeSelf)
             {
+                if (held) { Prep.SetDisplayedTime(-1); return; }
                 float remaining = Mathf.Max(0, _prepDeadline - Time.unscaledTime);
                 Prep.SetDisplayedTime(remaining);
                 int seconds = Mathf.CeilToInt(remaining);
@@ -276,7 +285,7 @@ namespace Game.View
         }
         private void ReturnToStart(string message)
         {
-            DisconnectSession(); _state = null; _replaying = _reconnecting = false;
+            DisconnectSession(); _state = null; _replaying = _reconnecting = false; Tutorial.Stop();
             _reconnectOverlay.SetActive(false);
             if (Prep != null) Prep.Hide();
             Battle.Hide(); Result.Hide(); Leaderboard.Hide(); Players.gameObject.SetActive(false); _hud.gameObject.SetActive(false);

@@ -20,7 +20,8 @@ namespace Game.View
             var view = root.gameObject.AddComponent<AudioSettingsView>();
             var open = Ui.Button("Settings", root, "", Ui.Secondary, view.Show, skin != null ? skin.button : null);
             Ui.Localize(open, () => Localization.Get("settings"));
-            if (ScreenLayout.Compact) ((RectTransform)open.transform).Place(1, 1, new Vector2(-232, -16), new Vector2(150, 56));
+            if (ScreenLayout.Portrait) ((RectTransform)open.transform).Place(1, 1, new Vector2(-232, -94), new Vector2(150, 52));
+            else if (ScreenLayout.Compact) ((RectTransform)open.transform).Place(1, 1, new Vector2(-232, -16), new Vector2(150, 56));
             else ((RectTransform)open.transform).Place(1, 1, new Vector2(-386, -74), new Vector2(168, 48));
             var overlay = Ui.Image("SettingsOverlay", root, new Color(0.05f, 0.09f, 0.12f, 0.76f));
             overlay.rectTransform.Stretch();

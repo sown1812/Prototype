@@ -28,8 +28,11 @@ namespace Game.View
                 _canvas = (RectTransform)canvas.rootCanvas.transform;
             }
             var canvasRect = _canvas.rect;
-            Vector2 min = parent.InverseTransformPoint(_canvas.TransformPoint(canvasRect.min));
-            Vector2 max = parent.InverseTransformPoint(_canvas.TransformPoint(canvasRect.max));
+            // Cha có thể bị xoay 90° (SafeArea trên màn dọc): lấy hộp bao của hai góc đối.
+            Vector2 a = parent.InverseTransformPoint(_canvas.TransformPoint(canvasRect.min));
+            Vector2 b = parent.InverseTransformPoint(_canvas.TransformPoint(canvasRect.max));
+            var min = Vector2.Min(a, b);
+            var max = Vector2.Max(a, b);
             var parentRect = parent.rect;
             var offsetMin = min - parentRect.min;
             var offsetMax = max - parentRect.max;

@@ -24,14 +24,19 @@ namespace Game.View
         private Text _level;
         private Image _metaPlate;
         private Image _tierChip;
+        private GameObject _zodiacPill;
+        /// <summary>false trong lúc hai con đầu va nhau – ẩn chip/nhãn để không chồng lên nhau.</summary>
+        private bool _details = true;
         private Image _flash;
         private GameObject _frozen;
         private int _displayLevel = 1;
         private int _displayExp;
         private bool _hasSprite;
-        // Ảnh quân lớn nhất vừa khoảng giữa dải bậc (trên) và huy hiệu Công/Máu (dưới); Con giáp chừa thêm dòng nhãn.
-        private const float PortraitSize = 126f, PortraitY = -11f;
-        private const float ZodiacPortraitSize = 106f, ZodiacPortraitY = -21f;
+        // Bố cục quân (khung 170×170): ảnh to đứng trên bóng, hai huy hiệu chỉ số đè nhẹ lên chân.
+        private const float PortraitSize = 150f, PortraitY = 4f;
+        private const float ZodiacPortraitSize = PortraitSize, ZodiacPortraitY = PortraitY;
+        private const float ShadowY = -64f;
+        private const float BadgeSize = 62f, BadgeY = -24f;
         private float _bodyHomeY = PortraitY;
         private float _idlePhase;
         private float _idleClock;
@@ -60,13 +65,14 @@ namespace Game.View
             v.Rect = rt;
             v._idlePhase = Random.Range(0f, Mathf.PI * 2f);
 
-            v._battleCard = Ui.Surface("BattleCard", rt, new Color(0.96f, 0.97f, 0.92f, 0.96f));
-            v._battleCard.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 2), new Vector2(Size, 254));
+            // Kiểu Super Auto Pets: quân đứng trên bóng đổ, không có thẻ nền; tên/bậc chi tiết ở panel thông tin.
+            v._battleCard = Ui.Surface("BattleCard", rt, Color.clear);
+            v._battleCard.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(Size, Size));
             v._battleCard.raycastTarget = false;
             v._battleCard.gameObject.SetActive(false);
 
-            var shadow = Ui.Ellipse("Shadow", rt, new Color(0.04f, 0.08f, 0.06f, 0.24f));
-            shadow.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -70), new Vector2(112, 24));
+            var shadow = Ui.Ellipse("Shadow", rt, new Color(0.04f, 0.08f, 0.06f, 0.30f));
+            shadow.rectTransform.Place(0.5f, 0.5f, new Vector2(0, ShadowY), new Vector2(124, 26));
             v._shadow = shadow.rectTransform;
 
             v._body = Ui.Surface("Body", rt, Color.white);
@@ -79,45 +85,51 @@ namespace Game.View
             v._flash.raycastTarget = false;
 
             // Chữ cái không nằm trong Body để không bị lật khi Face(false).
-            v._letter = Ui.Text("Letter", rt, "", 52, Ui.Dark);
+            v._letter = Ui.Text("Letter", rt, "", 60, Ui.Dark);
             v._letter.rectTransform.Place(0.5f, 0.5f, new Vector2(0, PortraitY), new Vector2(PortraitSize, PortraitSize));
             Ui.Emphasize(v._letter);
 
+            // Tên không hiện trên quân (như SAP) – giữ object cho panel/tooltip cần tới sau này.
             var namePlate = Ui.Surface("NamePlate", rt, Ui.Paper);
             namePlate.rectTransform.Place(0.5f, 1, new Vector2(0, 28), new Vector2(148, 32));
             namePlate.raycastTarget = false;
             v._name = Ui.Text("Name", namePlate.transform, "", 22, Ui.Dark);
             v._name.rectTransform.Stretch();
             Ui.Emphasize(v._name);
-            v._name.resizeTextForBestFit = true;
-            v._name.resizeTextMinSize = 14;
-            v._name.resizeTextMaxSize = 22;
+            namePlate.gameObject.SetActive(false);
 
-            v._zodiac = Ui.LocalizedText("Zodiac", rt, "zodiac", 14, Ui.Accent);
-            v._zodiac.rectTransform.Place(0.5f, 0, new Vector2(0, 58), new Vector2(94, 22));
-            v._zodiac.gameObject.SetActive(false);
-
-            var metaPlate = Ui.Surface("MetaPlate", rt, Ui.Paper);
-            v._metaPlate = metaPlate;
-            metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, -10), new Vector2(148, 20));
-            metaPlate.raycastTarget = false;
-            v._tierChip = Ui.Surface("TierChip", metaPlate.transform, Ui.TierColor(1));
-            v._tierChip.rectTransform.Place(0, 0.5f, new Vector2(3, 0), new Vector2(36, 16));
+            // Góc trên: chip bậc (trái) và nhãn Con giáp (phải).
+            v._tierChip = Ui.Surface("TierChip", rt, Ui.TierColor(1));
+            v._tierChip.rectTransform.Place(0, 1, new Vector2(4, -2), new Vector2(38, 24));
             v._tierChip.raycastTarget = false;
-            v._tier = Ui.Text("Tier", v._tierChip.transform, "", 14, Color.white);
+            v._tier = Ui.Text("Tier", v._tierChip.transform, "", 15, Color.white);
             v._tier.rectTransform.Stretch();
             v._tier.verticalOverflow = VerticalWrapMode.Overflow;
             Ui.Emphasize(v._tier);
 
-            v._level = Ui.Text("Level", metaPlate.transform, "", 14, Ui.Accent, TextAnchor.MiddleRight);
-            v._level.rectTransform.Place(1, 0.5f, new Vector2(-8, 0), new Vector2(104, 20));
+            var zodiacPill = Ui.Surface("ZodiacPill", rt, new Color(0.74f, 0.17f, 0.16f));
+            zodiacPill.rectTransform.Place(1, 1, new Vector2(-4, -2), new Vector2(80, 24));
+            zodiacPill.raycastTarget = false;
+            v._zodiacPill = zodiacPill.gameObject;
+            v._zodiac = Ui.LocalizedText("Zodiac", zodiacPill.transform, "zodiac", 13, Color.white);
+            v._zodiac.rectTransform.Stretch();
+            v._zodiac.verticalOverflow = VerticalWrapMode.Overflow;
+            Ui.Emphasize(v._zodiac);
+            v._zodiacPill.SetActive(false);
+
+            // Cấp + kinh nghiệm: viên tối phía trên đầu, chỉ hiện khi đã có kinh nghiệm.
+            var metaPlate = Ui.Surface("MetaPlate", rt, Ui.PlateColor);
+            v._metaPlate = metaPlate;
+            metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, 24), new Vector2(124, 26));
+            metaPlate.raycastTarget = false;
+            v._level = Ui.Text("Level", metaPlate.transform, "", 15, Color.white);
+            v._level.rectTransform.Stretch();
             v._level.verticalOverflow = VerticalWrapMode.Overflow;
             Ui.Emphasize(v._level);
-            v._zodiac.rectTransform.Place(0.5f, 1, new Vector2(0, -30), new Vector2(110, 20));
-            v._zodiac.verticalOverflow = VerticalWrapMode.Overflow;
+            metaPlate.gameObject.SetActive(false);
 
             var frozen = Ui.Surface("Frozen", rt, new Color(0.78f, 0.92f, 0.99f));
-            frozen.rectTransform.Place(1, 1, new Vector2(-11, -10), new Vector2(100, 24));
+            frozen.rectTransform.Place(0.5f, 1, new Vector2(0, -30), new Vector2(112, 26));
             frozen.raycastTarget = false;
             var frozenText = Ui.LocalizedText("Label", frozen.transform, "frozen", 16, Ui.Secondary);
             frozenText.rectTransform.Stretch();
@@ -125,28 +137,26 @@ namespace Game.View
             v._frozen = frozen.gameObject;
             v._frozen.SetActive(false);
 
-            v._attack = Badge(rt, "Atk", new Color(0.64f, 0.30f, 0.10f), skin != null ? skin.iconAttack : null, new Vector2(-38, -28));
-            v._health = Badge(rt, "Hp", new Color(0.68f, 0.19f, 0.24f), skin != null ? skin.iconHealth : null, new Vector2(38, -28));
+            v._attack = Badge(rt, "Atk", new Color(0.86f, 0.45f, 0.16f), skin != null ? skin.iconAttack : null, new Vector2(-34, BadgeY));
+            v._health = Badge(rt, "Hp", new Color(0.80f, 0.20f, 0.24f), skin != null ? skin.iconHealth : null, new Vector2(34, BadgeY));
             return v;
         }
 
+        /// <summary>Huy hiệu chỉ số kiểu SAP: icon Công/Máu làm nền, số trắng viền đậm ở giữa.</summary>
         private static Text Badge(RectTransform parent, string name, Color color, Sprite icon, Vector2 pos)
         {
-            var bg = Ui.Surface(name, parent, color);
-            bg.rectTransform.Place(0.5f, 0f, pos, new Vector2(68, 36));
+            var bg = icon != null ? Ui.Image(name, parent, Color.white, icon) : Ui.Surface(name, parent, color);
+            bg.rectTransform.Place(0.5f, 0f, pos, new Vector2(BadgeSize, BadgeSize));
             bg.raycastTarget = false;
-            if (icon != null)
-            {
-                var symbol = Ui.Image("Icon", bg.transform, Color.white, icon);
-                symbol.rectTransform.Place(0, 0.5f, new Vector2(5, 0), new Vector2(24, 24));
-                symbol.raycastTarget = false;
-            }
-            var t = Ui.Text("Value", bg.transform, "0", 24, Color.white);
-            t.rectTransform.Place(1, 0.5f, new Vector2(-4, 0), new Vector2(icon != null ? 36 : 60, 32));
+            var t = Ui.Text("Value", bg.transform, "0", 34, Color.white);
+            t.rectTransform.Stretch();
+            t.rectTransform.offsetMin = new Vector2(4, 2);
+            t.rectTransform.offsetMax = new Vector2(-4, -2);
             t.resizeTextForBestFit = true;
-            t.resizeTextMinSize = 14;
-            t.resizeTextMaxSize = 26;
+            t.resizeTextMinSize = 18;
+            t.resizeTextMaxSize = 34;
             Ui.Emphasize(t);
+            Ui.Stroke(t);
             return t;
         }
 
@@ -179,8 +189,7 @@ namespace Game.View
             _name.text = Localization.UnitName(def);
             _tier.text = "T" + def.Tier;
             _tierChip.color = Ui.TierColor(def.Tier);
-            _metaPlate.color = Color.Lerp(Ui.Paper, Ui.TierColor(def.Tier), 0.10f);
-            _zodiac.gameObject.SetActive(def.IsZodiac);
+            _zodiacPill.SetActive(_details && def.IsZodiac);
             SetStats(attack, health);
             SetLevel(1, 0);
             if (changedUnit) SetFrozen(false);
@@ -191,15 +200,15 @@ namespace Game.View
         {
             _displayLevel = level;
             _displayExp = exp;
-            if (level <= 1 && exp <= 0)
+            if (level <= 1 && exp <= 0) _level.text = "";
+            else
             {
-                _level.text = "";
-                return;
+                string text = Localization.Format("level", level);
+                if (exp >= 0 && level < GameRules.MaxLevel)
+                    text += " " + exp + "/" + (level == 1 ? GameRules.ExpForLevel2 : GameRules.ExpForLevel3);
+                _level.text = text;
             }
-            string text = Localization.Format("level", level);
-            if (exp >= 0 && level < GameRules.MaxLevel)
-                text += " " + exp + "/" + (level == 1 ? GameRules.ExpForLevel2 : GameRules.ExpForLevel3);
-            _level.text = text;
+            _metaPlate.gameObject.SetActive(_details && _level.text.Length > 0);
         }
 
         public void SetFrozen(bool frozen)
@@ -208,7 +217,7 @@ namespace Game.View
             if (_ice == null)
             {
                 _ice = Fx.FrozenFrame(Rect);
-                ((RectTransform)_ice.transform).Place(0.5f, 0.5f, Vector2.zero, new Vector2(152, 228));
+                ((RectTransform)_ice.transform).Place(0.5f, 0.5f, new Vector2(0, -6), new Vector2(164, 210));
             }
             if (_isFrozen == frozen) return;
             _isFrozen = frozen;
@@ -271,17 +280,20 @@ namespace Game.View
             _statsInitialized = true;
         }
 
+        /// <summary>Ẩn chip bậc, nhãn Con giáp và cấp (khi hai con đầu va nhau giữa sân).</summary>
         public void SetNameVisible(bool visible)
         {
-            _name.transform.parent.gameObject.SetActive(visible);
-            _metaPlate.gameObject.SetActive(visible);
-            _zodiac.gameObject.SetActive(visible && Def != null && Def.IsZodiac);
+            _details = visible;
+            _tierChip.gameObject.SetActive(visible);
+            _zodiacPill.SetActive(visible && Def != null && Def.IsZodiac);
+            _metaPlate.gameObject.SetActive(visible && _level.text.Length > 0);
         }
 
+        /// <summary>Trận và chuẩn bị dùng chung hình quân không thẻ; giữ API cho BattleView.</summary>
         public void SetBattlePresentation(bool battle)
         {
-            _battleCard.gameObject.SetActive(battle);
-            _shadow.anchoredPosition = new Vector2(0, battle ? -128 : -70);
+            _battleCard.gameObject.SetActive(false);
+            _shadow.anchoredPosition = new Vector2(0, ShadowY);
         }
 
         /// <summary>Lật ngang hình (quân đối thủ quay mặt sang trái).</summary>

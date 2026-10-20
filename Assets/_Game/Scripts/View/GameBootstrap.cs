@@ -23,7 +23,7 @@ namespace Game.View
                 return;
             }
 
-            ScreenLayout.LockLandscape();
+            ScreenLayout.ChooseOrientation();
             EnsureCamera();
             EnsureEventSystem();
             var canvas = SafeArea.Create(BuildCanvas());

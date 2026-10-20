@@ -24,11 +24,13 @@ namespace Game.View
             view._name = Ui.Text("Name", root, "", 20, Ui.Dark);
             view._name.rectTransform.Place(0.5f, 1, new Vector2(0, -12), new Vector2(136, 32));
             Ui.Emphasize(view._name);
+            // Kiểu SAP: chỉ hiện món ăn; tên ở panel thông tin khi chọn.
+            view._name.gameObject.SetActive(false);
             view._fallback = Ui.Surface("Fallback", root, new Color(0.88f, 0.93f, 0.85f));
             view._fallback.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(88, 88));
             view._fallback.raycastTarget = false;
             view._icon = Ui.Image("Icon", root, Color.white);
-            view._icon.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 8), new Vector2(124, 124));
+            view._icon.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 14), new Vector2(136, 136));
             view._icon.raycastTarget = false;
             view._letter = Ui.Text("Letter", root, "", 40, Ui.Accent);
             view._letter.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(88, 88));

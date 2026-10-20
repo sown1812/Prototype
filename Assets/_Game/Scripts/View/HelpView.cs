@@ -6,6 +6,8 @@ namespace Game.View
 {
     public sealed class HelpView : MonoBehaviour
     {
+        private Button _replay;
+
         public static HelpView Create(RectTransform parent, UiSkin skin)
         {
             var shade = Ui.Image("Help", parent, new Color(0.04f, 0.10f, 0.12f, 0.82f));
@@ -40,13 +42,29 @@ namespace Game.View
             }
             var close = Ui.Button("CloseHelp", panel.transform, "", Ui.Accent, view.Hide, skin != null ? skin.button : null);
             Ui.Localize(close, () => Localization.Get("got_it"));
-            ((RectTransform)close.transform).Place(0.5f, 0, new Vector2(0, 28), new Vector2(320, 68));
+            ((RectTransform)close.transform).Place(0.5f, 0, new Vector2(190, 28), new Vector2(320, 68));
+            // Bật lại hướng dẫn tương tác cho ván chơi với máy kế tiếp.
+            Button replay = null;
+            replay = Ui.Button("ReplayTutorial", panel.transform, "", Ui.Secondary, () =>
+            {
+                TutorialView.Completed = false;
+                replay.interactable = false;
+            }, skin != null ? skin.button : null);
+            Ui.Localize(replay, () => Localization.Get(TutorialView.Completed ? "replay_tutorial" : "tutorial_queued"));
+            ((RectTransform)replay.transform).Place(0.5f, 0, new Vector2(-190, 28), new Vector2(360, 68));
+            view._replay = replay;
             UiEntrance.Apply(shade.gameObject, view.Hide);
             view.Hide();
             return view;
         }
 
-        public void Show() { transform.SetAsLastSibling(); gameObject.SetActive(true); }
+        public void Show()
+        {
+            transform.SetAsLastSibling();
+            gameObject.SetActive(true);
+            _replay.interactable = TutorialView.Completed;
+            _replay.SetLabel(Localization.Get(TutorialView.Completed ? "replay_tutorial" : "tutorial_queued"));
+        }
         public void Hide() => gameObject.SetActive(false);
     }
 }

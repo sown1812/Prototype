@@ -16,6 +16,13 @@ namespace Game.View
         private const float CompactFieldScale = 0.82f;
         /// <summary>Độ cao hàng quân: đứng trên bãi cỏ nửa dưới màn, chừa trời cho băng-rôn và nhãn đội.</summary>
         private const float LineY = -112f;
+        // Portrait: hai hàng chồng nhau (địch trên, mình dưới), con đứng đầu ở bên phải và thẳng cột với nhau.
+        private const float PortraitSpacing = 172f;
+        private const float PortraitFrontX = 344f;
+        private const float PortraitRowY = 175f;
+        private const float PortraitClashY = 100f;
+        /// <summary>Hạ cả trận xuống giữa vùng trống dưới HUD + bảng người chơi.</summary>
+        private const float PortraitCenterY = -80f;
         private static readonly Color BannerCombat = new Color(0.14f, 0.20f, 0.23f, 0.92f);
         private static readonly Color BannerWin = new Color(0.16f, 0.52f, 0.33f, 0.96f);
         private static readonly Color BannerLoss = new Color(0.70f, 0.23f, 0.21f, 0.96f);
@@ -46,6 +53,7 @@ namespace Game.View
         private Vector2 _homeA;
         private Vector2 _homeB;
         private bool _abilityDamage;
+        private bool _portrait;
         private readonly Dictionary<int, Vector2> _lastPositions = new Dictionary<int, Vector2>();
 
         private readonly Dictionary<int, UnitView> _views = new Dictionary<int, UnitView>();
@@ -61,7 +69,9 @@ namespace Game.View
             v._skin = skin;
 
             // Scenery covers the whole screen even when the battle itself sits inside the safe area.
-            bool compact = ScreenLayout.Compact;
+            bool portrait = ScreenLayout.Portrait;
+            bool compact = ScreenLayout.Compact && !portrait;
+            v._portrait = portrait;
             var scenery = Ui.Rect("Scenery", root).Stretch();
             FullBleed.Apply(scenery);
             var bg = Ui.Background("Background", scenery, skin != null ? skin.battleBackground : null, new Color(0.45f, 0.7f, 0.9f));
@@ -83,7 +93,8 @@ namespace Game.View
             v._nearScenery = near.rectTransform;
 
             var plane = Ui.Rect("ArenaPlane", root);
-            plane.Place(0.5f, 0.5f, new Vector2(0, LineY - 70), new Vector2(1870, 250));
+            if (portrait) plane.Place(0.5f, 0.5f, new Vector2(0, PortraitCenterY - 20), new Vector2(980, 700));
+            else plane.Place(0.5f, 0.5f, new Vector2(0, LineY - 70), new Vector2(1870, 250));
             if (compact) plane.localScale = new Vector3(CompactFieldScale, CompactFieldScale, 1);
             var surface = plane.gameObject.AddComponent<ArenaPlane>();
             surface.color = new Color(0.29f, 0.48f, 0.25f, 0.48f);
@@ -97,9 +108,11 @@ namespace Game.View
 
             // Nhãn hai đội nằm trên viên nền tối phía trên hàng quân (compact: hai bên băng-rôn).
             var you = Ui.Plate("You", root, () => v._spectatingSubject == null ? Localization.Get("you") : Localization.Format("spectating", v._spectatingSubject), compact ? 24 : 26);
-            Ui.PlateRect(you).Place(0.5f, 0.5f, compact ? new Vector2(-590, 200) : new Vector2(-(FrontX + 2 * Spacing), LineY - 178), Vector2.zero);
+            if (portrait) Ui.PlateRect(you).Place(0.5f, 0.5f, new Vector2(0, PortraitCenterY - PortraitRowY - 160), Vector2.zero);
+            else Ui.PlateRect(you).Place(0.5f, 0.5f, compact ? new Vector2(-590, 200) : new Vector2(-(FrontX + 2 * Spacing), LineY - 178), Vector2.zero);
             var enemy = Ui.Plate("Enemy", root, () => (v._opponentName ?? Localization.Get("enemy")) + (v._ghost ? " " + Localization.Get("ghost") : ""), compact ? 24 : 26);
-            Ui.PlateRect(enemy).Place(0.5f, 0.5f, compact ? new Vector2(590, 200) : new Vector2(FrontX + 2 * Spacing, LineY - 178), Vector2.zero);
+            if (portrait) Ui.PlateRect(enemy).Place(0.5f, 0.5f, new Vector2(0, PortraitCenterY + PortraitRowY + 160), Vector2.zero);
+            else Ui.PlateRect(enemy).Place(0.5f, 0.5f, compact ? new Vector2(590, 200) : new Vector2(FrontX + 2 * Spacing, LineY - 178), Vector2.zero);
 
             v._field = Ui.Rect("Field", root).Stretch();
             // Phones are narrower in canvas units: shrink the lineup (and its effects) together.
@@ -107,7 +120,8 @@ namespace Game.View
 
             var bannerPanel = Ui.Surface("BannerPanel", root, BannerCombat);
             Ui.Elevate(bannerPanel, 6f);
-            bannerPanel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, compact ? 200 : 236), new Vector2(compact ? 640 : 720, 76));
+            if (portrait) bannerPanel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, PortraitCenterY + PortraitRowY + 250), new Vector2(640, 76));
+            else bannerPanel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, compact ? 200 : 236), new Vector2(compact ? 640 : 720, 76));
             bannerPanel.raycastTarget = false;
             v._bannerPanel = bannerPanel;
             v._banner = Ui.Text("Banner", bannerPanel.transform, "", 40, Color.white);
@@ -116,7 +130,7 @@ namespace Game.View
 
             v._speedButton = Ui.Button("Speed", root, "", Ui.Secondary, v.ToggleSpeed, skin != null ? skin.button : null);
             Ui.Localize(v._speedButton, () => Localization.Format("speed", v._speed));
-            if (compact) ((RectTransform)v._speedButton.transform).Place(1f, 0f, new Vector2(-20, 20), new Vector2(220, 84));
+            if (compact || portrait) ((RectTransform)v._speedButton.transform).Place(1f, 0f, new Vector2(-20, 20), new Vector2(220, 84));
             else ((RectTransform)v._speedButton.transform).Place(1f, 0f, new Vector2(-56, 56), new Vector2(248, 78));
             return v;
         }
@@ -185,8 +199,17 @@ namespace Game.View
             list.Add(v);
         }
 
-        private Vector2 SlotPos(bool sideA, int index) =>
-            new Vector2(sideA == _selfIsA ? -(FrontX + index * Spacing) : FrontX + index * Spacing, LineY + index * 12);
+        private Vector2 SlotPos(bool sideA, int index)
+        {
+            bool self = sideA == _selfIsA;
+            if (_portrait) return new Vector2(PortraitFrontX - index * PortraitSpacing, PortraitCenterY + (self ? -PortraitRowY : PortraitRowY));
+            return new Vector2(self ? -(FrontX + index * Spacing) : FrontX + index * Spacing, LineY + index * 12);
+        }
+
+        /// <summary>Điểm con đứng đầu lao tới khi đánh: ngang thì sát giữa, dọc thì sát hàng đối diện.</summary>
+        private Vector2 ClashPos(bool self, Vector2 home) => _portrait
+            ? new Vector2(home.x, PortraitCenterY + (self ? -PortraitClashY : PortraitClashY))
+            : new Vector2(self ? -64 : 64, home.y);
 
         private void LayoutInstant()
         {
@@ -286,13 +309,13 @@ namespace Game.View
                         {
                             _frontA.SetNameVisible(false);
                             _homeA = _frontA.Rect.anchoredPosition;
-                            StartCoroutine(Fx.Hop(_frontA.Rect, new Vector2(_selfIsA ? -64 : 64, _homeA.y), 0.18f, 36, () => _speed));
+                            StartCoroutine(Fx.Hop(_frontA.Rect, ClashPos(_selfIsA, _homeA), 0.18f, 36, () => _speed));
                         }
                         if (_frontB != null)
                         {
                             _frontB.SetNameVisible(false);
                             _homeB = _frontB.Rect.anchoredPosition;
-                            StartCoroutine(Fx.Hop(_frontB.Rect, new Vector2(_selfIsA ? 64 : -64, _homeB.y), 0.18f, 36, () => _speed));
+                            StartCoroutine(Fx.Hop(_frontB.Rect, ClashPos(!_selfIsA, _homeB), 0.18f, 36, () => _speed));
                         }
                         yield return Wait(0.18f);
                         break;

@@ -30,7 +30,7 @@ namespace Game.View
             bar.rectTransform.anchorMin = new Vector2(0, 1);
             bar.rectTransform.anchorMax = new Vector2(1, 1);
             bar.rectTransform.pivot = new Vector2(0.5f, 1);
-            bool compact = ScreenLayout.Compact;
+            bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
             bar.rectTransform.sizeDelta = compact ? new Vector2(-16, 72) : new Vector2(-64, 112);
             bar.rectTransform.anchoredPosition = compact ? new Vector2(0, -8) : new Vector2(0, -24);
 
@@ -46,18 +46,20 @@ namespace Game.View
         private static Text Stat(Transform parent, int slot, string label, Sprite icon)
         {
             // Compact (phone): shorter bar, tighter columns; captions stay so the round count keeps its name.
-            bool compact = ScreenLayout.Compact;
-            float width = compact ? 184 : 232;
-            float x = compact ? 16 + slot * 192 : 28 + slot * 248;
+            // Portrait: five equal columns across the 900-wide bar, smaller icons.
+            bool portrait = ScreenLayout.Portrait;
+            bool compact = ScreenLayout.Compact || portrait;
+            float width = portrait ? 164 : compact ? 184 : 232;
+            float x = portrait ? 12 + slot * 174 : compact ? 16 + slot * 192 : 28 + slot * 248;
             var root = Ui.Rect("Stat" + slot, parent).Place(0f, 0.5f, new Vector2(x, 0), new Vector2(width, compact ? 66 : 86));
             float textX = 12;
             if (icon != null)
             {
-                float iconSize = compact ? 44 : 52;
+                float iconSize = portrait ? 38 : compact ? 44 : 52;
                 var img = Ui.Image("Icon", root, Color.white, icon);
                 img.rectTransform.Place(0f, 0.5f, Vector2.zero, new Vector2(iconSize, iconSize));
                 img.raycastTarget = false;
-                textX = iconSize + (compact ? 10 : 14);
+                textX = iconSize + (portrait ? 6 : compact ? 10 : 14);
             }
             var caption = Ui.LocalizedText("Caption", root, label, compact ? 17 : 19, Ui.Muted, TextAnchor.MiddleLeft);
             caption.rectTransform.Place(0, 1, new Vector2(textX, compact ? 0 : -2), new Vector2(width - textX, compact ? 24 : 34));

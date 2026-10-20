@@ -79,6 +79,22 @@ namespace Game.View
         public void RequestProfile() { }
         public void RequestLeaderboard() { }
 
+        private bool _holdPrep;
+
+        /// <summary>Hướng dẫn đang mở: dừng đồng hồ pha chuẩn bị; thả ra thì tính lại đủ thời gian.</summary>
+        public bool HoldPrep
+        {
+            get => _holdPrep;
+            set
+            {
+                if (_holdPrep == value) return;
+                _holdPrep = value;
+                if (value || _match == null || _match.Phase != MatchPhase.Prep) return;
+                _deadline = Time.unscaledTime + PrepSeconds;
+                EmitState("");
+            }
+        }
+
         public void ToggleReady()
         {
             if (_match.Phase != MatchPhase.Prep || _self.Eliminated) return;
@@ -106,7 +122,7 @@ namespace Game.View
         private void Update()
         {
             if (_match == null) return;
-            if (_match.Phase == MatchPhase.Prep && (Time.unscaledTime >= _deadline || _match.AllHumansReady())) Resolve();
+            if (_match.Phase == MatchPhase.Prep && ((!_holdPrep && Time.unscaledTime >= _deadline) || _match.AllHumansReady())) Resolve();
             else if (_match.Phase == MatchPhase.Battle && !_awaitingReplay) Advance();
         }
 

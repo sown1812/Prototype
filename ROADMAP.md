@@ -97,6 +97,8 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [LOGIC] Đóng băng ô shop (giữ qua reroll / vòng mới).
 - [x] [VIEW] Hiện Lv + exp, nút Đóng băng, highlight ô mua/gộp được, hiệu ứng "LÊN CẤP!".
 - [x] [DATA] `ArtAutoImporter`: thả PNG vào `Assets/_Game/Art/` là tự thành Sprite + tự gán theo tên file.
+- [x] [VIEW] Bố cục dọc cho điện thoại (`ScreenLayout.Portrait`, canvas 900×1600): chốt hướng lúc mở game; màn lệch hướng (web) thì xoay UI 90°.
+- [x] [VIEW] Hướng dẫn tương tác `TutorialView` ở ván với máy đầu tiên (11 bước, dừng đồng hồ, bỏ qua được, bật lại trong Cách chơi).
 
 ## Online – chế độ duy nhất (2026-10-13)
 - [x] [LOGIC] `Match` 4 người, kho quân chung kiểu TFT, ghép cặp + bóng, loại & xếp hạng; `IShopActions`.

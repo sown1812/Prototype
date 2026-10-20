@@ -70,15 +70,18 @@ namespace Game.View.Tests
             foreach (var data in database.units)
             {
                 view.Set(data.ToDef(), data.attack, data.health, data);
+                view.SetLevel(2, 1);
+                // Kiểu SAP: cấp ở trên đầu, hai huy hiệu chỉ số dưới tâm ảnh và không chồng nhau.
                 var body = (RectTransform)view.transform.Find("Body");
-                var metadata = (RectTransform)view.transform.Find(data.zodiac ? "Zodiac" : "MetaPlate");
-                var stat = (RectTransform)view.transform.Find("Atk");
-                float bodyTop = body.anchoredPosition.y + body.rect.yMax;
-                float bodyBottom = body.anchoredPosition.y + body.rect.yMin;
-                float metadataBottom = metadata.anchoredPosition.y + 85 + metadata.rect.yMin;
-                float statTop = stat.anchoredPosition.y - 85 + stat.rect.yMax;
-                Assert.That(bodyTop + 2, Is.LessThan(metadataBottom), data.id + " metadata");
-                Assert.That(bodyBottom - 2, Is.GreaterThan(statTop), data.id + " stats");
+                var level = (RectTransform)view.transform.Find("MetaPlate");
+                var atk = (RectTransform)view.transform.Find("Atk");
+                var hp = (RectTransform)view.transform.Find("Hp");
+                float levelBottom = level.anchoredPosition.y + 85 + level.rect.yMin;
+                float statTop = atk.anchoredPosition.y - 85 + atk.rect.yMax;
+                Assert.That(level.gameObject.activeSelf, Is.True, data.id + " level");
+                Assert.That(levelBottom, Is.GreaterThan(body.anchoredPosition.y + body.rect.yMax - 20), data.id + " level above head");
+                Assert.That(statTop, Is.LessThan(body.anchoredPosition.y), data.id + " stats under portrait centre");
+                Assert.That(atk.anchoredPosition.x + atk.rect.xMax, Is.LessThanOrEqualTo(hp.anchoredPosition.x + hp.rect.xMin), data.id + " badges overlap");
                 Assert.That(view.GetComponentsInChildren<Graphic>().Where(g => g.name == "Icon" || g.name == "Body")
                     .All(g => !g.raycastTarget), Is.True);
             }
