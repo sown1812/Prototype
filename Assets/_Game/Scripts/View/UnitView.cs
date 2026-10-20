@@ -51,6 +51,12 @@ namespace Game.View
         private bool _arriving;
         private Vector2 _arrivalHome;
         private Coroutine _flashRoutine;
+        // Chuyển động kiểu SAP: Update ghép thở (idle) + co giãn (squash) + nhấc lên khi chọn vào hình quân.
+        private float _facing = 1f;
+        private Vector2 _squashScale = Vector2.one;
+        private Coroutine _squashRoutine;
+        private bool _selected;
+        private float _selectedAt;
         private Coroutine _attackPunch;
         private Coroutine _healthPunch;
         public float AnimationSpeed { get; set; } = 1f;
@@ -231,9 +237,57 @@ namespace Game.View
         {
             if (_body == null) return;
             _idleClock += Time.deltaTime * AnimationSpeed;
-            var offset = Vector2.up * (_bodyHomeY + Mathf.Sin(_idleClock * 2.2f + _idlePhase) * 2f);
+            // Thở: phình ngang khi xẹp dọc, quanh chân (bù độ cao để chân không rời bóng).
+            float breathe = Mathf.Sin(_idleClock * 2.4f + _idlePhase) * 0.025f;
+            float sx = (1f - breathe * 0.6f) * _squashScale.x;
+            float sy = (1f + breathe) * _squashScale.y;
+            float half = _body.rectTransform.rect.height * 0.5f;
+            float lift = 0f, tilt = 0f;
+            if (_selected)
+            {
+                // Đang chọn: nhấc lên và lắc nhẹ, nảy theo nhịp như SAP.
+                float t = Time.unscaledTime - _selectedAt;
+                lift = 10f + Mathf.Abs(Mathf.Sin(t * 5f)) * 6f;
+                tilt = Mathf.Sin(t * 7f) * 4f;
+            }
+            var offset = Vector2.up * (_bodyHomeY - (1f - sy) * half + lift);
             _body.rectTransform.anchoredPosition = offset;
+            _body.rectTransform.localScale = new Vector3(_facing * sx, sy, 1f);
+            _body.rectTransform.localRotation = Quaternion.Euler(0, 0, tilt * _facing);
             _letter.rectTransform.anchoredPosition = offset;
+            _letter.rectTransform.localScale = new Vector3(sx, sy, 1f);
+        }
+
+        /// <summary>
+        /// Co giãn đàn hồi: amount &gt; 0 = bẹt ngang trước (tiếp đất, trúng đòn), &lt; 0 = vươn cao trước (lao lên).
+        /// </summary>
+        public void Squash(float amount = 0.22f, float duration = 0.32f)
+        {
+            if (!isActiveAndEnabled) return;
+            if (_squashRoutine != null) StopCoroutine(_squashRoutine);
+            _squashRoutine = StartCoroutine(SquashRoutine(amount, duration));
+        }
+
+        private IEnumerator SquashRoutine(float amount, float duration)
+        {
+            for (float t = 0; t < duration; t += Time.deltaTime * AnimationSpeed)
+            {
+                float k = t / duration;
+                float s = amount * Mathf.Cos(k * Mathf.PI * 2.5f) * (1f - k);
+                _squashScale = new Vector2(1f + s, 1f - s);
+                yield return null;
+            }
+            _squashScale = Vector2.one;
+            _squashRoutine = null;
+        }
+
+        /// <summary>Quân đang được chọn ở pha chuẩn bị: nhấc lên, lắc nhẹ; vừa chọn thì nảy một cái.</summary>
+        public void SetSelected(bool selected)
+        {
+            if (_selected == selected) return;
+            _selected = selected;
+            _selectedAt = Time.unscaledTime;
+            if (selected) Squash(-0.18f, 0.3f);
         }
 
         private void OnEnable() { Localization.Changed += RefreshLanguage; RefreshLanguage(); }
@@ -241,7 +295,8 @@ namespace Game.View
         {
             Localization.Changed -= RefreshLanguage;
             StopAllCoroutines();
-            _pop = _flashRoutine = _attackPunch = _healthPunch = null;
+            _pop = _flashRoutine = _attackPunch = _healthPunch = _squashRoutine = null;
+            _squashScale = Vector2.one;
             if (_flash != null) _flash.color = Color.clear;
             if (_ice != null) _ice.alpha = _isFrozen ? 1 : 0;
             if (_attack != null) _attack.transform.parent.localScale = Vector3.one;
@@ -306,7 +361,11 @@ namespace Game.View
         }
 
         /// <summary>Lật ngang hình (quân đối thủ quay mặt sang trái).</summary>
-        public void Face(bool right) => _body.rectTransform.localScale = new Vector3(right ? 1 : -1, 1, 1);
+        public void Face(bool right)
+        {
+            _facing = right ? 1f : -1f;
+            _body.rectTransform.localScale = new Vector3(_facing, 1, 1);
+        }
 
         public void Flash(Color color)
         {
@@ -327,6 +386,7 @@ namespace Game.View
 
         private IEnumerator PopRoutine()
         {
+            Squash(0.24f, 0.36f);
             yield return Fx.Punch(transform, 1.15f, 0.25f, () => AnimationSpeed);
             transform.localScale = _restScale;
         }
@@ -362,6 +422,7 @@ namespace Game.View
             transform.localScale = Vector3.zero;
             _arrivalHop = StartCoroutine(Fx.Hop(Rect, home, 0.22f, 12, () => AnimationSpeed));
             yield return Tween.Scale(transform, _restScale.x * 1.15f, 0.22f / AnimationSpeed);
+            Squash(0.26f, 0.34f); // tiếp đất
             yield return Tween.Scale(transform, _restScale.x, 0.13f / AnimationSpeed);
             _arriving = false;
         }

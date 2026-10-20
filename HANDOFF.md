@@ -193,3 +193,4 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - `StageSpot` (mới): bệ gỗ dưới mỗi ô bàn/shop/đồ ăn + vầng sáng vàng (đang chọn) / xanh (thả được). Ô bấm trong suốt; `PrepController` gọi `StageSpot.Attach/Set` thay cho đổi màu ô.
 - HUD: dải tối mờ, số trắng. Giá đồ ăn nằm trên nhãn "Đồ ăn · 3 vàng".
 - Lưu ý cho bố cục dọc: giữa đội hình và shop còn khoảng trống lớn – có thể dồn đội hình xuống hoặc phóng to quân.
+- 2026-10-20 (chuyển động): `UnitView.Squash(amount, duration)` – co giãn đàn hồi quanh chân (amount > 0 bẹt trước: tiếp đất/trúng đòn; < 0 vươn trước: lao lên/buff); thở khi đứng yên; `SetSelected(bool)` nhấc + lắc quân đang chọn ở Prep. BattleView: quân to ×1.15 (`UnitScale`), tiếp đất sau khi vào sân/dồn hàng, co giãn khi tấn công/trúng/buff. `VisualPreviewTests.RenderMotionStrip` chụp dải các pha chuyển động.

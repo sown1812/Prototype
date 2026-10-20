@@ -711,6 +711,7 @@ namespace Game.View
                 if (_selectedFood >= 0) targetable = u != null && Player.Gold >= GameRules.FoodCost;
                 if (_dragIndex >= 0 && _dragOrigin == DragOrigin.Board) targetable = i != _dragIndex;
                 _boardSpots[i].Set(u != null, i == _selectedBoard, targetable);
+                _boardUnits[i].SetSelected(i == _selectedBoard);
             }
 
             for (int i = 0; i < GameRules.ShopSize; i++)
@@ -721,6 +722,7 @@ namespace Game.View
                 _shopUnits[i].Set(d, d != null ? d.Attack : 0, d != null ? d.Health : 0, d != null ? _db.Find(d.Id) : null);
                 if (d != null) _shopUnits[i].SetFrozen(Player.ShopFrozen[i]);
                 _shopSpots[i].Set(d != null, i == _selectedShop, false);
+                _shopUnits[i].SetSelected(i == _selectedShop);
             }
 
             for (int i = 0; i < GameRules.FoodShopSize; i++)

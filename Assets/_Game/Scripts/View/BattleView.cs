@@ -12,7 +12,9 @@ namespace Game.View
     public sealed class BattleView : MonoBehaviour
     {
         private const float Spacing = 180f;
-        private const float FrontX = 130f;
+        private const float FrontX = 140f;
+        /// <summary>Quân trong trận to hơn ở chuẩn bị (sân rộng, ít chữ).</summary>
+        private const float UnitScale = 1.15f;
         private const float CompactFieldScale = 0.82f;
         /// <summary>Độ cao hàng quân: đứng trên bãi cỏ nửa dưới màn, chừa trời cho băng-rôn và nhãn đội.</summary>
         private const float LineY = -112f;
@@ -213,19 +215,22 @@ namespace Game.View
 
         private void LayoutInstant()
         {
-            for (int i = 0; i < _aliveA.Count; i++) _aliveA[i].SetPerspective(1 - i * 0.0175f);
-            for (int i = 0; i < _aliveB.Count; i++) _aliveB[i].SetPerspective(1 - i * 0.0175f);
+            for (int i = 0; i < _aliveA.Count; i++) _aliveA[i].SetPerspective(UnitScale * (1 - i * 0.0175f));
+            for (int i = 0; i < _aliveB.Count; i++) _aliveB[i].SetPerspective(UnitScale * (1 - i * 0.0175f));
             for (int i = 0; i < _aliveA.Count; i++) _aliveA[i].Rect.Place(0.5f, 0.5f, SlotPos(true, i), new Vector2(UnitView.Size, UnitView.Size));
             for (int i = 0; i < _aliveB.Count; i++) _aliveB[i].Rect.Place(0.5f, 0.5f, SlotPos(false, i), new Vector2(UnitView.Size, UnitView.Size));
         }
 
         private IEnumerator Relayout()
         {
-            for (int i = 0; i < _aliveA.Count; i++) _aliveA[i].SetPerspective(1 - i * 0.0175f);
-            for (int i = 0; i < _aliveB.Count; i++) _aliveB[i].SetPerspective(1 - i * 0.0175f);
+            for (int i = 0; i < _aliveA.Count; i++) _aliveA[i].SetPerspective(UnitScale * (1 - i * 0.0175f));
+            for (int i = 0; i < _aliveB.Count; i++) _aliveB[i].SetPerspective(UnitScale * (1 - i * 0.0175f));
             for (int i = 0; i < _aliveA.Count; i++) StartCoroutine(Fx.Hop(_aliveA[i].Rect, SlotPos(true, i), 0.25f, 18, () => _speed));
             for (int i = 0; i < _aliveB.Count; i++) StartCoroutine(Fx.Hop(_aliveB[i].Rect, SlotPos(false, i), 0.25f, 18, () => _speed));
-            yield return Wait(0.27f);
+            yield return Wait(0.25f);
+            foreach (var unit in _aliveA) unit.Squash(0.14f, 0.26f);
+            foreach (var unit in _aliveB) unit.Squash(0.14f, 0.26f);
+            yield return Wait(0.02f);
         }
 
         private IEnumerator Wait(float seconds)
@@ -254,6 +259,9 @@ namespace Game.View
                 yield return Wait(0.05f);
             }
             yield return Wait(0.4f);
+            // Tiếp đất sau khi chạy vào sân.
+            foreach (var unit in _aliveA) unit.Squash(0.2f, 0.32f);
+            foreach (var unit in _aliveB) unit.Squash(0.2f, 0.32f);
         }
 
         private IEnumerator ReturnFronts()
@@ -305,6 +313,8 @@ namespace Game.View
                         Feel.Attack();
                         _frontA = Get(e.SourceId);
                         _frontB = Get(e.TargetId);
+                        if (_frontA != null) _frontA.Squash(-0.2f, 0.26f);
+                        if (_frontB != null) _frontB.Squash(-0.2f, 0.26f);
                         if (_frontA != null)
                         {
                             _frontA.SetNameVisible(false);
@@ -337,6 +347,7 @@ namespace Game.View
                             }
                             v.SetStats(e.Attack, e.Health);
                             v.Flash(Ui.Bad);
+                            v.Squash(0.28f, 0.3f);
                             Feel.Hit(_field, v.Rect.anchoredPosition, e.Amount);
                             StartCoroutine(Fx.Shake(v.Rect, 10, 0.12f, () => _speed));
                             FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 10), "-" + e.Amount, Ui.Bad, 56, 0.8f, () => _speed);
@@ -351,6 +362,7 @@ namespace Game.View
                         {
                             v.SetStats(e.Attack, e.Health);
                             v.Flash(Ui.Good);
+                            v.Squash(-0.16f, 0.3f);
                             Feel.Buff(_field, v.Rect.anchoredPosition);
                             Fx.Burst(this, _field, v.Rect.anchoredPosition, Ui.Good, 12, 260, 0.4f, () => _speed);
                             FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 10),

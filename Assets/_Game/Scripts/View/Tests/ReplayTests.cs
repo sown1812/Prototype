@@ -284,7 +284,7 @@ namespace Game.View.Tests
             Assert.That(tokenB.transform.Find("Body").localScale.x, Is.LessThan(0));
             Assert.That(tokenB.GetComponentsInChildren<Text>().Single(t => t.transform.parent.name == "Hp").text, Is.EqualTo("6"));
             Assert.That(tokenA.transform.Find("Shadow"), Is.Not.Null);
-            Assert.That(units.Single(u => u.BattleId == 0).transform.localScale.x, Is.LessThan(1));
+            Assert.That(units.Single(u => u.BattleId == 0).transform.localScale.x, Is.LessThan(tokenA.transform.localScale.x), "Quân đứng sau nhỏ hơn quân đầu hàng.");
             foreach (var language in new[] {GameLanguage.Vietnamese, GameLanguage.English})
             {
                 Localization.SetLanguage(language, false);

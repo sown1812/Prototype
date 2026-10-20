@@ -238,6 +238,38 @@ namespace Game.View.Tests
         }
 
         /// <summary>EditMode test bỏ qua WaitForSeconds (chỉ chờ 1 frame) – chờ theo đồng hồ thật.</summary>
+        /// <summary>
+        /// Dải chuyển động: mỗi hàng 7 con cùng loại, con sau bắt đầu trễ hơn một nhịp nên một khung hình cho thấy
+        /// cả đường cong – hàng 1 trúng đòn/tiếp đất (bẹt trước), hàng 2 lao lên (vươn trước), hàng 3 thở + đang chọn.
+        /// </summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator RenderMotionStrip()
+        {
+            var db = AssetDatabase.LoadAssetAtPath<UnitDatabase>("Assets/_Game/Data/UnitDatabase.asset");
+            var skin = AssetDatabase.LoadAssetAtPath<UiSkin>("Assets/_Game/Data/UiSkin.asset");
+            var bg = Ui.Background("Bg", _root.transform, skin.battleBackground, Color.gray);
+            var rows = new[] { "duck", "ant", "otter" };
+            var views = new UnitView[3, 7];
+            for (int r = 0; r < 3; r++)
+                for (int c = 0; c < 7; c++)
+                {
+                    var data = db.Find(rows[r]);
+                    var v = UnitView.Create(_root.transform, skin);
+                    v.Set(data.ToDef(), data.attack, data.health, data);
+                    v.Rect.Place(0.5f, 0.5f, new Vector2(-780 + c * 260, 300 - r * 320), new Vector2(UnitView.Size, UnitView.Size));
+                    views[r, c] = v;
+                }
+            yield return null;
+            views[2, 6].SetSelected(true);
+            for (int c = 0; c < 7; c++)
+            {
+                views[0, 6 - c].Squash(0.28f, 0.32f);
+                views[1, 6 - c].Squash(-0.2f, 0.26f);
+                yield return WaitReal(0.035f);
+            }
+            yield return Capture("motion-strip");
+        }
+
         private static IEnumerator WaitReal(float seconds)
         {
             float end = Time.realtimeSinceStartup + seconds;
