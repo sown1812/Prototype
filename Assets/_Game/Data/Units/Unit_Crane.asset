@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 3
   abilityId: start_buff_ahead
   zodiac: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: be8cb543165bf834c8bbc2cfee1149a6, type: 3}
   color: {r: 0.92, g: 0.92, b: 0.95, a: 1}

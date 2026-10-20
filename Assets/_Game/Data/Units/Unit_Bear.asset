@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 4
   abilityId: faint_buff_two_behind
   zodiac: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 2fc55684ae62b3c4e96ae6c5e4f4b68f, type: 3}
   color: {r: 0.35, g: 0.25, b: 0.2, a: 1}

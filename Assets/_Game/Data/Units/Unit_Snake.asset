@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 4
   abilityId: hurt_retaliate
   zodiac: 1
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 8c53a2f7338d0e7468a0ef6cf8777aec, type: 3}
   color: {r: 0.35, g: 0.65, b: 0.35, a: 1}
