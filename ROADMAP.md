@@ -104,8 +104,13 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [LOGIC] Kiểm tra: 4 client giả chơi hết ván, 0 lệch kết quả; test JsonUtility ↔ System.Text.Json trong Unity.
 - [x] [VIEW] T9 trong `CODEX_TASKS.md`: màn bắt đầu, phòng chờ, prep online, bảng 4 người, battle online, kết thúc.
 - [ ] Deploy server lên VPS (wss://).
+- [x] [VIEW] Chơi với máy song song với online: nút "Chơi với máy" ở màn bắt đầu, `LocalMatchSession` chạy `Match` 4 người (bạn + 3 bot) ngay trên máy, không cần server; màn kết quả có nút Quay lại.
 - [x] [LOGIC] Rank/MMR + lịch sử trận: `Rating` (Elo nhiều người), `ProfileStore` (JSON), tin `get_profile`/`get_leaderboard`, `/leaderboard`, `/history`, `OnlineSession.RequestProfile/RequestLeaderboard`.
-- [ ] [VIEW] Rank UI: `LeaderboardView`, nút "Xếp hạng", dòng điểm ở màn kết quả – code đã có trong working tree, Codex kiểm tra + commit (xem HANDOFF 2026-10-13 Rank).
+- [x] [VIEW] Rank UI: `LeaderboardView`, nút "Xếp hạng", dòng điểm ở màn kết quả.
+- [x] [VIEW] T10: phòng riêng (mã, chủ phòng bắt đầu), lớp phủ kết nối lại, xem trận khi bị loại, thanh âm lượng, `Feel.MatchFound/Tick`.
+- [x] [VIEW] T11: thẻ quân trong trận có nền, ẩn tên khi hai con đầu va nhau, HUD chiến thắng một kiểu.
+- [x] [VIEW] Chơi với máy đọc `Data/Balance/balance.json` (cùng chỉ số/kỹ năng/kinh tế với online); mô tả kỹ năng format theo `Value/Count` của bản cân bằng đang áp.
+- [ ] [DATA] Duyệt + Import `Tools/Balance/configs/v3-search.json` (Game ▸ Balance ▸ Import).
 
 ## Sau prototype (chưa làm)
 - Online: Netcode for GameObjects + Lobby/Matchmaker, phòng 4 người, server chạy ShopLogic + BattleSimulator.
@@ -130,8 +135,8 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [LOGIC] B5: `BalanceSim autobalance` – chỉnh ±1 theo quân lệch nhất, CRN, giữ nếu hàm lỗi giảm; báo quân cần sửa thiết kế.
 - [x] [LOGIC] B6: Surrogate LightGBM (AUC 0.82 vs BT 0.66) + SHAP: giá trị quân, ô ưa thích, combo/khắc chế qua SHAP interaction, kiểm chứng bằng phần dư BT.
 - [x] [LOGIC] B7: LLM Advisor (Claude Opus 5.5 + tool: số liệu, mã kỹ năng, trận ví dụ, sim CRN, ghi đề xuất) → `proposals/<run>.md`, config gộp + kiểm định holdout. Chưa chạy phiên thật (máy chưa có API key).
-- [ ] [LOGIC] B8: RL agent (MaskablePPO) + chế độ server.
-- [ ] [LOGIC] B9: Optuna/CMA-ES + đồng tiến hoá meta.
+- [x] [LOGIC] B8: RL agent (MaskablePPO self-play) + `BalanceSim serve`; `RlAgent` ONNX (`rl:` / `rls:`), model `Tools/Balance/models/rl-v2.onnx`.
+- [x] [LOGIC] B9: CMA-ES/TPE + surrogate lọc trước, kiểm định nhiều seed, đồng tiến hoá (v3-coevo bị bác). Kết quả `configs/v3-search.json` – chờ duyệt + Import.
 - [x] B10: Remote config tự host (server gửi bản cân bằng khi vào phòng, client áp trước khi mô phỏng; A/B theo phòng; `/admin/balance/reload`) + telemetry `games-*.jsonl` cùng schema sim + `balance.telemetry collect/compare` (Elo thật vs sim, ước lượng kết hợp, cờ lệch). Thay Unity Remote Config theo quyết định 2026-10-13.
 
 ## Visual polish — task bổ sung 2026-10-13

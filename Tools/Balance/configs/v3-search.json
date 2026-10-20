@@ -1,0 +1,521 @@
+{
+  "version": "v3-search",
+  "economy": {
+    "unitCost": 3,
+    "sellValue": 1,
+    "rerollCost": 1,
+    "foodCost": 3,
+    "goldPerRound": 10,
+    "lossDamage": [
+      1,
+      2,
+      3
+    ]
+  },
+  "units": [
+    {
+      "id": "ant",
+      "name": "Kiến",
+      "attack": 2,
+      "health": 2,
+      "tier": 1,
+      "ability": "faint_attack_behind",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "bear",
+      "name": "Gấu",
+      "attack": 5,
+      "health": 6,
+      "tier": 4,
+      "ability": "faint_buff_two_behind",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "buffalo",
+      "name": "Trâu (Sửu)",
+      "attack": 3,
+      "health": 9,
+      "tier": 5,
+      "ability": "start_fortify",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "carp",
+      "name": "Cá chép",
+      "attack": 1,
+      "health": 2,
+      "tier": 2,
+      "ability": "end_turn_grow_self",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "cat",
+      "name": "Mèo (Mão)",
+      "attack": 3,
+      "health": 3,
+      "tier": 2,
+      "ability": "hurt_attack_self",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "crane",
+      "name": "Hạc",
+      "attack": 4,
+      "health": 4,
+      "tier": 3,
+      "ability": "start_buff_ahead",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "crocodile",
+      "name": "Cá sấu",
+      "attack": 4,
+      "health": 6,
+      "tier": 4,
+      "ability": "start_snipe_last",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "dog",
+      "name": "Chó (Tuất)",
+      "attack": 2,
+      "health": 5,
+      "tier": 3,
+      "ability": "start_zodiac_guard",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "dragon",
+      "name": "Rồng (Thìn)",
+      "attack": 6,
+      "health": 6,
+      "tier": 6,
+      "ability": "start_zodiac_blessing",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "duck",
+      "name": "Vịt",
+      "attack": 3,
+      "health": 2,
+      "tier": 1,
+      "ability": "sell_gold",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "elephant",
+      "name": "Voi",
+      "attack": 5,
+      "health": 8,
+      "tier": 5,
+      "ability": "hurt_buff_behind",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "goat",
+      "name": "Dê (Mùi)",
+      "attack": 2,
+      "health": 4,
+      "tier": 3,
+      "ability": "end_turn_health_two",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "goldenturtle",
+      "name": "Kim Quy",
+      "attack": 3,
+      "health": 9,
+      "tier": 6,
+      "ability": "start_shield_front",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "hedgehog",
+      "name": "Nhím",
+      "attack": 3,
+      "health": 3,
+      "tier": 2,
+      "ability": "faint_damage_all",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "horse",
+      "name": "Ngựa (Ngọ)",
+      "attack": 4,
+      "health": 5,
+      "tier": 4,
+      "ability": "start_rally",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "jaderabbit",
+      "name": "Thỏ Ngọc",
+      "attack": 4,
+      "health": 4,
+      "tier": 6,
+      "ability": "buy_buff_all",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "lacbird",
+      "name": "Chim Lạc",
+      "attack": 4,
+      "health": 5,
+      "tier": 6,
+      "ability": "end_turn_buff_all",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "liondance",
+      "name": "Lân",
+      "attack": 6,
+      "health": 6,
+      "tier": 5,
+      "ability": "start_damage_front_two",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "monkey",
+      "name": "Khỉ (Thân)",
+      "attack": 1,
+      "health": 3,
+      "tier": 3,
+      "ability": "end_turn_buff_front",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "mosquito",
+      "name": "Muỗi",
+      "attack": 2,
+      "health": 2,
+      "tier": 1,
+      "ability": "start_snipe_random",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "otter",
+      "name": "Rái cá",
+      "attack": 3,
+      "health": 3,
+      "tier": 2,
+      "ability": "sell_health_two",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "phoenix",
+      "name": "Phượng hoàng",
+      "attack": 6,
+      "health": 7,
+      "tier": 6,
+      "ability": "faint_rebirth",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "phoenix_chick",
+      "name": "Phượng non",
+      "attack": 3,
+      "health": 3,
+      "tier": 0,
+      "ability": "",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "pig",
+      "name": "Lợn (Hợi)",
+      "attack": 4,
+      "health": 6,
+      "tier": 4,
+      "ability": "end_turn_bank",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "rat",
+      "name": "Chuột (Tý)",
+      "attack": 1,
+      "health": 1,
+      "tier": 1,
+      "ability": "buy_buff_random",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "rooster",
+      "name": "Gà (Dậu)",
+      "attack": 2,
+      "health": 3,
+      "tier": 2,
+      "ability": "start_turn_gold",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "saola",
+      "name": "Sao la",
+      "attack": 5,
+      "health": 7,
+      "tier": 5,
+      "ability": "buy_exp_random",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "snake",
+      "name": "Rắn (Tỵ)",
+      "attack": 4,
+      "health": 5,
+      "tier": 4,
+      "ability": "hurt_retaliate",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "tiger",
+      "name": "Hổ (Dần)",
+      "attack": 5,
+      "health": 7,
+      "tier": 5,
+      "ability": "faint_strike_front",
+      "zodiac": true,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "toad",
+      "name": "Cóc",
+      "attack": 1,
+      "health": 2,
+      "tier": 1,
+      "ability": "faint_summon_toad",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "toad_baby",
+      "name": "Cóc con",
+      "attack": 1,
+      "health": 1,
+      "tier": 0,
+      "ability": "",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    },
+    {
+      "id": "turtle",
+      "name": "Rùa",
+      "attack": 2,
+      "health": 5,
+      "tier": 3,
+      "ability": "faint_health_behind",
+      "zodiac": false,
+      "enabled": true,
+      "locked": false
+    }
+  ],
+  "abilities": {
+    "buy_buff_all": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "buy_buff_random": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "buy_exp_random": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "end_turn_bank": {
+      "value": 2,
+      "count": 3,
+      "locked": false
+    },
+    "end_turn_buff_all": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "end_turn_buff_front": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "end_turn_grow_self": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "end_turn_health_two": {
+      "value": 1,
+      "count": 2,
+      "locked": false
+    },
+    "faint_attack_behind": {
+      "value": 2,
+      "count": 1,
+      "locked": false
+    },
+    "faint_buff_two_behind": {
+      "value": 1,
+      "count": 2,
+      "locked": false
+    },
+    "faint_damage_all": {
+      "value": 2,
+      "count": 1,
+      "locked": false
+    },
+    "faint_health_behind": {
+      "value": 3,
+      "count": 1,
+      "locked": false
+    },
+    "faint_rebirth": {
+      "value": 3,
+      "count": 1,
+      "locked": false
+    },
+    "faint_strike_front": {
+      "value": 100,
+      "count": 1,
+      "locked": false
+    },
+    "faint_summon_toad": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "hurt_attack_self": {
+      "value": 2,
+      "count": 1,
+      "locked": false
+    },
+    "hurt_buff_behind": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "hurt_retaliate": {
+      "value": 3,
+      "count": 1,
+      "locked": false
+    },
+    "sell_gold": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "sell_health_two": {
+      "value": 1,
+      "count": 2,
+      "locked": false
+    },
+    "start_buff_ahead": {
+      "value": 50,
+      "count": 1,
+      "locked": false
+    },
+    "start_damage_front_two": {
+      "value": 2,
+      "count": 2,
+      "locked": false
+    },
+    "start_fortify": {
+      "value": 3,
+      "count": 1,
+      "locked": false
+    },
+    "start_rally": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "start_shield_front": {
+      "value": 4,
+      "count": 2,
+      "locked": false
+    },
+    "start_snipe_last": {
+      "value": 3,
+      "count": 1,
+      "locked": false
+    },
+    "start_snipe_random": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "start_turn_gold": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    },
+    "start_zodiac_blessing": {
+      "value": 2,
+      "count": 1,
+      "locked": false
+    },
+    "start_zodiac_guard": {
+      "value": 1,
+      "count": 1,
+      "locked": false
+    }
+  }
+}

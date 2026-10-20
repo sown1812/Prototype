@@ -138,10 +138,21 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - **Làn LOGIC:** đề xuất loại "luật" trong `proposals/*.md` là việc của làn LOGIC (advisor không sửa code). **Làn DATA (B1):** áp `configs/*-advisor.json` vào UnitData sau khi người duyệt.
 - Cần `ANTHROPIC_API_KEY`; chưa chạy phiên thật trên máy này. `--selftest` chạy mọi tool không cần API.
 
+## 2026-10-13 — Chơi với máy (VIEW)
+- `LocalMatchSession : IOnlineGameSession` (View) chạy `Match` cục bộ: bạn + 3 bot, prep 30s hoặc bấm Sẵn sàng, phát DTO qua `NetUtil` giống `Room` của server. `OnlineGameController.PlayBots()` / nút `PlayBots` trên menu; `Create(..., botFactory)` để test thay phiên giả.
+- Chỉ dùng API Logic có sẵn (`Match`, `NetUtil`), không đổi Logic. Bot mode không tính rank.
+
 ## 2026-10-13 — Logic: RNG mới + xếp hạng công bằng (Claude)
 - **`SeededRandom` đổi thuật toán** từ `System.Random` sang SplitMix64 tự cài. Lý do: seed liên tiếp của System.Random cho dãy số tương quan, và thuật toán có thể khác giữa Unity (Mono) và .NET trên server. API không đổi. **Hệ quả:** cùng seed giờ ra shop/trận khác trước – Daily cùng ngày sẽ khác bản cũ, replay/seed lưu từ trước không phát lại đúng. Client và server dùng chung code nên vẫn khớp nhau.
 - **`Match`**: hạng người bị loại cùng vòng xếp theo máu trước khi kẹp về 0 → số trận thắng → bốc thăm (trước: thứ tự ghế quyết định); thứ tự đổ shop / bot thao tác xáo mỗi vòng (trước: p0 luôn đi trước trong kho chung). Ảnh hưởng điểm xếp hạng trên server – công bằng hơn.
 - **Báo cáo phân tích cần tạo lại:** `reports/b3-search-analysis.md` và đề xuất của B7 advisor được tạo từ `games.jsonl` sinh *trước* khi sửa RNG (ván không độc lập, ghế p0 lợi thế) → chạy lại BalanceSim rồi phân tích lại trước khi dùng kết luận.
+
+## 2026-10-13 — Responsive điện thoại (VIEW)
+- `ScreenLayout.Compact` = thiết bị di động có cạnh ngắn < 3.6 inch (dpi), hoặc tỉ lệ > 1.85 khi không có dpi; `ScreenLayout.Override` để ép trong test/preview. Điện thoại dùng canvas tham chiếu 1600×840 (UI to hơn ~1.3×), desktop/tablet giữ 1920×1080. Mỗi view chọn bố cục lúc `Create`.
+- `GameBootstrap`: khoá xoay ngang trên mobile (`ScreenLayout.LockLandscape`, runtime – không sửa ProjectSettings), mọi UI nằm trong `SafeArea` (tai thỏ/thanh home). Nền & lớp tối dùng `FullBleed` để vẫn phủ kín màn; panel cố định (menu, kết quả, xếp hạng, cài đặt) dùng `FitInParent` tự thu nhỏ khi màn thấp.
+- Bố cục gọn: HUD 72px, nút Cài đặt + VI/EN nằm trong thanh HUD; dải người chơi trải hết bề ngang ngay dưới HUD; Prep neo đội hình theo mép trên, shop/đồ ăn/thông tin quân theo mép dưới, nút hành động cao 80, lỗi hiện thay chỗ dòng gợi ý; Battle thu sân đấu 0.82× và dời banner/tên đội xuống dưới dải người chơi.
+- Hiệu ứng ở Prep lấy tâm ô qua `Vfx.PosIn` (không còn dựa vào anchoredPosition) nên đúng với mọi kiểu neo. `CardFlip` giữ scale gốc của ô.
+- Preview điện thoại (iPhone 15, Android 20:9, 16:9, desktop) render bằng `PhonePreviewProbe` trong `.utmp/visual-validation`, ảnh ở `.utmp/phone-previews/`.
 
 ## 2026-10-13 — B1 + B10: bản cân bằng từ server, telemetry, Editor tool (Claude)
 - **Giao thức:** tin mới `balance` (Server→Client) gửi khi vào/vào lại phòng: `balance` (`BalanceDto`: units/abilities/economy, `version`, `variant`) + `defsHash` sau khi áp. `OnlineSession.ApplyBalance` tự áp vào `Defs`/`Abilities`/`Shop.Economy` (sửa tại chỗ) – View không cần làm gì để trận khớp server. Sự kiện `BalanceApplied`, property `Balance` (vd hiện "Bản cân bằng v3" ở menu/debug). `OnlineShop.Economy` thay `GameRules.RerollCost`.
@@ -150,3 +161,10 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - **Cần làm ở VIEW:** `LocalMatchSession` (chơi với máy, offline) nên đọc `balance.json` để kỹ năng/kinh tế giống online: `var b = BalanceDto.FromConfigJson(textAsset.text); var defs = b.ApplyDefs(db.ToDefs()); var ab = AbilityRegistry.CreateDefault(); b.ApplyAbilities(ab); new Match(defs, rng, ab) { Economy = b.CreateEconomy() }` (TextAsset `Assets/_Game/Data/Balance/balance.json`).
 - Báo cáo B3/B6 đã tạo lại sau khi sửa RNG: `Tools/Balance/reports/b3-search-v2-analysis.md` (bản cũ đã xoá). Kết luận gần như không đổi.
 - Đã kiểm tra: server + TestClient quick/rooms/reconnect/rank/spam với nhánh B đổi kỹ năng + kinh tế → `mismatches=0`; code Unity (Logic/Net/Data/Online/Editor + ProtocolJsonTests) biên dịch sạch với DLL Unity 6000.3.21f1 ngoài Editor. **Chưa chạy Unity Test Runner** (Editor đang mở) – test mới `ServerBalance_ParsesAndAppliesWithJsonUtility`.
+
+## 2026-10-20 — B8/B9, balance cho chơi với máy, mô tả kỹ năng theo Value/Count (Claude)
+- **B8:** `BalanceSim serve` (môi trường RL JSON-lines) + `py/balance/rl.py` (MaskablePPO self-play). Model đã train: `Tools/Balance/models/rl-v1.onnx`, `rl-v2.onnx` (+ `.json` từ vựng quân – đổi roster thì phải train lại). Dùng làm agent sim: `--agents rls:../models/rl-v2.onnx`.
+- **B9:** `py/balance/optimize.py` (CMA-ES/TPE, surrogate lọc trước, kiểm định cặp nhiều seed). Kết quả `configs/v3-search.json` + `reports/v3-search-optimize.md`: Hổ 6/6 → 5/7, Chó 3/4 → 2/5, `start_zodiac_guard` 2 → 1, `end_turn_bank` 1 → 2. **Chưa Import** – chờ người duyệt. `v3-coevo` bị bác (đã ghi trong report).
+- **VIEW – chơi với máy dùng bản cân bằng:** `GameBootstrap.balance` (TextAsset, đã gán `Data/Balance/balance.json` trong `Game.unity`) → `OnlineGameController.Create(..., balanceJson)` → `LocalMatchSession.Create(db, seed, balanceJson)` áp `ApplyDefs/ApplyAbilities/CreateEconomy` lên `Match`. File lỗi → cảnh báo, chạy số mặc định.
+- **VIEW – mô tả kỹ năng:** `IOnlineGameSession.Abilities` (registry đã áp balance: online = `OnlineSession.Abilities`, chơi với máy = registry của Match) được truyền vào `PrepController`. Chuỗi kỹ năng trong `Localization` là template `{0}` = `Value`, `{1}` = `Count`; `AbilityDescription` format theo số đang áp. **Khi thêm kỹ năng mới:** viết chuỗi theo template, không ghi cứng số.
+- T10 chỉ được kiểm bằng `OnlineFlowTests` (session giả); chưa thử bằng tay trên bản build với server thật.
