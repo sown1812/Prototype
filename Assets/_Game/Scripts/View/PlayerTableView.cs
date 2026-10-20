@@ -46,7 +46,7 @@ namespace Game.View
             var view = root.gameObject.AddComponent<PlayerTableView>();
             for (int i = 0; i < 4; i++)
             {
-                var card = Ui.Surface("Player" + i, root, Ui.Paper);
+                var card = Ui.WoodSurface("Player" + i, root);
                 Ui.Elevate(card, 3f);
                 if (grid)
                 {
@@ -67,10 +67,10 @@ namespace Game.View
                 view._cards[i] = card;
                 if (vertical)
                 {
-                    var avatar = Ui.Surface("Avatar", card.transform, new Color(0.88f, 0.93f, 0.89f));
+                    var avatar = Ui.Surface("Avatar", card.transform, Ui.WoodRaised);
                     avatar.rectTransform.Place(0, 0.5f, new Vector2(14, 0), new Vector2(42, 42));
                     avatar.raycastTarget = false;
-                    view._avatars[i] = Ui.Text("Initial", avatar.transform, "", 22, Ui.Accent);
+                    view._avatars[i] = Ui.Text("Initial", avatar.transform, "", 22, Ui.Gold);
                     view._avatars[i].rectTransform.Stretch();
                     Ui.Emphasize(view._avatars[i]);
                 }
@@ -83,7 +83,7 @@ namespace Game.View
                 colors.selectedColor = Color.white;
                 view._watch[i].colors = colors;
                 view._watch[i].onClick.AddListener(() => view.Watch(seat));
-                view._names[i] = Ui.Text("PlayerName", card.transform, "", 22, Ui.Dark, TextAnchor.MiddleLeft);
+                view._names[i] = Ui.Text("PlayerName", card.transform, "", 22, Ui.OnWood, TextAnchor.MiddleLeft);
                 if (strip)
                 {
                     view._names[i].rectTransform.anchorMin = new Vector2(0, 1);
@@ -97,9 +97,9 @@ namespace Game.View
                 view._names[i].resizeTextMinSize = 16;
                 view._names[i].resizeTextMaxSize = 22;
                 Ui.Emphasize(view._names[i]);
-                view._stats[i] = Ui.Text("PlayerStats", card.transform, "", 18, Ui.Dark, TextAnchor.MiddleRight);
+                view._stats[i] = Ui.Text("PlayerStats", card.transform, "", 18, Ui.Gold, TextAnchor.MiddleRight);
                 view._stats[i].rectTransform.Place(1, 1, new Vector2(strip ? -12 : -16, strip ? -2 : -4), new Vector2(strip ? 168 : 164, 30));
-                view._status[i] = Ui.Text("PlayerStatus", card.transform, "", 16, Ui.Muted, TextAnchor.MiddleLeft);
+                view._status[i] = Ui.Text("PlayerStatus", card.transform, "", 16, Ui.OnWoodMuted, TextAnchor.MiddleLeft);
                 if (strip)
                 {
                     view._status[i].rectTransform.anchorMin = Vector2.zero;
@@ -142,13 +142,14 @@ namespace Game.View
                 bool watch = _canSpectate && !_ranking && player != null && !player.eliminated && !self;
                 _watch[i].interactable = watch;
                 _cards[i].raycastTarget = watch;
-                _cards[i].color = self ? new Color(0.82f, 0.94f, 0.87f) : player == null ? new Color(0.94f, 0.95f, 0.92f) : Color.white;
+                _cards[i].color = self ? Ui.WoodRaised : Ui.Wood;
                 if (_avatars[i] != null)
                     _avatars[i].text = _ranking && player != null && player.placement > 0 ? "#" + player.placement
                         : player != null && !string.IsNullOrEmpty(player.name) ? player.name.Substring(0, 1).ToUpperInvariant() : (i + 1).ToString();
                 Ui.Focus(_cards[i], self);
-                _status[i].color = player != null && (player.eliminated || !player.connected && !player.isBot) ? new Color(0.63f, 0.24f, 0.24f)
-                    : player != null && player.ready ? Ui.Accent : Ui.Muted;
+                _cards[i].GetComponent<Outline>().effectColor = Ui.Gold;
+                _status[i].color = player != null && (player.eliminated || !player.connected && !player.isBot) ? new Color(1f, 0.57f, 0.46f)
+                    : player != null && player.ready ? new Color(0.66f, 0.90f, 0.62f) : Ui.OnWoodMuted;
                 _names[i].text = player == null ? Localization.Get("seat_empty") :
                     (_ranking && player.placement > 0 && _avatars[i] == null ? "#" + player.placement + "  " : "") + player.name + (self ? " · " + Localization.Get("self_short") : "");
                 _stats[i].text = player == null ? "" : Localization.Format("player_stats", player.hp, player.wins);

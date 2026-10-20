@@ -28,6 +28,10 @@ namespace Game.View
         public static readonly Color Muted = new Color(0.36f, 0.40f, 0.40f);
         public static readonly Color Paper = new Color(0.99f, 0.97f, 0.91f);
         public static readonly Color Panel = new Color(0.14f, 0.20f, 0.23f, 0.96f);
+        public static readonly Color Wood = new Color(0.20f, 0.13f, 0.09f, 0.97f);
+        public static readonly Color WoodRaised = new Color(0.31f, 0.22f, 0.14f, 0.98f);
+        public static readonly Color OnWood = new Color(1f, 0.95f, 0.82f);
+        public static readonly Color OnWoodMuted = new Color(0.81f, 0.73f, 0.60f);
         public static readonly Color Accent = new Color(0.16f, 0.43f, 0.38f);
         public static readonly Color Secondary = new Color(0.28f, 0.40f, 0.53f);
         public static readonly Color Slot = new Color(1f, 1f, 1f, 0.12f);
@@ -108,6 +112,25 @@ namespace Game.View
                     SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
             }
             return Image(name, parent, color, _rounded);
+        }
+
+        /// <summary>Nền gỗ sẫm dùng chung cho thanh thao tác, dải người chơi và bong bóng thông tin.</summary>
+        public static Image WoodSurface(string name, Transform parent)
+        {
+            var surface = Surface(name, parent, Wood);
+            var rim = Image("WoodRim", surface.transform, new Color(0.80f, 0.58f, 0.29f, 0.50f));
+            rim.raycastTarget = false;
+            rim.rectTransform.anchorMin = new Vector2(0, 1);
+            rim.rectTransform.anchorMax = Vector2.one;
+            rim.rectTransform.offsetMin = new Vector2(14, -3);
+            rim.rectTransform.offsetMax = new Vector2(-14, -1);
+            var edge = Image("WoodEdge", surface.transform, new Color(0.05f, 0.03f, 0.02f, 0.65f));
+            edge.raycastTarget = false;
+            edge.rectTransform.anchorMin = Vector2.zero;
+            edge.rectTransform.anchorMax = new Vector2(1, 0);
+            edge.rectTransform.offsetMin = new Vector2(14, 1);
+            edge.rectTransform.offsetMax = new Vector2(-14, 4);
+            return surface;
         }
 
         public static Image Ellipse(string name, Transform parent, Color color)

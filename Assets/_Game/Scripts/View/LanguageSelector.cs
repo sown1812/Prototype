@@ -20,13 +20,13 @@ namespace Game.View
                 ? Ui.Rect("LanguageSelector", canvas).Place(1, 1, new Vector2(-20, -16), new Vector2(200, 56))
                 : Ui.Rect("LanguageSelector", canvas).Place(1, 1, new Vector2(-56, -40), new Vector2(300, 82));
             var selector = root.gameObject.AddComponent<LanguageSelector>();
-            var plate = Ui.Surface("LanguagePlate", root, Ui.Paper);
+            var plate = Ui.WoodSurface("LanguagePlate", root);
             plate.rectTransform.Place(0.5f, 0.5f, Vector2.zero, compact ? new Vector2(212, 64) : new Vector2(316, 96));
             plate.raycastTarget = false;
             Ui.Elevate(plate, 3f);
             if (!compact)
             {
-                var title = Ui.LocalizedText("Language", root, "language", 18, Ui.Muted, TextAnchor.MiddleLeft);
+                var title = Ui.LocalizedText("Language", root, "language", 18, Ui.OnWoodMuted, TextAnchor.MiddleLeft);
                 title.rectTransform.Place(0, 1, Vector2.zero, new Vector2(300, 32));
             }
             selector._vietnamese = Ui.Button("Vietnamese", root, compact ? "VI" : "Tiếng Việt", Ui.Accent,
@@ -47,10 +47,10 @@ namespace Game.View
         {
             if (_vietnamese == null) return;
             bool vi = Localization.Language == GameLanguage.Vietnamese;
-            _vietnamese.targetGraphic.color = vi ? Ui.Accent : new Color(0.82f, 0.85f, 0.82f);
-            _english.targetGraphic.color = vi ? new Color(0.82f, 0.85f, 0.82f) : Ui.Accent;
-            _vietnamese.GetComponentInChildren<Text>().color = vi ? Color.white : Ui.Dark;
-            _english.GetComponentInChildren<Text>().color = vi ? Ui.Dark : Color.white;
+            _vietnamese.targetGraphic.color = vi ? Ui.Accent : Ui.WoodRaised;
+            _english.targetGraphic.color = vi ? Ui.WoodRaised : Ui.Accent;
+            _vietnamese.GetComponentInChildren<Text>().color = vi ? Ui.OnWood : Ui.OnWoodMuted;
+            _english.GetComponentInChildren<Text>().color = vi ? Ui.OnWoodMuted : Ui.OnWood;
         }
     }
 }

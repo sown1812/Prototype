@@ -150,3 +150,7 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 - [x] [VIEW] Trận: hàng quân đứng trên bãi cỏ, tên đội dưới hàng quân, băng-rôn đổi màu thắng/thua/hòa, số sát thương viền đậm trên ảnh quân.
 - [x] [VIEW] Kết quả: nền ảnh, huy chương vàng/bạc/đồng/xám theo hạng, sao bay khi về nhất.
 - [x] [DATA] Art 25 quân + 4 đồ ăn bằng ChatGPT theo `ART_PROMPTS_CHATGPT.md`.
+
+## Khung UI và thông tin quân — 2026-10-20
+- [x] [VIEW] Thay khung giấy trắng ở thanh dưới, dải người chơi và bộ chọn ngôn ngữ bằng nền gỗ sẫm, chữ sáng.
+- [x] [VIEW] Thông tin quân/đồ ăn hiện trong bong bóng cạnh ô đang chọn, tự tránh mép màn và không chặn mua/kéo thả.

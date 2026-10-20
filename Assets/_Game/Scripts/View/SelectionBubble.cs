@@ -1,0 +1,183 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Game.View
+{
+    /// <summary>Thông tin của ô đang chọn; bám cạnh ô, tránh mép màn và không chặn mua/kéo thả.</summary>
+    public sealed class SelectionBubble : MonoBehaviour
+    {
+        private const float Gap = 44f;
+        private const float Padding = 22f;
+        private RectTransform _root;
+        private RectTransform _parent;
+        private RectTransform _footer;
+        private RectTransform _target;
+        private RectTransform[] _obstacles;
+        private RectTransform _pointer;
+        private Text _title;
+        private Text _meta;
+        private Text _description;
+        private float _topInset;
+        private readonly Vector3[] _corners = new Vector3[4];
+
+        public static SelectionBubble Create(RectTransform parent, RectTransform footer, float topInset, RectTransform[] obstacles)
+        {
+            var panel = Ui.WoodSurface("UnitDetails", parent);
+            panel.raycastTarget = false;
+            panel.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(410, 220));
+            Ui.Elevate(panel, 7f);
+            var group = panel.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            var bubble = panel.gameObject.AddComponent<SelectionBubble>();
+            bubble._root = panel.rectTransform;
+            bubble._parent = parent;
+            bubble._footer = footer;
+            bubble._topInset = topInset;
+            bubble._obstacles = obstacles;
+            var pointerRect = Ui.Rect("Pointer", panel.transform);
+            var pointer = pointerRect.gameObject.AddComponent<BubblePointer>();
+            pointer.color = Ui.Wood;
+            pointer.raycastTarget = false;
+            pointerRect.Place(0.5f, 0.5f, Vector2.zero, new Vector2(28, 18));
+            bubble._pointer = pointerRect;
+            bubble._title = Ui.Text("Name", panel.transform, "", 29, Ui.OnWood, TextAnchor.UpperLeft);
+            Ui.Emphasize(bubble._title);
+            bubble._meta = Ui.Text("Meta", panel.transform, "", 18, Ui.Gold, TextAnchor.UpperLeft);
+            bubble._description = Ui.Text("Info", panel.transform, "", 22, Ui.OnWood, TextAnchor.UpperLeft);
+            bubble.Hide();
+            return bubble;
+        }
+
+        public void Show(RectTransform target, string title, string meta, string description)
+        {
+            _target = target;
+            _title.text = title;
+            _meta.text = meta;
+            _description.text = description;
+            gameObject.SetActive(true);
+            transform.SetAsLastSibling();
+            FitContent();
+            Position();
+        }
+
+        public void Hide()
+        {
+            _target = null;
+            gameObject.SetActive(false);
+        }
+
+        private Rect Viewport()
+        {
+            var area = _parent.rect;
+            // Also support previews/tests before their canvas has received a layout pass.
+            if (area.width < 320 || area.height < 320)
+            {
+                var reference = ScreenLayout.Portrait ? ScreenLayout.PortraitReference
+                    : ScreenLayout.Compact ? ScreenLayout.CompactReference : ScreenLayout.DesktopReference;
+                area = new Rect(-reference / 2, reference);
+            }
+            float bottom = _footer != null ? Bounds(_footer).yMax + 16 : area.yMin + 16;
+            return Rect.MinMaxRect(area.xMin + 18, bottom, area.xMax - 18, area.yMax - _topInset);
+        }
+
+        private void FitContent()
+        {
+            float width = Mathf.Min(ScreenLayout.Portrait ? 420 : 410, Viewport().width);
+            _root.sizeDelta = new Vector2(width, 240);
+            float inner = width - 2 * Padding;
+            SetTextRect(_title, Padding, inner, 44);
+            float titleHeight = Mathf.Max(38, _title.preferredHeight);
+            SetTextRect(_title, Padding, inner, titleHeight);
+            float metaTop = Padding + titleHeight + 2;
+            SetTextRect(_meta, metaTop, inner, 28);
+            float descriptionTop = metaTop + 36;
+            SetTextRect(_description, descriptionTop, inner, 100);
+            float descriptionHeight = _description.preferredHeight + 4;
+            _root.sizeDelta = new Vector2(width, descriptionTop + descriptionHeight + Padding);
+            SetTextRect(_description, descriptionTop, inner, descriptionHeight);
+        }
+
+        private static void SetTextRect(Text text, float top, float width, float height)
+        {
+            text.rectTransform.Place(0, 1, new Vector2(Padding, -top), new Vector2(width, height));
+        }
+
+        private void LateUpdate()
+        {
+            if (_target == null || !_target.gameObject.activeInHierarchy) { Hide(); return; }
+            // Screen size and safe area can change while the same item remains selected.
+            if (!Mathf.Approximately(_root.rect.width, Mathf.Min(ScreenLayout.Portrait ? 420 : 410, Viewport().width))) FitContent();
+            Position();
+        }
+
+        private Rect Bounds(RectTransform rect)
+        {
+            rect.GetWorldCorners(_corners);
+            Vector2 min = _parent.InverseTransformPoint(_corners[0]);
+            Vector2 max = min;
+            for (int i = 1; i < 4; i++)
+            {
+                Vector2 point = _parent.InverseTransformPoint(_corners[i]);
+                min = Vector2.Min(min, point);
+                max = Vector2.Max(max, point);
+            }
+            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+        }
+
+        private void Position()
+        {
+            if (_target == null) return;
+            var target = Bounds(_target);
+            var viewport = Viewport();
+            var size = _root.rect.size;
+            var half = size / 2;
+            var best = Vector2.zero;
+            float bestScore = float.PositiveInfinity;
+            // Prefer above/below; shifting to either edge can keep adjacent pets visible.
+            for (int side = 0; side < 4; side++)
+                for (int alignment = 0; alignment < (side < 2 ? 3 : 1); alignment++)
+                {
+                    float x = alignment == 0 ? target.center.x : alignment == 1 ? target.xMin + half.x : target.xMax - half.x;
+                    var desired = side == 0 ? new Vector2(x, target.yMax + Gap + half.y)
+                        : side == 1 ? new Vector2(x, target.yMin - Gap - half.y)
+                        : side == 2 ? new Vector2(target.xMax + Gap + half.x, target.center.y)
+                        : new Vector2(target.xMin - Gap - half.x, target.center.y);
+                    var center = new Vector2(Mathf.Clamp(desired.x, viewport.xMin + half.x, viewport.xMax - half.x),
+                        Mathf.Clamp(desired.y, viewport.yMin + half.y, viewport.yMax - half.y));
+                    var candidate = new Rect(center - half, size);
+                    float score = Overlap(candidate, target) * 1000 + (desired - center).sqrMagnitude * 0.1f + side * 12;
+                    if (_obstacles != null)
+                        foreach (var obstacle in _obstacles)
+                            if (obstacle != null && obstacle.gameObject.activeInHierarchy && !obstacle.IsChildOf(_target))
+                                score += Overlap(candidate, Bounds(obstacle));
+                    if (score >= bestScore) continue;
+                    bestScore = score;
+                    best = center;
+                }
+            _root.anchoredPosition = best - _parent.rect.center;
+            var offset = target.center - best;
+            float pointerX = Mathf.Clamp(offset.x, -half.x + 28, half.x - 28);
+            float pointerY = Mathf.Clamp(offset.y, -half.y + 28, half.y - 28);
+            if (target.yMax <= best.y - half.y + 1)
+            {
+                _pointer.anchoredPosition = new Vector2(pointerX, -half.y - 8);
+                _pointer.localRotation = Quaternion.identity;
+            }
+            else if (target.yMin >= best.y + half.y - 1)
+            {
+                _pointer.anchoredPosition = new Vector2(pointerX, half.y + 8);
+                _pointer.localRotation = Quaternion.Euler(0, 0, 180);
+            }
+            else
+            {
+                _pointer.anchoredPosition = new Vector2(offset.x > 0 ? half.x + 8 : -half.x - 8, pointerY);
+                _pointer.localRotation = Quaternion.Euler(0, 0, offset.x > 0 ? 90 : -90);
+            }
+        }
+
+        private static float Overlap(Rect a, Rect b)
+            => Mathf.Max(0, Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin))
+                * Mathf.Max(0, Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin));
+    }
+}
