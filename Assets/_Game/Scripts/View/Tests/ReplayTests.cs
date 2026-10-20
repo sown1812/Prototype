@@ -292,5 +292,60 @@ namespace Game.View.Tests
                 yield return CapturePreview("battle-summon-" + language);
             }
         }
+
+        [UnityTest]
+        public IEnumerator BattleCardsContainTheirLabelsAndHideThemThroughoutMelee()
+        {
+            var a = new BattleUnit(0, BattleSide.A, _db.Find("mosquito").ToDef(), 1, 4);
+            var b = new BattleUnit(100, BattleSide.B, _db.Find("mosquito").ToDef(), 1, 4);
+            var replay = new BattleResult(new List<BattleEvent> {
+                BattleEvent.AttackEvent(0, 100), BattleEvent.DamageEvent(0, 100, 1, 1, 3),
+                BattleEvent.DamageEvent(100, 0, 1, 1, 3), BattleEvent.EndEvent(BattleOutcome.Draw)
+            }, BattleOutcome.Draw, 1, new[] { new BattleUnitSnapshot(a) }, new[] { new BattleUnitSnapshot(b) });
+            var battle = BattleView.Create((RectTransform)_root.transform, _db, _abilities, _skin);
+            bool finished = false; battle.Finished += () => finished = true;
+            battle.Play(replay, RoundOutcome.Draw);
+            var units = battle.GetComponentsInChildren<UnitView>();
+            foreach (var unit in units)
+            {
+                var card = (RectTransform)unit.transform.Find("BattleCard");
+                Assert.That(card.gameObject.activeSelf, Is.True);
+                foreach (var name in new[] { "NamePlate", "MetaPlate", "Body", "Atk", "Hp" })
+                {
+                    var rect = (RectTransform)unit.transform.Find(name);
+                    var corners = new Vector3[4]; rect.GetWorldCorners(corners);
+                    Assert.That(corners.All(c => card.rect.Contains((Vector2)card.InverseTransformPoint(c))), Is.True, name);
+                }
+            }
+            float deadline = Time.realtimeSinceStartup + 12;
+            while (units[0].transform.Find("NamePlate").gameObject.activeSelf && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(units.All(u => !u.transform.Find("NamePlate").gameObject.activeSelf && !u.transform.Find("MetaPlate").gameObject.activeSelf), Is.True);
+            Assert.That(units.All(u => u.transform.Find("Body").gameObject.activeSelf), Is.True);
+            float oldScale = Time.timeScale;
+            try { Time.timeScale = 0; yield return CapturePreview("battle-collision-Vietnamese"); }
+            finally { Time.timeScale = oldScale; }
+            while (!finished && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(finished, Is.True);
+            Assert.That(units.All(u => u.transform.Find("NamePlate").gameObject.activeSelf && u.transform.Find("MetaPlate").gameObject.activeSelf), Is.True);
+            yield return CapturePreview("battle-cards-Vietnamese");
+            Localization.SetLanguage(GameLanguage.English, false);
+            yield return CapturePreview("battle-cards-English");
+        }
+
+        [Test]
+        public void WinsKeepTheSameFormatBetweenPrepBattleAndLanguageChanges()
+        {
+            var hud = HudView.Create((RectTransform)_root.transform, _skin);
+            var state = new PlayerState();
+            var wins = hud.transform.Find("Stat2/Value").GetComponent<Text>();
+            foreach (var language in new[] { GameLanguage.Vietnamese, GameLanguage.English })
+            {
+                Localization.SetLanguage(language, false);
+                state.Wins = 0; hud.Refresh(state, 30); Assert.That(wins.text, Is.EqualTo("0"));
+                hud.Refresh(state, -1); Assert.That(wins.text, Is.EqualTo("0"));
+                state.Wins = 7; hud.Refresh(state, 5); Assert.That(wins.text, Is.EqualTo("7"));
+                hud.Refresh(state, -1); Assert.That(wins.text, Is.EqualTo("7"));
+            }
+        }
     }
 }

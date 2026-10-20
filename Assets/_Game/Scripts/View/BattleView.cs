@@ -13,6 +13,7 @@ namespace Game.View
     {
         private const float Spacing = 180f;
         private const float FrontX = 130f;
+        private const float CompactFieldScale = 0.82f;
 
         public event Action Finished;
 
@@ -52,20 +53,20 @@ namespace Game.View
             v._abilities = abilities;
             v._skin = skin;
 
-            var bg = Ui.Image("Background", root, skin != null && skin.battleBackground != null ? Color.white : new Color(0.45f, 0.7f, 0.9f),
-                skin != null ? skin.battleBackground : null);
-            bg.rectTransform.Stretch();
-            bg.preserveAspect = false;
-            bg.raycastTarget = false;
+            // Scenery covers the whole screen even when the battle itself sits inside the safe area.
+            bool compact = ScreenLayout.Compact;
+            var scenery = Ui.Rect("Scenery", root).Stretch();
+            FullBleed.Apply(scenery);
+            var bg = Ui.Background("Background", scenery, skin != null ? skin.battleBackground : null, new Color(0.45f, 0.7f, 0.9f));
             bg.rectTransform.offsetMin = new Vector2(-18, -12);
             bg.rectTransform.offsetMax = new Vector2(18, 12);
             v._farScenery = bg.rectTransform;
 
             // A clipped foreground layer reuses the background art with stronger motion.
-            var nearMask = Ui.Rect("NearScenery", root).Stretch();
+            var nearMask = Ui.Rect("NearScenery", scenery).Stretch();
             nearMask.anchorMax = new Vector2(1, 0.46f);
             nearMask.gameObject.AddComponent<RectMask2D>();
-            var near = Ui.Image("NearBackground", nearMask, bg.color, bg.sprite);
+            var near = Ui.Background("NearBackground", nearMask, bg.sprite, bg.color);
             near.raycastTarget = false;
             near.preserveAspect = false;
             near.rectTransform.anchorMin = Vector2.zero;
@@ -76,11 +77,12 @@ namespace Game.View
 
             var plane = Ui.Rect("ArenaPlane", root);
             plane.Place(0.5f, 0.5f, new Vector2(0, -83), new Vector2(1870, 230));
+            if (compact) plane.localScale = new Vector3(CompactFieldScale, CompactFieldScale, 1);
             var surface = plane.gameObject.AddComponent<ArenaPlane>();
             surface.color = new Color(0.29f, 0.48f, 0.25f, 0.48f);
             surface.raycastTarget = false;
 
-            var ground = Ui.Image("Ground", root, new Color(0.35f, 0.6f, 0.3f));
+            var ground = Ui.Image("Ground", scenery, new Color(0.35f, 0.6f, 0.3f));
             ground.rectTransform.anchorMin = Vector2.zero;
             ground.rectTransform.anchorMax = new Vector2(1, 0.42f);
             ground.rectTransform.offsetMin = ground.rectTransform.offsetMax = Vector2.zero;
@@ -89,19 +91,23 @@ namespace Game.View
             var you = Ui.Text("You", root, "", 30, Color.white);
             LocalizedLabel.Bind(you, () => v._spectatingSubject == null ? Localization.Get("you") : Localization.Format("spectating", v._spectatingSubject));
             you.resizeTextForBestFit = true; you.resizeTextMinSize = 18; you.resizeTextMaxSize = 30;
-            you.rectTransform.Place(0.5f, 0.5f, new Vector2(-500, 160), new Vector2(400, 60));
+            // Compact: banner drops below the phone HUD + player strip, team titles flank it above the cards.
+            you.rectTransform.Place(0.5f, 0.5f, compact ? new Vector2(-590, 200) : new Vector2(-500, 160), new Vector2(380, 60));
             Ui.Emphasize(you);
             Ui.Outline(you);
             var enemy = Ui.Text("Enemy", root, "", 30, Color.white);
             LocalizedLabel.Bind(enemy, () => (v._opponentName ?? Localization.Get("enemy")) + (v._ghost ? " " + Localization.Get("ghost") : ""));
-            enemy.rectTransform.Place(0.5f, 0.5f, new Vector2(500, 160), new Vector2(400, 60));
+            enemy.rectTransform.Place(0.5f, 0.5f, compact ? new Vector2(590, 200) : new Vector2(500, 160), new Vector2(380, 60));
             Ui.Emphasize(enemy);
             Ui.Outline(enemy);
 
             v._field = Ui.Rect("Field", root).Stretch();
+            // Phones are narrower in canvas units: shrink the lineup (and its effects) together.
+            if (compact) v._field.localScale = new Vector3(CompactFieldScale, CompactFieldScale, 1);
 
             var bannerPanel = Ui.Surface("BannerPanel", root, Ui.Panel);
-            bannerPanel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 250), new Vector2(1000, 80));
+            Ui.Elevate(bannerPanel, 6f);
+            bannerPanel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, compact ? 200 : 250), new Vector2(compact ? 760 : 1000, 80));
             bannerPanel.raycastTarget = false;
             v._banner = Ui.Text("Banner", bannerPanel.transform, "", 42, Color.white);
             v._banner.rectTransform.Stretch();
@@ -109,7 +115,8 @@ namespace Game.View
 
             v._speedButton = Ui.Button("Speed", root, "", Ui.Secondary, v.ToggleSpeed, skin != null ? skin.button : null);
             Ui.Localize(v._speedButton, () => Localization.Format("speed", v._speed));
-            ((RectTransform)v._speedButton.transform).Place(1f, 0f, new Vector2(-56, 56), new Vector2(248, 78));
+            if (compact) ((RectTransform)v._speedButton.transform).Place(1f, 0f, new Vector2(-20, 20), new Vector2(220, 84));
+            else ((RectTransform)v._speedButton.transform).Place(1f, 0f, new Vector2(-56, 56), new Vector2(248, 78));
             return v;
         }
 
@@ -169,6 +176,7 @@ namespace Game.View
             v.BattleId = s.Id;
             v.AnimationSpeed = _speed;
             v.Set(s.Def, s.Attack, s.Health, _db.Find(s.Def.Id));
+            v.SetBattlePresentation(true);
             v.SetLevel(s.Level, -1);
             v.Face((s.Side == BattleSide.A) == _selfIsA);
             _views[s.Id] = v;
@@ -229,6 +237,8 @@ namespace Game.View
             if (_frontA != null) StartCoroutine(Fx.Hop(_frontA.Rect, _homeA, 0.16f, 12, () => _speed));
             if (_frontB != null) StartCoroutine(Fx.Hop(_frontB.Rect, _homeB, 0.16f, 12, () => _speed));
             yield return Wait(0.16f);
+            if (_frontA != null) _frontA.SetNameVisible(true);
+            if (_frontB != null) _frontB.SetNameVisible(true);
             _frontA = _frontB = null;
         }
 
@@ -272,11 +282,13 @@ namespace Game.View
                         _frontB = Get(e.TargetId);
                         if (_frontA != null)
                         {
+                            _frontA.SetNameVisible(false);
                             _homeA = _frontA.Rect.anchoredPosition;
                             StartCoroutine(Fx.Hop(_frontA.Rect, new Vector2(_selfIsA ? -64 : 64, _homeA.y), 0.18f, 36, () => _speed));
                         }
                         if (_frontB != null)
                         {
+                            _frontB.SetNameVisible(false);
                             _homeB = _frontB.Rect.anchoredPosition;
                             StartCoroutine(Fx.Hop(_frontB.Rect, new Vector2(_selfIsA ? 64 : -64, _homeB.y), 0.18f, 36, () => _speed));
                         }

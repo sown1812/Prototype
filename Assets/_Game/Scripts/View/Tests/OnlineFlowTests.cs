@@ -174,6 +174,205 @@ namespace Game.View.Tests
             Assert.That(view.GetComponentsInChildren<Text>().Any(t => t.name == "Value" && t.text == "0s"), Is.True);
         }
 
+        [UnityTest]
+        public IEnumerator PrivateLobbyOnlyLetsTheHostStartAndCopiesTheRoomCode()
+        {
+            var fake = new FakeSession(_db);
+            var view = OnlineGameController.Create((RectTransform)_root.transform, _db, _skin, () => fake);
+            view.Menu.ServerInput.text = "ws://localhost:5080/ws";
+            yield return Capture("private-menu-Vietnamese");
+            Localization.SetLanguage(GameLanguage.English, false);
+            yield return Capture("private-menu-English");
+            Button(view.Menu, "CreateRoom").onClick.Invoke();
+            Assert.That(fake.CreatedRooms, Is.EqualTo(1)); Assert.That(fake.QuickMatches, Is.Zero);
+            var lobby = new LobbyDto { roomId = "ABC123", isPrivate = true, startsIn = -1, players = Players().Take(2).ToArray() };
+            fake.EmitLobby(lobby);
+            Assert.That(Button(view.Menu, "StartRoom").gameObject.activeSelf, Is.False);
+            Assert.That(Text(view.Menu, "LobbyCountdown").text, Is.EqualTo(Localization.Get("waiting_host")));
+            fake.IsHost = true; fake.EmitLobby(lobby);
+            Assert.That(Button(view.Menu, "StartRoom").gameObject.activeSelf, Is.True);
+            Button(view.Menu, "StartRoom").onClick.Invoke(); Assert.That(fake.RoomStarts, Is.EqualTo(1));
+            string clipboard = GUIUtility.systemCopyBuffer;
+            try { Button(view.Menu, "CopyRoom").onClick.Invoke(); Assert.That(GUIUtility.systemCopyBuffer, Is.EqualTo("ABC123")); }
+            finally { GUIUtility.systemCopyBuffer = clipboard; }
+            yield return Capture("private-lobby-English");
+            Localization.SetLanguage(GameLanguage.Vietnamese, false);
+            Assert.That(Text(view.Menu, "LobbyCountdown").text, Is.EqualTo("Chờ chủ phòng bắt đầu"));
+            yield return Capture("private-lobby-Vietnamese");
+        }
+
+        [Test]
+        public void JoiningValidatesAndNormalizesTheCodeBeforeConnecting()
+        {
+            var fake = new FakeSession(_db);
+            var view = OnlineGameController.Create((RectTransform)_root.transform, _db, _skin, () => fake);
+            view.Menu.ServerInput.text = "ws://localhost:5080/ws";
+            view.Menu.RoomInput.text = "ABC"; Button(view.Menu, "JoinRoom").onClick.Invoke();
+            Assert.That(view.Session, Is.Null); Assert.That(Text(view.Menu, "MenuMessage").text, Is.EqualTo(Localization.Get("invalid_room")));
+            view.Menu.RoomInput.text = "a!c123"; Button(view.Menu, "JoinRoom").onClick.Invoke(); Assert.That(view.Session, Is.Null);
+            view.Menu.RoomInput.text = "abc123"; Button(view.Menu, "JoinRoom").onClick.Invoke();
+            Assert.That(fake.JoinedCode, Is.EqualTo("ABC123")); Assert.That(fake.QuickMatches, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator RejoinRestartsAnInterruptedReplayAndKeepsActionsBlockedUntilServerState()
+        {
+            var fake = new FakeSession(_db);
+            var view = OnlineGameController.Create((RectTransform)_root.transform, _db, _skin, () => fake);
+            view.Menu.ServerInput.text = "ws://localhost:5080/ws"; view.FindMatch();
+            fake.Emit(State("Prep", 2, Players()));
+            var replay = EmptyReplay(BattleOutcome.Draw);
+            var dto = new BattleDto { round = 2, selfIsA = true, outcome = "draw" };
+            fake.EmitBattle(dto, replay);
+            fake.EmitReconnect(1); fake.EmitReconnect(2);
+            Assert.That(view.transform.Find("ReconnectOverlay").gameObject.activeSelf, Is.True);
+            Assert.That(view.Battle.gameObject.activeSelf, Is.False);
+            Assert.That(Button(view.Prep, "Ready").interactable, Is.False);
+            Localization.SetLanguage(GameLanguage.English, false);
+            Assert.That(Text(view, "ReconnectMessage").text, Is.EqualTo("Reconnecting… (attempt 2/3)"));
+            yield return Capture("reconnecting-English");
+            fake.EmitRejoined();
+            Assert.That(view.transform.Find("ReconnectOverlay").gameObject.activeSelf, Is.False);
+            fake.Emit(State("Battle", 2, Players())); fake.EmitBattle(dto, replay); fake.EmitBattle(dto, replay);
+            Assert.That(view.Battle.gameObject.activeSelf, Is.True);
+            float deadline = Time.realtimeSinceStartup + 10;
+            while (fake.BattleDones == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(fake.BattleDones, Is.EqualTo(1)); Assert.That(fake.QuickMatches, Is.EqualTo(1));
+            fake.EmitReconnect(3); fake.Drop();
+            Assert.That(view.transform.Find("ReconnectOverlay").gameObject.activeSelf, Is.False);
+            Assert.That(fake.Disposed, Is.True);
+            fake.EmitReconnect(1);
+            Assert.That(view.transform.Find("ReconnectOverlay").gameObject.activeSelf, Is.False, "Disposed sessions must be unsubscribed.");
+        }
+
+        [UnityTest]
+        public IEnumerator EliminatedPlayersChooseASubjectAndCanSwitchReplayInTheSameRound()
+        {
+            var fake = new FakeSession(_db);
+            var view = OnlineGameController.Create((RectTransform)_root.transform, _db, _skin, () => fake);
+            view.Menu.ServerInput.text = "ws://localhost:5080/ws"; view.FindMatch();
+            var players = Players(); players[0].eliminated = true; players[0].hp = 0;
+            var state = State("Battle", 4, players); state.hp = 0; fake.Emit(state);
+            Assert.That(Button(view.Players, "Player0").interactable, Is.False);
+            Button(view.Players, "Player0").onClick.Invoke(); Assert.That(fake.WatchedPlayers, Is.Empty);
+            Button(view.Players, "Player1").onClick.Invoke(); Assert.That(fake.WatchedPlayers, Is.EqualTo(new[] { "other" }));
+            var dto = new BattleDto { round = 4, spectating = true, subjectId = "other", subjectName = "Đối thủ", opponentName = "Bot", outcome = "loss", hpLoss = 3 };
+            fake.EmitBattle(dto, EmptyReplay(BattleOutcome.SideAWins));
+            Assert.That(Text(view.Battle, "You").text, Is.EqualTo("Đang xem: Đối thủ"));
+            dto.subjectId = "bot"; dto.subjectName = "Bot Tý";
+            fake.EmitBattle(dto, EmptyReplay(BattleOutcome.SideAWins));
+            Assert.That(Text(view.Battle, "You").text, Is.EqualTo("Đang xem: Bot Tý"));
+            Localization.SetLanguage(GameLanguage.English, false);
+            Assert.That(Text(view.Battle, "You").text, Is.EqualTo("Watching: Bot Tý"));
+            float deadline = Time.realtimeSinceStartup + 10;
+            while (fake.BattleDones == 0 && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(Text(view.Battle, "Banner").text, Is.EqualTo(Localization.Get("loss_plain")));
+            Assert.That(fake.Shop.State.Hp, Is.Zero); Assert.That(fake.BattleDones, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator LeaderboardShowsServerRankingAndResultShowsRatingChange()
+        {
+            var fake = new FakeSession(_db);
+            var view = OnlineGameController.Create((RectTransform)_root.transform, _db, _skin, () => fake);
+            view.Menu.ServerInput.text = "ws://localhost:5080/ws";
+            Button(view.Menu, "OpenLeaderboard").onClick.Invoke();
+            Assert.That(fake.ProfileRequests, Is.EqualTo(1)); Assert.That(fake.LeaderboardRequests, Is.EqualTo(1)); Assert.That(fake.QuickMatches, Is.Zero);
+            Assert.That(view.Leaderboard.gameObject.activeSelf, Is.True);
+            Assert.That(Text(view.Leaderboard, "Message").text, Is.EqualTo(Localization.Get("leaderboard_loading")));
+            fake.EmitProfile(new ProfileDto { id = "me", name = "Kiểm thử", rating = 1120, tier = "gold", rank = 2, games = 5, firsts = 2, topTwo = 3,
+                recent = new[] { new MatchHistoryDto { placement = 1, ratingBefore = 1100, ratingAfter = 1120, rounds = 13 } } });
+            fake.EmitLeaderboard(new[] {
+                new LeaderboardEntryDto { rank = 1, id = "top", name = "Minh", rating = 1310, tier = "platinum", games = 9, firsts = 5 },
+                new LeaderboardEntryDto { rank = 2, id = "me", name = "Kiểm thử", rating = 1120, tier = "gold", games = 5, firsts = 2 } });
+            Assert.That(Text(view.Leaderboard, "Profile").text, Is.EqualTo("Bạn: 1120 điểm · Vàng · hạng #2"));
+            Assert.That(Text(view.Leaderboard, "Row0").text, Does.Contain("Minh"));
+            Assert.That(Text(view.Leaderboard, "EntryTier0").text, Is.EqualTo("Bạch kim"));
+            Assert.That(Text(view.Leaderboard, "Recent0").text, Does.Contain("1100 → 1120"));
+            Assert.That(Text(view.Leaderboard, "Message").text, Is.Empty);
+            yield return Capture("leaderboard-Vietnamese");
+            Localization.SetLanguage(GameLanguage.English, false);
+            Assert.That(Text(view.Leaderboard, "Profile").text, Is.EqualTo("You: 1120 pts · Gold · rank #2"));
+            yield return Capture("leaderboard-English");
+            Button(view.Leaderboard, "CloseLeaderboard").onClick.Invoke();
+            Assert.That(view.Leaderboard.gameObject.activeSelf, Is.False); Assert.That(fake.Disposed, Is.True);
+
+            var second = new FakeSession(_db);
+            view = OnlineGameController.Create((RectTransform)_root.transform, _db, _skin, () => second);
+            view.Menu.ServerInput.text = "ws://localhost:5080/ws"; view.FindMatch();
+            second.EmitResult(new ResultDto { placement = 2, standings = Players(), ratingBefore = 1000, ratingAfter = 1007, tier = "silver" });
+            Assert.That(Text(view.Result, "Detail").text, Does.Contain("Rating 1000 → 1007 (+7) · Silver"));
+        }
+
+        [Test]
+        public void LeaderboardFailureKeepsAnActionableRetryAndReconnectsWithFreshSubscriptions()
+        {
+            var first = new FakeSession(_db);
+            var second = new FakeSession(_db);
+            int connections = 0;
+            var view = OnlineGameController.Create((RectTransform)_root.transform, _db, _skin, () => connections++ == 0 ? first : second);
+            view.Menu.ServerInput.text = "ws://localhost:5080/ws";
+            view.OpenLeaderboard(); first.Fail("failed");
+            Assert.That(first.Disposed, Is.True);
+            Assert.That(view.Leaderboard.gameObject.activeSelf, Is.True);
+            Assert.That(Button(view.Leaderboard, "RetryLeaderboard").gameObject.activeSelf, Is.True);
+            Button(view.Leaderboard, "RetryLeaderboard").onClick.Invoke();
+            Assert.That(second.ProfileRequests, Is.EqualTo(1));
+            Assert.That(second.LeaderboardRequests, Is.EqualTo(1));
+            first.EmitLeaderboard(new[] { new LeaderboardEntryDto { name = "Stale data" } });
+            Assert.That(Text(view.Leaderboard, "Message").text, Is.EqualTo(Localization.Get("leaderboard_loading")));
+            second.EmitProfile(new ProfileDto { name = "Fresh", tier = "gold" });
+            second.EmitLeaderboard(Array.Empty<LeaderboardEntryDto>());
+            Assert.That(Text(view.Leaderboard, "Message").text, Is.EqualTo(Localization.Get("leaderboard_empty")));
+            Button(view.Leaderboard, "RankingPlay").onClick.Invoke();
+            Assert.That(second.QuickMatches, Is.EqualTo(1));
+            Assert.That(view.Leaderboard.gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
+        public void PendingReadyHasFeedbackAndDoesNotSendRepeatedRequests()
+        {
+            var fake = new FakeSession(_db);
+            var view = OnlineGameController.Create((RectTransform)_root.transform, _db, _skin, () => fake);
+            view.Menu.ServerInput.text = "ws://localhost:5080/ws"; view.FindMatch();
+            fake.Emit(State("Prep", 11, Players()));
+            Button(view.Prep, "Ready").onClick.Invoke(); Button(view.Prep, "Ready").onClick.Invoke();
+            Assert.That(fake.Readies, Is.EqualTo(1));
+            Assert.That(Button(view.Prep, "Ready").GetComponentInChildren<Text>().text, Is.EqualTo(Localization.Get("sending_ready")));
+            var ready = State("Prep", 11, Players()); ready.ready = true; fake.Emit(ready);
+            Assert.That(Button(view.Prep, "Ready").GetComponentInChildren<Text>().text, Is.EqualTo(Localization.Get("cancel_ready")));
+            Button(view.Prep, "Ready").onClick.Invoke();
+            Assert.That(fake.Readies, Is.EqualTo(2));
+        }
+
+        [UnityTest]
+        public IEnumerator AudioSettingsSlidersUpdateServiceAndRefreshInBothLanguages()
+        {
+            var service = AudioService.Instance; float sfx = service.SfxVolume, music = service.MusicVolume;
+            bool hadSfx = PlayerPrefs.HasKey("Audio.Sfx"), hadMusic = PlayerPrefs.HasKey("Audio.Music");
+            try
+            {
+                var settings = AudioSettingsView.Create((RectTransform)_root.transform, _skin);
+                Button(settings, "Settings").onClick.Invoke();
+                Assert.That(settings.SfxSlider.value, Is.EqualTo(sfx)); Assert.That(settings.MusicSlider.value, Is.EqualTo(music));
+                settings.SfxSlider.value = 0.2f; settings.MusicSlider.value = 0.1f;
+                Assert.That(service.SfxVolume, Is.EqualTo(0.2f)); Assert.That(service.MusicVolume, Is.EqualTo(0.1f));
+                Localization.SetLanguage(GameLanguage.English, false);
+                Assert.That(Text(settings, "SfxVolumeCaption").text, Is.EqualTo("Sound effects"));
+                yield return Capture("settings-English");
+                Button(settings, "CloseSettings").onClick.Invoke();
+                Assert.That(settings.transform.Find("SettingsOverlay").gameObject.activeSelf, Is.False);
+            }
+            finally
+            {
+                service.SetSfxVolume(sfx); service.SetMusicVolume(music);
+                if (!hadSfx) PlayerPrefs.DeleteKey("Audio.Sfx"); if (!hadMusic) PlayerPrefs.DeleteKey("Audio.Music");
+                PlayerPrefs.Save();
+            }
+        }
+
+        private static BattleResult EmptyReplay(BattleOutcome outcome) => new BattleResult(new List<BattleEvent> { BattleEvent.EndEvent(outcome) }, outcome, 0, new BattleUnitSnapshot[0], new BattleUnitSnapshot[0]);
+
         private static PlayerSummaryDto[] Players() => new[] {
             new PlayerSummaryDto {id = "self", name = "Kiểm thử", hp = 10, wins = 2},
             new PlayerSummaryDto {id = "other", name = "Đối thủ", hp = 8, wins = 1, ready = true},
@@ -210,24 +409,43 @@ namespace Game.View.Tests
         {
             public event Action Connected; public event Action<LobbyDto> LobbyChanged; public event Action<StateDto> StateChanged;
             public event Action<BattleDto, BattleResult> BattleReceived; public event Action<ResultDto> GameOver; public event Action<string> Error; public event Action Disconnected;
+            public event Action<int> Reconnecting; public event Action Rejoined;
+            public event Action<ProfileDto> ProfileReceived; public event Action<LeaderboardEntryDto[]> LeaderboardReceived;
+            public int ProfileRequests, LeaderboardRequests;
             public readonly List<NetMessage> Messages = new List<NetMessage>();
             private readonly OnlineShop _shop;
             public IShopActions Shop => _shop;
+            public AbilityRegistry Abilities => null;
             public string PlayerId => "self";
             public bool DefsMatch { get; set; } = true;
+            public bool IsHost { get; set; }
+            public string RoomCode { get; private set; }
+            public int CreatedRooms, RoomStarts;
+            public string JoinedCode;
+            public readonly List<string> WatchedPlayers = new List<string>();
             public bool Disposed; public int QuickMatches, Readies, BattleDones;
             public FakeSession(UnitDatabase db) { _shop = new OnlineShop(NetUtil.DefsById(db.ToDefs()), AbilityRegistry.CreateDefault(), m => Messages.Add(m)); }
             public void Connect(string url, string name) => Connected?.Invoke();
             public void QuickMatch() => QuickMatches++;
+            public void CreateRoom() => CreatedRooms++;
+            public void JoinRoom(string code) => JoinedCode = code;
+            public void StartRoom() => RoomStarts++;
+            public void Spectate(string playerId) => WatchedPlayers.Add(playerId);
             public void ToggleReady() => Readies++;
             public void BattleDone() => BattleDones++;
+            public void RequestProfile() => ProfileRequests++;
+            public void RequestLeaderboard() => LeaderboardRequests++;
+            public void EmitProfile(ProfileDto p) => ProfileReceived?.Invoke(p);
+            public void EmitLeaderboard(LeaderboardEntryDto[] e) => LeaderboardReceived?.Invoke(e);
             public void Dispose() => Disposed = true;
             public void Emit(StateDto state) { _shop.Apply(state); StateChanged?.Invoke(state); }
-            public void EmitLobby(LobbyDto lobby) => LobbyChanged?.Invoke(lobby);
+            public void EmitLobby(LobbyDto lobby) { RoomCode = lobby.roomId; LobbyChanged?.Invoke(lobby); }
             public void EmitBattle(BattleDto dto, BattleResult result) => BattleReceived?.Invoke(dto, result);
             public void EmitResult(ResultDto result) => GameOver?.Invoke(result);
             public void Drop() => Disconnected?.Invoke();
             public void Fail(string error) => Error?.Invoke(error);
+            public void EmitReconnect(int attempt) => Reconnecting?.Invoke(attempt);
+            public void EmitRejoined() => Rejoined?.Invoke();
         }
     }
 }

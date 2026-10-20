@@ -8,7 +8,6 @@ namespace Game.View
     /// <summary>Thanh trên cùng: Vàng, Máu, Cúp, Vòng, Đồng hồ.</summary>
     public sealed class HudView : MonoBehaviour
     {
-        private bool _online;
         private Text _gold;
         /// <summary>Vị trí ô vàng – đích cho hiệu ứng xu bay.</summary>
         public RectTransform GoldAnchor => _gold != null ? _gold.rectTransform : null;
@@ -27,11 +26,13 @@ namespace Game.View
         public static HudView Create(RectTransform parent, UiSkin skin)
         {
             var bar = Ui.Surface("Hud", parent, Ui.Paper);
+            Ui.Elevate(bar, 6f);
             bar.rectTransform.anchorMin = new Vector2(0, 1);
             bar.rectTransform.anchorMax = new Vector2(1, 1);
             bar.rectTransform.pivot = new Vector2(0.5f, 1);
-            bar.rectTransform.sizeDelta = new Vector2(-64, 112);
-            bar.rectTransform.anchoredPosition = new Vector2(0, -24);
+            bool compact = ScreenLayout.Compact;
+            bar.rectTransform.sizeDelta = compact ? new Vector2(-16, 72) : new Vector2(-64, 112);
+            bar.rectTransform.anchoredPosition = compact ? new Vector2(0, -8) : new Vector2(0, -24);
 
             var v = bar.gameObject.AddComponent<HudView>();
             v._gold = Stat(bar.transform, 0, "gold", skin != null ? skin.iconGold : null);
@@ -44,33 +45,37 @@ namespace Game.View
 
         private static Text Stat(Transform parent, int slot, string label, Sprite icon)
         {
-            float x = 28 + slot * 248;
-            var root = Ui.Rect("Stat" + slot, parent).Place(0f, 0.5f, new Vector2(x, 0), new Vector2(232, 86));
+            // Compact (phone): shorter bar, tighter columns; captions stay so the round count keeps its name.
+            bool compact = ScreenLayout.Compact;
+            float width = compact ? 184 : 232;
+            float x = compact ? 16 + slot * 192 : 28 + slot * 248;
+            var root = Ui.Rect("Stat" + slot, parent).Place(0f, 0.5f, new Vector2(x, 0), new Vector2(width, compact ? 66 : 86));
             float textX = 12;
             if (icon != null)
             {
+                float iconSize = compact ? 44 : 52;
                 var img = Ui.Image("Icon", root, Color.white, icon);
-                img.rectTransform.Place(0f, 0.5f, Vector2.zero, new Vector2(52, 52));
+                img.rectTransform.Place(0f, 0.5f, Vector2.zero, new Vector2(iconSize, iconSize));
                 img.raycastTarget = false;
-                textX = 66;
+                textX = iconSize + (compact ? 10 : 14);
             }
-            var caption = Ui.LocalizedText("Caption", root, label, 19, Ui.Muted, TextAnchor.MiddleLeft);
-            caption.rectTransform.Place(0, 1, new Vector2(textX, -4), new Vector2(232 - textX, 26));
-            var t = Ui.Text("Value", root, "", 34, Ui.Dark, TextAnchor.MiddleLeft);
-            t.rectTransform.Place(0, 0, new Vector2(textX, 4), new Vector2(232 - textX, 60));
+            var caption = Ui.LocalizedText("Caption", root, label, compact ? 17 : 19, Ui.Muted, TextAnchor.MiddleLeft);
+            caption.rectTransform.Place(0, 1, new Vector2(textX, compact ? 0 : -2), new Vector2(width - textX, compact ? 24 : 34));
+            var t = Ui.Text("Value", root, "", compact ? 32 : 34, Ui.Dark, TextAnchor.MiddleLeft);
+            t.rectTransform.Place(0, 0, new Vector2(textX, compact ? 0 : 4), new Vector2(width - textX, compact ? 44 : 60));
             Ui.Emphasize(t);
             return t;
         }
 
         /// <summary>timeLeft &lt; 0 = ẩn đồng hồ.</summary>
-        public void Refresh(PlayerState p, float timeLeft, bool online = false)
+        public void Refresh(PlayerState p, float timeLeft)
         {
             if (p == null) return;
             _player = p;
             _timeLeft = timeLeft;
             if (_shownGold != p.Gold) { if (_shownGold != int.MinValue && isActiveAndEnabled) PunchValue(_gold); _shownGold = p.Gold; _gold.text = p.Gold.ToString(); }
             if (_shownHp != p.Hp) { if (_shownHp != int.MinValue && isActiveAndEnabled) PunchValue(_hp); _shownHp = p.Hp; _hp.text = p.Hp.ToString(); }
-            if (_shownWins != p.Wins || _online != online) { _shownWins = p.Wins; _online = online; _wins.text = online ? p.Wins.ToString() : p.Wins + " / " + GameRules.WinsToVictory; }
+            if (_shownWins != p.Wins) { _shownWins = p.Wins; _wins.text = p.Wins.ToString(); }
             if (_shownRound != p.Round) { _shownRound = p.Round; _round.text = p.Round.ToString("00"); }
             int seconds = timeLeft >= 0 ? Mathf.CeilToInt(timeLeft) : -1;
             if (_shownSeconds != seconds)
@@ -91,6 +96,6 @@ namespace Game.View
 
         private void OnEnable() => Localization.Changed += RefreshLanguage;
         private void OnDisable() => Localization.Changed -= RefreshLanguage;
-        private void RefreshLanguage() => Refresh(_player, _timeLeft, _online);
+        private void RefreshLanguage() => Refresh(_player, _timeLeft);
     }
 }

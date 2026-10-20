@@ -12,6 +12,9 @@ namespace Game.View
         public const float Size = 170f;
 
         private Image _body;
+        private Image _battleCard;
+        private RectTransform _shadow;
+        private Sprite _fallbackSprite;
         private Text _letter;
         private Text _name;
         private Text _attack;
@@ -19,11 +22,13 @@ namespace Game.View
         private Text _tier;
         private Text _zodiac;
         private Text _level;
+        private Image _metaPlate;
         private Image _flash;
         private GameObject _frozen;
         private int _displayLevel = 1;
         private int _displayExp;
         private bool _hasSprite;
+        private float _bodyHomeY = -18f;
         private float _idlePhase;
         private float _idleClock;
         private bool _statsInitialized;
@@ -51,11 +56,18 @@ namespace Game.View
             v.Rect = rt;
             v._idlePhase = Random.Range(0f, Mathf.PI * 2f);
 
+            v._battleCard = Ui.Surface("BattleCard", rt, new Color(0.96f, 0.97f, 0.92f, 0.96f));
+            v._battleCard.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 2), new Vector2(Size, 254));
+            v._battleCard.raycastTarget = false;
+            v._battleCard.gameObject.SetActive(false);
+
             var shadow = Ui.Ellipse("Shadow", rt, new Color(0.04f, 0.08f, 0.06f, 0.24f));
             shadow.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -70), new Vector2(112, 24));
+            v._shadow = shadow.rectTransform;
 
-            v._body = Ui.Image("Body", rt, Color.white);
-            v._body.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -8), new Vector2(126, 126));
+            v._body = Ui.Surface("Body", rt, Color.white);
+            v._fallbackSprite = v._body.sprite;
+            v._body.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -18), new Vector2(112, 112));
             v._body.raycastTarget = false;
 
             v._flash = Ui.Image("Flash", v._body.transform, new Color(1, 1, 1, 0));
@@ -63,13 +75,12 @@ namespace Game.View
             v._flash.raycastTarget = false;
 
             // Chữ cái không nằm trong Body để không bị lật khi Face(false).
-            v._letter = Ui.Text("Letter", rt, "", 64, new Color(1, 1, 1, 0.9f));
-            v._letter.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -8), new Vector2(126, 126));
-            v._letter.fontStyle = FontStyle.Bold;
-            Ui.Outline(v._letter);
+            v._letter = Ui.Text("Letter", rt, "", 52, Ui.Dark);
+            v._letter.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -18), new Vector2(112, 112));
+            Ui.Emphasize(v._letter);
 
             var namePlate = Ui.Surface("NamePlate", rt, Ui.Paper);
-            namePlate.rectTransform.Place(0.5f, 1, new Vector2(0, 28), new Vector2(158, 32));
+            namePlate.rectTransform.Place(0.5f, 1, new Vector2(0, 28), new Vector2(148, 32));
             namePlate.raycastTarget = false;
             v._name = Ui.Text("Name", namePlate.transform, "", 22, Ui.Dark);
             v._name.rectTransform.Stretch();
@@ -82,20 +93,21 @@ namespace Game.View
             v._zodiac.rectTransform.Place(0.5f, 0, new Vector2(0, 58), new Vector2(94, 22));
             v._zodiac.gameObject.SetActive(false);
 
-            var metaPlate = Ui.Surface("MetaPlate", rt, new Color(0.99f, 0.97f, 0.91f, 0.92f));
-            metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, -10), new Vector2(162, 46));
+            var metaPlate = Ui.Surface("MetaPlate", rt, Ui.Paper);
+            v._metaPlate = metaPlate;
+            metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, -10), new Vector2(148, 24));
             metaPlate.raycastTarget = false;
-            v._tier = Ui.Text("Tier", metaPlate.transform, "", 16, Ui.Muted, TextAnchor.MiddleLeft);
-            v._tier.rectTransform.Place(0, 0.5f, new Vector2(8, 8), new Vector2(34, 26));
+            v._tier = Ui.Text("Tier", metaPlate.transform, "", 14, Ui.Muted, TextAnchor.MiddleLeft);
+            v._tier.rectTransform.Place(0, 0.5f, new Vector2(8, 0), new Vector2(28, 24));
+            Ui.Emphasize(v._tier);
 
-            v._level = Ui.Text("Level", metaPlate.transform, "", 16, Ui.Accent, TextAnchor.MiddleRight);
-            v._level.rectTransform.Place(1, 0.5f, new Vector2(-8, 8), new Vector2(112, 26));
+            v._level = Ui.Text("Level", metaPlate.transform, "", 14, Ui.Accent, TextAnchor.MiddleRight);
+            v._level.rectTransform.Place(1, 0.5f, new Vector2(-8, 0), new Vector2(104, 24));
             Ui.Emphasize(v._level);
-            v._zodiac.transform.SetParent(metaPlate.transform, false);
-            v._zodiac.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -14), new Vector2(110, 22));
+            v._zodiac.rectTransform.Place(0.5f, 1, new Vector2(0, -36), new Vector2(110, 20));
 
             var frozen = Ui.Surface("Frozen", rt, new Color(0.78f, 0.92f, 0.99f));
-            frozen.rectTransform.Place(0.5f, 0f, new Vector2(0, 28), new Vector2(94, 28));
+            frozen.rectTransform.Place(1, 1, new Vector2(-11, -10), new Vector2(100, 24));
             frozen.raycastTarget = false;
             var frozenText = Ui.LocalizedText("Label", frozen.transform, "frozen", 16, Ui.Secondary);
             frozenText.rectTransform.Stretch();
@@ -103,23 +115,28 @@ namespace Game.View
             v._frozen = frozen.gameObject;
             v._frozen.SetActive(false);
 
-            v._attack = Badge(rt, "Atk", Ui.AttackColor, skin != null ? skin.iconAttack : null, new Vector2(-42, -12), 0f);
-            v._health = Badge(rt, "Hp", Ui.HealthColor, skin != null ? skin.iconHealth : null, new Vector2(42, -12), 1f);
+            v._attack = Badge(rt, "Atk", new Color(0.64f, 0.30f, 0.10f), skin != null ? skin.iconAttack : null, new Vector2(-38, -28));
+            v._health = Badge(rt, "Hp", new Color(0.68f, 0.19f, 0.24f), skin != null ? skin.iconHealth : null, new Vector2(38, -28));
             return v;
         }
 
-        private static Text Badge(RectTransform parent, string name, Color color, Sprite icon, Vector2 pos, float ax)
+        private static Text Badge(RectTransform parent, string name, Color color, Sprite icon, Vector2 pos)
         {
-            var bg = Ui.Image(name, parent, icon != null ? Color.white : color, icon);
-            bg.rectTransform.Place(0.5f, 0f, pos, new Vector2(48, 48));
+            var bg = Ui.Surface(name, parent, color);
+            bg.rectTransform.Place(0.5f, 0f, pos, new Vector2(68, 36));
             bg.raycastTarget = false;
-            var t = Ui.Text("Value", bg.transform, "0", 26, Color.white);
-            t.rectTransform.Stretch();
+            if (icon != null)
+            {
+                var symbol = Ui.Image("Icon", bg.transform, Color.white, icon);
+                symbol.rectTransform.Place(0, 0.5f, new Vector2(5, 0), new Vector2(24, 24));
+                symbol.raycastTarget = false;
+            }
+            var t = Ui.Text("Value", bg.transform, "0", 24, Color.white);
+            t.rectTransform.Place(1, 0.5f, new Vector2(-4, 0), new Vector2(icon != null ? 36 : 60, 32));
             t.resizeTextForBestFit = true;
             t.resizeTextMinSize = 14;
             t.resizeTextMaxSize = 26;
             Ui.Emphasize(t);
-            Ui.Outline(t);
             return t;
         }
 
@@ -133,13 +150,26 @@ namespace Game.View
 
             bool hasSprite = data != null && data.sprite != null;
             _hasSprite = hasSprite;
-            _body.sprite = hasSprite ? data.sprite : null;
+            // Keep the rounded fallback sprite; real portraits use their own transparent shape.
+            if (hasSprite) _body.sprite = data.sprite;
+            else _body.sprite = _fallbackSprite;
+            _body.type = hasSprite ? Image.Type.Simple : Image.Type.Sliced;
             _body.preserveAspect = hasSprite;
-            _body.color = hasSprite ? Color.white : (data != null ? data.color : Color.gray);
+            _body.color = hasSprite ? Color.white : Color.Lerp(Ui.Paper, data != null ? data.color : Ui.Muted, 0.40f);
+            _letter.color = Ui.Dark;
+            _bodyHomeY = def.IsZodiac ? -24f : -18f;
+            var portraitSize = Vector2.one * (def.IsZodiac ? 100 : 112);
+            _body.rectTransform.sizeDelta = _letter.rectTransform.sizeDelta = portraitSize;
+            _body.rectTransform.anchoredPosition = _letter.rectTransform.anchoredPosition = Vector2.up * _bodyHomeY;
+            _flash.sprite = _body.sprite;
+            _flash.type = _body.type;
+            _flash.preserveAspect = hasSprite;
             string displayName = Localization.UnitName(def);
             _letter.text = hasSprite ? "" : (string.IsNullOrEmpty(displayName) ? "?" : displayName.Substring(0, 1).ToUpperInvariant());
             _name.text = Localization.UnitName(def);
             _tier.text = "T" + def.Tier;
+            _tier.color = Ui.TierColor(def.Tier);
+            _metaPlate.color = Color.Lerp(Ui.Paper, Ui.TierColor(def.Tier), 0.12f);
             _zodiac.gameObject.SetActive(def.IsZodiac);
             SetStats(attack, health);
             SetLevel(1, 0);
@@ -165,7 +195,11 @@ namespace Game.View
         public void SetFrozen(bool frozen)
         {
             _frozen.SetActive(frozen);
-            if (_ice == null) _ice = Fx.FrozenFrame(Rect);
+            if (_ice == null)
+            {
+                _ice = Fx.FrozenFrame(Rect);
+                ((RectTransform)_ice.transform).Place(0.5f, 0.5f, Vector2.zero, new Vector2(152, 228));
+            }
             if (_isFrozen == frozen) return;
             _isFrozen = frozen;
             if (isActiveAndEnabled) StartCoroutine(Tween.Fade(_ice, frozen ? 1 : 0, 0.2f));
@@ -176,7 +210,7 @@ namespace Game.View
         {
             if (_body == null) return;
             _idleClock += Time.deltaTime * AnimationSpeed;
-            var offset = Vector2.up * (-8 + Mathf.Sin(_idleClock * 2.2f + _idlePhase) * 3f);
+            var offset = Vector2.up * (_bodyHomeY + Mathf.Sin(_idleClock * 2.2f + _idlePhase) * 2f);
             _body.rectTransform.anchoredPosition = offset;
             _letter.rectTransform.anchoredPosition = offset;
         }
@@ -227,7 +261,18 @@ namespace Game.View
             _statsInitialized = true;
         }
 
-        public void SetNameVisible(bool visible) => _name.gameObject.SetActive(visible);
+        public void SetNameVisible(bool visible)
+        {
+            _name.transform.parent.gameObject.SetActive(visible);
+            _tier.transform.parent.gameObject.SetActive(visible);
+            _zodiac.gameObject.SetActive(visible && Def != null && Def.IsZodiac);
+        }
+
+        public void SetBattlePresentation(bool battle)
+        {
+            _battleCard.gameObject.SetActive(battle);
+            _shadow.anchoredPosition = new Vector2(0, battle ? -128 : -70);
+        }
 
         /// <summary>Lật ngang hình (quân đối thủ quay mặt sang trái).</summary>
         public void Face(bool right) => _body.rectTransform.localScale = new Vector3(right ? 1 : -1, 1, 1);

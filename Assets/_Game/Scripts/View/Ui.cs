@@ -35,6 +35,45 @@ namespace Game.View
         public static readonly Color Good = new Color(0.4f, 0.9f, 0.4f);
         public static readonly Color Bad = new Color(1f, 0.35f, 0.35f);
 
+        private static readonly Color[] TierColors =
+        {
+            new Color(0.40f, 0.48f, 0.45f), new Color(0.27f, 0.51f, 0.39f),
+            new Color(0.24f, 0.46f, 0.66f), new Color(0.52f, 0.36f, 0.67f),
+            new Color(0.73f, 0.39f, 0.22f), new Color(0.65f, 0.49f, 0.14f)
+        };
+
+        public static Color TierColor(int tier) => TierColors[Mathf.Clamp(tier - 1, 0, TierColors.Length - 1)];
+
+        public static Image Background(string name, Transform parent, Sprite sprite, Color fallback)
+        {
+            var image = Rect(name, parent).gameObject.AddComponent<BackdropImage>();
+            image.sprite = sprite;
+            image.color = sprite != null ? Color.white : fallback;
+            image.raycastTarget = false;
+            image.rectTransform.Stretch();
+            return image;
+        }
+
+        public static void Elevate(Graphic graphic, float distance = 5f)
+        {
+            var shadow = graphic.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.04f, 0.10f, 0.09f, 0.22f);
+            shadow.effectDistance = new Vector2(0, -distance);
+            shadow.useGraphicAlpha = true;
+        }
+
+        public static void Focus(Graphic graphic, bool selected)
+        {
+            var outline = graphic.GetComponent<Outline>();
+            if (outline == null)
+            {
+                outline = graphic.gameObject.AddComponent<Outline>();
+                outline.effectColor = Accent;
+                outline.effectDistance = new Vector2(2, -2);
+            }
+            if (outline.enabled != selected) outline.enabled = selected;
+        }
+
         public static void Emphasize(Text text)
         {
             if (_boldFont == null) _boldFont = Resources.Load<Font>("Fonts/NotoSans-SemiBold");
@@ -158,10 +197,11 @@ namespace Game.View
 
         public static Button Button(string name, Transform parent, string label, Color color, Action onClick, Sprite sprite = null)
         {
-            var img = Image(name, parent, color, sprite);
-            // Nút nhỏ hơn viền 9-slice của sprite bị bóp dẹt → kéo giãn nguyên hình.
-            img.type = UnityEngine.UI.Image.Type.Simple;
+            var img = sprite != null ? Image(name, parent, color, sprite) : Surface(name, parent, color);
+            // Scale the source borders to fit short controls without stretching the artwork.
+            if (sprite != null && sprite.border.sqrMagnitude > 0) img.pixelsPerUnitMultiplier = 4f;
             img.preserveAspect = false;
+            Elevate(img, 3f);
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(Feel.Click);
@@ -175,8 +215,8 @@ namespace Game.View
             t.resizeTextMaxSize = 28;
             Emphasize(t);
             var colors = btn.colors;
-            colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f);
-            colors.pressedColor = new Color(0.82f, 0.82f, 0.82f);
+            colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f);
+            colors.pressedColor = new Color(0.76f, 0.76f, 0.76f);
             colors.selectedColor = Color.white;
             colors.disabledColor = new Color(0.7f, 0.7f, 0.7f, 0.55f);
             colors.fadeDuration = 0.12f;

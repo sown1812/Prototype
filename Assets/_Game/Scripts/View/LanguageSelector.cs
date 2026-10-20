@@ -11,16 +11,28 @@ namespace Game.View
 
         public static LanguageSelector Create(RectTransform canvas, UiSkin skin)
         {
-            var root = Ui.Rect("LanguageSelector", canvas).Place(1, 1, new Vector2(-56, -40), new Vector2(300, 82));
+            // Compact (phone): no caption, short codes and taller buttons that sit inside the HUD bar.
+            bool compact = ScreenLayout.Compact;
+            var root = compact
+                ? Ui.Rect("LanguageSelector", canvas).Place(1, 1, new Vector2(-20, -16), new Vector2(200, 56))
+                : Ui.Rect("LanguageSelector", canvas).Place(1, 1, new Vector2(-56, -40), new Vector2(300, 82));
             var selector = root.gameObject.AddComponent<LanguageSelector>();
-            var title = Ui.LocalizedText("Language", root, "language", 18, Ui.Muted, TextAnchor.MiddleLeft);
-            title.rectTransform.Place(0, 1, Vector2.zero, new Vector2(300, 24));
-            selector._vietnamese = Ui.Button("Vietnamese", root, "Tiếng Việt", Ui.Accent,
+            var plate = Ui.Surface("LanguagePlate", root, Ui.Paper);
+            plate.rectTransform.Place(0.5f, 0.5f, Vector2.zero, compact ? new Vector2(212, 68) : new Vector2(316, 96));
+            plate.raycastTarget = false;
+            Ui.Elevate(plate, 3f);
+            if (!compact)
+            {
+                var title = Ui.LocalizedText("Language", root, "language", 18, Ui.Muted, TextAnchor.MiddleLeft);
+                title.rectTransform.Place(0, 1, Vector2.zero, new Vector2(300, 32));
+            }
+            selector._vietnamese = Ui.Button("Vietnamese", root, compact ? "VI" : "Tiếng Việt", Ui.Accent,
                 () => Localization.SetLanguage(GameLanguage.Vietnamese), skin != null ? skin.button : null);
-            selector._english = Ui.Button("English", root, "English", Ui.Secondary,
+            selector._english = Ui.Button("English", root, compact ? "EN" : "English", Ui.Secondary,
                 () => Localization.SetLanguage(GameLanguage.English), skin != null ? skin.button : null);
-            ((RectTransform)selector._vietnamese.transform).Place(0, 0, Vector2.zero, new Vector2(146, 48));
-            ((RectTransform)selector._english.transform).Place(1, 0, Vector2.zero, new Vector2(146, 48));
+            var buttonSize = compact ? new Vector2(96, 56) : new Vector2(146, 48);
+            ((RectTransform)selector._vietnamese.transform).Place(0, 0, Vector2.zero, buttonSize);
+            ((RectTransform)selector._english.transform).Place(1, 0, Vector2.zero, buttonSize);
             selector.Refresh();
             return selector;
         }

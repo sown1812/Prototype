@@ -396,5 +396,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game.View::Game.View.GameBootstrap
   database: {fileID: 11400000, guid: 2d1459405be280b30b7804983574658d, type: 2}
   skin: {fileID: 11400000, guid: 0a3f456043238c754e44f3903e523a7b, type: 2}
+  balance: {fileID: 4900000, guid: 51f1a7c699db4c808c83caaa23510cd6, type: 3}
   seed: 0
   prepSeconds: 30

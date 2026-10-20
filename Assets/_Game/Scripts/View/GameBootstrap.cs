@@ -12,6 +12,8 @@ namespace Game.View
     {
         [SerializeField] private UnitDatabase database;
         [SerializeField] private UiSkin skin;
+        /// <summary><c>Data/Balance/balance.json</c> – bản cân bằng cho chế độ chơi với máy (online thì server gửi xuống).</summary>
+        [SerializeField] private TextAsset balance;
         private void Start()
         {
             Localization.Initialize();
@@ -21,18 +23,22 @@ namespace Game.View
                 return;
             }
 
+            ScreenLayout.LockLandscape();
             EnsureCamera();
             EnsureEventSystem();
-            var canvas = BuildCanvas();
+            var canvas = SafeArea.Create(BuildCanvas());
 
             var abilities = AbilityRegistry.CreateDefault();
             foreach (var def in database.ToDefs())
                 if (!string.IsNullOrEmpty(def.AbilityId) && !abilities.Has(def.AbilityId))
                     Debug.LogWarning("Unit '" + def.Id + "' có abilityId không tồn tại: " + def.AbilityId);
 
-            OnlineGameController.Create(canvas, database, skin);
+            var game = OnlineGameController.Create(canvas, database, skin, balanceJson: balance != null ? balance.text : null);
             LanguageSelector.Create(canvas, skin);
-            AudioSettingsView.Create(canvas, skin);
+            var settings = AudioSettingsView.Create(canvas, skin);
+            var help = HelpView.Create(canvas, skin);
+            game.Menu.HelpRequested += help.Show;
+            settings.HelpRequested += help.Show;
         }
 
         private static void EnsureCamera()
@@ -61,11 +67,7 @@ namespace Game.View
             go.layer = 5;
             var canvas = go.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = go.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            // Keep at least the full reference area visible on tall or wide Game views.
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            ScreenLayout.ConfigureScaler(go.AddComponent<CanvasScaler>(), ScreenLayout.Compact);
             go.AddComponent<GraphicRaycaster>();
             return (RectTransform)go.transform;
         }
