@@ -132,12 +132,12 @@ namespace Game.View.Tests
             var gameOver = GameOverView.Create((RectTransform)_root.transform, skin);
             gameOver.Show(new ResultDto { placement = 1, standings = new[] { new PlayerSummaryDto { id = "self", name = "Player", hp = 10, wins = 10, placement = 1 } } }, "self");
             Localization.SetLanguage(GameLanguage.English, false);
-            Assert.That(unit.GetComponentsInChildren<Text>().Single(t => t.name == "Name").text, Is.EqualTo("Crocodile"));
+            Assert.That(unit.GetComponentsInChildren<Text>(true).Single(t => t.name == "Name").text, Is.EqualTo("Crocodile"));
             Assert.That(unit.GetComponentsInChildren<Text>().Single(t => t.name == "Level").text, Is.EqualTo("Lv 2 3/5"));
             Assert.That(unit.GetComponentsInChildren<Text>().Any(t => t.text == "Frozen"), Is.True);
             Assert.That(gameOver.GetComponentsInChildren<Text>().Single(t => t.name == "Detail").text, Is.EqualTo(Localization.Get("first_place")));
             Localization.SetLanguage(GameLanguage.Vietnamese, false);
-            Assert.That(unit.GetComponentsInChildren<Text>().Single(t => t.name == "Name").text, Is.EqualTo("Cá sấu"));
+            Assert.That(unit.GetComponentsInChildren<Text>(true).Single(t => t.name == "Name").text, Is.EqualTo("Cá sấu"));
         }
 
         [Test]

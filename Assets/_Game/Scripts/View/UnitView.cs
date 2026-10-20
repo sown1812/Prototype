@@ -27,6 +27,8 @@ namespace Game.View
         private GameObject _zodiacPill;
         /// <summary>false trong lúc hai con đầu va nhau – ẩn chip/nhãn để không chồng lên nhau.</summary>
         private bool _details = true;
+        /// <summary>Trong trận chỉ hiện quân + chỉ số + cấp (như SAP); bậc và Con giáp xem ở shop.</summary>
+        private bool _battle;
         private Image _flash;
         private GameObject _frozen;
         private int _displayLevel = 1;
@@ -189,7 +191,7 @@ namespace Game.View
             _name.text = Localization.UnitName(def);
             _tier.text = "T" + def.Tier;
             _tierChip.color = Ui.TierColor(def.Tier);
-            _zodiacPill.SetActive(_details && def.IsZodiac);
+            RefreshBadges();
             SetStats(attack, health);
             SetLevel(1, 0);
             if (changedUnit) SetFrozen(false);
@@ -284,16 +286,23 @@ namespace Game.View
         public void SetNameVisible(bool visible)
         {
             _details = visible;
-            _tierChip.gameObject.SetActive(visible);
-            _zodiacPill.SetActive(visible && Def != null && Def.IsZodiac);
+            RefreshBadges();
             _metaPlate.gameObject.SetActive(visible && _level.text.Length > 0);
+        }
+
+        private void RefreshBadges()
+        {
+            _tierChip.gameObject.SetActive(_details && !_battle);
+            _zodiacPill.SetActive(_details && !_battle && Def != null && Def.IsZodiac);
         }
 
         /// <summary>Trận và chuẩn bị dùng chung hình quân không thẻ; giữ API cho BattleView.</summary>
         public void SetBattlePresentation(bool battle)
         {
+            _battle = battle;
             _battleCard.gameObject.SetActive(false);
             _shadow.anchoredPosition = new Vector2(0, ShadowY);
+            RefreshBadges();
         }
 
         /// <summary>Lật ngang hình (quân đối thủ quay mặt sang trái).</summary>
