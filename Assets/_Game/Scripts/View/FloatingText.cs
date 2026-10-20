@@ -33,7 +33,7 @@ namespace Game.View
             var t = Ui.Text("Float", parent, value, size, color);
             Ui.Emphasize(t);
             t.rectTransform.Place(0.5f, 0.5f, anchoredPos, new Vector2(520, 80));
-            Ui.Outline(t);
+            Ui.Stroke(t);
             var f = t.gameObject.AddComponent<FloatingText>();
             f._text = t;
             f._rt = t.rectTransform;

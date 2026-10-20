@@ -148,6 +148,7 @@ namespace Game.View
             { "prep_hint", new[] { "Chọn quân ở shop, rồi chọn ô để mua hoặc gộp. Chọn hai quân trên bàn để đổi chỗ hoặc gộp.", "Select a shop unit, then a slot to buy or merge. Select two team units to swap or merge." } },
             { "selection", new[] { "Thông tin quân", "Unit details" } },
             { "select_hint", new[] { "Chọn một quân để xem kỹ năng", "Select a unit to view its ability" } },
+            { "card_legend", new[] { "Hai số dưới thẻ là Công và Máu. Màu nhãn T1–T6 là bậc quân. Gộp hai quân giống nhau để lên cấp.", "The two numbers under a card are Attack and Health. The T1–T6 label colour shows the tier. Merge two identical units to level up." } },
             { "tier", new[] { "Bậc {0}", "Tier {0}" } },
             { "level", new[] { "Cấp {0}", "Lv {0}" } },
             { "level_up", new[] { "Lên cấp!", "Level up!" } },

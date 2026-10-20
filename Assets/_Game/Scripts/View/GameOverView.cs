@@ -15,30 +15,50 @@ namespace Game.View
         private PlayerTableView _standings;
         private ResultDto _result;
         private Image _medal;
+        private Image _trophy;
+        private Text _medalPlace;
+        private RectTransform _panel;
+        /// <summary>Màu huy chương theo hạng: vàng, bạc, đồng, xám.</summary>
+        private static readonly Color[] MedalColors =
+        {
+            new Color(0.98f, 0.80f, 0.32f), new Color(0.80f, 0.85f, 0.89f),
+            new Color(0.85f, 0.60f, 0.40f), new Color(0.74f, 0.77f, 0.78f)
+        };
+        private static readonly Color FirstPlaceTitle = new Color(0.62f, 0.42f, 0.04f);
         private Button _restart;
         private bool _local;
 
         public static GameOverView Create(RectTransform parent, UiSkin skin)
         {
-            var dim = Ui.Image("GameOver", parent, new Color(0, 0, 0, 0.78f));
-            dim.rectTransform.Stretch();
+            // Nền ảnh phủ tối nhẹ thay cho màn đen trơn; root vẫn chặn thao tác phía sau.
+            var dim = Ui.Background("GameOver", parent, skin != null ? skin.battleBackground : null, new Color(0.08f, 0.13f, 0.18f));
+            dim.raycastTarget = true;
             FullBleed.Apply(dim.rectTransform);
+            var shade = Ui.Image("Shade", dim.transform, new Color(0.04f, 0.08f, 0.10f, 0.58f));
+            shade.rectTransform.Stretch();
+            shade.raycastTarget = false;
             var v = dim.gameObject.AddComponent<GameOverView>();
             var panel = Ui.Surface("Panel", dim.transform, Ui.Paper);
+            v._panel = panel.rectTransform;
             Ui.Elevate(panel, 8f);
             panel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, ScreenLayout.Compact ? -36 : -30), new Vector2(1160, 840));
             FitInParent.Apply(panel.rectTransform);
             var caption = Ui.LocalizedText("Caption", panel.transform, "match_complete", 24, Ui.Muted);
             caption.rectTransform.Place(0.5f, 1, new Vector2(0, -22), new Vector2(1060, 40));
-            v._medal = Ui.Surface("ResultMedal", panel.transform, new Color(0.98f, 0.91f, 0.68f));
-            v._medal.rectTransform.Place(0.5f, 1, new Vector2(0, -72), new Vector2(82, 82));
+            v._medal = Ui.Surface("ResultMedal", panel.transform, MedalColors[0]);
+            v._medal.rectTransform.Place(0.5f, 1, new Vector2(0, -64), new Vector2(96, 96));
             v._medal.raycastTarget = false;
+            Ui.Elevate(v._medal, 4f);
             if (skin != null && skin.iconTrophy != null)
             {
-                var trophy = Ui.Image("Trophy", v._medal.transform, Color.white, skin.iconTrophy);
-                trophy.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(58, 58));
-                trophy.raycastTarget = false;
+                v._trophy = Ui.Image("Trophy", v._medal.transform, Color.white, skin.iconTrophy);
+                v._trophy.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(68, 68));
+                v._trophy.raycastTarget = false;
             }
+            v._medalPlace = Ui.Text("MedalPlace", v._medal.transform, "", 52, Color.white);
+            v._medalPlace.rectTransform.Stretch();
+            Ui.Emphasize(v._medalPlace);
+            Ui.Stroke(v._medalPlace);
             v._title = Ui.Text("Title", panel.transform, "", 54, Ui.Dark);
             v._title.rectTransform.Place(0.5f, 1, new Vector2(0, -162), new Vector2(1060, 84));
             Ui.Emphasize(v._title);
@@ -66,6 +86,16 @@ namespace Game.View
             Feel.GameOver(result.placement == 1);
             _standings.SetPlayers(result.standings, selfId, true);
             RefreshLanguage();
+            int place = Mathf.Clamp(result.placement, 1, MedalColors.Length);
+            _medal.color = MedalColors[place - 1];
+            if (_trophy != null) _trophy.gameObject.SetActive(place == 1);
+            _medalPlace.text = place == 1 && _trophy != null ? "" : place.ToString();
+            if (place == 1)
+            {
+                var center = Vfx.PosIn(_panel, _medal.rectTransform);
+                Vfx.Stars(_panel, center, Ui.Gold, 14);
+                Vfx.Sparks(_panel, center, Ui.Gold, 18, 560f);
+            }
         }
         private void OnEnable() => Localization.Changed += RefreshLanguage;
         private void OnDisable() => Localization.Changed -= RefreshLanguage;
@@ -73,8 +103,7 @@ namespace Game.View
         {
             if (_result == null || _title == null) return;
             _title.text = Localization.Format("placement", _result.placement);
-            _title.color = _result.placement == 1 ? Ui.Accent : Ui.Dark;
-            _medal.color = _result.placement == 1 ? new Color(0.98f, 0.91f, 0.68f) : new Color(0.86f, 0.91f, 0.92f);
+            _title.color = _result.placement == 1 ? FirstPlaceTitle : Ui.Dark;
             _restart.SetLabel(Localization.Get(_local ? "restart" : "new_match"));
             _detail.text = Localization.Get(_result.placement == 1 ? "first_place" : "standings_hint");
             if (_result.ratingAfter > 0)

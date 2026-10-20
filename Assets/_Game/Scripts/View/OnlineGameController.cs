@@ -55,7 +55,7 @@ namespace Game.View
             c._hud = HudView.Create(root, skin);
             c.Players = PlayerTableView.Create(root);
             c.Players.SpectateRequested += id => { if (!c._reconnecting && c.SelfEliminated()) c._session?.Spectate(id); };
-            c.Menu = OnlineMenuView.Create(root, skin);
+            c.Menu = OnlineMenuView.Create(root, skin, db);
             c.Result = GameOverView.Create(root, skin);
             c.Result.RestartRequested += () => { if (c._request == ConnectionRequest.Bots) c.PlayBots(); else c.FindMatch(); };
             c.Result.MenuRequested += () => c.ReturnToStart("online_hint");

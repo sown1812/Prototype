@@ -231,6 +231,44 @@ namespace Game.View
             o.effectDistance = new Vector2(1, -1);
         }
 
+        /// <summary>Viền chữ đậm + bóng – chữ nổi đọc được trên nền ảnh sáng (số sát thương, kỹ năng).</summary>
+        public static void Stroke(Text text)
+        {
+            var o = text.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color(0.06f, 0.09f, 0.10f, 0.92f);
+            o.effectDistance = new Vector2(2, -2);
+            var s = text.gameObject.AddComponent<Shadow>();
+            s.effectColor = new Color(0.06f, 0.09f, 0.10f, 0.55f);
+            s.effectDistance = new Vector2(0, -4);
+        }
+
+        public static readonly Color PlateColor = new Color(0.07f, 0.13f, 0.15f, 0.68f);
+
+        /// <summary>
+        /// Nhãn đặt trên nền ảnh: chữ trắng trên viên bo góc tối mờ, rộng theo nội dung.
+        /// Trả về Text (tên <paramref name="name"/>); đặt vị trí bằng <c>text.transform.parent</c> (tên name + "Plate").
+        /// </summary>
+        public static Text Plate(string name, Transform parent, Func<string> value, int size)
+        {
+            var plate = Surface(name + "Plate", parent, PlateColor);
+            plate.raycastTarget = false;
+            var layout = plate.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(size * 3 / 4, size * 3 / 4, size / 4, size / 4);
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            var fit = plate.gameObject.AddComponent<ContentSizeFitter>();
+            fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var text = Text(name, plate.transform, value(), size, Color.white);
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            Emphasize(text);
+            LocalizedLabel.Bind(text, value);
+            return text;
+        }
+
+        /// <summary>RectTransform của viên nền quanh Text tạo bởi <see cref="Plate"/>.</summary>
+        public static RectTransform PlateRect(Text text) => (RectTransform)text.transform.parent;
+
         public static void SetLabel(this Button b, string label)
         {
             var t = b.GetComponentInChildren<Text>();

@@ -14,6 +14,12 @@ namespace Game.View
         private const float Spacing = 180f;
         private const float FrontX = 130f;
         private const float CompactFieldScale = 0.82f;
+        /// <summary>Độ cao hàng quân: đứng trên bãi cỏ nửa dưới màn, chừa trời cho băng-rôn và nhãn đội.</summary>
+        private const float LineY = -112f;
+        private static readonly Color BannerCombat = new Color(0.14f, 0.20f, 0.23f, 0.92f);
+        private static readonly Color BannerWin = new Color(0.16f, 0.52f, 0.33f, 0.96f);
+        private static readonly Color BannerLoss = new Color(0.70f, 0.23f, 0.21f, 0.96f);
+        private static readonly Color BannerDraw = new Color(0.34f, 0.41f, 0.47f, 0.96f);
 
         public event Action Finished;
 
@@ -25,6 +31,7 @@ namespace Game.View
         private RectTransform _farScenery;
         private RectTransform _nearScenery;
         private Text _banner;
+        private Image _bannerPanel;
         private Button _speedButton;
         private float _speed = 1f;
         private bool _hasOutcome;
@@ -76,7 +83,7 @@ namespace Game.View
             v._nearScenery = near.rectTransform;
 
             var plane = Ui.Rect("ArenaPlane", root);
-            plane.Place(0.5f, 0.5f, new Vector2(0, -83), new Vector2(1870, 230));
+            plane.Place(0.5f, 0.5f, new Vector2(0, LineY - 70), new Vector2(1870, 250));
             if (compact) plane.localScale = new Vector3(CompactFieldScale, CompactFieldScale, 1);
             var surface = plane.gameObject.AddComponent<ArenaPlane>();
             surface.color = new Color(0.29f, 0.48f, 0.25f, 0.48f);
@@ -88,28 +95,22 @@ namespace Game.View
             ground.rectTransform.offsetMin = ground.rectTransform.offsetMax = Vector2.zero;
             ground.gameObject.SetActive(skin == null || skin.battleBackground == null);
 
-            var you = Ui.Text("You", root, "", 30, Color.white);
-            LocalizedLabel.Bind(you, () => v._spectatingSubject == null ? Localization.Get("you") : Localization.Format("spectating", v._spectatingSubject));
-            you.resizeTextForBestFit = true; you.resizeTextMinSize = 18; you.resizeTextMaxSize = 30;
-            // Compact: banner drops below the phone HUD + player strip, team titles flank it above the cards.
-            you.rectTransform.Place(0.5f, 0.5f, compact ? new Vector2(-590, 200) : new Vector2(-500, 160), new Vector2(380, 60));
-            Ui.Emphasize(you);
-            Ui.Outline(you);
-            var enemy = Ui.Text("Enemy", root, "", 30, Color.white);
-            LocalizedLabel.Bind(enemy, () => (v._opponentName ?? Localization.Get("enemy")) + (v._ghost ? " " + Localization.Get("ghost") : ""));
-            enemy.rectTransform.Place(0.5f, 0.5f, compact ? new Vector2(590, 200) : new Vector2(500, 160), new Vector2(380, 60));
-            Ui.Emphasize(enemy);
-            Ui.Outline(enemy);
+            // Nhãn hai đội nằm trên viên nền tối phía trên hàng quân (compact: hai bên băng-rôn).
+            var you = Ui.Plate("You", root, () => v._spectatingSubject == null ? Localization.Get("you") : Localization.Format("spectating", v._spectatingSubject), compact ? 24 : 26);
+            Ui.PlateRect(you).Place(0.5f, 0.5f, compact ? new Vector2(-590, 200) : new Vector2(-(FrontX + 2 * Spacing), LineY - 178), Vector2.zero);
+            var enemy = Ui.Plate("Enemy", root, () => (v._opponentName ?? Localization.Get("enemy")) + (v._ghost ? " " + Localization.Get("ghost") : ""), compact ? 24 : 26);
+            Ui.PlateRect(enemy).Place(0.5f, 0.5f, compact ? new Vector2(590, 200) : new Vector2(FrontX + 2 * Spacing, LineY - 178), Vector2.zero);
 
             v._field = Ui.Rect("Field", root).Stretch();
             // Phones are narrower in canvas units: shrink the lineup (and its effects) together.
             if (compact) v._field.localScale = new Vector3(CompactFieldScale, CompactFieldScale, 1);
 
-            var bannerPanel = Ui.Surface("BannerPanel", root, Ui.Panel);
+            var bannerPanel = Ui.Surface("BannerPanel", root, BannerCombat);
             Ui.Elevate(bannerPanel, 6f);
-            bannerPanel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, compact ? 200 : 250), new Vector2(compact ? 760 : 1000, 80));
+            bannerPanel.rectTransform.Place(0.5f, 0.5f, new Vector2(0, compact ? 200 : 236), new Vector2(compact ? 640 : 720, 76));
             bannerPanel.raycastTarget = false;
-            v._banner = Ui.Text("Banner", bannerPanel.transform, "", 42, Color.white);
+            v._bannerPanel = bannerPanel;
+            v._banner = Ui.Text("Banner", bannerPanel.transform, "", 40, Color.white);
             v._banner.rectTransform.Stretch();
             Ui.Emphasize(v._banner);
 
@@ -148,6 +149,7 @@ namespace Game.View
             Clear();
             _banner.text = Localization.Get("combat");
             _banner.color = Color.white;
+            _bannerPanel.color = BannerCombat;
 
             foreach (var s in result.StartA) Spawn(s, _aliveA);
             foreach (var s in result.StartB) Spawn(s, _aliveB);
@@ -184,7 +186,7 @@ namespace Game.View
         }
 
         private Vector2 SlotPos(bool sideA, int index) =>
-            new Vector2(sideA == _selfIsA ? -(FrontX + index * Spacing) : FrontX + index * Spacing, -22 + index * 12);
+            new Vector2(sideA == _selfIsA ? -(FrontX + index * Spacing) : FrontX + index * Spacing, LineY + index * 12);
 
         private void LayoutInstant()
         {
@@ -314,7 +316,7 @@ namespace Game.View
                             v.Flash(Ui.Bad);
                             Feel.Hit(_field, v.Rect.anchoredPosition, e.Amount);
                             StartCoroutine(Fx.Shake(v.Rect, 10, 0.12f, () => _speed));
-                            FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 90), "-" + e.Amount, Ui.Bad, 48, 0.8f, () => _speed);
+                            FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 10), "-" + e.Amount, Ui.Bad, 56, 0.8f, () => _speed);
                         }
                         yield return Wait(0.15f);
                         break;
@@ -328,8 +330,8 @@ namespace Game.View
                             v.Flash(Ui.Good);
                             Feel.Buff(_field, v.Rect.anchoredPosition);
                             Fx.Burst(this, _field, v.Rect.anchoredPosition, Ui.Good, 12, 260, 0.4f, () => _speed);
-                            FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 90),
-                                "+" + e.AttackDelta + "/+" + e.HealthDelta, Ui.Good, 40, 0.9f, () => _speed);
+                            FloatingText.Spawn(_field, v.Rect.anchoredPosition + new Vector2(0, 10),
+                                "+" + e.AttackDelta + "/+" + e.HealthDelta, Ui.Good, 44, 0.9f, () => _speed);
                         }
                         yield return Wait(0.35f);
                         break;
@@ -391,15 +393,15 @@ namespace Game.View
             {
                 case RoundOutcome.Win:
                     _banner.text = Localization.Get("win");
-                    _banner.color = Ui.Good;
+                    _bannerPanel.color = BannerWin;
                     break;
                 case RoundOutcome.Loss:
                     _banner.text = _hpLoss >= 0 ? Localization.Format(_hpLoss == 1 ? "loss_one" : "loss", _hpLoss) : Localization.Get("loss_plain");
-                    _banner.color = Ui.Bad;
+                    _bannerPanel.color = BannerLoss;
                     break;
                 default:
                     _banner.text = Localization.Get("draw");
-                    _banner.color = Color.white;
+                    _bannerPanel.color = BannerDraw;
                     break;
             }
         }

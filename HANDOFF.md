@@ -168,3 +168,13 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - **VIEW – chơi với máy dùng bản cân bằng:** `GameBootstrap.balance` (TextAsset, đã gán `Data/Balance/balance.json` trong `Game.unity`) → `OnlineGameController.Create(..., balanceJson)` → `LocalMatchSession.Create(db, seed, balanceJson)` áp `ApplyDefs/ApplyAbilities/CreateEconomy` lên `Match`. File lỗi → cảnh báo, chạy số mặc định.
 - **VIEW – mô tả kỹ năng:** `IOnlineGameSession.Abilities` (registry đã áp balance: online = `OnlineSession.Abilities`, chơi với máy = registry của Match) được truyền vào `PrepController`. Chuỗi kỹ năng trong `Localization` là template `{0}` = `Value`, `{1}` = `Count`; `AbilityDescription` format theo số đang áp. **Khi thêm kỹ năng mới:** viết chuỗi theo template, không ghi cứng số.
 - T10 chỉ được kiểm bằng `OnlineFlowTests` (session giả); chưa thử bằng tay trên bản build với server thật.
+
+## 2026-10-20 — Visual polish 2 (Claude, làn VIEW)
+- `Ui.Plate(name, parent, value, size)` – nhãn chữ trắng trên viên nền tối, tự co theo nội dung; vị trí đặt qua `Ui.PlateRect(text)`. `Ui.Stroke(text)` – viền + bóng đậm cho chữ nổi trên ảnh. Dùng cho mọi nhãn đặt trực tiếp trên nền ảnh.
+- `PrepController.EmptySlotColor` – ô bàn/shop/đồ ăn trống trong suốt; có quân thì thành thẻ giấy. Lỗi thao tác nằm trong thanh dưới (`ShopErrorSurface`, thay dòng gợi ý) ở cả desktop lẫn điện thoại.
+- `UnitView`: chip `TierChip` màu theo bậc (thay chữ T màu trên nền nhạt); `SetNameVisible` ẩn cả `MetaPlate`.
+- `BattleView`: `LineY` = độ cao hàng quân; tên đội dưới hàng quân (desktop); màu băng-rôn theo kết quả.
+- `OnlineMenuView.Create(parent, skin, db)` – db để vẽ hàng quân có art (`Showcase`, `IdleBob`).
+- **Ảnh duyệt giao diện:** `VisualPreviewTests` ([Explicit]) chơi thật với bot và chụp `.utmp/screens/` (desktop 1920×1080 + điện thoại 1820×840): `-runTests -testPlatform EditMode -testFilter Game.View.Tests.VisualPreviewTests`. Lưu ý: trong EditMode test `WaitForSeconds` chỉ chờ 1 frame – dùng vòng chờ `Time.realtimeSinceStartup`.
+- Art còn thiếu (25 quân, 4 đồ ăn): prompt ChatGPT chi tiết ở `ART_PROMPTS_CHATGPT.md`.
+- Unity 6000.3.21f1: 145/145 test pass (2 test preview Explicit bỏ qua).

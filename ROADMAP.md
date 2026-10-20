@@ -141,3 +141,10 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 
 ## Visual polish — task bổ sung 2026-10-13
 - [x] [VIEW] Tối ưu thẻ quân/chỉ số, viền chọn và đóng băng, bóng panel, nút 9-slice, bảng người chơi và nền giữ tỷ lệ. Sửa nhãn HUD/ngôn ngữ khi canvas thu nhỏ; kiểm tra render Việt/Anh ở 1920×1080, 1280×800, 1024×768 và 2560×1080.
+
+## Visual polish 2 — 2026-10-20
+- [x] [VIEW] Menu: hàng quân điểm nhấn, nút chính lớn (Chơi với máy / Tìm trận), nút phụ một hàng, địa chỉ server thu nhỏ.
+- [x] [VIEW] Chuẩn bị: nhãn trên viên nền tối (`Ui.Plate`), ô trống trong suốt, chip màu bậc T1–T6, lỗi hiện trong thanh dưới, panel thông tin không lặp hướng dẫn.
+- [x] [VIEW] Trận: hàng quân đứng trên bãi cỏ, tên đội dưới hàng quân, băng-rôn đổi màu thắng/thua/hòa, số sát thương viền đậm trên ảnh quân.
+- [x] [VIEW] Kết quả: nền ảnh, huy chương vàng/bạc/đồng/xám theo hạng, sao bay khi về nhất.
+- [ ] [DATA] Art 25 quân + 4 đồ ăn bằng ChatGPT theo `ART_PROMPTS_CHATGPT.md`.

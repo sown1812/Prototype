@@ -148,7 +148,7 @@ namespace Game.View.Tests
             var source = prep.GetComponentsInChildren<Button>().Single(b => b.name == "Shop2").gameObject;
             ExecuteEvents.Execute(source, pointer, ExecuteEvents.beginDragHandler);
             foreach (var board in prep.GetComponentsInChildren<Image>().Where(i => i.name.StartsWith("Board")))
-                Assert.That(board.color, Is.EqualTo(Ui.Paper));
+                Assert.That(board.color, Is.EqualTo(Ui.Paper).Or.EqualTo(PrepController.EmptySlotColor), "Không ô nào sáng lên khi không đủ vàng.");
             ExecuteEvents.Execute(source, pointer, ExecuteEvents.endDragHandler);
             Assert.That(source.GetComponent<CanvasGroup>().alpha, Is.EqualTo(1));
             Assert.That(loop.Player.Shop[2], Is.Not.Null);

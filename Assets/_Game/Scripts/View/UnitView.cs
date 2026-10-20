@@ -23,6 +23,7 @@ namespace Game.View
         private Text _zodiac;
         private Text _level;
         private Image _metaPlate;
+        private Image _tierChip;
         private Image _flash;
         private GameObject _frozen;
         private int _displayLevel = 1;
@@ -97,8 +98,12 @@ namespace Game.View
             v._metaPlate = metaPlate;
             metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, -10), new Vector2(148, 24));
             metaPlate.raycastTarget = false;
-            v._tier = Ui.Text("Tier", metaPlate.transform, "", 14, Ui.Muted, TextAnchor.MiddleLeft);
-            v._tier.rectTransform.Place(0, 0.5f, new Vector2(8, 0), new Vector2(28, 24));
+            v._tierChip = Ui.Surface("TierChip", metaPlate.transform, Ui.TierColor(1));
+            v._tierChip.rectTransform.Place(0, 0.5f, new Vector2(4, 0), new Vector2(36, 20));
+            v._tierChip.raycastTarget = false;
+            v._tier = Ui.Text("Tier", v._tierChip.transform, "", 14, Color.white);
+            v._tier.rectTransform.Stretch();
+            v._tier.verticalOverflow = VerticalWrapMode.Overflow;
             Ui.Emphasize(v._tier);
 
             v._level = Ui.Text("Level", metaPlate.transform, "", 14, Ui.Accent, TextAnchor.MiddleRight);
@@ -168,8 +173,8 @@ namespace Game.View
             _letter.text = hasSprite ? "" : (string.IsNullOrEmpty(displayName) ? "?" : displayName.Substring(0, 1).ToUpperInvariant());
             _name.text = Localization.UnitName(def);
             _tier.text = "T" + def.Tier;
-            _tier.color = Ui.TierColor(def.Tier);
-            _metaPlate.color = Color.Lerp(Ui.Paper, Ui.TierColor(def.Tier), 0.12f);
+            _tierChip.color = Ui.TierColor(def.Tier);
+            _metaPlate.color = Color.Lerp(Ui.Paper, Ui.TierColor(def.Tier), 0.10f);
             _zodiac.gameObject.SetActive(def.IsZodiac);
             SetStats(attack, health);
             SetLevel(1, 0);
@@ -264,7 +269,7 @@ namespace Game.View
         public void SetNameVisible(bool visible)
         {
             _name.transform.parent.gameObject.SetActive(visible);
-            _tier.transform.parent.gameObject.SetActive(visible);
+            _metaPlate.gameObject.SetActive(visible);
             _zodiac.gameObject.SetActive(visible && Def != null && Def.IsZodiac);
         }
 
