@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 1
   abilityId: faint_summon_toad
   zodiac: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 17edcd4fc88e8244691d4925341a3116, type: 3}
   color: {r: 0.45, g: 0.55, b: 0.3, a: 1}

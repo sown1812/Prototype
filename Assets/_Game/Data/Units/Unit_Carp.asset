@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 2
   abilityId: end_turn_grow_self
   zodiac: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 0eb1f4a4f8727e44eb5e807eb1092e96, type: 3}
   color: {r: 0.95, g: 0.55, b: 0.25, a: 1}

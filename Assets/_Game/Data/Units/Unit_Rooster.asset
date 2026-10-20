@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 2
   abilityId: start_turn_gold
   zodiac: 1
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 2a88f71ea167b764f992a11a08eed9a9, type: 3}
   color: {r: 0.9, g: 0.35, b: 0.25, a: 1}
