@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 5
   abilityId: start_damage_front_two
   zodiac: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 8900dbc8993ebbd488faf9e2f39c9ee4, type: 3}
   color: {r: 0.95, g: 0.75, b: 0.2, a: 1}

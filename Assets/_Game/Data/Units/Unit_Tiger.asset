@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 5
   abilityId: faint_strike_front
   zodiac: 1
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: e71e2328cc49baf4fa4898c14366d179, type: 3}
   color: {r: 0.95, g: 0.55, b: 0.15, a: 1}

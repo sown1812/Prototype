@@ -19,5 +19,5 @@ MonoBehaviour:
   tier: 5
   abilityId: buy_exp_random
   zodiac: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 27ae94ae7d0459149a47495937385e8f, type: 3}
   color: {r: 0.5, g: 0.38, b: 0.28, a: 1}
