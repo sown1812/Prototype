@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: a1d59e2595684cc4a1b1866f3e24b55b
+guid: 0e5a7d773b9b4b65a93ef446fcfb24e9
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -8,15 +8,15 @@ TrueTypeFontImporter:
   characterSpacing: 0
   characterPadding: 1
   includeFontData: 1
-  fontName: Baloo 2
+  fontName: Nunito
   fontNames:
-  - Baloo 2
+  - Nunito
   fallbackFontReferences: []
-  customCharacters:
+  customCharacters: 
   fontRenderingMode: 0
   ascentCalculationMode: 1
   useLegacyBoundsCalculation: 0
   shouldRoundAdvanceValue: 1
-  userData:
-  assetBundleName:
-  assetBundleVariant:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

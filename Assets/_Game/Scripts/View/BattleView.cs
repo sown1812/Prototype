@@ -36,9 +36,6 @@ namespace Game.View
         private AbilityRegistry _abilities;
         private UiSkin _skin;
         private RectTransform _field;
-        private float _sceneryClock;
-        private RectTransform _farScenery;
-        private RectTransform _nearScenery;
         private Text _banner;
         private Image _bannerPanel;
         private Button _speedButton;
@@ -74,39 +71,14 @@ namespace Game.View
             bool portrait = ScreenLayout.Portrait;
             bool compact = ScreenLayout.Compact && !portrait;
             v._portrait = portrait;
-            var scenery = Ui.Rect("Scenery", root).Stretch();
-            FullBleed.Apply(scenery);
-            var bg = Ui.Background("Background", scenery, skin != null ? skin.battleBackground : null, new Color(0.45f, 0.7f, 0.9f));
-            bg.rectTransform.offsetMin = new Vector2(-18, -12);
-            bg.rectTransform.offsetMax = new Vector2(18, 12);
-            v._farScenery = bg.rectTransform;
-
-            // A clipped foreground layer reuses the background art with stronger motion.
-            var nearMask = Ui.Rect("NearScenery", scenery).Stretch();
-            nearMask.anchorMax = new Vector2(1, 0.46f);
-            nearMask.gameObject.AddComponent<RectMask2D>();
-            var near = Ui.Background("NearBackground", nearMask, bg.sprite, bg.color);
-            near.raycastTarget = false;
-            near.preserveAspect = false;
-            near.rectTransform.anchorMin = Vector2.zero;
-            near.rectTransform.anchorMax = new Vector2(1, 1 / 0.46f);
-            near.rectTransform.offsetMin = new Vector2(-28, -16);
-            near.rectTransform.offsetMax = new Vector2(28, 16);
-            v._nearScenery = near.rectTransform;
-
-            var plane = Ui.Rect("ArenaPlane", root);
-            if (portrait) plane.Place(0.5f, 0.5f, new Vector2(0, PortraitCenterY - 20), new Vector2(980, 700));
-            else plane.Place(0.5f, 0.5f, new Vector2(0, LineY - 70), new Vector2(1870, 250));
-            if (compact) plane.localScale = new Vector3(CompactFieldScale, CompactFieldScale, 1);
-            var surface = plane.gameObject.AddComponent<ArenaPlane>();
-            surface.color = new Color(0.29f, 0.48f, 0.25f, 0.48f);
-            surface.raycastTarget = false;
-
-            var ground = Ui.Image("Ground", scenery, new Color(0.35f, 0.6f, 0.3f));
-            ground.rectTransform.anchorMin = Vector2.zero;
-            ground.rectTransform.anchorMax = new Vector2(1, 0.42f);
-            ground.rectTransform.offsetMin = ground.rectTransform.offsetMax = Vector2.zero;
-            ground.gameObject.SetActive(skin == null || skin.battleBackground == null);
+            PlayfieldScenery.Create(root, skin: skin, battle: true);
+            if (portrait)
+            {
+                PlayfieldScenery.Lane("EnemyLane", root, Vector2.one * 0.5f, new Vector2(0, PortraitCenterY + PortraitRowY - 70), 150, skin != null ? skin.terrainLane : null);
+                PlayfieldScenery.Lane("TeamLane", root, Vector2.one * 0.5f, new Vector2(0, PortraitCenterY - PortraitRowY - 70), 150, skin != null ? skin.terrainLane : null);
+            }
+            else PlayfieldScenery.Lane("BattleLane", root, Vector2.one * 0.5f,
+                new Vector2(0, compact ? (LineY - 74) * CompactFieldScale : LineY - 74), 154, skin != null ? skin.terrainLane : null);
 
             // Nhãn hai đội nằm trên viên nền tối phía trên hàng quân (compact: hai bên băng-rôn).
             var you = Ui.Plate("You", root, () => v._spectatingSubject == null ? Localization.Get("you") : Localization.Format("spectating", v._spectatingSubject), compact ? 24 : 26);
@@ -439,14 +411,6 @@ namespace Game.View
                     _bannerPanel.color = BannerDraw;
                     break;
             }
-        }
-
-        private void Update()
-        {
-            _sceneryClock += Time.deltaTime * _speed;
-            float drift = Mathf.Sin(_sceneryClock * 0.25f);
-            if (_farScenery != null) _farScenery.anchoredPosition = new Vector2(drift * 5, 0);
-            if (_nearScenery != null) _nearScenery.anchoredPosition = new Vector2(drift * 12, Mathf.Sin(_sceneryClock * 0.18f) * 2);
         }
 
         private void OnEnable() => Localization.Changed += RefreshLanguage;

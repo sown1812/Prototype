@@ -17,6 +17,9 @@ namespace Game.View
 
         private static readonly Dictionary<string, string[]> Strings = new Dictionary<string, string[]>
         {
+            { "team_row", new[] { "Đội hình", "Team" } },
+            { "shop_price_short", new[] { "{0} vàng", "{0} gold" } },
+            { "player_stats_short", new[] { "{0} máu · {1} cúp", "{0} HP · {1} wins" } },
             { "arena_caption", new[] { "CHIẾN THUẬT TỰ ĐỘNG", "AUTO BATTLER" } },
             { "finished", new[] { "Đã hoàn tất", "Finished" } },
             { "sending_ready", new[] { "Đang gửi…", "Sending…" } },

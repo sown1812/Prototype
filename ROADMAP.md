@@ -154,3 +154,12 @@ Xong khi: kỹ năng kích hoạt đúng và thấy được trên màn hình.
 ## Khung UI và thông tin quân — 2026-10-20
 - [x] [VIEW] Thay khung giấy trắng ở thanh dưới, dải người chơi và bộ chọn ngôn ngữ bằng nền gỗ sẫm, chữ sáng.
 - [x] [VIEW] Thông tin quân/đồ ăn hiện trong bong bóng cạnh ô đang chọn, tự tránh mép màn và không chặn mua/kéo thả.
+
+## Nền sân làng — 2026-10-20
+- [x] [DATA/VIEW] Đổi nền chuẩn bị/giao chiến sang sân chợ/sân đình Việt, màu dịu và khoảng đất trống; có ảnh riêng cho màn ngang/dọc, dùng đồng bộ ở menu và kết quả.
+
+## UI rõ theo ảnh tham chiếu — 2026-10-20
+- [x] [VIEW] Sân màu phẳng, đường riêng cho bàn/shop, ô đá sáng, căn thẳng hàng bàn với shop; HUD/dải người chơi gọn, nút hành động tách hai góc dưới, giảm nhãn lặp và giữ bong bóng thông tin khi chọn.
+
+## Bổ sung chi tiết mỹ thuật UI — 2026-10-20
+- [x] [DATA/VIEW] Nền sân làng minh hoạ nhiều lớp ngang/dọc, đường đất có mép cỏ/sỏi, đá vẽ có vết nứt/rêu, biển gỗ có vân/đinh và nút viền nổi; giữ bố cục hàng quân rõ ràng.

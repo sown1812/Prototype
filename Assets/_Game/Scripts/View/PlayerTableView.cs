@@ -18,9 +18,12 @@ namespace Game.View
         private string _selfId;
         private bool _ranking;
         private bool _canSpectate;
+        private bool _compactStrip;
+        private readonly Image[] _stateDots = new Image[4];
 
         public static PlayerTableView Create(RectTransform parent, bool vertical = false)
         {
+            if (!vertical) return CreateStrip(parent);
             var root = Ui.Rect(vertical ? "Standings" : "Players", parent);
             // Compact (phone) strip spans the safe width right under the shorter HUD.
             // Portrait: 2×2 grid under the settings row (four cards would be too narrow for names).
@@ -100,7 +103,7 @@ namespace Game.View
                 Ui.Emphasize(view._names[i]);
                 view._stats[i] = Ui.Text("PlayerStats", card.transform, "", 18, Ui.Gold, TextAnchor.MiddleRight);
                 view._stats[i].rectTransform.Place(1, 1, new Vector2(strip ? -12 : -16, strip ? -2 : -4), new Vector2(strip ? 168 : 164, 30));
-                view._status[i] = Ui.Text("PlayerStatus", card.transform, "", 16, Ui.OnWoodMuted, TextAnchor.MiddleLeft);
+                view._status[i] = Ui.Text("PlayerStatus", card.transform, "", 18, Ui.OnWoodMuted, TextAnchor.MiddleLeft);
                 if (strip)
                 {
                     view._status[i].rectTransform.anchorMin = Vector2.zero;
@@ -124,6 +127,55 @@ namespace Game.View
             Refresh();
         }
 
+        private static PlayerTableView CreateStrip(RectTransform parent)
+        {
+            var root = Ui.Rect("Players", parent).Place(0.5f, 1, new Vector2(0, -84), new Vector2(ScreenLayout.Portrait ? 876 : 1032, 58));
+            var view = root.gameObject.AddComponent<PlayerTableView>();
+            view._compactStrip = true;
+            for (int i = 0; i < 4; i++)
+            {
+                int seat = i;
+                var card = PlayfieldUi.Frame("Player" + i, root, Ui.Wood);
+                card.rectTransform.anchorMin = new Vector2(i / 4f, 0);
+                card.rectTransform.anchorMax = new Vector2((i + 1) / 4f, 1);
+                card.rectTransform.offsetMin = new Vector2(4, 0);
+                card.rectTransform.offsetMax = new Vector2(-4, 0);
+                view._cards[i] = card;
+                var watch = card.gameObject.AddComponent<Button>();
+                watch.targetGraphic = card;
+                var colors = watch.colors;
+                colors.disabledColor = colors.selectedColor = Color.white;
+                watch.colors = colors;
+                watch.onClick.AddListener(() => view.Watch(seat));
+                view._watch[i] = watch;
+                var dot = Ui.Ellipse("StatusDot", card.transform, Ui.Good);
+                dot.rectTransform.Place(0, 1, new Vector2(8, -10), new Vector2(8, 8));
+                dot.raycastTarget = false;
+                view._stateDots[i] = dot;
+                var name = Ui.Text("PlayerName", card.transform, "", 21, Ui.OnWood, TextAnchor.MiddleLeft);
+                name.rectTransform.anchorMin = new Vector2(0, 1);
+                name.rectTransform.anchorMax = Vector2.one;
+                name.rectTransform.offsetMin = new Vector2(22, -30);
+                name.rectTransform.offsetMax = new Vector2(-8, -1);
+                name.resizeTextForBestFit = true;
+                name.resizeTextMinSize = 16;
+                name.resizeTextMaxSize = 21;
+                name.verticalOverflow = VerticalWrapMode.Truncate;
+                Ui.Emphasize(name);
+                view._names[i] = name;
+                var stats = Ui.Text("PlayerStats", card.transform, "", 18, Ui.OnWoodMuted, TextAnchor.MiddleLeft);
+                stats.rectTransform.anchorMin = Vector2.zero;
+                stats.rectTransform.anchorMax = Vector2.right;
+                stats.rectTransform.offsetMin = new Vector2(12, 2);
+                stats.rectTransform.offsetMax = new Vector2(-8, 28);
+                view._stats[i] = stats;
+                view._status[i] = Ui.Text("PlayerStatus", card.transform, "", 14, Ui.OnWoodMuted);
+                view._status[i].gameObject.SetActive(false);
+            }
+            view.Refresh();
+            return view;
+        }
+
         private void OnEnable() => Localization.Changed += Refresh;
         private void OnDisable() => Localization.Changed -= Refresh;
         private void Watch(int seat)
@@ -143,7 +195,14 @@ namespace Game.View
                 bool watch = _canSpectate && !_ranking && player != null && !player.eliminated && !self;
                 _watch[i].interactable = watch;
                 _cards[i].raycastTarget = watch;
-                _cards[i].color = self ? Ui.WoodRaised : Ui.Wood;
+                _cards[i].color = self ? (_compactStrip ? PlayfieldUi.Cream : Ui.WoodRaised) : Ui.Wood;
+                if (_compactStrip)
+                {
+                    _names[i].color = self ? PlayfieldUi.Ink : Ui.OnWood;
+                    _stats[i].color = self ? PlayfieldUi.Ink : Ui.OnWoodMuted;
+                    _stateDots[i].color = player != null && (player.eliminated || !player.connected && !player.isBot)
+                        ? Ui.Bad : player != null && player.ready ? Ui.Good : new Color(0.77f, 0.73f, 0.52f);
+                }
                 if (_avatars[i] != null)
                     _avatars[i].text = _ranking && player != null && player.placement > 0 ? "#" + player.placement
                         : player != null && !string.IsNullOrEmpty(player.name) ? player.name.Substring(0, 1).ToUpperInvariant() : (i + 1).ToString();
@@ -153,7 +212,7 @@ namespace Game.View
                     : player != null && player.ready ? new Color(0.66f, 0.90f, 0.62f) : Ui.OnWoodMuted;
                 _names[i].text = player == null ? Localization.Get("seat_empty") :
                     (_ranking && player.placement > 0 && _avatars[i] == null ? "#" + player.placement + "  " : "") + player.name + (self ? " · " + Localization.Get("self_short") : "");
-                _stats[i].text = player == null ? "" : Localization.Format("player_stats", player.hp, player.wins);
+                _stats[i].text = player == null ? "" : Localization.Format(_compactStrip ? "player_stats_short" : "player_stats", player.hp, player.wins);
                 if (player == null) { _status[i].text = Localization.Get("seat_waiting"); continue; }
                 var flags = new System.Collections.Generic.List<string>();
                 if (player.isBot) flags.Add(Localization.Get("bot"));

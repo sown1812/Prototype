@@ -11,12 +11,25 @@ namespace Game.Data
         [Header("Nền")]
         public Sprite prepBackground;
         public Sprite battleBackground;
+        [Tooltip("Bố cục nền riêng cho màn dọc, tránh cắt trời vào hàng quân.")]
+        public Sprite prepBackgroundPortrait;
+        public Sprite battleBackgroundPortrait;
+
+        public Sprite PrepBackdrop(bool portrait)
+            => portrait && prepBackgroundPortrait != null ? prepBackgroundPortrait : prepBackground;
+
+        public Sprite BattleBackdrop(bool portrait)
+            => portrait && battleBackgroundPortrait != null ? battleBackgroundPortrait : battleBackground;
 
         [Header("Khung")]
         public Sprite boardSlot;
         public Sprite shopSlot;
         public Sprite panel;
         public Sprite button;
+        [Header("Sân chơi minh hoạ")]
+        public Sprite terrainLane;
+        public Sprite stageStone;
+        public Sprite woodSign;
 
         [Header("Icon")]
         public Sprite iconGold;

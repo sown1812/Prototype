@@ -25,14 +25,14 @@ namespace Game.View
 
         public static HudView Create(RectTransform parent, UiSkin skin)
         {
-            // Dải tối mờ trên nền ảnh (kiểu SAP): số trắng to, chú thích nhạt.
-            var bar = Ui.Surface("Hud", parent, Ui.PlateColor);
+            // Five small opaque chips leave the field unobstructed.
+            var bar = Ui.Image("Hud", parent, Color.clear);
+            bar.raycastTarget = false;
             bar.rectTransform.anchorMin = new Vector2(0, 1);
             bar.rectTransform.anchorMax = new Vector2(1, 1);
             bar.rectTransform.pivot = new Vector2(0.5f, 1);
-            bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
-            bar.rectTransform.sizeDelta = compact ? new Vector2(-16, 72) : new Vector2(-64, 112);
-            bar.rectTransform.anchoredPosition = compact ? new Vector2(0, -8) : new Vector2(0, -24);
+            bar.rectTransform.sizeDelta = new Vector2(-24, 56);
+            bar.rectTransform.anchoredPosition = new Vector2(0, -12);
 
             var v = bar.gameObject.AddComponent<HudView>();
             v._gold = Stat(bar.transform, 0, "gold", skin != null ? skin.iconGold : null);
@@ -48,23 +48,27 @@ namespace Game.View
             // Compact (phone): shorter bar, tighter columns; captions stay so the round count keeps its name.
             // Portrait: five equal columns across the 900-wide bar, smaller icons.
             bool portrait = ScreenLayout.Portrait;
-            bool compact = ScreenLayout.Compact || portrait;
-            float width = portrait ? 164 : compact ? 184 : 232;
-            float x = portrait ? 12 + slot * 174 : compact ? 16 + slot * 192 : 28 + slot * 248;
-            var root = Ui.Rect("Stat" + slot, parent).Place(0f, 0.5f, new Vector2(x, 0), new Vector2(width, compact ? 66 : 86));
-            float textX = 12;
+            float width = portrait ? 108 : 128;
+            float x = slot * (width + 10);
+            var chip = PlayfieldUi.Frame("Stat" + slot, parent, PlayfieldUi.Cream);
+            var root = chip.rectTransform.Place(0f, 0.5f, new Vector2(x, 0), new Vector2(width, 48));
+            chip.raycastTarget = false;
+            float textX = 48;
             if (icon != null)
             {
-                float iconSize = portrait ? 38 : compact ? 44 : 52;
+                float iconSize = 40;
                 var img = Ui.Image("Icon", root, Color.white, icon);
-                img.rectTransform.Place(0f, 0.5f, Vector2.zero, new Vector2(iconSize, iconSize));
+                img.rectTransform.Place(0f, 0.5f, new Vector2(4, 0), new Vector2(iconSize, iconSize));
                 img.raycastTarget = false;
-                textX = iconSize + (portrait ? 6 : compact ? 10 : 14);
+                textX = 46;
             }
-            var caption = Ui.LocalizedText("Caption", root, label, compact ? 17 : 19, new Color(1f, 1f, 1f, 0.72f), TextAnchor.MiddleLeft);
-            caption.rectTransform.Place(0, 1, new Vector2(textX, compact ? 0 : -2), new Vector2(width - textX, compact ? 24 : 34));
-            var t = Ui.Text("Value", root, "", compact ? 32 : 36, Color.white, TextAnchor.MiddleLeft);
-            t.rectTransform.Place(0, 0, new Vector2(textX, compact ? 0 : 4), new Vector2(width - textX, compact ? 44 : 60));
+            if (icon == null)
+            {
+                var caption = Ui.LocalizedText("Caption", root, label, 18, PlayfieldUi.Ink);
+                caption.rectTransform.Place(0, 0.5f, new Vector2(2, 0), new Vector2(48, 38));
+            }
+            var t = Ui.Text("Value", root, "", 32, PlayfieldUi.Ink);
+            t.rectTransform.Place(0, 0.5f, new Vector2(textX, 0), new Vector2(width - textX - 4, 48));
             Ui.Emphasize(t);
             return t;
         }
@@ -84,7 +88,7 @@ namespace Game.View
             {
                 _shownSeconds = seconds;
                 _timer.text = seconds >= 0 ? seconds + "s" : "—";
-                _timer.color = seconds >= 0 && seconds <= 5 ? new Color(1f, 0.45f, 0.40f) : Color.white;
+                _timer.color = seconds >= 0 && seconds <= 5 ? new Color(0.75f, 0.12f, 0.10f) : PlayfieldUi.Ink;
             }
         }
 

@@ -13,25 +13,6 @@ namespace Game.View
     /// </summary>
     public sealed class PrepController : MonoBehaviour
     {
-        private const float SlotSpacing = 218f;
-        // Compact (phone) layout: team row hangs from the top, shop row stands on the action bar.
-        private const float CompactTeamSpacing = 196f;
-        private const float CompactTeamScale = 0.9f;
-        private const float CompactShopSpacing = 150f;
-        private const float CompactFoodSpacing = 138f;
-        private const float CompactShopScale = 0.88f;
-        private const float CompactShopCenterY = 216f;
-        // Portrait layout (900 wide): team row under the HUD stack, pets, food and a two-tier action bar.
-        private const float PortraitTeamSpacing = 174f;
-        private const float PortraitScale = 0.86f;
-        // Dọc: đội hình neo giữa màn (không neo mép trên) để nằm giữa dải người chơi và shop trên mọi chiều cao máy.
-        private const float PortraitBoardCenterY = 190f;
-        private const float PortraitTeamLabelRise = 146f;
-        private const float PortraitShopSpacing = 186f;
-        private const float PortraitShopY = 542f;
-        private const float PortraitFoodY = 288f;
-        private const float PortraitFoodSpacing = 132f;
-        private const float PortraitFooterHeight = 164f;
         public event Action ReadyRequested;
 
         private IShopActions _shop;
@@ -130,13 +111,14 @@ namespace Game.View
             _portrait = ScreenLayout.Portrait;
             _compact = ScreenLayout.Compact || _portrait;
             bool portrait = _portrait;
-            bool compact = _compact && !portrait;
-            var background = Ui.Background("Background", _root, skin != null ? skin.prepBackground : null, new Color(0.32f, 0.55f, 0.36f));
-            FullBleed.Apply(background.rectTransform);
-            var shade = Ui.Image("BackdropShade", _root, new Color(0.08f, 0.17f, 0.19f, 0.28f));
-            shade.rectTransform.Stretch();
-            FullBleed.Apply(shade.rectTransform);
-            shade.raycastTarget = false;
+            float scale = portrait ? 0.94f : _compact ? 1f : 1.14f;
+            float boardY = portrait ? 0.72f : 0.62f;
+            float shopY = portrait ? 0.43f : 0.31f;
+            PlayfieldScenery.Create(_root, skin: skin);
+            PlayfieldScenery.Lane("TeamLane", _root, new Vector2(0.5f, boardY), new Vector2(0, -62 * scale), 148, skin != null ? skin.terrainLane : null);
+            PlayfieldScenery.Lane("ShopLane", _root, new Vector2(0.5f, shopY), new Vector2(0, -66 * scale), 148, skin != null ? skin.terrainLane : null);
+            if (portrait) PlayfieldScenery.Lane("FoodLane", _root, new Vector2(0.5f, 0.23f), new Vector2(0, -62 * scale), 138, skin != null ? skin.terrainLane : null);
+
             var dismiss = Ui.Image("SelectionDismiss", _root, Color.clear);
             dismiss.rectTransform.Stretch();
             var dismissButton = dismiss.gameObject.AddComponent<Button>();
@@ -144,175 +126,121 @@ namespace Game.View
             dismissButton.onClick.AddListener(() => { ClearSelection(); Refresh(); });
             _selectionDismiss = dismiss.gameObject;
             _selectionDismiss.SetActive(false);
-            // Nhãn trên nền ảnh dùng viên nền tối để luôn đọc được, không phụ thuộc vùng sáng/tối của ảnh.
-            float rowEdge = portrait ? 2 * PortraitTeamSpacing + 84 : compact ? 2 * CompactTeamSpacing + 88 : 2 * SlotSpacing + 98;
-            var teamLabel = Ui.Plate("TeamLabel", _root, () => Localization.Get("team"), _compact ? 24 : 28);
-            var front = Ui.Plate("FrontLine", _root, () => Localization.Get("front"), _compact ? 18 : 20);
+
+            var teamLabel = PlayfieldUi.Sign("TeamLabel", _root, () => Localization.Get("team_row"), 23, skin != null ? skin.woodSign : null);
+            var front = PlayfieldUi.Sign("FrontLine", _root, () => Localization.Get("front"), 21, skin != null ? skin.woodSign : null);
+            Ui.PlateRect(teamLabel).Place(portrait ? 0 : 0.07f, boardY,
+                portrait ? new Vector2(20, 132) : new Vector2(0, -12), Vector2.zero);
+            Ui.PlateRect(front).Place(portrait ? 1 : 0.77f, boardY,
+                portrait ? new Vector2(-20, 132) : new Vector2(0, -12), Vector2.zero);
             if (portrait)
             {
-                Ui.PlateRect(teamLabel).Place(0.5f, 0.5f, new Vector2(-rowEdge, PortraitBoardCenterY + PortraitTeamLabelRise), Vector2.zero);
-                Ui.PlateRect(front).Place(0.5f, 0.5f, new Vector2(rowEdge, PortraitBoardCenterY + PortraitTeamLabelRise), Vector2.zero);
+                Ui.PlateRect(teamLabel).pivot = new Vector2(0, 0.5f);
+                Ui.PlateRect(front).pivot = new Vector2(1, 0.5f);
             }
-            else if (compact)
-            {
-                Ui.PlateRect(teamLabel).Place(0.5f, 1, new Vector2(-rowEdge, -170), Vector2.zero);
-                Ui.PlateRect(front).Place(0.5f, 1, new Vector2(rowEdge, -170), Vector2.zero);
-            }
-            else
-            {
-                Ui.PlateRect(teamLabel).Place(0.5f, 0.5f, new Vector2(-rowEdge, 268), Vector2.zero);
-                Ui.PlateRect(front).Place(0.5f, 0.5f, new Vector2(rowEdge, 268), Vector2.zero);
-            }
-            Ui.PlateRect(teamLabel).pivot = new Vector2(0, 0.5f);
-            Ui.PlateRect(front).pivot = new Vector2(1, 0.5f);
 
             for (int i = 0; i < GameRules.BoardSize; i++)
             {
                 int index = i;
-                // Index 0 = con đứng đầu, hiển thị bên phải cùng giống Super Auto Pets.
-                var pos = new Vector2((2 - i) * SlotSpacing, 105);
                 var slot = Ui.Surface("Board" + i, _root, Color.clear);
-                if (portrait) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2((2 - i) * PortraitTeamSpacing, PortraitBoardCenterY), new Vector2(196, 250), PortraitScale);
-                else if (compact) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 1), new Vector2((2 - i) * CompactTeamSpacing, -302), new Vector2(196, 250), CompactTeamScale);
-                else slot.rectTransform.Place(0.5f, 0.5f, pos, new Vector2(196, 250));
+                PlaceCentered(slot.rectTransform, new Vector2(portrait ? 0.5f : 0.20f + (4 - i) * 0.112f, boardY),
+                    portrait ? new Vector2((2 - i) * 174, 0) : Vector2.zero, new Vector2(196, 230), scale);
                 var btn = slot.gameObject.AddComponent<Button>();
                 btn.transition = Selectable.Transition.None;
                 btn.onClick.AddListener(() => OnBoardClicked(index));
                 _boardSlots[i] = slot;
                 BindDrag(slot, DragOrigin.Board, index);
                 slot.gameObject.AddComponent<PrepDropTarget>().Configure(() => DropOnBoard(index));
-                _boardEmpty[i] = Ui.LocalizedText("Empty", slot.transform, "empty", 21, new Color(1, 1, 1, 0.92f));
-                Ui.Outline(_boardEmpty[i]);
-                _boardEmpty[i].rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(170, 38));
+                _boardEmpty[i] = Ui.LocalizedText("Empty", slot.transform, "empty", 21, Color.white);
+                _boardEmpty[i].enabled = false; // the stone itself identifies an empty slot
                 _boardUnits[i] = UnitView.Create(slot.transform, skin);
+                _boardUnits[i].SetShopPresentation(false);
                 _boardUnits[i].Rect.Place(0.5f, 0.5f, new Vector2(0, 8), new Vector2(UnitView.Size, UnitView.Size));
-                _boardSpots[i] = StageSpot.Attach(slot, 8 - 66);
+                _boardSpots[i] = StageSpot.Attach(slot, -58, skin != null ? skin.stageStone : null);
             }
 
-            // Compact shop row: 5 pets from x=24, food after a 22px gap.
-            float shopRight = 24 + 4 * CompactShopSpacing + 160 * CompactShopScale;
-            float foodLeft = shopRight + 22;
-            float labelY = CompactShopCenterY + 116 * CompactShopScale + 4;
-            int labelSize = _compact ? 18 : 22;
-            var shopLabel = Ui.Plate("ShopLabel", _root, () => Localization.Get("shop") + "  ·  " + Localization.Format("cost", GameRules.UnitCost), labelSize);
-            var foodLabel = Ui.Plate("FoodLabel", _root, () => Localization.Get("food") + "  ·  " + Localization.Format("food_cost", GameRules.FoodCost), labelSize);
-            // Portrait: food cards on the left; details appear next to the selected item.
-            float portraitFoodLeft = 12;
-            float portraitHalf = 116 * PortraitScale;
+            var shopLabel = PlayfieldUi.Sign("ShopLabel", _root,
+                () => Localization.Get("shop") + " · " + Localization.Format("shop_price_short", GameRules.UnitCost), 20, skin != null ? skin.woodSign : null);
+            var foodLabel = PlayfieldUi.Sign("FoodLabel", _root,
+                () => Localization.Get("food") + " · " + Localization.Format("food_cost", GameRules.FoodCost), 21, skin != null ? skin.woodSign : null);
+            Ui.PlateRect(shopLabel).Place(portrait ? 0 : 0.075f, shopY,
+                portrait ? new Vector2(20, 132) : new Vector2(0, 16), Vector2.zero);
+            Ui.PlateRect(foodLabel).Place(portrait ? 0 : 0.855f, portrait ? 0.23f : shopY,
+                portrait ? new Vector2(20, 124) : new Vector2(0, 136), Vector2.zero);
             if (portrait)
             {
-                Ui.PlateRect(shopLabel).Place(0, 0, new Vector2(12, PortraitShopY + portraitHalf + 8), Vector2.zero);
-                Ui.PlateRect(foodLabel).Place(0, 0, new Vector2(portraitFoodLeft, PortraitFoodY + portraitHalf + 8), Vector2.zero);
+                Ui.PlateRect(shopLabel).pivot = new Vector2(0, 0.5f);
+                Ui.PlateRect(foodLabel).pivot = new Vector2(0, 0.5f);
             }
-            else if (compact)
-            {
-                Ui.PlateRect(shopLabel).Place(0, 0, new Vector2(24, labelY), Vector2.zero);
-                Ui.PlateRect(foodLabel).Place(0, 0, new Vector2(foodLeft, labelY), Vector2.zero);
-            }
-            else
-            {
-                Ui.PlateRect(shopLabel).Place(0, 0.5f, new Vector2(52, -72), Vector2.zero);
-                Ui.PlateRect(foodLabel).Place(0, 0.5f, new Vector2(942, -72), Vector2.zero);
-            }
-
             for (int i = 0; i < GameRules.ShopSize; i++)
             {
                 int index = i;
-                var pos = new Vector2(52 + i * 176, -210);
                 var slot = Ui.Surface("Shop" + i, _root, Color.clear);
-                if (portrait) PlaceCentered(slot.rectTransform, new Vector2(0.5f, 0),
-                    new Vector2((i - 2) * PortraitShopSpacing, PortraitShopY), new Vector2(160, 232), PortraitScale);
-                else if (compact) PlaceCentered(slot.rectTransform, Vector2.zero,
-                    new Vector2(24 + 80 * CompactShopScale + i * CompactShopSpacing, CompactShopCenterY), new Vector2(160, 232), CompactShopScale);
-                else slot.rectTransform.Place(0, 0.5f, pos, new Vector2(160, 232));
+                PlaceCentered(slot.rectTransform, new Vector2(portrait ? 0.5f : 0.20f + i * 0.112f, shopY),
+                    portrait ? new Vector2((i - 2) * 174, 0) : Vector2.zero, new Vector2(170, 232), scale);
                 var btn = slot.gameObject.AddComponent<Button>();
                 btn.transition = Selectable.Transition.None;
                 btn.onClick.AddListener(() => OnShopClicked(index));
                 _shopSlots[i] = slot;
                 BindDrag(slot, DragOrigin.Shop, index);
-                _shopEmpty[i] = Ui.LocalizedText("Empty", slot.transform, "empty", 21, new Color(1, 1, 1, 0.92f));
-                Ui.Outline(_shopEmpty[i]);
-                _shopEmpty[i].rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(170, 38));
+                _shopEmpty[i] = Ui.LocalizedText("Empty", slot.transform, "empty", 21, Color.white);
+                _shopEmpty[i].enabled = false;
                 _shopUnits[i] = UnitView.Create(slot.transform, skin);
                 _shopUnits[i].Rect.Place(0.5f, 0.5f, Vector2.zero, new Vector2(UnitView.Size, UnitView.Size));
-                _shopSpots[i] = StageSpot.Attach(slot, -66);
+                _shopSpots[i] = StageSpot.Attach(slot, -66, skin != null ? skin.stageStone : null);
             }
-
             for (int i = 0; i < GameRules.FoodShopSize; i++)
             {
                 int index = i;
                 var slot = Ui.Surface("Food" + i, _root, Color.clear);
-                if (portrait) PlaceCentered(slot.rectTransform, Vector2.zero,
-                    new Vector2(portraitFoodLeft + 72 * PortraitScale + i * PortraitFoodSpacing, PortraitFoodY), new Vector2(144, 232), PortraitScale);
-                else if (compact) PlaceCentered(slot.rectTransform, Vector2.zero,
-                    new Vector2(foodLeft + 72 * CompactShopScale + i * CompactFoodSpacing, CompactShopCenterY), new Vector2(144, 232), CompactShopScale);
-                else slot.rectTransform.Place(0, 0.5f, new Vector2(942 + i * 160, -210), new Vector2(144, 232));
+                PlaceCentered(slot.rectTransform, new Vector2(portrait ? 0.5f : 0.81f + i * 0.108f, portrait ? 0.23f : shopY),
+                    portrait ? new Vector2(-94 + i * 188, 0) : Vector2.zero, new Vector2(164, 232), scale);
                 var button = slot.gameObject.AddComponent<Button>();
                 button.transition = Selectable.Transition.None;
                 button.onClick.AddListener(() => OnFoodClicked(index));
                 _foodSlots[i] = slot;
                 BindDrag(slot, DragOrigin.Food, index);
-                _foodEmpty[i] = Ui.LocalizedText("Empty", slot.transform, "empty", 19, new Color(1, 1, 1, 0.92f));
-                Ui.Outline(_foodEmpty[i]);
-                _foodEmpty[i].rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(138, 32));
+                _foodEmpty[i] = Ui.LocalizedText("Empty", slot.transform, "empty", 19, Color.white);
+                _foodEmpty[i].enabled = false;
                 _foodViews[i] = FoodView.Create(slot.transform);
-                _foodSpots[i] = StageSpot.Attach(slot, -62);
+                _foodSpots[i] = StageSpot.Attach(slot, -62, skin != null ? skin.stageStone : null);
             }
 
-            var btnSprite = skin != null ? skin.button : null;
-            var footer = Ui.WoodSurface("ActionBar", _root);
-            Ui.Elevate(footer, 6f);
-            footer.rectTransform.anchorMin = new Vector2(0, 0);
-            footer.rectTransform.anchorMax = new Vector2(1, 0);
+            // Free-standing actions: reroll on the left, ready on the right, contextual action in the centre.
+            var footer = Ui.Image("ActionBar", _root, Color.clear);
+            footer.raycastTarget = false;
+            footer.rectTransform.anchorMin = Vector2.zero;
+            footer.rectTransform.anchorMax = Vector2.right;
             footer.rectTransform.pivot = new Vector2(0.5f, 0);
-            footer.rectTransform.sizeDelta = portrait ? new Vector2(-16, PortraitFooterHeight) : compact ? new Vector2(-16, 96) : new Vector2(-64, 132);
-            footer.rectTransform.anchoredPosition = new Vector2(0, _compact ? 8 : 32);
-            _hint = Ui.Text("Help", footer.transform, "", _compact ? 21 : 22, Ui.OnWoodMuted, TextAnchor.MiddleLeft);
-            // Portrait: hint/error on the upper tier, three buttons share the lower tier.
-            if (portrait) PlaceSpan(_hint.rectTransform, Vector2.zero, Vector2.one, new Vector2(20, 92), new Vector2(-20, -6));
-            else if (compact) PlaceSpan(_hint.rectTransform, Vector2.zero, Vector2.one, new Vector2(20, 6), new Vector2(-712, -6));
-            else _hint.rectTransform.Place(0, 0.5f, new Vector2(28, 0), new Vector2(960, 88));
-            LocalizedLabel.Bind(_hint, () => Localization.Get(_selectedFood >= 0 ? "feed_hint" : "prep_hint"));
-            _rerollButton = Ui.Button("Reroll", footer.transform, "", Ui.Secondary, OnReroll, btnSprite);
+            footer.rectTransform.sizeDelta = new Vector2(-32, 132);
+            footer.rectTransform.anchoredPosition = new Vector2(0, 12);
+            _hint = Ui.Text("Help", footer.transform, "", 20, PlayfieldUi.Cream);
+            _hint.rectTransform.Place(0.5f, 1, new Vector2(0, -12), new Vector2(portrait ? 820 : 1000, 36));
+            LocalizedLabel.Bind(_hint, () => _selectedFood >= 0 ? Localization.Get("feed_hint") : "");
+            _rerollButton = PlayfieldUi.Button("Reroll", footer.transform, PlayfieldUi.Amber, OnReroll, skin != null ? skin.button : null);
             Ui.Localize(_rerollButton, () => Localization.Format("reroll", GameRules.RerollCost));
-            if (portrait) ((RectTransform)_rerollButton.transform).Place(0, 0, new Vector2(14, 10), new Vector2(270, 76));
-            else if (compact) ((RectTransform)_rerollButton.transform).Place(1, 0.5f, new Vector2(-244, 0), new Vector2(230, 80));
-            else ((RectTransform)_rerollButton.transform).Place(1, 0.5f, new Vector2(-298, 0), new Vector2(248, 78));
-
-            _sellButton = Ui.Button("Sell", footer.transform, "", new Color(0.68f, 0.27f, 0.22f), OnSell, btnSprite);
+            ((RectTransform)_rerollButton.transform).Place(0, 0, new Vector2(8, 6), new Vector2(portrait ? 260 : 300, 84));
+            _sellButton = PlayfieldUi.Button("Sell", footer.transform, new Color(1f, 0.58f, 0.44f), OnSell, skin != null ? skin.button : null);
             _sellButton.gameObject.AddComponent<PrepDropTarget>().Configure(DropOnSell);
             Ui.Localize(_sellButton, () => Localization.Format("sell", GameRules.SellValue));
-            if (portrait) ((RectTransform)_sellButton.transform).Place(0.5f, 0, new Vector2(0, 10), new Vector2(260, 76));
-            else if (compact) ((RectTransform)_sellButton.transform).Place(1, 0.5f, new Vector2(-486, 0), new Vector2(210, 80));
-            else ((RectTransform)_sellButton.transform).Place(1, 0.5f, new Vector2(-566, 0), new Vector2(240, 78));
-
-            // Cùng vị trí với nút Bán: Bán hiện khi chọn quân trên bàn, Đóng băng hiện khi chọn quân shop.
-            _freezeButton = Ui.Button("Freeze", footer.transform, "", Ui.Secondary, OnFreeze, btnSprite);
-            if (portrait) ((RectTransform)_freezeButton.transform).Place(0.5f, 0, new Vector2(0, 10), new Vector2(260, 76));
-            else if (compact) ((RectTransform)_freezeButton.transform).Place(1, 0.5f, new Vector2(-486, 0), new Vector2(210, 80));
-            else ((RectTransform)_freezeButton.transform).Place(1, 0.5f, new Vector2(-566, 0), new Vector2(240, 78));
-
-            _readyButton = Ui.Button("Ready", footer.transform, "", Ui.Accent, () => RequestReady(), btnSprite);
+            ((RectTransform)_sellButton.transform).Place(0.5f, 0, new Vector2(0, 6), new Vector2(portrait ? 250 : 290, 84));
+            _freezeButton = PlayfieldUi.Button("Freeze", footer.transform, new Color(0.64f, 0.86f, 0.95f), OnFreeze, skin != null ? skin.button : null);
+            ((RectTransform)_freezeButton.transform).Place(0.5f, 0, new Vector2(0, 6), new Vector2(portrait ? 250 : 290, 84));
+            _readyButton = PlayfieldUi.Button("Ready", footer.transform, new Color(1f, 0.57f, 0.17f), () => RequestReady(), skin != null ? skin.button : null);
             Ui.Localize(_readyButton, () => Localization.Get(_readyPending ? "sending_ready" : _ready ? "cancel_ready" : "ready"));
-            if (portrait) ((RectTransform)_readyButton.transform).Place(1, 0, new Vector2(-14, 10), new Vector2(270, 76));
-            else if (compact) ((RectTransform)_readyButton.transform).Place(1, 0.5f, new Vector2(-12, 0), new Vector2(220, 80));
-            else ((RectTransform)_readyButton.transform).Place(1, 0.5f, new Vector2(-22, 0), new Vector2(256, 78));
+            ((RectTransform)_readyButton.transform).Place(1, 0, new Vector2(-8, 6), new Vector2(portrait ? 260 : 320, 84));
 
             var obstacles = new RectTransform[_boardUnits.Length + _shopUnits.Length + _foodViews.Length];
             int obstacleIndex = 0;
             foreach (var unit in _boardUnits) obstacles[obstacleIndex++] = unit.Rect;
-            foreach (var unit in _shopUnits) obstacles[obstacleIndex++] = unit.Rect;
             foreach (var food in _foodViews) obstacles[obstacleIndex++] = (RectTransform)food.transform;
-            _bubble = SelectionBubble.Create(_root, footer.rectTransform, portrait ? 292 : compact ? 154 : 238, obstacles);
-
-            // Lỗi thao tác thay chỗ dòng gợi ý trong thanh dưới – không đè lên shop hay thẻ quân.
-            _errorSurface = Ui.Surface("ShopErrorSurface", footer.transform, new Color(0.40f, 0.13f, 0.10f));
-            if (portrait) PlaceSpan(_errorSurface.rectTransform, Vector2.zero, Vector2.one, new Vector2(10, 94), new Vector2(-10, -8));
-            else if (compact) PlaceSpan(_errorSurface.rectTransform, Vector2.zero, Vector2.one, new Vector2(10, 10), new Vector2(-702, -10));
-            else _errorSurface.rectTransform.Place(0, 0.5f, new Vector2(16, 0), new Vector2(984, 76));
+            foreach (var unit in _shopUnits) obstacles[obstacleIndex++] = unit.Rect;
+            _bubble = SelectionBubble.Create(_root, footer.rectTransform, PlayfieldUi.TopInset, obstacles);
+            _errorSurface = PlayfieldUi.Frame("ShopErrorSurface", footer.transform, new Color(0.57f, 0.17f, 0.13f));
+            _errorSurface.rectTransform.Place(0.5f, 1, new Vector2(0, -8), new Vector2(portrait ? 780 : 820, 44));
             _errorSurface.raycastTarget = false;
             _errorSurface.gameObject.SetActive(false);
-            _message = Ui.Text("Message", _errorSurface.transform, "", 22, Ui.OnWood, TextAnchor.MiddleLeft);
+            _message = Ui.Text("Message", _errorSurface.transform, "", 22, Color.white);
             PlaceSpan(_message.rectTransform, Vector2.zero, Vector2.one, new Vector2(16, 4), new Vector2(-16, -4));
             Ui.Emphasize(_message);
         }
@@ -416,8 +344,8 @@ namespace Game.View
             _dragSource.alpha = 0.4f;
             _dragGhost = Ui.Rect("DragPreview", _root);
             _dragGhost.sizeDelta = new Vector2(UnitView.Size, 232);
-            float ghostScale = _portrait ? PortraitScale : CompactTeamScale;
-            if (_compact) _dragGhost.localScale = new Vector3(ghostScale, ghostScale, 1);
+            float ghostScale = _portrait ? 0.94f : _compact ? 1f : 1.14f;
+            _dragGhost.localScale = new Vector3(ghostScale, ghostScale, 1);
             var group = _dragGhost.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
             group.interactable = false;
@@ -682,7 +610,7 @@ namespace Game.View
             if (_selectedShop >= 0 && Player.Shop[_selectedShop] == null) _selectedShop = -1;
             if (_selectedFood >= 0 && Player.FoodShop[_selectedFood] == null) _selectedFood = -1;
             if (_selectedBoard >= 0 && Player.Board[_selectedBoard] == null) _selectedBoard = -1;
-            _hint.text = Localization.Get(_selectedFood >= 0 ? "feed_hint" : "prep_hint");
+            _hint.text = _selectedFood >= 0 ? Localization.Get("feed_hint") : "";
 
             for (int i = 0; i < GameRules.BoardSize; i++)
             {
@@ -739,7 +667,7 @@ namespace Game.View
             {
                 var ability = _abilities.Get(selected.AbilityId);
                 var target = _selectedShop >= 0 ? _shopSlots[_selectedShop] : _boardSlots[_selectedBoard];
-                _bubble.Show(target.rectTransform, Localization.UnitName(selected), Localization.Format("tier", selected.Tier),
+                _bubble.Show(target.rectTransform, Localization.UnitName(selected), Localization.Format("tier", selected.Tier) + (selected.IsZodiac ? " · " + Localization.Get("zodiac") : ""),
                     Localization.AbilityDescription(ability));
             }
 

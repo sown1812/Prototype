@@ -4,8 +4,8 @@ Regular: https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/
 SemiBold: https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSans/NotoSans-SemiBold.ttf
 License: SIL Open Font License 1.1, included as OFL.txt.
 
-Baloo 2 Medium (wght 500) and ExtraBold (wght 800) – static instances of the variable font
-Source: https://github.com/google/fonts/raw/main/ofl/baloo2/Baloo2%5Bwght%5D.ttf
-Instanced with fontTools.varLib.instancer (Unity legacy Text cannot select a variable weight).
-License: SIL Open Font License 1.1, included as OFL-Baloo2.txt.
-Vertical metrics tightened for Latin/Vietnamese UI text (glyph extents -234..1055): hhea/typo/win ascent 1060, descent 300 (line height 1.36 em, same as Noto Sans). Devanagari glyphs are not used.
+Nunito Bold (wght 700) and ExtraBold (wght 800) – static instances of the variable font
+Source: https://github.com/google/fonts/raw/main/ofl/nunito/Nunito%5Bwght%5D.ttf
+Instanced with fontTools.varLib.instancer (Unity legacy Text cannot select a variable weight); metrics unmodified.
+Full Vietnamese coverage verified (all precomposed vowels with tone marks).
+License: SIL Open Font License 1.1, included as OFL-Nunito.txt.

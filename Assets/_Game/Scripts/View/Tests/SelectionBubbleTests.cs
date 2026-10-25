@@ -51,6 +51,17 @@ namespace Game.View.Tests
             foreach (var size in new[] { new Vector2(1920, 1080), new Vector2(1600, 840), new Vector2(900, 1600), new Vector2(900, 1950) })
             {
                 var fixture = Build(size);
+                Canvas.ForceUpdateCanvases();
+                var roll = Bounds(fixture.Viewport, (RectTransform)fixture.Prep.transform.Find("ActionBar/Reroll"));
+                var ready = Bounds(fixture.Viewport, (RectTransform)fixture.Prep.transform.Find("ActionBar/Ready"));
+                Assert.That(roll.Overlaps(ready), Is.False, "Primary actions overlap at " + size);
+                foreach (string slot in new[] { "Board0", "Board4", "Shop0", "Shop4", "Food0", "Food1" })
+                {
+                    var bounds = Bounds(fixture.Viewport, (RectTransform)fixture.Prep.transform.Find(slot));
+                    Assert.That(bounds.xMin, Is.GreaterThanOrEqualTo(fixture.Viewport.rect.xMin + 8), slot);
+                    Assert.That(bounds.xMax, Is.LessThanOrEqualTo(fixture.Viewport.rect.xMax - 8), slot);
+                    Assert.That(bounds.Overlaps(roll) || bounds.Overlaps(ready), Is.False, slot + " covers a primary action");
+                }
                 foreach (var language in new[] { GameLanguage.Vietnamese, GameLanguage.English })
                 {
                     Localization.SetLanguage(language, false);
@@ -65,7 +76,7 @@ namespace Game.View.Tests
                         var rect = Bounds(fixture.Viewport, (RectTransform)bubble.transform);
                         var target = Bounds(fixture.Viewport, (RectTransform)fixture.Prep.transform.Find(name));
                         var footer = Bounds(fixture.Viewport, (RectTransform)fixture.Prep.transform.Find("ActionBar"));
-                        float topInset = size.y > size.x ? 292 : size.x < 1800 ? 154 : 238;
+                        float topInset = PlayfieldUi.TopInset;
                         Assert.That(rect.xMin, Is.GreaterThanOrEqualTo(fixture.Viewport.rect.xMin + 17), name);
                         Assert.That(rect.xMax, Is.LessThanOrEqualTo(fixture.Viewport.rect.xMax - 17), name);
                         Assert.That(rect.yMin, Is.GreaterThanOrEqualTo(footer.yMax + 15), name);
@@ -174,6 +185,7 @@ namespace Game.View.Tests
             foreach (var size in new[] { new Vector2(1920, 1080), new Vector2(1600, 840), new Vector2(900, 1600), new Vector2(900, 1950) })
             {
                 var fixture = Build(size);
+                yield return Capture((int)size.x, (int)size.y, "idle");
                 foreach (string name in new[] { "Shop1", "Board0", "Food0" })
                 {
                     fixture.Prep.Show();

@@ -9,32 +9,38 @@ namespace Game.View
     /// </summary>
     public sealed class StageSpot : MonoBehaviour
     {
-        private static readonly Color Wood = new Color(0.56f, 0.38f, 0.22f);
-        private static readonly Color WoodEdge = new Color(0.27f, 0.16f, 0.08f, 0.95f);
-        private static readonly Color EmptyWood = new Color(1f, 1f, 1f, 0.30f);
-        private static readonly Color SelectedGlow = new Color(1f, 0.84f, 0.30f, 0.75f);
-        private static readonly Color TargetGlow = new Color(0.55f, 0.95f, 0.50f, 0.65f);
+        private static readonly Color Wood = new Color32(202, 198, 164, 255);
+        private static readonly Color WoodEdge = new Color32(126, 125, 94, 255);
+        private static readonly Color EmptyWood = new Color32(190, 188, 154, 255);
+        private static readonly Color SelectedGlow = new Color32(255, 235, 103, 255);
+        private static readonly Color TargetGlow = new Color32(181, 239, 146, 255);
 
         private Image _pedestal;
         private Image _top;
         private Image _glow;
+        private bool _illustrated;
 
         /// <param name="feetY">Độ cao chân quân trong ô (toạ độ tâm ô).</param>
-        public static StageSpot Attach(Image slot, float feetY)
+        public static StageSpot Attach(Image slot, float feetY, Sprite stone = null)
         {
             slot.color = Color.clear; // vẫn nhận bấm/kéo thả
             var spot = slot.gameObject.AddComponent<StageSpot>();
+            spot._illustrated = stone != null;
             spot._glow = Ui.Ellipse("Glow", slot.transform, SelectedGlow);
-            spot._glow.rectTransform.Place(0.5f, 0.5f, new Vector2(0, feetY + 78), new Vector2(210, 230));
+            spot._glow.rectTransform.Place(0.5f, 0.5f, new Vector2(0, feetY), new Vector2(174, 68));
             spot._glow.enabled = false;
-            spot._pedestal = Ui.Surface("Pedestal", slot.transform, Wood);
-            spot._pedestal.rectTransform.Place(0.5f, 0.5f, new Vector2(0, feetY), new Vector2(150, 30));
+            spot._pedestal = stone != null ? Ui.Image("Pedestal", slot.transform, Color.white, stone) : Ui.Surface("Pedestal", slot.transform, Wood);
+            spot._pedestal.rectTransform.Place(0.5f, 0.5f, new Vector2(0, feetY - 3), new Vector2(166, 58));
             spot._pedestal.raycastTarget = false;
-            var edge = spot._pedestal.gameObject.AddComponent<Outline>();
-            edge.effectColor = WoodEdge;
-            edge.effectDistance = new Vector2(2, -2);
-            spot._top = Ui.Surface("PedestalTop", spot._pedestal.transform, new Color(1f, 1f, 1f, 0.22f));
-            spot._top.rectTransform.Place(0.5f, 1, new Vector2(0, -3), new Vector2(136, 10));
+            if (stone == null)
+            {
+                var edge = spot._pedestal.gameObject.AddComponent<Outline>();
+                edge.effectColor = WoodEdge;
+                edge.effectDistance = new Vector2(2, -2);
+            }
+            Ui.Elevate(spot._pedestal, 4);
+            spot._top = Ui.Surface("PedestalTop", spot._pedestal.transform, new Color(1f, 1f, 0.85f, 0.32f));
+            spot._top.rectTransform.Place(0.5f, 1, new Vector2(0, -5), new Vector2(128, 5));
             spot._top.raycastTarget = false;
             // Sau lưng mọi thứ khác trong ô (quân, chữ "Ô trống", băng).
             spot._pedestal.transform.SetAsFirstSibling();
@@ -46,8 +52,8 @@ namespace Game.View
 
         public void Set(bool occupied, bool selected, bool targetable)
         {
-            _pedestal.color = occupied ? Wood : EmptyWood;
-            _top.enabled = occupied;
+            _pedestal.color = _illustrated ? (occupied ? Color.white : new Color(0.88f, 0.92f, 0.84f)) : occupied ? Wood : EmptyWood;
+            _top.enabled = occupied && !_illustrated;
             _glow.enabled = selected || targetable;
             _glow.color = selected ? SelectedGlow : TargetGlow;
         }

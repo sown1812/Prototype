@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Game.Data;
 using Game.Net;
 using UnityEngine;
@@ -31,7 +31,7 @@ namespace Game.View
         public static GameOverView Create(RectTransform parent, UiSkin skin)
         {
             // Nền ảnh phủ tối nhẹ thay cho màn đen trơn; root vẫn chặn thao tác phía sau.
-            var dim = Ui.Background("GameOver", parent, skin != null ? skin.battleBackground : null, new Color(0.08f, 0.13f, 0.18f));
+            var dim = PlayfieldScenery.Create(parent, "GameOver", skin, true);
             dim.raycastTarget = true;
             FullBleed.Apply(dim.rectTransform);
             var shade = Ui.Image("Shade", dim.transform, new Color(0.04f, 0.08f, 0.10f, 0.58f));

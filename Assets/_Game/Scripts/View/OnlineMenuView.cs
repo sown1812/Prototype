@@ -53,7 +53,7 @@ namespace Game.View
 
         public static OnlineMenuView Create(RectTransform parent, UiSkin skin, UnitDatabase db = null)
         {
-            var bg = Ui.Background("OnlineMenu", parent, skin != null ? skin.prepBackground : null, Ui.Accent);
+            var bg = PlayfieldScenery.Create(parent, "OnlineMenu", skin);
             // The screen owns the input block; decorative scenery does not intercept card input.
             bg.raycastTarget = true;
             FullBleed.Apply(bg.rectTransform);
@@ -69,7 +69,7 @@ namespace Game.View
             v._title = Ui.Text("MenuTitle", panel.transform, "", 48, Ui.Dark);
             v._title.rectTransform.Place(0.5f, 1, new Vector2(0, -38), new Vector2(1080, 84));
             Ui.Emphasize(v._title);
-            var genre = Ui.LocalizedText("ArenaCaption", panel.transform, "arena_caption", 15, Ui.Accent);
+            var genre = Ui.LocalizedText("ArenaCaption", panel.transform, "arena_caption", 18, Ui.Accent);
             genre.rectTransform.Place(0.5f, 1, new Vector2(0, -12), new Vector2(1060, 28));
             Ui.Emphasize(genre);
             v._messageSurface = Ui.Surface("MessageSurface", panel.transform, Color.clear);

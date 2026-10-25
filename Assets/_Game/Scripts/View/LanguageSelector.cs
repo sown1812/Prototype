@@ -13,29 +13,23 @@ namespace Game.View
         {
             // Compact (phone): no caption, short codes and taller buttons that sit inside the HUD bar.
             // Portrait: sits on the row under the HUD instead of inside it.
-            bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
-            var root = ScreenLayout.Portrait
-                ? Ui.Rect("LanguageSelector", canvas).Place(1, 1, new Vector2(-14, -94), new Vector2(200, 52))
-                : compact
-                ? Ui.Rect("LanguageSelector", canvas).Place(1, 1, new Vector2(-20, -16), new Vector2(200, 56))
-                : Ui.Rect("LanguageSelector", canvas).Place(1, 1, new Vector2(-56, -40), new Vector2(300, 82));
+            var root = Ui.Rect("LanguageSelector", canvas).Place(1, 1, new Vector2(-16, -12), new Vector2(120, 52));
             var selector = root.gameObject.AddComponent<LanguageSelector>();
-            var plate = Ui.WoodSurface("LanguagePlate", root);
-            plate.rectTransform.Place(0.5f, 0.5f, Vector2.zero, compact ? new Vector2(212, 64) : new Vector2(316, 96));
-            plate.raycastTarget = false;
-            Ui.Elevate(plate, 3f);
-            if (!compact)
-            {
-                var title = Ui.LocalizedText("Language", root, "language", 18, Ui.OnWoodMuted, TextAnchor.MiddleLeft);
-                title.rectTransform.Place(0, 1, Vector2.zero, new Vector2(300, 32));
-            }
-            selector._vietnamese = Ui.Button("Vietnamese", root, compact ? "VI" : "Tiếng Việt", Ui.Accent,
+            selector._vietnamese = PlayfieldUi.Button("Vietnamese", root, PlayfieldUi.Amber,
                 () => Localization.SetLanguage(GameLanguage.Vietnamese), skin != null ? skin.button : null);
-            selector._english = Ui.Button("English", root, compact ? "EN" : "English", Ui.Secondary,
+            selector._english = PlayfieldUi.Button("English", root, PlayfieldUi.Cream,
                 () => Localization.SetLanguage(GameLanguage.English), skin != null ? skin.button : null);
-            var buttonSize = compact ? new Vector2(96, ScreenLayout.Portrait ? 52 : 56) : new Vector2(146, 48);
+            selector._vietnamese.SetLabel("VI");
+            selector._english.SetLabel("EN");
+            var buttonSize = new Vector2(56, 48);
             ((RectTransform)selector._vietnamese.transform).Place(0, 0, Vector2.zero, buttonSize);
             ((RectTransform)selector._english.transform).Place(1, 0, Vector2.zero, buttonSize);
+            // Nút 56px: lề chữ mặc định (16px) khiến "EN" xuống dòng và bị cắt còn "E".
+            foreach (var label in root.GetComponentsInChildren<Text>())
+            {
+                label.rectTransform.offsetMin = new Vector2(4, 6);
+                label.rectTransform.offsetMax = new Vector2(-4, -6);
+            }
             selector.Refresh();
             return selector;
         }
@@ -47,10 +41,10 @@ namespace Game.View
         {
             if (_vietnamese == null) return;
             bool vi = Localization.Language == GameLanguage.Vietnamese;
-            _vietnamese.targetGraphic.color = vi ? Ui.Accent : Ui.WoodRaised;
-            _english.targetGraphic.color = vi ? Ui.WoodRaised : Ui.Accent;
-            _vietnamese.GetComponentInChildren<Text>().color = vi ? Ui.OnWood : Ui.OnWoodMuted;
-            _english.GetComponentInChildren<Text>().color = vi ? Ui.OnWoodMuted : Ui.OnWood;
+            _vietnamese.targetGraphic.color = vi ? PlayfieldUi.Amber : PlayfieldUi.Cream;
+            _english.targetGraphic.color = vi ? PlayfieldUi.Cream : PlayfieldUi.Amber;
+            _vietnamese.GetComponentInChildren<Text>().color = PlayfieldUi.Ink;
+            _english.GetComponentInChildren<Text>().color = PlayfieldUi.Ink;
         }
     }
 }

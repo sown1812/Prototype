@@ -13,11 +13,16 @@ MonoBehaviour:
   m_Name: UiSkin
   m_EditorClassIdentifier: Game.Data::Game.Data.UiSkin
   prepBackground: {fileID: 21300000, guid: f634a74a79db4c269c42043c89ec5171, type: 3}
-  battleBackground: {fileID: 21300000, guid: 491e9cff06dd48999bb60357b443d9ae, type: 3}
+  battleBackground: {fileID: 21300000, guid: f634a74a79db4c269c42043c89ec5171, type: 3}
+  prepBackgroundPortrait: {fileID: 21300000, guid: 23668ea1b15e4c01a9125530548c8ba1, type: 3}
+  battleBackgroundPortrait: {fileID: 21300000, guid: 23668ea1b15e4c01a9125530548c8ba1, type: 3}
   boardSlot: {fileID: 21300000, guid: e627feba32fe4e42b9e65b844090b061, type: 3}
   shopSlot: {fileID: 21300000, guid: 8a24d4bf44334e9b99040244ed0839a0, type: 3}
   panel: {fileID: 21300000, guid: d3194ab88d0a4f67bece2259deb3b5eb, type: 3}
   button: {fileID: 21300000, guid: d2efdd54df3c4c6f99fb9961917299b9, type: 3}
+  terrainLane: {fileID: 21300000, guid: b1c1a319ccd121248aa696727ed25f96, type: 3}
+  stageStone: {fileID: -6917535653647455383, guid: 596ea8646df99284abc8cc2d331f9c5c, type: 3}
+  woodSign: {fileID: 8119369524685518671, guid: 7e8707e60a635c04f97e8572e746a92c, type: 3}
   iconGold: {fileID: 21300000, guid: df90d598479e4b04981f12ccda233a4c, type: 3}
   iconHeart: {fileID: 21300000, guid: 6501744c6f1e415a8cd2f41da655d8e6, type: 3}
   iconTrophy: {fileID: 21300000, guid: 2cbd55a667154a489e08a366bfff953e, type: 3}

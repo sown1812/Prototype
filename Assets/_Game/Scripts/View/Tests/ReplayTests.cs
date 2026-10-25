@@ -45,22 +45,30 @@ namespace Game.View.Tests
         }
 
         [Test]
-        public void ZodiacLabelAndTierSixRefreshInBothLanguages()
+        public void ZodiacDetailsAndTierSixRefreshInBothLanguages()
         {
-            var view = UnitView.Create(_root.transform, _skin);
             var dragon = _db.Find("dragon");
-            view.Set(dragon.ToDef(), 9, 9, dragon);
-            Assert.That(view.GetComponentsInChildren<Text>().Any(t => t.text == "T6"), Is.True);
+            var loop = new GameLoop(_db.ToDefs(), new SeededRandom(4), _abilities);
+            loop.StartGame();
+            loop.Player.Shop[0] = dragon.ToDef();
+            var hud = HudView.Create((RectTransform)_root.transform, _skin);
+            var prep = PrepController.Create((RectTransform)_root.transform, loop.Shop, _db, _abilities, hud, _skin);
+            prep.Show();
+            prep.GetComponentsInChildren<Button>().Single(b => b.name == "Shop0").onClick.Invoke();
+            Assert.That(prep.GetComponentsInChildren<Text>().Any(t => t.name == "Tier" && t.text == "6"), Is.True);
+            Assert.That(prep.GetComponentsInChildren<Text>().Any(t => t.name == "Zodiac"), Is.False);
             foreach (var language in new[] {GameLanguage.Vietnamese, GameLanguage.English})
             {
                 Localization.SetLanguage(language, false);
-                var label = view.GetComponentsInChildren<Text>().Single(t => t.name == "Zodiac");
-                Assert.That(label.text, Is.EqualTo(Localization.Get("zodiac")));
+                var label = prep.GetComponentsInChildren<Text>().Single(t => t.name == "Meta");
+                Assert.That(label.text, Does.Contain(Localization.Get("zodiac")));
+                Assert.That(label.text, Does.Contain(Localization.Format("tier", 6)));
                 Assert.That(label.preferredHeight, Is.LessThanOrEqualTo(label.rectTransform.rect.height));
             }
             var toad = _db.Find("toad");
-            view.Set(toad.ToDef(), 1, 1, toad);
-            Assert.That(view.GetComponentsInChildren<Text>().Any(t => t.name == "Zodiac"), Is.False);
+            loop.Player.Shop[0] = toad.ToDef();
+            prep.Refresh();
+            Assert.That(prep.GetComponentsInChildren<Text>().Single(t => t.name == "Meta").text, Does.Not.Contain(Localization.Get("zodiac")));
         }
 
         [Test]
@@ -139,9 +147,10 @@ namespace Game.View.Tests
             Assert.That(loop.Player.Board[3], Is.Null);
             Assert.That(loop.Player.Gold, Is.EqualTo(gold + GameRules.SellValue));
             yield return new WaitForSeconds(0.12f);
+            var restingScale = prep.GetComponentsInChildren<Button>().Single(b => b.name == "Shop2").transform.localScale;
             prep.GetComponentsInChildren<Button>().Single(b => b.name == "Reroll").onClick.Invoke();
             yield return new WaitForSeconds(0.7f);
-            Assert.That(prep.GetComponentsInChildren<Button>().Single(b => b.name == "Shop2").transform.localScale, Is.EqualTo(Vector3.one));
+            Assert.That(prep.GetComponentsInChildren<Button>().Single(b => b.name == "Shop2").transform.localScale, Is.EqualTo(restingScale));
             // Cancellation restores the visual and does not buy; an unaffordable drag has no lit targets.
             loop.Player.Gold = 0;
             prep.Refresh();

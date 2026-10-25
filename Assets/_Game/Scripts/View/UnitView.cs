@@ -29,6 +29,7 @@ namespace Game.View
         private bool _details = true;
         /// <summary>Trong trận chỉ hiện quân + chỉ số + cấp (như SAP); bậc và Con giáp xem ở shop.</summary>
         private bool _battle;
+        private bool _shopPresentation = true;
         private Image _flash;
         private GameObject _frozen;
         private int _displayLevel = 1;
@@ -38,7 +39,7 @@ namespace Game.View
         private const float PortraitSize = 150f, PortraitY = 4f;
         private const float ZodiacPortraitSize = PortraitSize, ZodiacPortraitY = PortraitY;
         private const float ShadowY = -64f;
-        private const float BadgeSize = 62f, BadgeY = -24f;
+        private const float BadgeSize = 54f, BadgeY = -24f;
         private float _bodyHomeY = PortraitY;
         private float _idlePhase;
         private float _idleClock;
@@ -107,10 +108,10 @@ namespace Game.View
             namePlate.gameObject.SetActive(false);
 
             // Góc trên: chip bậc (trái) và nhãn Con giáp (phải).
-            v._tierChip = Ui.Surface("TierChip", rt, Ui.TierColor(1));
-            v._tierChip.rectTransform.Place(0, 1, new Vector2(4, -2), new Vector2(38, 24));
+            v._tierChip = PlayfieldUi.Frame("TierChip", rt, PlayfieldUi.Cream);
+            v._tierChip.rectTransform.Place(0.5f, 1, new Vector2(0, 8), new Vector2(34, 34));
             v._tierChip.raycastTarget = false;
-            v._tier = Ui.Text("Tier", v._tierChip.transform, "", 15, Color.white);
+            v._tier = Ui.Text("Tier", v._tierChip.transform, "", 23, PlayfieldUi.Ink);
             v._tier.rectTransform.Stretch();
             v._tier.verticalOverflow = VerticalWrapMode.Overflow;
             Ui.Emphasize(v._tier);
@@ -119,7 +120,7 @@ namespace Game.View
             zodiacPill.rectTransform.Place(1, 1, new Vector2(-4, -2), new Vector2(80, 24));
             zodiacPill.raycastTarget = false;
             v._zodiacPill = zodiacPill.gameObject;
-            v._zodiac = Ui.LocalizedText("Zodiac", zodiacPill.transform, "zodiac", 13, Color.white);
+            v._zodiac = Ui.LocalizedText("Zodiac", zodiacPill.transform, "zodiac", 15, Color.white);
             v._zodiac.rectTransform.Stretch();
             v._zodiac.verticalOverflow = VerticalWrapMode.Overflow;
             Ui.Emphasize(v._zodiac);
@@ -128,9 +129,9 @@ namespace Game.View
             // Cấp + kinh nghiệm: viên tối phía trên đầu, chỉ hiện khi đã có kinh nghiệm.
             var metaPlate = Ui.Surface("MetaPlate", rt, Ui.PlateColor);
             v._metaPlate = metaPlate;
-            metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, 24), new Vector2(124, 26));
+            metaPlate.rectTransform.Place(0.5f, 1, new Vector2(0, 24), new Vector2(132, 28));
             metaPlate.raycastTarget = false;
-            v._level = Ui.Text("Level", metaPlate.transform, "", 15, Color.white);
+            v._level = Ui.Text("Level", metaPlate.transform, "", 18, Color.white);
             v._level.rectTransform.Stretch();
             v._level.verticalOverflow = VerticalWrapMode.Overflow;
             Ui.Emphasize(v._level);
@@ -145,8 +146,8 @@ namespace Game.View
             v._frozen = frozen.gameObject;
             v._frozen.SetActive(false);
 
-            v._attack = Badge(rt, "Atk", new Color(0.86f, 0.45f, 0.16f), skin != null ? skin.iconAttack : null, new Vector2(-34, BadgeY));
-            v._health = Badge(rt, "Hp", new Color(0.80f, 0.20f, 0.24f), skin != null ? skin.iconHealth : null, new Vector2(34, BadgeY));
+            v._attack = Badge(rt, "Atk", new Color(0.33f, 0.37f, 0.35f), skin != null ? skin.iconAttack : null, new Vector2(-30, BadgeY));
+            v._health = Badge(rt, "Hp", new Color(0.80f, 0.20f, 0.24f), skin != null ? skin.iconHealth : null, new Vector2(30, BadgeY));
             return v;
         }
 
@@ -156,6 +157,12 @@ namespace Game.View
             var bg = icon != null ? Ui.Image(name, parent, Color.white, icon) : Ui.Surface(name, parent, color);
             bg.rectTransform.Place(0.5f, 0f, pos, new Vector2(BadgeSize, BadgeSize));
             bg.raycastTarget = false;
+            if (icon == null)
+            {
+                var edge = bg.gameObject.AddComponent<Outline>();
+                edge.effectColor = PlayfieldUi.Ink;
+                edge.effectDistance = new Vector2(2, -2);
+            }
             var t = Ui.Text("Value", bg.transform, "0", 34, Color.white);
             t.rectTransform.Stretch();
             t.rectTransform.offsetMin = new Vector2(4, 2);
@@ -196,8 +203,8 @@ namespace Game.View
             string displayName = Localization.UnitName(def);
             _letter.text = hasSprite ? "" : (string.IsNullOrEmpty(displayName) ? "?" : displayName.Substring(0, 1).ToUpperInvariant());
             _name.text = Localization.UnitName(def);
-            _tier.text = "T" + def.Tier;
-            _tierChip.color = Ui.TierColor(def.Tier);
+            _tier.text = def.Tier.ToString();
+            _tierChip.color = PlayfieldUi.Cream;
             RefreshBadges();
             SetStats(attack, health);
             SetLevel(1, 0);
@@ -348,8 +355,14 @@ namespace Game.View
 
         private void RefreshBadges()
         {
-            _tierChip.gameObject.SetActive(_details && !_battle);
-            _zodiacPill.SetActive(_details && !_battle && Def != null && Def.IsZodiac);
+            _tierChip.gameObject.SetActive(_details && !_battle && _shopPresentation);
+            _zodiacPill.SetActive(false); // zodiac status is shown in the selection bubble
+        }
+
+        public void SetShopPresentation(bool shop)
+        {
+            _shopPresentation = shop;
+            RefreshBadges();
         }
 
         /// <summary>Trận và chuẩn bị dùng chung hình quân không thẻ; giữ API cho BattleView.</summary>

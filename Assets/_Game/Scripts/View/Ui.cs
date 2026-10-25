@@ -7,9 +7,12 @@ namespace Game.View
     /// <summary>Hàm tiện ích dựng uGUI bằng code (không cần prefab).</summary>
     public static class Ui
     {
-        /// <summary>Baloo 2 – font tròn, đậm kiểu game, đủ dấu tiếng Việt (Data/Resources/Fonts, OFL).</summary>
-        public const string RegularFontPath = "Fonts/Baloo2-Medium";
-        public const string BoldFontPath = "Fonts/Baloo2-ExtraBold";
+        /// <summary>
+        /// Nunito – nét tròn kiểu game nhưng chữ mở, dễ đọc ở cỡ nhỏ và đủ chỗ cho dấu tiếng Việt chồng (ộ, ẵ, ử).
+        /// Thân chữ dùng Bold để nổi trên nền ảnh; nhấn mạnh dùng ExtraBold (Data/Resources/Fonts, OFL).
+        /// </summary>
+        public const string RegularFontPath = "Fonts/Nunito-Bold";
+        public const string BoldFontPath = "Fonts/Nunito-ExtraBold";
         private static Font _font;
         private static Font _boldFont;
         private static Sprite _rounded;

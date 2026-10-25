@@ -18,11 +18,14 @@ namespace Game.View
         {
             var root = Ui.Rect("AudioSettings", parent).Stretch();
             var view = root.gameObject.AddComponent<AudioSettingsView>();
-            var open = Ui.Button("Settings", root, "", Ui.Secondary, view.Show, skin != null ? skin.button : null);
-            Ui.Localize(open, () => Localization.Get("settings"));
-            if (ScreenLayout.Portrait) ((RectTransform)open.transform).Place(1, 1, new Vector2(-232, -94), new Vector2(150, 52));
-            else if (ScreenLayout.Compact) ((RectTransform)open.transform).Place(1, 1, new Vector2(-232, -16), new Vector2(150, 56));
-            else ((RectTransform)open.transform).Place(1, 1, new Vector2(-386, -74), new Vector2(168, 48));
+            var open = PlayfieldUi.Button("Settings", root, PlayfieldUi.Amber, view.Show, skin != null ? skin.button : null);
+            ((RectTransform)open.transform).Place(1, 1, new Vector2(-150, -12), new Vector2(52, 48));
+            for (int i = 0; i < 3; i++)
+            {
+                var line = Ui.Surface("MenuLine" + i, open.transform, PlayfieldUi.Ink);
+                line.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 9 - 9 * i), new Vector2(26, 4));
+                line.raycastTarget = false;
+            }
             var overlay = Ui.Image("SettingsOverlay", root, new Color(0.05f, 0.09f, 0.12f, 0.76f));
             overlay.rectTransform.Stretch();
             FullBleed.Apply(overlay.rectTransform);

@@ -1,0 +1,287 @@
+fileFormatVersion: 2
+guid: 7e8707e60a635c04f97e8572e746a92c
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7033236789380478139
+    second: sign_wood_0
+  - first:
+      213: -382255977691597778
+    second: sign_wood_1
+  - first:
+      213: 4318644868491933690
+    second: sign_wood_2
+  - first:
+      213: 1479633783151092995
+    second: sign_wood_3
+  - first:
+      213: 1190996835362216180
+    second: sign_wood_4
+  - first:
+      213: 3551156147673062818
+    second: sign_wood_5
+  - first:
+      213: -820636412388347164
+    second: sign_wood_6
+  - first:
+      213: 1634056865534975071
+    second: sign_wood_7
+  - first:
+      213: 4736254866216698186
+    second: sign_wood_8
+  - first:
+      213: 4081554919619836206
+    second: sign_wood_9
+  - first:
+      213: -7354176158845521931
+    second: sign_wood_10
+  - first:
+      213: -6898655842275752886
+    second: sign_wood_11
+  - first:
+      213: 1042353871812623153
+    second: sign_wood_12
+  - first:
+      213: -8073023772205688160
+    second: sign_wood_13
+  - first:
+      213: 2257832124208600738
+    second: sign_wood_14
+  - first:
+      213: 8372641574819381422
+    second: sign_wood_15
+  - first:
+      213: -1375798760823984604
+    second: sign_wood_16
+  - first:
+      213: 6079032259677465338
+    second: sign_wood_17
+  - first:
+      213: -6959770762436785365
+    second: sign_wood_18
+  - first:
+      213: -3750491082639861358
+    second: sign_wood_19
+  - first:
+      213: -970917361033498308
+    second: sign_wood_20
+  - first:
+      213: 2777363853443254823
+    second: sign_wood_21
+  - first:
+      213: -5960662782748376013
+    second: sign_wood_22
+  - first:
+      213: -913743117747349239
+    second: sign_wood_23
+  - first:
+      213: 726124263172245648
+    second: sign_wood_24
+  - first:
+      213: 5771144826030199039
+    second: sign_wood_25
+  - first:
+      213: -4028323243504022369
+    second: sign_wood_26
+  - first:
+      213: -3573730608373335339
+    second: sign_wood_27
+  - first:
+      213: 1007010718533736145
+    second: sign_wood_28
+  - first:
+      213: -1123409978695351628
+    second: sign_wood_29
+  - first:
+      213: 5077317499013479137
+    second: sign_wood_30
+  - first:
+      213: -6875171309155638922
+    second: sign_wood_31
+  - first:
+      213: 1161753747464416743
+    second: sign_wood_32
+  - first:
+      213: -3862894783766932157
+    second: sign_wood_33
+  - first:
+      213: -2221834235596528147
+    second: sign_wood_34
+  - first:
+      213: 5042703481688733355
+    second: sign_wood_35
+  - first:
+      213: 903790307871228162
+    second: sign_wood_36
+  - first:
+      213: 8918364456194000702
+    second: sign_wood_37
+  - first:
+      213: 2966595453552034377
+    second: sign_wood_38
+  - first:
+      213: 964047609721377399
+    second: sign_wood_39
+  - first:
+      213: -8943791572810441868
+    second: sign_wood_40
+  - first:
+      213: 861688695471968742
+    second: sign_wood_41
+  - first:
+      213: 4077702817988851183
+    second: sign_wood_42
+  - first:
+      213: 2090482005340126261
+    second: sign_wood_43
+  - first:
+      213: 7426443971037778900
+    second: sign_wood_44
+  - first:
+      213: -7639393433667523204
+    second: sign_wood_45
+  - first:
+      213: -1741264445233059079
+    second: sign_wood_46
+  - first:
+      213: -5647364305409226519
+    second: sign_wood_47
+  - first:
+      213: -3084981873443928494
+    second: sign_wood_48
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 400
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: sign_wood
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 169
+        width: 2141
+        height: 407
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 150, y: 60, z: 150, w: 60}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f47330f709bcda070800000000000000
+      internalID: 8119369524685518671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      sign_wood: 8119369524685518671
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

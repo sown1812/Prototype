@@ -6,7 +6,7 @@ namespace Game.View
     /// <summary>Thông tin của ô đang chọn; bám cạnh ô, tránh mép màn và không chặn mua/kéo thả.</summary>
     public sealed class SelectionBubble : MonoBehaviour
     {
-        private const float Gap = 44f;
+        private const float Gap = 26f;
         private const float Padding = 22f;
         private RectTransform _root;
         private RectTransform _parent;
@@ -23,6 +23,7 @@ namespace Game.View
         public static SelectionBubble Create(RectTransform parent, RectTransform footer, float topInset, RectTransform[] obstacles)
         {
             var panel = Ui.WoodSurface("UnitDetails", parent);
+            panel.color = new Color(0.18f, 0.12f, 0.075f, 1f);
             panel.raycastTarget = false;
             panel.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(410, 220));
             Ui.Elevate(panel, 7f);
@@ -37,7 +38,7 @@ namespace Game.View
             bubble._obstacles = obstacles;
             var pointerRect = Ui.Rect("Pointer", panel.transform);
             var pointer = pointerRect.gameObject.AddComponent<BubblePointer>();
-            pointer.color = Ui.Wood;
+            pointer.color = panel.color;
             pointer.raycastTarget = false;
             pointerRect.Place(0.5f, 0.5f, Vector2.zero, new Vector2(28, 18));
             bubble._pointer = pointerRect;

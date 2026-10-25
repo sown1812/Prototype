@@ -1,0 +1,1642 @@
+fileFormatVersion: 2
+guid: b1c1a319ccd121248aa696727ed25f96
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -2457344386452407248
+    second: terrain_lane_0
+  - first:
+      213: 4440056296748790611
+    second: terrain_lane_1
+  - first:
+      213: 524946177817608490
+    second: terrain_lane_2
+  - first:
+      213: -1038349004911757948
+    second: terrain_lane_3
+  - first:
+      213: -2032786338453134089
+    second: terrain_lane_4
+  - first:
+      213: 2522716451037913411
+    second: terrain_lane_5
+  - first:
+      213: -4410559599326117112
+    second: terrain_lane_6
+  - first:
+      213: 6589060346809352979
+    second: terrain_lane_7
+  - first:
+      213: 1698470736266255753
+    second: terrain_lane_8
+  - first:
+      213: 4018335374682547908
+    second: terrain_lane_9
+  - first:
+      213: 6992545078322358326
+    second: terrain_lane_10
+  - first:
+      213: 3856731878967078732
+    second: terrain_lane_11
+  - first:
+      213: 7734849320939102471
+    second: terrain_lane_12
+  - first:
+      213: -5959837698381987618
+    second: terrain_lane_13
+  - first:
+      213: 7712699071915145465
+    second: terrain_lane_14
+  - first:
+      213: -7927543594469001514
+    second: terrain_lane_15
+  - first:
+      213: -3977048997420876182
+    second: terrain_lane_16
+  - first:
+      213: -6465792836804875039
+    second: terrain_lane_17
+  - first:
+      213: 4637153555264117394
+    second: terrain_lane_18
+  - first:
+      213: 987317975301482688
+    second: terrain_lane_19
+  - first:
+      213: 8690071118745780874
+    second: terrain_lane_20
+  - first:
+      213: 2527961883868923882
+    second: terrain_lane_21
+  - first:
+      213: -1689440892210814423
+    second: terrain_lane_22
+  - first:
+      213: 156880480438501101
+    second: terrain_lane_23
+  - first:
+      213: -4290138651656330112
+    second: terrain_lane_24
+  - first:
+      213: 3166768479527218787
+    second: terrain_lane_25
+  - first:
+      213: -3611273141377585751
+    second: terrain_lane_26
+  - first:
+      213: -3270613792409804314
+    second: terrain_lane_27
+  - first:
+      213: -2225435698172985806
+    second: terrain_lane_28
+  - first:
+      213: 5009102907984638024
+    second: terrain_lane_29
+  - first:
+      213: -1042615992079945613
+    second: terrain_lane_30
+  - first:
+      213: -6847969039368578688
+    second: terrain_lane_31
+  - first:
+      213: -395667967311799553
+    second: terrain_lane_32
+  - first:
+      213: 8186133789462487093
+    second: terrain_lane_33
+  - first:
+      213: 8369209879209880558
+    second: terrain_lane_34
+  - first:
+      213: -5151065107949171737
+    second: terrain_lane_35
+  - first:
+      213: -6708233159698622457
+    second: terrain_lane_36
+  - first:
+      213: 886774988188946415
+    second: terrain_lane_37
+  - first:
+      213: 8308967985935219736
+    second: terrain_lane_38
+  - first:
+      213: 6367230860260017069
+    second: terrain_lane_39
+  - first:
+      213: -6541001274416063859
+    second: terrain_lane_40
+  - first:
+      213: 4974425240751768404
+    second: terrain_lane_41
+  - first:
+      213: -2999997056221696458
+    second: terrain_lane_42
+  - first:
+      213: -1980791560802621030
+    second: terrain_lane_43
+  - first:
+      213: -6494707848039486298
+    second: terrain_lane_44
+  - first:
+      213: -2029590390095946752
+    second: terrain_lane_45
+  - first:
+      213: 8242778549868819893
+    second: terrain_lane_46
+  - first:
+      213: 8684896556326518831
+    second: terrain_lane_47
+  - first:
+      213: -3692132517091713126
+    second: terrain_lane_48
+  - first:
+      213: -7623692189325292637
+    second: terrain_lane_49
+  - first:
+      213: 8019001639586373204
+    second: terrain_lane_50
+  - first:
+      213: -900252063541333352
+    second: terrain_lane_51
+  - first:
+      213: -2279257876430477078
+    second: terrain_lane_52
+  - first:
+      213: 8534028023560723169
+    second: terrain_lane_53
+  - first:
+      213: -4441636471159041651
+    second: terrain_lane_54
+  - first:
+      213: 1949170744348917231
+    second: terrain_lane_55
+  - first:
+      213: -6786973045028243471
+    second: terrain_lane_56
+  - first:
+      213: 7195229934443045359
+    second: terrain_lane_57
+  - first:
+      213: 6771446492862521538
+    second: terrain_lane_58
+  - first:
+      213: 6046533034185190178
+    second: terrain_lane_59
+  - first:
+      213: 5832870993788395441
+    second: terrain_lane_60
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 0
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: terrain_lane_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 2172
+        height: 700
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03c34b2dc42c5edd0800000000000000
+      internalID: -2457344386452407248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_1
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 679
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 353b27e6daf3e9d30800000000000000
+      internalID: 4440056296748790611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_2
+      rect:
+        serializedVersion: 2
+        x: 265
+        y: 669
+        width: 56
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a21840774cbf84700800000000000000
+      internalID: 524946177817608490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_3
+      rect:
+        serializedVersion: 2
+        x: 514
+        y: 680
+        width: 16
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 485ba59d41b0791f0800000000000000
+      internalID: -1038349004911757948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_4
+      rect:
+        serializedVersion: 2
+        x: 554
+        y: 675
+        width: 40
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f4eb3868971ac3e0800000000000000
+      internalID: -2032786338453134089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_5
+      rect:
+        serializedVersion: 2
+        x: 720
+        y: 672
+        width: 42
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 341262d0f3d720320800000000000000
+      internalID: 2522716451037913411
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_6
+      rect:
+        serializedVersion: 2
+        x: 804
+        y: 679
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8034a7d996b8ac2c0800000000000000
+      internalID: -4410559599326117112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_7
+      rect:
+        serializedVersion: 2
+        x: 1221
+        y: 681
+        width: 57
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3130f2f997b017b50800000000000000
+      internalID: 6589060346809352979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_8
+      rect:
+        serializedVersion: 2
+        x: 1487
+        y: 675
+        width: 9
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98ddb80c22e229710800000000000000
+      internalID: 1698470736266255753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_9
+      rect:
+        serializedVersion: 2
+        x: 1575
+        y: 678
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4c6e654bbbef3c730800000000000000
+      internalID: 4018335374682547908
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_10
+      rect:
+        serializedVersion: 2
+        x: 1904
+        y: 689
+        width: 12
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6386f4d53b28a0160800000000000000
+      internalID: 6992545078322358326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_11
+      rect:
+        serializedVersion: 2
+        x: 2073
+        y: 683
+        width: 44
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c4fe1c7c53dd58530800000000000000
+      internalID: 3856731878967078732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_12
+      rect:
+        serializedVersion: 2
+        x: 457
+        y: 677
+        width: 7
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7012fb5f974b75b60800000000000000
+      internalID: 7734849320939102471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_13
+      rect:
+        serializedVersion: 2
+        x: 551
+        y: 678
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed0c5fc90376a4da0800000000000000
+      internalID: -5959837698381987618
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_14
+      rect:
+        serializedVersion: 2
+        x: 233
+        y: 632
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f8bcf831f2090b60800000000000000
+      internalID: 7712699071915145465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_15
+      rect:
+        serializedVersion: 2
+        x: 362
+        y: 636
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d6704e4a15bbf190800000000000000
+      internalID: -7927543594469001514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_16
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 635
+        width: 10
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6eb766120faec8c0800000000000000
+      internalID: -3977048997420876182
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_17
+      rect:
+        serializedVersion: 2
+        x: 635
+        y: 634
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1eceaf21ca3e446a0800000000000000
+      internalID: -6465792836804875039
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_18
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 638
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29a157ef69a7a5040800000000000000
+      internalID: 4637153555264117394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_19
+      rect:
+        serializedVersion: 2
+        x: 804
+        y: 634
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c8e33ea778a3bd00800000000000000
+      internalID: 987317975301482688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_20
+      rect:
+        serializedVersion: 2
+        x: 1359
+        y: 644
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8249b9f3a5599870800000000000000
+      internalID: 8690071118745780874
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_21
+      rect:
+        serializedVersion: 2
+        x: 1440
+        y: 630
+        width: 7
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae70cbd80ff151320800000000000000
+      internalID: 2527961883868923882
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_22
+      rect:
+        serializedVersion: 2
+        x: 1725
+        y: 634
+        width: 20
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92261c6a576ed88e0800000000000000
+      internalID: -1689440892210814423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_23
+      rect:
+        serializedVersion: 2
+        x: 458
+        y: 630
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: deebabc37f95d2200800000000000000
+      internalID: 156880480438501101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_24
+      rect:
+        serializedVersion: 2
+        x: 717
+        y: 626
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 084e9de50ad5674c0800000000000000
+      internalID: -4290138651656330112
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_25
+      rect:
+        serializedVersion: 2
+        x: 812
+        y: 632
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36eaf14672f92fb20800000000000000
+      internalID: 3166768479527218787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_26
+      rect:
+        serializedVersion: 2
+        x: 631
+        y: 624
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ada745163e22edc0800000000000000
+      internalID: -3611273141377585751
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_27
+      rect:
+        serializedVersion: 2
+        x: 635
+        y: 620
+        width: 10
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e1abe195127c92d0800000000000000
+      internalID: -3270613792409804314
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_28
+      rect:
+        serializedVersion: 2
+        x: 1022
+        y: 620
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23efcebf50aad11e0800000000000000
+      internalID: -2225435698172985806
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_29
+      rect:
+        serializedVersion: 2
+        x: 1308
+        y: 616
+        width: 6
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 840fcc13e88e38540800000000000000
+      internalID: 5009102907984638024
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_30
+      rect:
+        serializedVersion: 2
+        x: 1317
+        y: 618
+        width: 9
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 370feea7742e781f0800000000000000
+      internalID: -1042615992079945613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_31
+      rect:
+        serializedVersion: 2
+        x: 730
+        y: 601
+        width: 25
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0891097d07027f0a0800000000000000
+      internalID: -6847969039368578688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_32
+      rect:
+        serializedVersion: 2
+        x: 1311
+        y: 613
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffa116f741e428af0800000000000000
+      internalID: -395667967311799553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_33
+      rect:
+        serializedVersion: 2
+        x: 1101
+        y: 602
+        width: 8
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 530ebbc3f4dfa9170800000000000000
+      internalID: 8186133789462487093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_34
+      rect:
+        serializedVersion: 2
+        x: 915
+        y: 104
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eebaefc0b08652470800000000000000
+      internalID: 8369209879209880558
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_35
+      rect:
+        serializedVersion: 2
+        x: 2029
+        y: 83
+        width: 13
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ebc7c9639db388b0800000000000000
+      internalID: -5151065107949171737
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_36
+      rect:
+        serializedVersion: 2
+        x: 627
+        y: 82
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 708daa5ab7197e2a0800000000000000
+      internalID: -6708233159698622457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_37
+      rect:
+        serializedVersion: 2
+        x: 1068
+        y: 86
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fef04b647257e4c00800000000000000
+      internalID: 886774988188946415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_38
+      rect:
+        serializedVersion: 2
+        x: 1068
+        y: 81
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81cf2c34c526f4370800000000000000
+      internalID: 8308967985935219736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_39
+      rect:
+        serializedVersion: 2
+        x: 1341
+        y: 77
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da304bc7bb2fc5850800000000000000
+      internalID: 6367230860260017069
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_40
+      rect:
+        serializedVersion: 2
+        x: 475
+        y: 47
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8a9d032ff1b935a0800000000000000
+      internalID: -6541001274416063859
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_41
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 46
+        width: 27
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4530fbc9665b80540800000000000000
+      internalID: 4974425240751768404
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_42
+      rect:
+        serializedVersion: 2
+        x: 893
+        y: 55
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63e20b0729edd56d0800000000000000
+      internalID: -2999997056221696458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_43
+      rect:
+        serializedVersion: 2
+        x: 947
+        y: 43
+        width: 21
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a99a444f190d284e0800000000000000
+      internalID: -1980791560802621030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_44
+      rect:
+        serializedVersion: 2
+        x: 987
+        y: 49
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ac2aa56f992ed5a0800000000000000
+      internalID: -6494707848039486298
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_45
+      rect:
+        serializedVersion: 2
+        x: 1032
+        y: 47
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00cd8ce1b4275d3e0800000000000000
+      internalID: -2029590390095946752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_46
+      rect:
+        serializedVersion: 2
+        x: 1036
+        y: 46
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b5f3234b6b346270800000000000000
+      internalID: 8242778549868819893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_47
+      rect:
+        serializedVersion: 2
+        x: 1062
+        y: 47
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f200bd64763f68870800000000000000
+      internalID: 8684896556326518831
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_48
+      rect:
+        serializedVersion: 2
+        x: 1351
+        y: 49
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9f54179909e2ccc0800000000000000
+      internalID: -3692132517091713126
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_49
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 33
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ab885a8854333690800000000000000
+      internalID: -7623692189325292637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_50
+      rect:
+        serializedVersion: 2
+        x: 635
+        y: 39
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45e12d43187394f60800000000000000
+      internalID: 8019001639586373204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_51
+      rect:
+        serializedVersion: 2
+        x: 863
+        y: 43
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8927e489489a183f0800000000000000
+      internalID: -900252063541333352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_52
+      rect:
+        serializedVersion: 2
+        x: 1357
+        y: 33
+        width: 6
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ae8a9d399037e50e0800000000000000
+      internalID: -2279257876430477078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_53
+      rect:
+        serializedVersion: 2
+        x: 1362
+        y: 15
+        width: 25
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ead09fa545fe6670800000000000000
+      internalID: 8534028023560723169
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_54
+      rect:
+        serializedVersion: 2
+        x: 1376
+        y: 39
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d81552b89232c52c0800000000000000
+      internalID: -4441636471159041651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_55
+      rect:
+        serializedVersion: 2
+        x: 2065
+        y: 35
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fed308ff678dc0b10800000000000000
+      internalID: 1949170744348917231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_56
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 31
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f7b0f679f3dfc1a0800000000000000
+      internalID: -6786973045028243471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_57
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 33
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe12cbfd0879ad360800000000000000
+      internalID: 7195229934443045359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_58
+      rect:
+        serializedVersion: 2
+        x: 712
+        y: 27
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c0a2a665b209fd50800000000000000
+      internalID: 6771446492862521538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_59
+      rect:
+        serializedVersion: 2
+        x: 824
+        y: 23
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22be54932c999e350800000000000000
+      internalID: 6046533034185190178
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: terrain_lane_60
+      rect:
+        serializedVersion: 2
+        x: 1400
+        y: 17
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bfdf65d34582f050800000000000000
+      internalID: 5832870993788395441
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

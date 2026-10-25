@@ -74,7 +74,7 @@ namespace Game.View.Tests
             fake.Emit(State("Prep", 11, players));
             Assert.That(view.Prep.gameObject.activeSelf, Is.True);
             Assert.That(view.Players.gameObject.activeSelf, Is.True);
-            Assert.That(view.Prep.GetComponentsInChildren<Text>().Any(t => t.text == "T6"), Is.True);
+            Assert.That(view.Prep.GetComponentsInChildren<Text>().Any(t => t.name == "Tier" && t.text == "6"), Is.True);
             // Buy is predicted at once, then an authoritative rejection corrects the board and gold.
             Button(view.Prep, "Shop0").onClick.Invoke(); Button(view.Prep, "Board0").onClick.Invoke();
             Assert.That(fake.Messages.Last().type, Is.EqualTo(MsgType.Buy));
