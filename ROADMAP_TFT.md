@@ -20,7 +20,7 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 ---
 
 ## M0 – Chuẩn bị (tuần 5)
-- [ ] Commit phần việc đang dở trên `main`, tạo nhánh `tft`; mọi task dưới đây làm trên `tft`, ghép về `main` khi M6 chơi được.
+- [x] Commit phần việc đang dở trên `main`, tạo nhánh `tft`; mọi task dưới đây làm trên `tft`, ghép về `main` khi M6 chơi được.
 - [ ] [ART] Bắt đầu order ChatGPT nhóm A1 (8 tướng giá 1) theo `ART_PROMPTS_PIXEL.md`, lưu ảnh gốc vào `ArtRaw/`.
 - [x] [LOGIC] `Tools/Art/pixelize.py` (Python + Pillow): ảnh gốc ChatGPT → tách nền (trong suốt/trắng/caro), cắt theo alpha, thu nhỏ về lưới pixel đích (48×48, 32×32…), ép về bảng màu Endesga 32, alpha nhị phân, xuất vào `Assets/_Game/Art/Pixel/<nhóm>/`; `--preview` ghép bảng soát. Đã thêm `ArtRaw/` vào `.gitignore`.
 - [x] Sửa `AGENTS.md`: lộ trình trỏ sang file này; làn LOGIC được sửa `Tools/Art/`; test chỉ cho luật lõi và AI.
