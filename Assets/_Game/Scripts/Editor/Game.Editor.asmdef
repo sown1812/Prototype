@@ -4,7 +4,10 @@
     "references": [
         "Game.Logic",
         "Game.Net",
-        "Game.Data"
+        "Game.Data",
+        "Game.View",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Universal.2D.Runtime"
     ],
     "includePlatforms": [
         "Editor"

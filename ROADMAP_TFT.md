@@ -62,7 +62,7 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [ ] [LOGIC] Ghi `HANDOFF.md`: API `TftMatch`, `TftShop`, sự kiện giao tranh cho làn VIEW.
 
 ## M6 – Giao diện pixel 2D (tuần 8–11)
-- [ ] [VIEW] Scene mới `Tft.unity`, màn ngang, Pixel Perfect Camera tham chiếu 960×540; import art pixel (Point, không nén, PPU 48), sửa `ArtAutoImporter` cho thư mục `Art/Pixel/`.
+- [x] [VIEW] Scene mới `Tft.unity`, màn ngang, Pixel Perfect Camera tham chiếu 960×540; import art pixel (Point, không nén, PPU 48), sửa `ArtAutoImporter` cho thư mục `Art/Pixel/`.
 - [ ] [VIEW] Vẽ bàn lục giác 7×8 + hàng chờ 9; tướng địch ở nửa trên, lật ngang.
 - [ ] [VIEW] Kéo thả (chuột + chạm): hàng chờ ↔ sân, kéo lên cửa hàng để bán, kéo trang bị lên tướng.
 - [ ] [VIEW] Thanh cửa hàng 5 thẻ (khung màu theo giá, icon tộc/hệ), nút đổi tướng / mua EXP / khoá, vàng–cấp–EXP.

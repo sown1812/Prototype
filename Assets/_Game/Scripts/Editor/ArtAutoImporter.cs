@@ -16,6 +16,7 @@ namespace Game.EditorTools
     public sealed class ArtAutoImporter : AssetPostprocessor
     {
         private const string ArtRoot = "Assets/_Game/Art/";
+        private const string PixelRoot = "Assets/_Game/Art/Pixel/";
         private const string UnitsFolder = "Assets/_Game/Data/Units";
         private const string SkinPath = "Assets/_Game/Data/UiSkin.asset";
 
@@ -60,10 +61,43 @@ namespace Game.EditorTools
 
         private static string Key(string path) => Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
 
+        private static bool IsPixelArt(string path) => path.StartsWith(PixelRoot, System.StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsPixelCharacter(string path)
+        {
+            string normalized = path.Replace('\\', '/').ToLowerInvariant();
+            return normalized.Contains("/pixel/champions/") || normalized.Contains("/pixel/creeps/");
+        }
+
+        private static float PixelPpu(string path)
+        {
+            string normalized = path.Replace('\\', '/').ToLowerInvariant();
+            return normalized.Contains("/pixel/ui/") || normalized.Contains("/pixel/traits/") ||
+                   normalized.Contains("/pixel/items/") ? 100f : 48f;
+        }
+
         private void OnPreprocessTexture()
         {
-            if (!IsArt(assetPath) || !assetImporter.importSettingsMissing) return;
+            if (!IsArt(assetPath)) return;
             var ti = (TextureImporter)assetImporter;
+
+            // Art/Pixel has its own strict import contract. Keep the legacy Art/Units and Art/UI
+            // behavior below unchanged so the existing SAP-style scene is not affected.
+            if (IsPixelArt(assetPath))
+            {
+                ti.textureType = TextureImporterType.Sprite;
+                ti.spriteImportMode = SpriteImportMode.Single;
+                ti.alphaIsTransparency = true;
+                ti.mipmapEnabled = false;
+                ti.filterMode = FilterMode.Point;
+                ti.textureCompression = TextureImporterCompression.Uncompressed;
+                ti.spritePixelsPerUnit = PixelPpu(assetPath);
+                ti.spritePivot = IsPixelCharacter(assetPath) ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f);
+                ti.maxTextureSize = 2048;
+                return;
+            }
+
+            if (!assetImporter.importSettingsMissing) return;
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
             ti.alphaIsTransparency = true;
@@ -111,6 +145,24 @@ namespace Game.EditorTools
 
         private static void EnsureNineSlice(string path)
         {
+            if (IsPixelArt(path))
+            {
+                Vector4 border;
+                switch (Key(path))
+                {
+                    case "ui_panel": border = new Vector4(12, 12, 12, 12); break;
+                    case "ui_button":
+                    case "ui_card_frame": border = new Vector4(8, 8, 8, 8); break;
+                    default: return;
+                }
+
+                var pixelImporter = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (pixelImporter == null || pixelImporter.spriteBorder == border) return;
+                pixelImporter.spriteBorder = border;
+                pixelImporter.SaveAndReimport();
+                return;
+            }
+
             if (!NineSlice.TryGetValue(Key(path), out float ratio)) return;
             var ti = AssetImporter.GetAtPath(path) as TextureImporter;
             if (ti == null || ti.spriteBorder != Vector4.zero) return;

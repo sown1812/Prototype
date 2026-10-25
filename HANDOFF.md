@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-26 — Codex C0 nền móng TFT (VIEW)
+- Có `Tft.unity`, `Game.View.Tft.HexLayout`, `TftBoardView` và `PixelUi`; Play dựng bàn odd-r 7×8 + hàng chờ 9, click log `Cell(col,row)`.
+- `Game.View.Tft.Cell` là kiểu tạm C0. Khi M1 thêm `Game.Logic.Tft.Cell`, VIEW cần đổi `HexLayout`/test sang kiểu Logic nhưng giữ nguyên quy ước odd-r và row 0–3 là sân mình.
+- `ArtAutoImporter` áp Point/không nén/pivot/PPU/9-slice riêng cho `Art/Pixel/**`; `Localization` có đủ khóa tên C0 VI/EN. Không đổi Logic, renderer hay ProjectSettings.
+
 ## 2026-10-25 — Chuyển sang bản TFT pixel 2D
 - Luật mới: `GAME_DESIGN_TFT.md`; lộ trình: `ROADMAP_TFT.md`; việc làn VIEW: `CODEX_TASKS_TFT.md`; đồ họa: `ART_PROMPTS_PIXEL.md`.
 - **Hợp đồng API Logic v2** (namespace `Game.Logic.Tft`: `Cell`, `TftRules`, `ChampionDef`, `TftPlayer`, `TftShop`, `ShopResult`, `TraitCounter`, `TftMatch`, `CombatResult`, `CombatEvent`…) nằm ở mục 3 của `CODEX_TASKS_TFT.md`. LOGIC làm đúng các tên đó; đổi gì sẽ ghi ở đây.
