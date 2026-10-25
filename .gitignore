@@ -116,3 +116,6 @@ InitTestScene*.unity*
 # Dữ liệu rank/lịch sử của server chạy local
 /data/
 /Server/GameServer/data/
+
+# Ảnh gốc ChatGPT (xử lý bằng Tools/Art/pixelize.py)
+/ArtRaw/

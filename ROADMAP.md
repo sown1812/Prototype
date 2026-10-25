@@ -1,5 +1,7 @@
 # ROADMAP – Auto-battler prototype (offline)
 
+> **2026-10-25: bản kiểu Super Auto Pets dừng tại đây. Lộ trình mới: `ROADMAP_TFT.md`** (luật: `GAME_DESIGN_TFT.md`, đồ họa: `ART_PROMPTS_PIXEL.md`).
+
 Mục tiêu: bản chơi thử offline, 1 người chơi vs đội hình máy sinh ngẫu nhiên, đủ vòng lặp Mua quân → Xếp đội → Combat → Trừ máu.
 Online (Netcode/Lobby) làm SAU, nên mọi logic phải là C# thuần để sau này chạy được trên server.
 

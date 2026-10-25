@@ -1,5 +1,11 @@
 # HANDOFF
 
+## 2026-10-25 — Chuyển sang bản TFT pixel 2D
+- Luật mới: `GAME_DESIGN_TFT.md`; lộ trình: `ROADMAP_TFT.md`; việc làn VIEW: `CODEX_TASKS_TFT.md`; đồ họa: `ART_PROMPTS_PIXEL.md`.
+- **Hợp đồng API Logic v2** (namespace `Game.Logic.Tft`: `Cell`, `TftRules`, `ChampionDef`, `TftPlayer`, `TftShop`, `ShopResult`, `TraitCounter`, `TftMatch`, `CombatResult`, `CombatEvent`…) nằm ở mục 3 của `CODEX_TASKS_TFT.md`. LOGIC làm đúng các tên đó; đổi gì sẽ ghi ở đây.
+- Codex làm ngay C0 (import pixel, scene `Tft.unity`, lưới lục giác, UI kit, chuỗi Việt/Anh); C1 trở đi chờ ghi chú "LOGIC xong Mx" ở đầu file này.
+- Code kiểu Super Auto Pets cũ giữ nguyên cho tới khi màn TFT chơi được (C5).
+
 ## 2026-10-13 — Codex T9
 - Hoàn thiện phần VIEW online đang dở: GameBootstrap dùng OnlineGameController; PrepController nhận IShopActions, thao tác chỉ dự đoán tại chỗ và được StateChanged ghi đè. HUD, bảng 4 người, lobby, kết quả và cảnh báo dữ liệu có Việt/Anh. BattleView đảo hai phía theo selfIsA, phát Summon và chỉ gửi BattleDone khi replay kết thúc.
 - OnlineSessionAdapter / IOnlineGameSession là biên View để kiểm thử bằng session giả. ReplayTests bỏ fixture offline đã lỗi thời; OnlineFlowTests kiểm tra vòng 11, tier 6, sửa trạng thái khi server từ chối, sẵn sàng, replay trùng và hủy subscription. Giữ các hook Feel đã bàn giao.

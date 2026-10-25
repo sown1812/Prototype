@@ -1,0 +1,110 @@
+# ROADMAP v2 – auto-battler kiểu TFT, pixel 2D, AI tướng (2026-10-25)
+
+Thay `ROADMAP.md` (bản kiểu Super Auto Pets, đã xong). Luật và số liệu: `GAME_DESIGN_TFT.md`. Đồ họa: `ART_PROMPTS_PIXEL.md`.
+Quy tắc làn vẫn theo `AGENTS.md`; thêm hai nhãn **[ART]** (người dùng + ChatGPT) và **[STORE]** (người dùng, Google Play Console).
+
+Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, hạn cuối **12/01/2027**. Hiện tại là **tuần 5** (21–27/10).
+
+| Tuần | Ngày | Tuần | Ngày |
+|---|---|---|---|
+| 5 | 21/10–27/10 | 11 | 02/12–08/12 |
+| 6 | 28/10–03/11 | 12 | 09/12–15/12 |
+| 7 | 04/11–10/11 | 13 | 16/12–22/12 |
+| 8 | 11/11–17/11 | 14 | 23/12–29/12 |
+| 9 | 18/11–24/11 | 15 | 30/12–05/01 |
+| 10 | 25/11–01/12 | 16 | 06/01–12/01 |
+
+
+**Test:** chỉ viết cho luật lõi (cửa hàng, nâng sao, tộc/hệ, trang bị, giao tranh tất định) và thuật toán AI. Không viết test cho từng getter.
+
+---
+
+## M0 – Chuẩn bị (tuần 5)
+- [ ] Commit phần việc đang dở trên `main`, tạo nhánh `tft`; mọi task dưới đây làm trên `tft`, ghép về `main` khi M6 chơi được.
+- [ ] [ART] Bắt đầu order ChatGPT nhóm A1 (8 tướng giá 1) theo `ART_PROMPTS_PIXEL.md`, lưu ảnh gốc vào `ArtRaw/`.
+- [x] [LOGIC] `Tools/Art/pixelize.py` (Python + Pillow): ảnh gốc ChatGPT → tách nền (trong suốt/trắng/caro), cắt theo alpha, thu nhỏ về lưới pixel đích (48×48, 32×32…), ép về bảng màu Endesga 32, alpha nhị phân, xuất vào `Assets/_Game/Art/Pixel/<nhóm>/`; `--preview` ghép bảng soát. Đã thêm `ArtRaw/` vào `.gitignore`.
+- [x] Sửa `AGENTS.md`: lộ trình trỏ sang file này; làn LOGIC được sửa `Tools/Art/`; test chỉ cho luật lõi và AI.
+
+## M1 – Lưới lục giác và mô hình dữ liệu (tuần 6)
+- [ ] [LOGIC] `Hex` (toạ độ axial), đổi sang/từ ô offset hàng lẻ, 6 láng giềng, khoảng cách, ô trong bán kính, đường thẳng giữa hai ô.
+- [ ] [LOGIC] `HexPathfinder.NextStep(from, goalCells, occupied)` – A* trên bàn 7×8, hoà điểm phá theo thứ tự cố định.
+- [ ] [LOGIC] `ChampionDef` (id, giá, 2 tộc/hệ, chỉ số, tầm, năng lượng, abilityId, vai trò), `ChampionInstance` (sao, trang bị), `TraitDef` (mốc, hiệu ứng), `ItemDef` (thành phần/ghép, chỉ số, công thức, hiệu ứng).
+- [ ] [LOGIC] `Cell` (ô offset odd-r, dùng ở API công khai), `TftRules`, `TftPlayer`: máu 100, vàng, cấp, EXP, sân (Cell → tướng), hàng chờ 9, hàng chờ trang bị 10, chuỗi thắng/thua. Tên và trường theo hợp đồng ở `CODEX_TASKS_TFT.md` mục 3.
+- [ ] [DATA] `ChampionData` (ScriptableObject, `ToDef()`), `TraitData`, `ItemData` + database; tạo 30 tướng, 12 tộc/hệ, 20 trang bị, 3 quái theo `GAME_DESIGN_TFT.md`. Sprite tạm = ô vuông màu theo tộc.
+- [ ] [LOGIC] Test: khoảng cách/láng giềng/A* (có vật cản, không có đường).
+
+## M2 – Cửa hàng, kinh tế, nâng sao (tuần 6–7)
+- [ ] [LOGIC] `ChampionPool` dùng chung phòng (29/22/18/12/10 bản), bảng tỉ lệ theo cấp, cửa hàng 5 ô, đổi tướng, khoá.
+- [ ] [LOGIC] `TftShop`: mua vào hàng chờ, bán (hoàn tiền theo sao, trả trang bị), mua EXP, lên cấp, xếp/đổi chỗ sân ↔ hàng chờ, giới hạn số tướng theo cấp.
+- [ ] [LOGIC] Tự gộp sao 3 → 2★ → 3★ trên cả sân + hàng chờ; cho mua khi hàng chờ đầy nếu tạo ra gộp.
+- [ ] [LOGIC] Thu nhập cuối vòng: cơ bản, lãi, chuỗi, thắng PvP, +2 EXP.
+- [ ] [LOGIC] Mọi thao tác trả kết quả hợp lệ/lỗi (thiếu vàng, đầy chỗ…), không throw – giống `ShopLogic` cũ.
+- [ ] [LOGIC] Test: tỉ lệ theo cấp, gộp sao (kể cả lúc đầy hàng chờ), hoàn tiền, lãi.
+
+## M3 – Tộc/hệ và trang bị (tuần 7)
+- [ ] [LOGIC] Đếm tộc/hệ theo tướng **khác nhau** trên sân, mốc kích hoạt; hiệu ứng áp vào giao tranh qua `BattleModifier`.
+- [ ] [LOGIC] Trang bị: lắp (tối đa 3), tự ghép 2 thành phần, chỉ số cộng dồn; 15 hiệu ứng qua móc `OnBattleStart / OnAttack / OnHit / OnCast / OnDamaged / OnTick`.
+- [ ] [LOGIC] Test: đếm tộc/hệ trùng tướng, ghép đồ, từng hiệu ứng tộc/hệ chính.
+
+## M4 – Engine giao tranh (tuần 7–9)
+- [ ] [LOGIC] `CombatSimulator.Run(teamA, teamB, brainA, brainB, IRandom)` → `CombatResult { events, winner, survivors }`. Tick 50 ms, số nguyên, không sửa dữ liệu gốc.
+- [ ] [LOGIC] Trạng thái tướng: rảnh / đi / đánh / dùng kỹ năng / choáng; thời gian hồi đòn theo tốc đánh; đạn bay có thời gian; giữ chỗ ô khi đi.
+- [ ] [LOGIC] Sát thương vật lý/phép/chuẩn, giáp/kháng phép, chí mạng, khiên, choáng, làm chậm, thiêu đốt, hồi máu; năng lượng.
+- [ ] [LOGIC] 30 kỹ năng (3 mức theo sao) qua `AbilityRegistry`; mỗi kỹ năng khai báo kiểu nhắm (đơn, vùng, hàng, đồng minh thấp máu, bản thân) để AI dùng.
+- [ ] [LOGIC] `IUnitBrain` + `RuleBrain` (L0).
+- [ ] [LOGIC] Nhật ký sự kiện cho View: Spawn, Move, Attack, Projectile, Damage, Heal, Shield, Cast, Status, Death, End (gọn, đủ để phát lại).
+- [ ] [LOGIC] Test: cùng seed → cùng nhật ký (so mã băm); không hai tướng chung ô; trận luôn kết thúc; đo số trận/giây (mục tiêu ≥ 100 trận/giây/nhân, đội 8 vs 8).
+
+## M5 – Ván đấu 8 người và bot (tuần 8–9)
+- [ ] [LOGIC] `TftMatch`: các pha, vòng PvE (quái + rơi đồ), ghép cặp 8 người (tránh lặp, bóng khi lẻ), sát thương khi thua, loại và xếp hạng, trả tướng về kho.
+- [ ] [LOGIC] `TftBot` heuristic (đội hình theo tộc/hệ, đường cong cấp, giữ lãi, gộp đồ cho tướng chủ lực, xếp tank trước/ranged sau), 3 mức khó.
+- [ ] [LOGIC] `BalanceSim run` chuyển sang ván 8 bot: tỉ lệ top-4 theo tướng/tộc/hệ, độ dài ván, số trận hoà. Bỏ autobalance khỏi quy trình.
+- [ ] [LOGIC] Ghi `HANDOFF.md`: API `TftMatch`, `TftShop`, sự kiện giao tranh cho làn VIEW.
+
+## M6 – Giao diện pixel 2D (tuần 8–11)
+- [ ] [VIEW] Scene mới `Tft.unity`, màn ngang, Pixel Perfect Camera tham chiếu 960×540; import art pixel (Point, không nén, PPU 48), sửa `ArtAutoImporter` cho thư mục `Art/Pixel/`.
+- [ ] [VIEW] Vẽ bàn lục giác 7×8 + hàng chờ 9; tướng địch ở nửa trên, lật ngang.
+- [ ] [VIEW] Kéo thả (chuột + chạm): hàng chờ ↔ sân, kéo lên cửa hàng để bán, kéo trang bị lên tướng.
+- [ ] [VIEW] Thanh cửa hàng 5 thẻ (khung màu theo giá, icon tộc/hệ), nút đổi tướng / mua EXP / khoá, vàng–cấp–EXP.
+- [ ] [VIEW] Bảng tộc/hệ (số đang có / mốc), hàng trang bị, bảng thông tin tướng/trang bị/tộc khi chạm giữ.
+- [ ] [VIEW] Danh sách 8 người chơi (máu, hạng), đồng hồ pha, xem bàn người khác khi bấm tên (nếu kịp).
+- [ ] [VIEW] Phát lại giao tranh từ nhật ký: đi từng ô, lao đánh + đổi sprite đánh, đạn, số sát thương, thanh máu/năng lượng, nháy khi dùng kỹ năng, choáng, chết; tốc độ ×1/×2.
+- [ ] [VIEW] Animation bằng code (`Feel`): nhún khi đứng, nảy khi đi, nháy trắng khi trúng đòn.
+- [ ] [VIEW] Menu, chơi với máy (chọn mức AI), kết quả hạng 1–8, cài đặt âm lượng, tiếng Việt/Anh.
+
+## M7 – AI tướng: trọng tâm đồ án (tuần 9–13)
+- [ ] [LOGIC] `UtilityBrain` (L1): cây hành vi nhỏ chọn chế độ + chấm điểm mục tiêu/ô đứng theo vai trò; trọng số theo vai trò trong data.
+- [ ] [LOGIC] `BalanceSim combat-eval`: chạy brain A vs B trên bộ đề ~200 cặp đội hình, đánh đối xứng; xuất `report.md` (tỉ lệ thắng + Wilson CI, Elo, µs/quyết định, độ dài trận).
+- [ ] [LOGIC] `BalanceSim combat-serve` + `py/combat/env.py`: môi trường học tăng cường nhiều tướng, quan sát/mask/thưởng theo `GAME_DESIGN_TFT.md` mục 7.
+- [ ] [LOGIC] Huấn luyện PPO chia sẻ tham số, giáo trình 1v1 → 3v3 → đủ đội, đối thủ L0/L1/checkpoint cũ; lưu đường cong học vào `Tools/Balance/runs/combat-*`.
+- [ ] [LOGIC] `RlBrain` (L2): đọc trọng số JSON, forward MLP bằng C# thuần; so khớp với ONNX trên 1000 quan sát ngẫu nhiên.
+- [ ] [LOGIC] Ghi `HANDOFF.md`: cách chọn brain cho từng phe, sự kiện `Decision` (tuỳ chọn) để View vẽ đường nhắm khi demo.
+- [ ] [VIEW] Lớp phủ debug: vẽ đường từ tướng tới mục tiêu, nhãn chế độ (dùng cho video demo và báo cáo).
+
+## M8 – Online 8 người (tuần 10–12)
+- [ ] [LOGIC] Giao thức v2 (`Game.Net`): sân lục giác, hàng chờ, trang bị, EXP, nhật ký giao tranh.
+- [ ] [LOGIC] Server: phòng 8 người dùng `TftMatch`, server mô phỏng và gửi nhật ký; giữ kết nối lại, xem trận, Elo, chống spam.
+- [ ] [LOGIC] `TestClient` 8 người giả chơi hết ván, 0 lỗi; đo CPU server cho 4 phòng song song.
+- [ ] [VIEW] Màn tìm trận/phòng riêng 8 người, kết quả hạng 1–8 + điểm.
+- [ ] [LOGIC] Deploy server có `wss://` (VPS hoặc Render).
+
+## M9 – Android và Google Play (tuần 11–13)
+> **2026-10-25: bỏ qua phần Google Play** (các task [STORE] dưới đây). Chỉ làm bản Android cài bằng APK.
+
+- [ ] [VIEW] Build Android APK/AAB (IL2CPP, ARM64), khoá màn ngang, vùng an toàn, chạm/kéo thả mượt, 60 fps trên máy tầm trung.
+- [ ] [STORE] Tên gói (vd `com.sonnn.<tên game>`), keystore + Play App Signing.
+- [ ] [STORE] Trang chính sách quyền riêng tư (GitHub Pages) – bắt buộc vì có chơi online và telemetry.
+- [ ] [STORE] Khai báo An toàn dữ liệu, phân loại nội dung (IARC), đối tượng 13+.
+- [ ] [STORE] Trang cửa hàng: icon 512×512, ảnh bìa 1024×500, ≥ 4 ảnh chụp màn hình, mô tả ngắn/dài Việt + Anh.
+- [ ] [STORE] **Đưa lên kênh thử kín trước 09/12**, mời ≥ 12 người thử, giữ liên tục 14 ngày.
+- [ ] [STORE] Khoảng 23/12: xin phát hành chính thức; xử lý phản hồi duyệt.
+- [ ] [VIEW] Bản web (WebGL) cho máy tính – giữ nếu kịp.
+
+## M10 – Thử nghiệm, đánh giá, báo cáo (tuần 12–16)
+- [ ] [LOGIC] Chạy thí nghiệm AI đầy đủ (L0 vs L1 vs L2, theo vai trò, theo cỡ đội), xuất bảng và biểu đồ cho báo cáo.
+- [ ] Chơi thử với người thật: phiếu khảo sát (Google Form) so cảm nhận AI L1 và L2, độ khó, độ vui; tổng hợp kết quả.
+- [ ] Telemetry trận online: so tỉ lệ top-4 thực tế với mô phỏng.
+- [ ] Viết báo cáo đồ án, slide, video demo.
+
+## Ngoài phạm vi (chỉ làm nếu dư thời gian)
+- Lõi nâng cấp (augment), băng chuyền tướng, trang phục/hiệu ứng trang trí, iOS, 3D.
