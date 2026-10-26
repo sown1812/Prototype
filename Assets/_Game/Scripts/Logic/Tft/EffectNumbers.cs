@@ -90,7 +90,7 @@ namespace Game.Logic.Tft
             Add("elf_ranger", V("damage", ValueKind.AttackPct, 160, 190, 240));
             Add("treant", V("heal", ValueKind.Magic, 200, 300, 450), V("reduction", ValueKind.Percent, 30), V("duration_ms", ValueKind.DurationMs, 3000));
             Add("night_blade", V("damage", ValueKind.AttackPct, 120, 140, 170), V("hits", ValueKind.Flat, 2));
-            Add("archdruid", V("damage", ValueKind.Magic, 250, 375, 900), V("stun_ms", ValueKind.DurationMs, 1500), V("radius", ValueKind.Flat, 2));
+            Add("archdruid", V("damage", ValueKind.Magic, 250, 375, 800), V("stun_ms", ValueKind.DurationMs, 1250), V("radius", ValueKind.Flat, 2));
             // Tử Linh
             Add("skeleton", V("damage", ValueKind.AttackPct, 150, 170, 200), V("lifesteal", ValueKind.Percent, 50));
             Add("bone_archer", V("burn", ValueKind.Magic, 40, 60, 90), V("duration_ms", ValueKind.DurationMs, 4000));
@@ -104,10 +104,10 @@ namespace Game.Logic.Tft
             Add("shadow_drake", V("damage", ValueKind.AttackPct, 250, 280, 330));
             Add("elder_dragon", V("heal", ValueKind.Magic, 150, 225, 600), V("magic_resist", ValueKind.Flat, 40), V("duration_ms", ValueKind.DurationMs, 4000));
             // Thú Nhân
-            Add("panther", V("damage", ValueKind.AttackPct, 130, 150, 180));
+            Add("panther", V("damage", ValueKind.AttackPct, 150, 175, 210));
             Add("werewolf", V("attack_speed", ValueKind.Percent, 60, 75, 100), V("lifesteal", ValueKind.Percent, 25), V("duration_ms", ValueKind.DurationMs, 4000));
             Add("fox_archer", V("damage", ValueKind.AttackPct, 120, 140, 170), V("radius", ValueKind.Flat, 1));
-            Add("shaman", V("attack_speed", ValueKind.Percent, 50, 65, 90), V("duration_ms", ValueKind.DurationMs, 4000), V("radius", ValueKind.Flat, 2));
+            Add("shaman", V("attack_speed", ValueKind.Percent, 60, 80, 110), V("duration_ms", ValueKind.DurationMs, 4000), V("radius", ValueKind.Flat, 2));
             Add("lion_king", V("damage", ValueKind.Magic, 100, 150, 400), V("stun_ms", ValueKind.DurationMs, 1250, 1750, 3000), V("armor", ValueKind.Flat, 20),
                 V("duration_ms", ValueKind.DurationMs, 4000), V("radius", ValueKind.Flat, 2));
             // Người Lùn
@@ -135,14 +135,14 @@ namespace Game.Logic.Tft
             Add("sylvan", V("regen_self", ValueKind.Percent, 2, 3), V("regen_team", ValueKind.Percent, 0, 1));
             Add("undead", V("shred_enemy", ValueKind.Flat, 10, 20));
             Add("dragonkin", V("magic_resist_self", ValueKind.Flat, 25, 60), V("ability_power_self", ValueKind.Flat, 15, 40));
-            Add("beastfolk", V("attack_speed_self", ValueKind.Percent, 20, 40), V("attack_speed_team", ValueKind.Percent, 0, 30));
-            Add("dwarf", V("shield_self", ValueKind.Flat, 200, 350));
-            Add("guardian", V("armor_self", ValueKind.Flat, 25, 45), V("armor_team", ValueKind.Flat, 0, 10));
+            Add("beastfolk", V("attack_speed_self", ValueKind.Percent, 20, 45), V("attack_speed_team", ValueKind.Percent, 0, 35));
+            Add("dwarf", V("shield_self", ValueKind.Flat, 250, 350));
+            Add("guardian", V("armor_self", ValueKind.Flat, 25, 40), V("armor_team", ValueKind.Flat, 0, 10));
             Add("brawler", V("health_self", ValueKind.Percent, 30, 70));
             Add("ranger", V("attack_speed_step_self", ValueKind.Percent, 10, 25), V("step_ms", ValueKind.DurationMs, 3000, 3000));
             Add("mage", V("ability_power_self", ValueKind.Flat, 25, 60));
-            Add("assassin", V("crit_chance_self", ValueKind.Percent, 15, 25), V("crit_damage_self", ValueKind.Percent, 0, 10));
-            Add("mystic", V("magic_resist_team", ValueKind.Flat, 20, 45), V("mana_per_second_team", ValueKind.Flat, 0, 5));
+            Add("assassin", V("crit_chance_self", ValueKind.Percent, 20, 25), V("crit_damage_self", ValueKind.Percent, 0, 10));
+            Add("mystic", V("magic_resist_team", ValueKind.Flat, 20, 45), V("mana_per_second_team", ValueKind.Flat, 0, 4));
         }
 
         /// <summary>Số ở bậc 0..2 (0 = chưa kích hoạt → 0).</summary>

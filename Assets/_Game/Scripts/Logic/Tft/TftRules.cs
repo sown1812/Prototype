@@ -17,7 +17,7 @@ namespace Game.Logic.Tft
         /// Phiên bản luật tất định: tăng mỗi khi đổi bất kỳ thứ gì làm cùng seed + cùng thao tác ra ván khác (số cân bằng, bot,
         /// engine giao tranh). Save phát lại thao tác so giá trị này để bỏ save cũ thay vì phát lại sai. Model RL là dữ liệu riêng – băm kèm.
         /// </summary>
-        public const string RulesVersion = "2026-10-26.1";
+        public const string RulesVersion = "2026-10-26.2";
 
         public const int MaxPlayers = 8;
         /// <summary>8 avatar người chơi (ART nhóm K) – mỗi người trong ván một cái khác nhau.</summary>

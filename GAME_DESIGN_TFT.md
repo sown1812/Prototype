@@ -60,7 +60,7 @@ Số liệu dưới đây là mặc định để bắt đầu; làn LOGIC đư�
 
 ## 4. Tộc/hệ (12) – mỗi tộc/hệ đúng 5 tướng, mốc 2 / 4
 
-Số đã chỉnh theo mô phỏng 5000 ván ngày 2026-10-26 (`Tools/Balance/reports/tft-balance-v1.md`). Số trong code (kỹ năng, tộc/hệ, hiệu ứng trang bị) chỉ nằm ở `Logic/Tft/EffectNumbers.cs`; đổi số ở đó rồi cập nhật bảng này.
+Số đã chỉnh theo mô phỏng ngày 2026-10-26: lượt 1 với bot Thường (`Tools/Balance/reports/tft-balance-v1.md`), lượt 2 với bot Khó (`tft-balance-v2-hard.md`). Số trong code (kỹ năng, tộc/hệ, hiệu ứng trang bị) chỉ nằm ở `Logic/Tft/EffectNumbers.cs`; đổi số ở đó rồi cập nhật bảng này.
 
 | Loại | Id | Tên VI / EN | Mốc 2 | Mốc 4 |
 |---|---|---|---|---|
@@ -68,14 +68,14 @@ Số đã chỉnh theo mô phỏng 5000 ván ngày 2026-10-26 (`Tools/Balance/re
 | Tộc | sylvan | Rừng Thiêng / Sylvan | tướng Rừng Thiêng hồi 2% máu/giây | 3%, cả đội 1% |
 | Tộc | undead | Tử Linh / Undead | địch −10 giáp và kháng phép | −20 |
 | Tộc | dragonkin | Long Tộc / Dragonkin | tướng Long Tộc +25 kháng phép, +15 AP | +60 kháng phép, +40 AP |
-| Tộc | beastfolk | Thú Nhân / Beastfolk | tướng Thú Nhân +20% tốc đánh | cả đội +30%, Thú Nhân +40% |
-| Tộc | dwarf | Người Lùn / Dwarf | tướng Người Lùn nhận khiên 200 đầu trận | 350 |
-| Hệ | guardian | Hộ Vệ / Guardian | Hộ Vệ +25 giáp | cả đội +10, Hộ Vệ +45 |
+| Tộc | beastfolk | Thú Nhân / Beastfolk | tướng Thú Nhân +20% tốc đánh | cả đội +35%, Thú Nhân +45% |
+| Tộc | dwarf | Người Lùn / Dwarf | tướng Người Lùn nhận khiên 250 đầu trận | 350 |
+| Hệ | guardian | Hộ Vệ / Guardian | Hộ Vệ +25 giáp | cả đội +10, Hộ Vệ +40 |
 | Hệ | brawler | Đấu Sĩ / Brawler | Đấu Sĩ +30% máu | +70% |
 | Hệ | ranger | Xạ Thủ / Ranger | mỗi 3 giây +10% tốc đánh (cộng dồn) | +25% |
 | Hệ | mage | Pháp Sư / Mage | Pháp Sư +25 AP | +60 AP |
-| Hệ | assassin | Sát Thủ / Assassin | đầu trận nhảy ra sau tuyến địch; +15% chí mạng | +25% chí mạng, +10% sát thương chí mạng |
-| Hệ | mystic | Trợ Thủ / Mystic | cả đội +20 kháng phép | +45, hồi 5 năng lượng/giây cho đồng minh |
+| Hệ | assassin | Sát Thủ / Assassin | đầu trận nhảy ra sau tuyến địch; +20% chí mạng | +25% chí mạng, +10% sát thương chí mạng |
+| Hệ | mystic | Trợ Thủ / Mystic | cả đội +20 kháng phép | +45, hồi 4 năng lượng/giây cho đồng minh |
 
 ## 5. Roster 30 tướng (giá 1–5: 8 / 7 / 6 / 5 / 4)
 

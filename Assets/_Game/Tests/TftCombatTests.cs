@@ -93,11 +93,11 @@ namespace Game.Logic.Tests
             var r = CombatSimulator.Run(dwarves, kingdom, L0, L0, new SeededRandom(1));
 
             var guardUid = dwarves.Entries[0].Uid;
-            Assert.IsTrue(r.Events.Any(e => e.TimeMs == 0 && e.Type == CombatEventType.Shield && e.Target == guardUid && e.Amount == 200));
+            Assert.IsTrue(r.Events.Any(e => e.TimeMs == 0 && e.Type == CombatEventType.Shield && e.Target == guardUid && e.Amount == TraitNumbers.Default.Get("dwarf", "shield_self", 1)));
 
             var knight = kingdom.Entries[0];
             var spawn = r.Events.First(e => e.Type == CombatEventType.Spawn && e.Source == knight.Uid);
-            Assert.AreEqual(knight.Champion.MaxHp * 120 / 100, spawn.Amount, "Vương Quốc 2: +20% máu");
+            Assert.AreEqual(knight.Champion.MaxHp * (100 + TraitNumbers.Default.Get("kingdom", "health_self", 1)) / 100, spawn.Amount, "Vương Quốc 2: +máu");
         }
 
         [Test]
