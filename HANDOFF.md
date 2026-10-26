@@ -1,5 +1,11 @@
 # HANDOFF
 
+## 2026-10-26 — API truy vấn cho UI + kế hoạch C9 (LOGIC → VIEW)
+- **Việc kế tiếp của Codex: C9 – Hoàn thiện giao diện** (`CODEX_TASKS_TFT.md` mục C9, ưu tiên trước C7). Bắt đầu bằng C9.0 (các lỗi có vị trí cụ thể trong code), không cần chờ art.
+- `TftShop` có truy vấn **không đổi trạng thái**, trả `ShopError` (`None` = làm được): `CheckBuy(slot)`, `CheckSell(loc)`, `CheckReroll()`, `CheckBuyXp()`, `CheckMove(from, to)`, `CheckEquip(itemSlot, target)`. Thao tác thật gọi đúng các hàm này nên kết quả luôn khớp. Thêm `SellValue(loc)` (0 nếu trống), `PreviewCombine(item, champion)` (đồ ghép sẽ ra hoặc null), `WouldStarUp(shopSlot)` (mua sẽ gộp 2★).
+- Dùng để: tô ô xanh/vàng/đỏ khi kéo, vùng bán "+X vàng", làm mờ thẻ/nút không dùng được, xem trước đồ ghép, làm nổi thẻ sẽ gộp sao. Kinh tế: `TftEconomy.Interest(gold)`, `TftEconomy.StreakBonus(streak)`; tỉ lệ cửa hàng `TftRules.ShopOdds(level, cost)`.
+- Không đổi API cũ, không đổi luật.
+
 ## 2026-10-26 — C5 dùng model RL L2 (VIEW)
 - `combat-l2.json` đã được đưa vào `Assets/_Game/Data/Tft/` và gán cho `LocalTftSession` trong `Tft.unity`; policy được parse đúng một lần rồi dùng chung qua `TftMatchSettings.RlPolicy` khi chọn nút RL.
 - Chế độ Luật/Utility không nạp model. L2 không phát `Decision`, vì vậy overlay C6 trống khi chạy RL là hành vi dự kiến.

@@ -54,19 +54,91 @@ namespace Game.Logic.Tft
             _uids = uids;
         }
 
+        // ---------------- Truy vấn cho View (không đổi trạng thái) ----------------
+        // View dùng để tô ô hợp lệ/không hợp lệ khi kéo, làm mờ nút, hiện giá bán – không tự tính luật.
+
+        /// <summary>Lỗi nếu mua ô này bây giờ (None = mua được).</summary>
+        public ShopError CheckBuy(int slot)
+        {
+            if (!AllowActions) return ShopError.NotPrepPhase;
+            if (slot < 0 || slot >= _p.Shop.Length) return ShopError.InvalidSlot;
+            var def = _p.Shop[slot];
+            if (def == null) return ShopError.Empty;
+            if (_p.Gold < def.Cost) return ShopError.NotEnoughGold;
+            // Hàng chờ đầy vẫn được mua nếu bản này hoàn thành một lần gộp 2★.
+            if (_p.FirstFreeBench() < 0 && CountOwned(def.Id, 1) < 2) return ShopError.BenchFull;
+            return ShopError.None;
+        }
+
+        /// <summary>Mua ô này có tạo ra gộp sao không (để View làm nổi thẻ cửa hàng như TFT).</summary>
+        public bool WouldStarUp(int slot)
+        {
+            var def = slot >= 0 && slot < _p.Shop.Length ? _p.Shop[slot] : null;
+            return def != null && CountOwned(def.Id, 1) >= 2;
+        }
+
+        public ShopError CheckSell(Location from)
+        {
+            if (!AllowActions) return ShopError.NotPrepPhase;
+            if (!IsValid(from)) return ShopError.InvalidSlot;
+            return _p.At(from) == null ? ShopError.Empty : ShopError.None;
+        }
+
+        /// <summary>Số vàng nhận được nếu bán tướng ở vị trí này (0 nếu trống).</summary>
+        public int SellValue(Location from)
+        {
+            var c = IsValid(from) ? _p.At(from) : null;
+            return c == null ? 0 : TftEconomy.SellValue(c.Def.Cost, c.Star);
+        }
+
+        public ShopError CheckReroll() =>
+            !AllowActions ? ShopError.NotPrepPhase : _p.Gold < TftRules.RerollCost ? ShopError.NotEnoughGold : ShopError.None;
+
+        public ShopError CheckBuyXp() =>
+            !AllowActions ? ShopError.NotPrepPhase : _p.Level >= TftRules.MaxLevel ? ShopError.MaxLevel
+            : _p.Gold < TftRules.XpBuyCost ? ShopError.NotEnoughGold : ShopError.None;
+
+        /// <summary>Lỗi nếu kéo tướng từ <paramref name="from"/> thả vào <paramref name="to"/> (None = thả được; ô có tướng thì đổi chỗ).</summary>
+        public ShopError CheckMove(Location from, Location to)
+        {
+            if (!AllowActions) return ShopError.NotPrepPhase;
+            if (!IsValid(from) || !IsValid(to)) return ShopError.InvalidSlot;
+            if (_p.At(from) == null) return ShopError.Empty;
+            bool addsToBoard = from.Kind == LocationKind.Bench && to.Kind == LocationKind.Board && _p.At(to) == null;
+            return addsToBoard && _p.BoardCount >= _p.BoardLimit ? ShopError.BoardFull : ShopError.None;
+        }
+
+        /// <summary>Lỗi nếu lắp trang bị ô <paramref name="itemBenchIndex"/> lên tướng ở <paramref name="target"/>.</summary>
+        public ShopError CheckEquip(int itemBenchIndex, Location target)
+        {
+            if (!AllowActions) return ShopError.NotPrepPhase;
+            if (itemBenchIndex < 0 || itemBenchIndex >= _p.ItemBench.Length || !IsValid(target)) return ShopError.InvalidSlot;
+            var item = _p.ItemBench[itemBenchIndex];
+            var c = _p.At(target);
+            if (item == null || c == null) return ShopError.Empty;
+            return PreviewCombine(item, c) != null || !c.ItemsFull ? ShopError.None : ShopError.ItemSlotsFull;
+        }
+
+        /// <summary>Đồ ghép sẽ tạo ra nếu lắp <paramref name="item"/> lên <paramref name="target"/>, hoặc null.</summary>
+        public ItemDef PreviewCombine(ItemDef item, ChampionInstance target)
+        {
+            if (item == null || target == null || !item.IsComponent) return null;
+            foreach (var have in target.Items)
+            {
+                var combined = _catalog.Combine(have, item);
+                if (combined != null) return combined;
+            }
+            return null;
+        }
+
         // ---------------- Thao tác người chơi ----------------
 
         public ShopResult Buy(int slot)
         {
-            if (!AllowActions) return ShopResult.Fail(ShopError.NotPrepPhase);
-            if (slot < 0 || slot >= _p.Shop.Length) return ShopResult.Fail(ShopError.InvalidSlot);
+            var error = CheckBuy(slot);
+            if (error != ShopError.None) return ShopResult.Fail(error);
             var def = _p.Shop[slot];
-            if (def == null) return ShopResult.Fail(ShopError.Empty);
-            if (_p.Gold < def.Cost) return ShopResult.Fail(ShopError.NotEnoughGold);
-
             int bench = _p.FirstFreeBench();
-            // Hàng chờ đầy vẫn được mua nếu bản này hoàn thành một lần gộp 2★.
-            if (bench < 0 && CountOwned(def.Id, 1) < 2) return ShopResult.Fail(ShopError.BenchFull);
 
             _p.Gold -= def.Cost;
             _p.Shop[slot] = null; // bản này đã rút khỏi kho lúc bày ra
@@ -88,10 +160,9 @@ namespace Game.Logic.Tft
 
         public ShopResult Sell(Location from)
         {
-            if (!AllowActions) return ShopResult.Fail(ShopError.NotPrepPhase);
-            if (!IsValid(from)) return ShopResult.Fail(ShopError.InvalidSlot);
+            var error = CheckSell(from);
+            if (error != ShopError.None) return ShopResult.Fail(error);
             var c = _p.At(from);
-            if (c == null) return ShopResult.Fail(ShopError.Empty);
 
             int value = TftEconomy.SellValue(c.Def.Cost, c.Star);
             _p.Gold += value;
@@ -104,8 +175,8 @@ namespace Game.Logic.Tft
 
         public ShopResult Reroll()
         {
-            if (!AllowActions) return ShopResult.Fail(ShopError.NotPrepPhase);
-            if (_p.Gold < TftRules.RerollCost) return ShopResult.Fail(ShopError.NotEnoughGold);
+            var error = CheckReroll();
+            if (error != ShopError.None) return ShopResult.Fail(error);
             _p.Gold -= TftRules.RerollCost;
             _p.ShopLocked = false;
             RollShop();
@@ -114,9 +185,8 @@ namespace Game.Logic.Tft
 
         public ShopResult BuyXp()
         {
-            if (!AllowActions) return ShopResult.Fail(ShopError.NotPrepPhase);
-            if (_p.Level >= TftRules.MaxLevel) return ShopResult.Fail(ShopError.MaxLevel);
-            if (_p.Gold < TftRules.XpBuyCost) return ShopResult.Fail(ShopError.NotEnoughGold);
+            var error = CheckBuyXp();
+            if (error != ShopError.None) return ShopResult.Fail(error);
             _p.Gold -= TftRules.XpBuyCost;
             AddXp(TftRules.XpBuyAmount);
             return ShopResult.Success();
@@ -131,14 +201,11 @@ namespace Game.Logic.Tft
         /// <summary>Đưa tướng tới vị trí khác; ô đích có tướng thì đổi chỗ. Không cho vượt giới hạn số tướng trên sân.</summary>
         public ShopResult Move(Location from, Location to)
         {
-            if (!AllowActions) return ShopResult.Fail(ShopError.NotPrepPhase);
-            if (!IsValid(from) || !IsValid(to)) return ShopResult.Fail(ShopError.InvalidSlot);
-            var a = _p.At(from);
-            if (a == null) return ShopResult.Fail(ShopError.Empty);
+            var error = CheckMove(from, to);
+            if (error != ShopError.None) return ShopResult.Fail(error);
             if (from.Equals(to)) return ShopResult.Success();
+            var a = _p.At(from);
             var b = _p.At(to);
-            bool addsToBoard = from.Kind == LocationKind.Bench && to.Kind == LocationKind.Board && b == null;
-            if (addsToBoard && _p.BoardCount >= _p.BoardLimit) return ShopResult.Fail(ShopError.BoardFull);
 
             _p.Put(from, b);
             _p.Put(to, a);
@@ -148,12 +215,10 @@ namespace Game.Logic.Tft
         /// <summary>Lắp trang bị từ hàng trang bị. Thành phần gặp thành phần đã lắp thì tự ghép.</summary>
         public ShopResult Equip(int itemBenchIndex, Location target)
         {
-            if (!AllowActions) return ShopResult.Fail(ShopError.NotPrepPhase);
-            if (itemBenchIndex < 0 || itemBenchIndex >= _p.ItemBench.Length || !IsValid(target))
-                return ShopResult.Fail(ShopError.InvalidSlot);
+            var error = CheckEquip(itemBenchIndex, target);
+            if (error != ShopError.None) return ShopResult.Fail(error);
             var item = _p.ItemBench[itemBenchIndex];
             var c = _p.At(target);
-            if (item == null || c == null) return ShopResult.Fail(ShopError.Empty);
 
             if (item.IsComponent)
             {

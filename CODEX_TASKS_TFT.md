@@ -31,6 +31,7 @@ Codex đọc file này từ đầu đến cuối trước khi làm. Bản cũ `C
 | C6 | Lớp phủ debug AI (đường nhắm, chế độ) | LOGIC xong M7 (UtilityBrain) | 11 |
 | C7 | Luồng online 8 người | LOGIC xong M8 | 11–12 |
 | C8 | Build Android APK | sau C5 | 12 |
+| **C9** | **Hoàn thiện giao diện TFT (rà soát 2026-10-26)** | **ngay – ưu tiên trước C7** | 11 |
 
 "LOGIC xong Mx" = có ghi chú tương ứng ở đầu `HANDOFF.md`. Chưa có thì làm task C0 hoặc dùng dữ liệu giả cho phần hiển thị, đừng tự viết luật chơi.
 
@@ -126,6 +127,78 @@ Làn LOGIC sẽ làm đúng các tên dưới đây; thay đổi nào cũng ghi 
 
 ### C8 – Android APK
 - [ ] Build Android (IL2CPP, ARM64, landscape cố định), vùng an toàn (`SafeArea` sẵn có), kéo thả bằng chạm mượt, 60 fps trên máy tầm trung; xuất `Builds/android/<tên>.apk`. Không làm phần Google Play.
+
+### C9 – Hoàn thiện giao diện TFT (ưu tiên trước C7)
+Rà soát code View ngày 2026-10-26 (`LocalTftSession`, `TftPrepController`, `CombatPlayer`, `ChampionView`, `CombatUnitView`, `TftBoardView`, `PixelUi`). Luồng ván đã chạy đủ, nhưng menu/HUD/kết quả còn là `OnGUI` toạ độ pixel cứng, có lỗi trạng thái giữa các pha, và **khi chưa có art thì không phân biệt được tướng/trang bị/tộc**. Người dùng chưa order ảnh, nên đợt này làm đẹp bằng **hình tạm vẽ bằng code**, giữ đúng tên sprite trong `ART_PROMPTS_PIXEL.md` để thả ảnh thật vào là tự thay.
+
+**Nguyên tắc chung (áp cho mọi mục C9):**
+- Không còn `OnGUI` trong `Scripts/View/Tft/` (kể cả nút x1/x2 của `CombatPlayer`). Mọi UI là uGUI dưới `TftSafeArea`, Canvas tham chiếu 1920×1080, match 0.5.
+- Ô bấm/chạm ≥ 88×88 px tham chiếu (≈ 44 dp); chữ thân ≥ 20 px, số quan trọng (vàng, máu, đồng hồ) ≥ 28 px; chữ có viền/bóng để đọc trên nền sáng.
+- Mọi chuỗi qua `Localization` (VI/EN), đổi ngôn ngữ cập nhật ngay không cần vào lại màn.
+- **View không tính luật.** LOGIC đã thêm các truy vấn không đổi trạng thái (xem HANDOFF 2026-10-26 "API truy vấn cho UI"): `TftShop.CheckBuy/CheckSell/CheckReroll/CheckBuyXp/CheckMove/CheckEquip` (trả `ShopError`), `SellValue(Location)`, `PreviewCombine(item, champion)`, `WouldStarUp(slot)`. Số kinh tế dùng `TftEconomy.Interest(gold)`, `TftEconomy.StreakBonus(streak)`, tỉ lệ cửa hàng `TftRules.ShopOdds(level, cost)`, kho `match.Pool.Remaining(id)`.
+- Sprite thật luôn ưu tiên; `null` mới dùng hình tạm. Gom mọi hình tạm vào **một** lớp `TftPlaceholderArt` (static, cache `Texture2D`/`Sprite`, huỷ khi thoát Play) – không rải `FallbackSprite()` ở từng class như hiện nay.
+- Thứ tự làm: C9.0 → C9.1 → C9.2 → C9.3 → C9.4 → C9.6 (nghiệm thu); C9.5 nếu kịp. Mỗi mục một commit `VIEW: C9.x …`.
+
+#### C9.0 – Lỗi cần sửa trước
+- [ ] **Tàn dư giao tranh đè lên màn chuẩn bị.** `LocalTftSession.FinishCombat` gọi `_combat.Skip()` rồi `EnterPrep()` mà không `Stop()` → đơn vị phát lại còn sống, băng-rôn THẮNG/THUA và các nút x1/x2/Bỏ qua (OnGUI của `CombatPlayer`, hiện khi `_result != null`) vẫn hiện suốt pha chuẩn bị. Vào Prep phải `CombatPlayer.Stop()` (sau khi băng-rôn hiện đủ, xem dưới).
+- [ ] **Đồng hồ 30 giây cứng khi chơi với máy** (`LocalTftSession.EnterPrep`) trái `GAME_DESIGN_TFT.md` mục 1 ("không giới hạn khi chơi với máy"). Mặc định không giới hạn; Cài đặt cho chọn 30 / 45 / Không giới hạn. Chỉ đặt `PrepEndsAtMs` khi có giới hạn.
+- [ ] **Kéo tướng không có hình kéo theo.** `TftPrepController.Update` chỉ tô ô; tướng đứng yên tới lúc thả. Cần "bóng" tướng bám ngón tay/chuột (nâng 0.3 unit, phóng 1.1, mờ 85%), thả không hợp lệ thì trượt về chỗ cũ (~0.12 s).
+- [ ] **Tô ô khi kéo luôn xanh mọi ô**, kể cả ô không thả được (`SetDropHighlights`). Dùng `CheckMove(from, to)`: xanh = thả được, vàng = sẽ đổi chỗ, đỏ = không được (vd `BoardFull`, hiện lý do ngắn cạnh con trỏ). Kéo trang bị dùng `CheckEquip`.
+- [ ] **Vùng bán là 15% đáy màn hình (cứng).** Khi đang kéo tướng, thanh cửa hàng đổi thành vùng bán: nền đỏ sẫm + "Bán · +X vàng" (`SellValue`), sáng lên khi con trỏ ở trên.
+- [ ] **Tạo lại toàn bộ `ChampionView` sau mỗi thao tác** (`TftPrepController.Refresh` → `Destroy` + tạo mới): nhấp nháy, mất animation chọn/thở. Giữ view theo `Uid`, chỉ cập nhật sao/đồ và trượt tới vị trí mới; tạo/huỷ khi tướng thật sự vào/ra.
+- [ ] **Băng-rôn kết quả chỉ ~1.2 giây** rồi tự sang vòng (`CompleteAfter`). Giữ băng-rôn ≥ 2 giây (bấm để bỏ qua), trong lúc đó thanh máu ở danh sách người chơi tụt dần tới số mới (máu chỉ trừ ở `FinishRound`, đọc `CombatRecord.DamageToA/B`).
+- [ ] **Bàn cờ + hàng chờ vẫn hiện sau menu và màn kết quả.** Ẩn `TftBoardView` ngoài Prep/Combat.
+- [ ] Toast lỗi không tự ẩn (`TftPrepController._toast`) → mờ dần sau 1.8 giây, lỗi mới thay lỗi cũ.
+- [ ] `TftBoardView.Update` ghi `Debug.Log` mỗi lần chạm → bỏ.
+- [ ] Chuỗi cứng: `"{n} gold"`, `" gold"` ở thẻ cửa hàng, `"Component"/"Combined"`, toàn bộ chuỗi tiếng Việt trong `OnGUI` của `LocalTftSession` và `CombatPlayer` ("THẮNG", "Bỏ qua", "Sẵn sàng", "8 NGƯỜI CHƠI"…) → `Localization`.
+- [ ] Chọn tướng: chuột rê 0.35 s đang dùng chung cho chạm. Trên chạm: chạm nhanh = chọn + bubble, chạm giữ 0.25 s rồi kê = kéo; không mở bubble khi đang kéo.
+
+#### C9.1 – Bộ hình tạm đọc được (`TftPlaceholderArt`)
+Mục tiêu: chưa có ảnh vẫn nhận ra **từng tướng, từng trang bị, từng tộc/hệ** trong 1 giây nhìn.
+- [ ] **Tướng** (dùng ở `ChampionView`, `CombatUnitView`, thẻ cửa hàng, màn kết quả): khối bo góc 48×48 px tham chiếu, **màu nền theo tộc** (6 màu cố định, ghi bảng trong code), **viền màu theo giá** (`PixelUi.CostColor`), **chữ viết tắt 2 ký tự** từ tên theo ngôn ngữ hiện tại (vd "HK" Hiệp Sĩ Khiên / "SK" Shield Knight; trùng thì lấy ký tự kế), **biểu tượng vai trò** nhỏ góc dưới (tank = khiên, ranged = mũi tên, assassin = dao, support = chữ thập; vẽ bằng pixel trong `Texture2D`). Hiện nay 8 tướng giá 1 là 8 khối xám giống hệt nhau.
+- [ ] **Quái**: hình tròn màu đất + chữ viết tắt (Chất Nhờn / Sói / Golem), to hơn theo loại (golem ×1.3).
+- [ ] **Trang bị**: 5 thành phần mỗi món một màu + ký hiệu pixel (kiếm, cung, gậy, bình, giáp); đồ ghép = ô chia đôi chéo theo màu 2 thành phần của công thức + viền vàng. Icon trên đầu tướng (`ChampionView.DrawItems`, hiện là ô xanh chung) và trong giao tranh dùng đúng icon này.
+- [ ] **Tộc/hệ**: lục giác 24×24, chữ viết tắt + màu tộc (hệ dùng màu xám-xanh); nền đồng/bạc/vàng theo mốc đang kích hoạt (sau này là `ui/ui_trait_badge`).
+- [ ] **Sao**: hình sao 5 cánh pixel (đang là ô vuông vàng), 3★ thêm ánh vàng.
+- [ ] **Bàn cờ**: giữ lục giác tạm nhưng nửa mình/nửa địch khác sắc độ rõ hơn, viền ô mảnh, ô hàng chờ có số thứ tự mờ; nền cảnh sau bàn (gradient + hoạ tiết lục giác mờ) thay cho nền trơn.
+- [ ] Mỗi hàm nhận sprite thật trước: `ChampionSprite(id, sprite)`, `ItemIcon(id, sprite)`, `TraitIcon(id, sprite)`… Có test: đủ 30 tướng / 20 đồ / 12 tộc tạo được hình tạm, chữ viết tắt không trùng trong cùng giá.
+
+#### C9.2 – Thay `OnGUI` bằng uGUI
+- [ ] **Menu** (`TftMenuScreen`): nền `board/menu_bg` (tạm: gradient + lục giác mờ, chừa 40% trái cho nút như ghi chú art), tiêu đề game; 2 nhóm nút bật kiểu segmented: *Độ khó bot* (Dễ/Thường/Khó + 1 dòng mô tả), *AI tướng* (Luật/Utility/RL + icon `ui/ai_rule|ai_utility|ai_rl` + 1 dòng mô tả: "L0 – luật cố định", "L1 – chấm điểm theo vai trò", "L2 – học tăng cường"); nút Chơi với máy lớn; Tìm trận mờ + nhãn "Sắp có"; Cài đặt; Ngôn ngữ. Lưu lựa chọn bằng PlayerPrefs.
+- [ ] **Cài đặt** (bảng nổi): âm lượng (slider, dùng hệ âm thanh sẵn có), tốc độ phát lại mặc định ×1/×2, đồng hồ chuẩn bị (30/45/∞), hiện lớp phủ AI mặc định.
+- [ ] **HUD trên cùng**: "Vòng 2-3" + nhãn PvE/PvP có icon (`ui/icon_pve|icon_pvp`), đồng hồ dạng thanh đếm ngược (đỏ + nhấp nháy 5 giây cuối, ẩn khi không giới hạn), nút **Sẵn sàng** lớn bên phải.
+- [ ] **Danh sách 8 người** (cột phải, chiều cao co theo màn): avatar (`avatars/avatar_*`, tạm: vòng tròn màu + chữ cái), tên, thanh máu + số, chuỗi thắng/thua (icon lửa/băng + số), viền vàng cho "bạn", dấu kiếm cho đối thủ vòng này, người bị loại mờ + hạng. Bấm → xem bàn người đó: băng "Đang xem: X · Về bàn mình", hiện cả hàng chờ của họ, ẩn cửa hàng, khoá thao tác.
+- [ ] Tên + avatar: 8 avatar nhóm K (`knight, elf, necro, dragon, beast, dwarf, witch, captain`) – người chơi mặc định `knight` (đổi được trong Cài đặt), 7 bot lấy 7 cái còn lại với tên cố định theo avatar (Hiệp Sĩ, Tiên Tộc, Tử Linh, Rồng, Thú, Người Lùn, Phù Thuỷ, Thuyền Trưởng – VI/EN); không dùng "Bot 2".
+- [ ] **Điều khiển giao tranh**: thanh nhỏ uGUI góc trên: ×1/×2, Bỏ qua, AI (bật/tắt lớp phủ, chỉ hiện khi đội mình dùng Utility). Tên + avatar đối thủ trên mép nửa bàn địch ("vs Rồng" / "vs Bóng của Rồng" khi `IsGhost`, "Quái vòng 1-2" khi PvE).
+- [ ] **Băng-rôn kết quả** (`ui/ui_banner`, tạm: dải 9-slice màu): THẮNG (xanh) / THUA (đỏ) / HOÀ (xám) + "−N máu" + tên đối thủ; trận PvE thêm dòng "Nhận:" với icon đồ/vàng từ `TftRoundReport.Loot` (đồ mất vì hàng đầy: gạch ngang + chú thích).
+- [ ] **Màn kết quả**: bục hạng 1–3 có avatar, danh sách 8 hạng (avatar, tên, máu cuối, đội cuối dạng hàng icon tướng nhỏ + sao), dòng "Bạn về hạng N" to; nút Chơi lại / Về menu.
+
+#### C9.3 – Màn chuẩn bị
+- [ ] **Thanh kinh tế** (góc trái dưới, cạnh cửa hàng): icon vàng + số vàng (28 px), "+lãi" (`TftEconomy.Interest(gold)`, 5 chấm tô theo mốc 10/20/30/40/50), chuỗi hiện tại; cấp + **thanh EXP** (`Xp/XpToNext`) gắn liền nút Mua EXP; tỉ lệ ra tướng ở cấp hiện tại (5 số màu theo giá, `TftRules.ShopOdds`) cạnh nút Đổi tướng.
+- [ ] **Thẻ cửa hàng**: nền theo giá, hình tướng (C9.1), tên, giá có icon vàng, 2 icon tộc/hệ + tên ngắn; **thẻ sẽ gộp sao** (`WouldStarUp`) viền vàng sáng + nhãn "★"; thẻ mua không nổi (`CheckBuy` = `NotEnoughGold`) mờ 50%; ô đã mua để trống có viền mờ. Khoá cửa hàng: icon ổ khoá trên nút + viền thanh đổi màu.
+- [ ] **Nút** Đổi tướng / Mua EXP / Khoá mờ khi `Check*` khác `None`, giữ chỗ để hiện lý do khi bấm.
+- [ ] **Bảng tộc/hệ** (trái): icon, tên, số đang có và các mốc dạng "2 ▸ 4" (mốc đạt tô sáng), nền đồng/bạc/vàng theo mốc; chạm → bubble mô tả từng mốc (`trait.<id>.description`) **và** làm sáng các tướng thuộc tộc đó trên sân/hàng chờ.
+- [ ] **Hàng trang bị** (10 ô): icon C9.1; kéo → bóng icon theo con trỏ, tướng thả được sáng (`CheckEquip`), nếu `PreviewCombine` khác null hiện "→ [icon đồ ghép]" cạnh tướng; chạm → bubble (tên, chỉ số, hiệu ứng, công thức ghép).
+- [ ] **Bàn**: "5/6" ngay trên mép bàn (đỏ khi sân còn chỗ trống mà hàng chờ có tướng – nhắc người chơi; `AutoFillBoard` vẫn tự điền); tướng trên sân có sao + tối đa 3 icon đồ; chạm giữ → bubble đầy đủ (sao, máu/công/AP/tốc đánh/giáp/kháng phép/tầm, kỹ năng + mô tả `ability.<id>` nếu có, 2 tộc/hệ).
+- [ ] **Gộp sao**: hiệu ứng nảy + loé (đã có) + toast "Hiệp Sĩ Khiên ★★"; khi 2 bản bị gộp, chúng bay về con giữ lại (dùng `StarUp.Location` + vị trí cũ trước thao tác).
+
+#### C9.4 – Giao tranh
+- [ ] Thanh máu có vạch mỗi 300 máu (giống TFT) để thấy tank/carry; khiên trắng nối đuôi; năng lượng xanh dương; đội mình viền xanh, địch viền đỏ; sao dưới chân và icon đồ trên đầu cả trong giao tranh (đọc từ `CombatSetup.Entries`).
+- [ ] Số sát thương: không chồng nhau (lệch x nhỏ theo `Uid` + thời gian), chí mạng to hơn + "!", gom các số nhỏ trong cùng 50 ms của một mục tiêu.
+- [ ] Kỹ năng: ánh xạ `AbilityId` → hiệu ứng theo bảng mục J `ART_PROMPTS_PIXEL.md` (một bảng `TftAbilityFx` trong View), tạm vẽ bằng màu/ hình đơn giản (vòng, sóng, tia) khi chưa có ảnh; tên kỹ năng hiện 0.6 s trên đầu tướng khi `Cast`.
+- [ ] Trạng thái: choáng (sao quay trên đầu), thiêu đốt (nhấp đỏ), khiêu khích (viền đỏ hướng về kẻ khiêu khích), miễn khống chế (viền trắng).
+- [ ] Kết thúc trận: đơn vị còn sống nhảy mừng, băng-rôn (C9.2), số máu bị trừ bay lên ô người thua trong danh sách.
+- [ ] Bảng **Chi tiết trận** (nút trên băng-rôn): sát thương gây ra / nhận / hồi theo từng tướng hai phe, cộng thẳng từ sự kiện `Damage`/`Heal` (chỉ cộng số, không luật) – cần cho video demo và báo cáo so sánh AI.
+
+#### C9.5 – Phản hồi và âm thanh (nếu kịp)
+- [ ] Âm thanh mua / bán / đổi tướng / lên cấp / gộp sao / bắt đầu giao tranh / thắng / thua qua hệ âm thanh và `Feel` sẵn có; tắt được trong Cài đặt.
+- [ ] Hiệu ứng lên cấp (`fx/fx_levelup`, tạm: vòng sáng ở thanh EXP), nhận đồ PvE (`fx/fx_loot_orb` bay vào hàng trang bị).
+
+#### C9.6 – Nghiệm thu
+- [ ] Test render **Explicit** `TftPreviewTests` (theo khuôn `VisualPreviewTests`): chụp vào `.utmp/tft-screens/` các trạng thái: menu; cài đặt; prep bàn trống vòng 1-1; prep giữa ván (6 tướng có đồ, hàng chờ đầy, bảng tộc/hệ nhiều dòng); đang kéo tướng (ô xanh/vàng/đỏ + vùng bán); đang kéo trang bị (xem trước đồ ghép); bubble tướng / tộc / đồ; xem bàn người khác; giao tranh giữa trận (có số sát thương, choáng, kỹ năng); băng-rôn thắng PvP, thua PvP, PvE có đồ; màn kết quả. Mỗi trạng thái ở **1920×1080, 2400×1080 (có SafeArea tai thỏ), 1280×720**, cả **VI và EN**. Dựng trạng thái bằng `TftMatch` + seed cố định, không bằng dữ liệu giả.
+- [ ] Test thường: các vùng chính (HUD, danh sách người chơi, bảng tộc/hệ, hàng trang bị, cửa hàng, bàn cờ) không chồng nhau và không tràn mép ở 3 kích thước (khuôn `SelectionBubbleTests`); không MonoBehaviour nào trong `Game.View.Tft` khai báo `OnGUI`; mọi key Localization mới có đủ VI + EN.
+- [ ] Tự chơi hết 1 ván với máy (Dễ, AI Luật) và 1 ván (Khó, AI RL) bằng tay hoặc bằng test PlayMode: không lỗi/cảnh báo Console, không còn tàn dư giữa các pha.
+- [ ] Xem lại toàn bộ ảnh chụp trước khi báo xong; ghi HANDOFF: class mới, đường dẫn ảnh, những chỗ còn chờ art thật.
 
 ## 5. Khi bị chặn
 - Thiếu API Logic → làm phần hiển thị với dữ liệu giả **chỉ trong View** (vd `FakeCombatLog`), ghi vào HANDOFF cần API gì; không tự viết luật.

@@ -74,6 +74,8 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [VIEW] Phát lại giao tranh từ nhật ký: đi từng ô, lao đánh + đổi sprite đánh, đạn, số sát thương, thanh máu/năng lượng, nháy khi dùng kỹ năng, choáng, chết; tốc độ ×1/×2.
 - [x] [VIEW] Animation bằng code (`Feel`): nhún khi đứng, nảy khi đi, nháy trắng khi trúng đòn.
 - [x] [VIEW] Menu, chơi với máy (chọn mức AI), kết quả hạng 1–8, cài đặt âm lượng, tiếng Việt/Anh.
+- [ ] [VIEW] **C9 – Hoàn thiện giao diện** (ưu tiên trước online): sửa lỗi trạng thái giữa các pha, hình tạm đọc được khi chưa có art, thay toàn bộ `OnGUI` bằng uGUI, chỉnh màn chuẩn bị/giao tranh/kết quả, nghiệm thu bằng ảnh render 3 kích thước × 2 ngôn ngữ – chi tiết `CODEX_TASKS_TFT.md` mục C9.
+- [x] [LOGIC] API truy vấn cho UI: `TftShop.Check*`, `SellValue`, `PreviewCombine`, `WouldStarUp` (không đổi trạng thái; thao tác thật dùng lại cùng hàm kiểm tra) + test.
 - [ ] [ART] Order ChatGPT nhóm H (khung + icon giao diện bổ sung) và I (ô sáng kéo thả, nền menu) trước tuần 8 theo `ART_PROMPTS_PIXEL.md`.
 - [ ] [ART] Order nhóm J (15 hiệu ứng kỹ năng) và K (8 avatar người chơi) trong tuần 9.
 - [ ] [ART] Nhóm M – 30 icon kỹ năng cho bảng thông tin tướng (nếu kịp, tuần 10).

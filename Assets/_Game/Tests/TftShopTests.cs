@@ -204,5 +204,30 @@ namespace Game.Logic.Tests
             Assert.AreEqual(left, _pool.RemainingOfCost(1));
             Assert.AreEqual(98, _p.Gold);
         }
+
+        [Test]
+        public void Checks_PredictActions_WithoutChangingState()
+        {
+            _p.Level = 1;
+            Give(Knight, Location.Board(new Cell(3, 3)));
+            var bench = Give(_cat.FindChampion("royal_archer"), Location.Bench(0));
+            Assert.AreEqual(ShopError.BoardFull, _shop.CheckMove(Location.Bench(0), Location.Board(new Cell(0, 0))));
+            Assert.AreEqual(ShopError.None, _shop.CheckMove(Location.Bench(0), Location.Board(new Cell(3, 3))), "đổi chỗ vẫn được");
+            Assert.AreEqual(_shop.CheckMove(Location.Bench(0), Location.Board(new Cell(0, 0))),
+                _shop.Move(Location.Bench(0), Location.Board(new Cell(0, 0))).Error);
+
+            _p.ItemBench[0] = _cat.FindItem("sword");
+            _p.ItemBench[1] = _cat.FindItem("bow");
+            Assert.AreEqual(ShopError.None, _shop.CheckEquip(0, Location.Bench(0)));
+            Assert.IsTrue(_shop.Equip(0, Location.Bench(0)).Ok);
+            Assert.AreEqual("windblade", _shop.PreviewCombine(_p.ItemBench[1], bench).Id);
+            Assert.AreEqual("windblade", _shop.Equip(1, Location.Bench(0)).CombinedItem.Id);
+
+            Assert.AreEqual(TftEconomy.SellValue(1, 1), _shop.SellValue(Location.Bench(0)));
+            Assert.AreEqual(0, _shop.SellValue(Location.Bench(5)));
+            int gold = _p.Gold;
+            Assert.AreEqual(ShopError.None, _shop.CheckReroll());
+            Assert.AreEqual(gold, _p.Gold);
+        }
     }
 }
