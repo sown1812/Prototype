@@ -1,5 +1,13 @@
 # HANDOFF
 
+## 2026-10-26 — Rà soát code C9.0–C9.5 + lưu ván (LOGIC → VIEW, đề xuất sửa)
+Phần dùng Logic đúng làn (mọi tô màu/làm mờ qua `Check*`, `SellValue`, `TftEconomy`, `ShopOdds`, `TraitCounter`). Các chỗ cần sửa:
+1. **[nặng] Save cũ phát lại sai sau khi đổi luật.** `TftOfflineSaveData.version = 1` cố định; khi số cân bằng / bot / engine / model RL đổi, thao tác cũ vẫn `Ok` (vd mua ô 2) nhưng ra tướng khác → ván khôi phục khác ván đã chơi mà không báo. Đề xuất: lưu thêm `rules = TftRules.RulesVersion` (mới, LOGIC sẽ tăng mỗi lần đổi thứ ảnh hưởng tất định) và `model = <băm nội dung rlPolicyJson>` khi brain là Rl; khác thì xoá save (như save hỏng).
+2. **[vừa] "Bỏ qua" giao tranh vẫn chờ hết trận.** `CombatPlayer.Skip()` tua xong + hiện băng-rôn, nhưng `LocalTftSession.CompleteAfter` vẫn đếm đủ `DurationMs` (tới 40 giây) mới sang bước máu/kết thúc. Đề xuất: `CombatPlayer` có `IsFinished` (hoặc event `Finished`) và vòng chờ dừng khi xong.
+3. **[vừa] Đứng hình khi bị loại.** `FinishCombat` chạy `while (Phase != Ended) { EndPrep(); FinishRound(); }` trong một frame; ở mức Khó (bot soi bàn ~7 ms/bot/vòng trên PC) phần còn lại của ván mất ~1–2 giây PC, vài giây điện thoại. Đề xuất: coroutine mỗi frame một vòng (hiện "Đang tính kết quả…"), hoặc hiện hạng của mình ngay (đã cố định khi bị loại) rồi điền bảng 8 người khi xong.
+4. **[nhỏ]** Băng-rôn thắng hiện "−N HP" (đó là máu đối thủ mất) – nên ghi "Gây N sát thương" khi thắng. Dòng "Nhận:" PvE ghép `Item.Id` thô và chữ "gold" chưa qua `Localization`.
+5. **[ghi chú]** Giữa ván không có đường về menu (nút Menu chỉ ở màn kết quả) – nếu thêm, nhớ dừng `_roundRoutine` trước khi đặt `_match = null` (coroutine đang gọi `_match.PlayerById`).
+
 ## 2026-10-26 — C9.5 âm thanh và phản hồi (VIEW)
 - TFT đã nối `Feel` cho mua/bán/reroll/khóa/mua EXP/lên cấp/gộp sao/trang bị, Ready, nhạc Prep–Battle, đòn đánh/projectile và thắng/thua; dùng chung volume setting hiện có.
 - Lên cấp/gộp sao dùng shockwave + stars; loot PvE được biểu diễn bằng orb bay từ giữa bàn về hàng trang bị rồi phát hiệu ứng nhận đồ.
