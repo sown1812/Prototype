@@ -36,7 +36,7 @@ namespace Game.EditorTools
             pixelPerfect.gridSnapping = PixelPerfectCamera.GridSnapping.PixelSnapping;
             pixelPerfect.cropFrame = PixelPerfectCamera.CropFrame.None;
 
-            var boardObject = new GameObject("TFT Board", typeof(HexLayout), typeof(TftBoardView), typeof(TftPrepController), typeof(CombatPlayer));
+            var boardObject = new GameObject("TFT Board", typeof(HexLayout), typeof(TftBoardView), typeof(TftPrepController), typeof(CombatPlayer), typeof(LocalTftSession));
             var board = boardObject.GetComponent<TftBoardView>();
             var serializedBoard = new SerializedObject(board);
             SetSprite(serializedBoard, "playerTile", "Assets/_Game/Art/Pixel/board/hex_tile.png");
@@ -83,6 +83,7 @@ namespace Game.EditorTools
             title.rectTransform.sizeDelta = new Vector2(360f, 44f);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("[TFT] Created " + ScenePath);
         }

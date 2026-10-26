@@ -34,6 +34,7 @@ namespace Game.View.Tft
         private Location? _hoverLocation;
         private float _hoverSince;
         private int _dragItemSlot = -1;
+        private bool _readOnly;
 
         private void Awake()
         {
@@ -64,7 +65,7 @@ namespace Game.View.Tft
                 }
                 else _hoverLocation = null;
             }
-            if (pointer.press.wasPressedThisFrame && TryScreenLocation(screen, out Location pressedLocation) && _player.At(pressedLocation) != null)
+            if (!_readOnly && pointer.press.wasPressedThisFrame && TryScreenLocation(screen, out Location pressedLocation) && _player.At(pressedLocation) != null)
             {
                 _dragFrom = pressedLocation;
                 Select(pressedLocation);
@@ -84,6 +85,21 @@ namespace Game.View.Tft
         }
 
         public void SetDatabase(TftDatabase value) => database = value;
+
+        /// <summary>Gắn màn chuẩn bị vào trạng thái do TftMatch sở hữu.</summary>
+        public void Bind(TftPlayer player, TftShop shop, bool readOnly = false)
+        {
+            _player = player;
+            _shop = shop;
+            _readOnly = readOnly;
+            if (_hud != null) Refresh();
+        }
+
+        public void SetVisible(bool visible)
+        {
+            if (_hud != null) _hud.gameObject.SetActive(visible);
+            foreach (var view in _views.Values) if (view != null) view.gameObject.SetActive(visible);
+        }
 
         private void CreateDemoShop()
         {
@@ -121,9 +137,9 @@ namespace Game.View.Tft
             _itemBench.Place(0.5f, 0f, new Vector2(-120, 240), new Vector2(620, 58));
             PixelUi.Panel("Background", _itemBench).rectTransform.Stretch();
 
-            MakeAction("Reroll", Localization.Get("tft.reroll") + " · 2", new Vector2(-650, 0), () => Handle(_shop.Reroll()));
-            MakeAction("BuyXp", Localization.Get("tft.buy_xp") + " · 4", new Vector2(530, 0), () => Handle(_shop.BuyXp()));
-            _lockButton = MakeAction("Lock", Localization.Get("tft.lock"), new Vector2(650, 0), () => Handle(_shop.ToggleLock()));
+            MakeAction("Reroll", Localization.Get("tft.reroll") + " · 2", new Vector2(-650, 0), () => { if (!_readOnly) Handle(_shop.Reroll()); });
+            MakeAction("BuyXp", Localization.Get("tft.buy_xp") + " · 4", new Vector2(530, 0), () => { if (!_readOnly) Handle(_shop.BuyXp()); });
+            _lockButton = MakeAction("Lock", Localization.Get("tft.lock"), new Vector2(650, 0), () => { if (!_readOnly) Handle(_shop.ToggleLock()); });
 
             for (int i = 0; i < TftRules.ShopSize; i++) CreateShopCard(i);
             for (int i = 0; i < TftRules.ItemBenchSize; i++) CreateItemSlot(i);
@@ -158,7 +174,7 @@ namespace Game.View.Tft
             card.rectTransform.Place(0.5f, 0.5f, new Vector2(-360 + slot * 180, 4), new Vector2(166, 174));
             var button = card.gameObject.AddComponent<Button>();
             int captured = slot;
-            button.onClick.AddListener(() => Handle(_shop.Buy(captured)));
+            button.onClick.AddListener(() => { if (!_readOnly) Handle(_shop.Buy(captured)); });
             var portrait = Ui.Image("Portrait", card.transform, new Color(1, 1, 1, 0.15f));
             portrait.rectTransform.Place(0.5f, 1f, new Vector2(0, -8), new Vector2(100, 100));
             var name = Ui.Text("Name", card.transform, "", 18, Color.white);
@@ -223,12 +239,14 @@ namespace Game.View.Tft
 
         public void BeginItemDrag(int slot)
         {
+            if (_readOnly) return;
             _dragItemSlot = slot;
             SetDropHighlights(true);
         }
 
         public void EndItemDrag(int slot, Vector2 screenPosition)
         {
+            if (_readOnly) return;
             _dragItemSlot = -1;
             SetDropHighlights(false);
             if (TryScreenLocation(screenPosition, out Location target) && _player.At(target) != null)
@@ -282,6 +300,7 @@ namespace Game.View.Tft
 
         private void Handle(ShopResult result)
         {
+            if (_readOnly) return;
             _toast.text = result.Ok ? "" : ErrorText(result.Error);
             Refresh();
             if (!result.Ok) return;
