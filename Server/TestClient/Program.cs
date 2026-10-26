@@ -12,7 +12,10 @@ using Game.Server;
 //   reconnect : 2 người, người 1 rớt mạng giữa ván rồi vào lại bằng token
 //   spam      : gửi 300 tin liên tục, server phải còn sống
 //   rank      : 2 người có khoá hồ sơ chơi phòng nhanh, kiểm tra điểm rank, hồ sơ, bảng xếp hạng, /leaderboard
+//   tft*      : phòng TFT 8 người ở /tft – xem TftScenarios.cs (tft, tft-load, tft-reconnect, tft-private)
 string scenario = args.Length > 0 ? args[0] : "quick";
+if (scenario.StartsWith("tft"))
+    return await TftScenarios.Run(scenario, args.Length > 1 ? args[1] : "ws://localhost:5080/tft", args.Length > 2 ? int.Parse(args[2]) : 0);
 string url = args.Length > 1 ? args[1] : "ws://localhost:5080/ws";
 int humans = args.Length > 2 ? int.Parse(args[2]) : scenario == "rooms" ? 3 : 2;
 string unitsDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../Assets/_Game/Data/Units"));

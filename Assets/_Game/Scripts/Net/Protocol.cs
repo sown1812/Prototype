@@ -213,6 +213,8 @@ namespace Game.Net
         /// <summary>Tên các người chơi theo hạng 1→4.</summary>
         public string[] standings = new string[0];
         public UnitDto[] board = new UnitDto[0];
+        /// <summary>Ván TFT: tướng trên sân cuối ván, dạng "id*sao" (board để trống).</summary>
+        public string[] champions = new string[0];
     }
 
     [Serializable]

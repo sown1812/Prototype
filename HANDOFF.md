@@ -1,5 +1,15 @@
 # HANDOFF
 
+## 2026-10-26 — M8 giao thức online v2 + server TFT (LOGIC → VIEW, cho C7)
+- Endpoint mới **`/tft`** (bản SAP ở `/ws` giữ nguyên). Giao thức trong `Assets/_Game/Scripts/Net/TftProtocol.cs`: phong bì `TftMessage` (JsonUtility được – chỉ field public, mảng, không dictionary), tên tin ở `TftMsgType`, chuyển đổi ở `TftNet`. Cách chạy/kiểm tra: `Server/README.md` mục TFT.
+- **Vị trí** là một số nguyên: `TftNet.EncodeLoc(Location)` / `TryDecodeLoc` (0..8 = hàng chờ, 100 + hàng × 10 + cột = sân). Tạo tin nhanh: `TftMessage.Move(from, to)`, `.Sell(from)`, `.Equip(itemSlot, target)`, `TftMessage.Action(TftMsgType.Buy, slot)`, `TftMessage.Of(TftMsgType.Reroll | BuyXp | Lock | Ready | CombatDone)`.
+- Luồng client: nhận `welcome` (lưu `token`, so `catalogHash` với `TftNet.CatalogHash()`) → gửi `hello` (name, token cũ nếu có, profile) → `quick_match` / `create_room` / `join_room{roomCode}` → `lobby` (8 ghế, `startsIn`, chủ phòng riêng gửi `start_room`) → `state` mỗi khi đổi pha và **trả lời mỗi thao tác** (`lastAction` + `lastResult` = tên `ShopError`, `"None"` = được; `starUps`, `combinedItem`, `goldGained` để chơi hiệu ứng) → `combat` sau khi hết Prep → gửi `combat_done` khi phát xong (server chờ tối đa thời lượng trận + 5 giây) → `state` vòng mới … → `game_over` (`placement`, `standings`, rating trước/sau, `tier`).
+- **Dùng lại màn offline:** `TftNet.ToPlayer(state, name)` dựng `TftPlayer` (sân, hàng chờ, hàng đồ, cửa hàng, vàng/cấp/EXP/máu) để `TftPrepController` vẽ y như offline; `TftNet.ToPlayer(playerDto)` cho bàn người khác (`state.players[].champions` công khai như TFT). Thao tác thì **gửi lên server**, không gọi `TftShop` (chỉ có thể dựng `TftShop` tạm trên bản sao để tô màu `Check*`, kết quả thật vẫn là `lastResult`).
+- **Phát lại trận:** `CombatPlayer.Play(TftNet.ToResult(c), TftNet.ToSetup(c.setupA), TftNet.ToSetup(c.setupB), c.selfSide == 0, c.DamageToLoser())` – cùng hàm như trận offline. `c.loot` = đồ PvE sẽ nhận (thả orb), `opponentName`, `isPve`, `isGhost`. Đã bị loại: `spectating = true` + `subjectName` (đổi người xem bằng `spectate{targetId}`).
+- `state.timeLeftMs` = thời gian còn lại của pha (server đếm, 30 giây Prep); `state.ready` / `players[].ready` / `players[].connected` cho dải 8 người. Máu chỉ đổi ở `state` vòng sau (giống offline: sau khi phát lại).
+- Logic thêm `ChampionInstance.Restore(uid, def, star, items)` (dựng tướng từ bản chụp mạng). `MatchHistoryDto.champions` (v1) cho lịch sử ván TFT ở hồ sơ.
+- Brain của mọi người trong phòng online là một (`--tft-brain`, mặc định Utility nên lớp phủ C6 có `Decision`; `rl` thì không có).
+
 ## 2026-10-26 — C9.1 bộ hình tạm TFT (VIEW)
 - `TftPlaceholderArt` là nguồn fallback duy nhất: tướng có màu tộc/viền giá/chữ tắt/vai trò, quái riêng, icon đồ–tộc–sao và bàn hai sắc độ với nền gradient hoạ tiết.
 - `ChampionView`, combat, shop, item bench, trait panel và board đều ưu tiên sprite thật rồi mới dùng placeholder; cache được reset cùng Play session.

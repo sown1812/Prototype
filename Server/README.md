@@ -1,4 +1,4 @@
-# Game server – phòng 4 người, cửa hàng chung
+# Game server – TFT 8 người (/tft) + bản SAP 4 người cũ (/ws)
 
 Server C# (ASP.NET Core, WebSocket) dùng **chung code luật chơi** với Unity (`Assets/_Game/Scripts/Logic` + `Net`). Server quyết định mọi thứ; client chỉ gửi thao tác và hiển thị.
 
@@ -9,6 +9,21 @@ dotnet run --project Server/GameServer
 ```
 - WebSocket: `ws://localhost:5080/ws` · Kiểm tra: `http://localhost:5080/health` (số quân + mã băm dữ liệu).
 - Dữ liệu quân đọc trực tiếp từ `Assets/_Game/Data/Units/*.asset` → **đổi chỉ số trong Unity thì khởi động lại server**. Client so mã băm (`DefsMatch`) để phát hiện lệch.
+
+## TFT 8 người (giao thức v2, `/tft`)
+- WebSocket `ws://localhost:5080/tft`. Giao thức: `Assets/_Game/Scripts/Net/TftProtocol.cs` (`TftMessage`, `TftMsgType`, `TftNet`). Code phòng: `TftRoom.cs`.
+- Luồng: sảnh (đủ 8 người thật hoặc sau `--tft-lobby` giây; phòng riêng: chủ phòng `start_room`) → bot lấp chỗ → Prep (`--tft-prep` giây, mặc định 30, hoặc mọi người thật Sẵn sàng) → server chạy `TftMatch.EndPrep`, gửi `combat` (nhật ký đã mô phỏng) cho từng người → mọi người gửi `combat_done` hoặc hết thời lượng trận + 5 giây → `FinishRound` → Prep … → `game_over`.
+- Brain cho tướng của **mọi** người trong phòng: `--tft-brain rule|utility|rl` (biến `TFT_BRAIN`, mặc định utility). RL đọc `Assets/_Game/Data/Tft/combat-l2.json` (bản deploy: `./Tft/combat-l2.json`, hoặc `--rl-model`). Bot: `--tft-bots easy|normal|hard`.
+- Kết nối lại bằng token, xem trận khi đã bị loại (`spectate` + `targetId`), chống spam, rank Elo (chỉ phòng nhanh) dùng chung cơ chế với bản SAP nhưng **lưu riêng** ở `<data>/tft/`. `GET /tft/leaderboard?top=50`.
+- Telemetry: `<data>/telemetry/tft-games-YYYYMMDD.jsonl` (hạng, cấp, tướng và tộc/hệ cuối ván từng ghế) để so với BalanceSim ở M10.
+- Kiểm tra (server chạy sẵn, nên đặt `--tft-lobby 2`):
+```
+dotnet run --project Server/TestClient -- tft ws://localhost:5080/tft 8          # 8 người giả chơi hết ván
+dotnet run --project Server/TestClient -- tft-load ws://localhost:5080/tft 4     # 4 phòng × 8 người song song, đo CPU server
+dotnet run --project Server/TestClient -- tft-reconnect ws://localhost:5080/tft  # người 1 rớt mạng ở vòng 4 rồi vào lại
+dotnet run --project Server/TestClient -- tft-private ws://localhost:5080/tft 3  # phòng riêng bằng mã, bot lấp 5 chỗ
+```
+Mong đợi `exit=0`, `serverErrors=0`, `badCombats=0` (mỗi trận nhận được đều được giải mã và kiểm tra End/Uid).
 
 ## Kiểm tra tự động
 ```

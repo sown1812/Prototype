@@ -4,6 +4,7 @@
 !Assets/_Game/Scripts/Net/**
 !Assets/_Game/Data/Units/**
 !Assets/_Game/Data/Balance/**
+!Assets/_Game/Data/Tft/combat-l2.json
 !Server/GameServer/**
 Server/GameServer/bin
 Server/GameServer/obj

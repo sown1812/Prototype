@@ -20,6 +20,16 @@ namespace Game.Logic.Tft
             Star = star;
         }
 
+        /// <summary>Dựng lại tướng từ bản chụp (nhận qua mạng) – không kiểm tra luật ghép đồ.</summary>
+        public static ChampionInstance Restore(int uid, ChampionDef def, int star, IEnumerable<ItemDef> items)
+        {
+            var c = new ChampionInstance(uid, def, star);
+            if (items != null)
+                foreach (var i in items)
+                    if (i != null && !c.ItemsFull) c._items.Add(i);
+            return c;
+        }
+
         public bool ItemsFull => _items.Count >= TftRules.MaxItemsPerChampion;
 
         // Chỉ số hiển thị = gốc × sao + trang bị. Thưởng tộc/hệ chỉ áp khi vào giao tranh.

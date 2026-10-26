@@ -38,11 +38,17 @@ public sealed class Connection
     /// <summary>Id công khai của hồ sơ rank (từ khoá client gửi trong hello). Rỗng = không tính rank.</summary>
     public string ProfileId { get; set; } = "";
     public Room Room { get; set; }
+    /// <summary>Phòng TFT (giao thức v2, endpoint /tft).</summary>
+    public TftRoom TftRoom { get; set; }
     public bool IsOpen => _socket.State == WebSocketState.Open;
 
     public Connection(WebSocket socket) => _socket = socket;
 
-    public void Send(NetMessage msg)
+    public void Send(NetMessage msg) => SendJson(msg);
+
+    public void Send(TftMessage msg) => SendJson(msg);
+
+    private void SendJson<T>(T msg)
     {
         if (IsOpen) _outbox.Writer.TryWrite(JsonSerializer.Serialize(msg, Json));
     }
@@ -62,7 +68,11 @@ public sealed class Connection
     }
 
     /// <summary>Đọc tin tới khi đóng. Trả null khi kết nối kết thúc.</summary>
-    public async Task<NetMessage> ReceiveAsync(CancellationToken ct)
+    public Task<NetMessage> ReceiveAsync(CancellationToken ct) => ReceiveAsync(ct, NetMessage.Of);
+
+    public Task<TftMessage> ReceiveTftAsync(CancellationToken ct) => ReceiveAsync(ct, TftMessage.Of);
+
+    private async Task<T> ReceiveAsync<T>(CancellationToken ct, Func<string, T> invalid) where T : class
     {
         var buffer = new byte[16 * 1024];
         using var ms = new MemoryStream();
@@ -75,8 +85,8 @@ public sealed class Connection
             ms.Write(buffer, 0, r.Count);
             if (ms.Length > 64 * 1024) return null;
             if (!r.EndOfMessage) continue;
-            try { return JsonSerializer.Deserialize<NetMessage>(ms.ToArray(), Json); }
-            catch (JsonException) { return NetMessage.Of("invalid"); }
+            try { return JsonSerializer.Deserialize<T>(ms.ToArray(), Json) ?? invalid("invalid"); }
+            catch (JsonException) { return invalid("invalid"); }
         }
     }
 

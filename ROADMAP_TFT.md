@@ -90,9 +90,9 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [VIEW] Lớp phủ debug: vẽ đường từ tướng tới mục tiêu, nhãn chế độ (dùng cho video demo và báo cáo).
 
 ## M8 – Online 8 người (tuần 10–12)
-- [ ] [LOGIC] Giao thức v2 (`Game.Net`): sân lục giác, hàng chờ, trang bị, EXP, nhật ký giao tranh.
-- [ ] [LOGIC] Server: phòng 8 người dùng `TftMatch`, server mô phỏng và gửi nhật ký; giữ kết nối lại, xem trận, Elo, chống spam.
-- [ ] [LOGIC] `TestClient` 8 người giả chơi hết ván, 0 lỗi; đo CPU server cho 4 phòng song song.
+- [x] [LOGIC] Giao thức v2 (`Game.Net/TftProtocol.cs`, endpoint `/tft`, chạy song song `/ws` bản SAP): sân lục giác, hàng chờ, trang bị, EXP, nhật ký giao tranh dạng mảng số phẳng (~22 KB/trận); `TftNet.ToResult/ToSetup/ToPlayer` dựng lại đối tượng Logic cho View.
+- [x] [LOGIC] Server: `TftRoom` 8 người dùng `TftMatch`, server mô phỏng và gửi nhật ký; kết nối lại bằng token, xem trận khi bị loại, Elo (rank TFT lưu riêng), chống spam, phòng riêng bằng mã, telemetry `tft-games-*.jsonl`; brain cấu hình `--tft-brain` (RL đọc `combat-l2.json`).
+- [x] [LOGIC] `TestClient tft*`: 8 người giả chơi hết ván (~2000 thao tác, 0 bị từ chối, 0 lỗi, mọi trận giải mã đúng); rớt mạng/vào lại, phòng riêng, brain RL đều pass. 4 phòng × 8 người song song (ván dồn nhanh, ~44 giây): 6,4 giây CPU server ≈ 1,6 giây CPU mỗi ván – với ván thật (~25 phút) tải không đáng kể.
 - [ ] [VIEW] Màn tìm trận/phòng riêng 8 người, kết quả hạng 1–8 + điểm.
 - [ ] [LOGIC] Deploy server có `wss://` (VPS hoặc Render).
 

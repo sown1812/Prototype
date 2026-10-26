@@ -13,6 +13,8 @@ COPY --from=build /out .
 COPY Assets/_Game/Data/Units ./Units
 # Bản cân bằng mặc định (B1 xuất từ Unity). Đổi số không cần cập nhật app: đặt BALANCE_FILE hoặc POST /admin/balance/reload.
 COPY Assets/_Game/Data/Balance ./Balance
+# Model RL (L2) cho phòng TFT khi chạy --tft-brain rl / TFT_BRAIN=rl.
+COPY Assets/_Game/Data/Tft/combat-l2.json ./Tft/combat-l2.json
 ENV PORT=8080
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "GameServer.dll"]

@@ -27,7 +27,12 @@ public sealed class MatchRecordPlayer
     public int RatingBefore { get; set; }
     public int RatingAfter { get; set; }
     public UnitDto[] Board { get; set; } = Array.Empty<UnitDto>();
+    /// <summary>TFT: tướng trên sân cuối ván, dạng "id*sao".</summary>
+    public string[] Champions { get; set; } = Array.Empty<string>();
 }
+
+/// <summary>Một ghế khi kết thúc ván. Placement 1 = nhất.</summary>
+public sealed record SeatResult(string PlayerId, string ProfileId, string Name, bool IsBot, int Placement, UnitDto[] Board, string[] Champions);
 
 public sealed class MatchRecord
 {
@@ -75,43 +80,42 @@ public sealed class ProfileStore
         lock (_sync) return !string.IsNullOrEmpty(profileId) && _profiles.TryGetValue(profileId, out var p) ? p.Rating : Rating.Start;
     }
 
-    /// <summary>Ghi kết quả ván; tính rank nếu ranked. Trả thay đổi điểm theo playerId (chỉ người có hồ sơ).</summary>
-    public Dictionary<string, RatingChange> RecordMatch(Match match, string roomId, bool ranked, Func<string, string> profileOf)
+    /// <summary>Ghi kết quả ván SAP 4 người; tính rank nếu ranked. Trả thay đổi điểm theo playerId (chỉ người có hồ sơ).</summary>
+    public Dictionary<string, RatingChange> RecordMatch(Match match, string roomId, bool ranked, Func<string, string> profileOf) =>
+        RecordMatch(match.Players.Select(p => new SeatResult(p.Id, p.IsBot ? "" : profileOf(p.Id), p.Name, p.IsBot,
+            p.Placement > 0 ? p.Placement : match.Players.Count, UnitDto.Board(p.State.Board), Array.Empty<string>())).ToList(),
+            roomId, ranked, match.Round);
+
+    /// <summary>Ghi kết quả ván (mọi chế độ); tính rank nếu ranked. "TopTwo" đếm số lần vào nửa trên bảng (SAP: top 2, TFT: top 4).</summary>
+    public Dictionary<string, RatingChange> RecordMatch(IReadOnlyList<SeatResult> seats, string roomId, bool ranked, int rounds)
     {
         var changes = new Dictionary<string, RatingChange>();
         lock (_sync)
         {
-            var players = match.Players;
-            var before = new int[players.Count];
-            var placements = new int[players.Count];
-            for (int i = 0; i < players.Count; i++)
-            {
-                var p = players[i];
-                string pid = p.IsBot ? "" : profileOf(p.Id);
-                before[i] = p.IsBot ? Rating.Bot : RatingOfUnlocked(pid);
-                placements[i] = p.Placement > 0 ? p.Placement : players.Count;
-            }
+            var before = seats.Select(s => s.IsBot ? Rating.Bot : RatingOfUnlocked(s.ProfileId)).ToArray();
+            var placements = seats.Select(s => s.Placement).ToArray();
             var after = ranked ? Rating.Update(before, placements) : before;
+            int topHalf = Math.Max(1, seats.Count / 2);
 
-            var record = new MatchRecord { RoomId = roomId, IsPrivate = !ranked, FinishedUtc = DateTime.UtcNow, Rounds = match.Round };
-            for (int i = 0; i < players.Count; i++)
+            var record = new MatchRecord { RoomId = roomId, IsPrivate = !ranked, FinishedUtc = DateTime.UtcNow, Rounds = rounds };
+            for (int i = 0; i < seats.Count; i++)
             {
-                var p = players[i];
-                string pid = p.IsBot ? "" : profileOf(p.Id);
+                var p = seats[i];
+                string pid = p.IsBot ? "" : p.ProfileId ?? "";
                 record.Players.Add(new MatchRecordPlayer
                 {
                     ProfileId = pid, Name = p.Name, IsBot = p.IsBot, Placement = placements[i],
-                    RatingBefore = before[i], RatingAfter = after[i], Board = UnitDto.Board(p.State.Board),
+                    RatingBefore = before[i], RatingAfter = after[i], Board = p.Board, Champions = p.Champions,
                 });
                 if (string.IsNullOrEmpty(pid)) continue;
                 if (!_profiles.TryGetValue(pid, out var prof)) _profiles[pid] = prof = new ProfileRecord { Id = pid };
                 prof.Name = p.Name;
                 prof.Games++;
                 if (placements[i] == 1) prof.Firsts++;
-                if (placements[i] <= 2) prof.TopTwo++;
+                if (placements[i] <= topHalf) prof.TopTwo++;
                 prof.Rating = after[i];
                 prof.LastPlayedUtc = record.FinishedUtc;
-                changes[p.Id] = new RatingChange(before[i], after[i]);
+                changes[p.PlayerId] = new RatingChange(before[i], after[i]);
             }
             record.Players.Sort((a, b) => a.Placement.CompareTo(b.Placement));
             _history.Add(record);
@@ -154,7 +158,8 @@ public sealed class ProfileStore
                         ratingBefore = me.RatingBefore,
                         ratingAfter = me.RatingAfter,
                         standings = rec.Players.Select(x => x.Name).ToArray(),
-                        board = me.Board,
+                        board = me.Board ?? Array.Empty<UnitDto>(),
+                        champions = me.Champions ?? Array.Empty<string>(),
                     });
                 }
                 dto.recent = list.ToArray();

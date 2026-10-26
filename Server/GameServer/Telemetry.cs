@@ -31,13 +31,18 @@ public sealed class TelemetryWriter
         if (enabled) Directory.CreateDirectory(_dir);
     }
 
-    public void Write(GameRecord record)
+    public void Write(GameRecord record) => Append(record, "games");
+
+    /// <summary>Ván TFT ghi riêng vào <c>tft-games-YYYYMMDD.jsonl</c>.</summary>
+    public void WriteTft(TftGameRecord record) => Append(record, "tft-games");
+
+    private void Append<T>(T record, string prefix)
     {
         if (!Enabled) return;
         try
         {
             string line = JsonSerializer.Serialize(record, Json);
-            string path = Path.Combine(_dir, $"games-{DateTime.UtcNow:yyyyMMdd}.jsonl");
+            string path = Path.Combine(_dir, $"{prefix}-{DateTime.UtcNow:yyyyMMdd}.jsonl");
             lock (_sync) File.AppendAllText(path, line + "\n");
         }
         catch (Exception e)
