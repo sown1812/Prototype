@@ -160,7 +160,7 @@ Engine gọi `Decide` khi tướng rảnh (xong hành động trước); engine 
 
 ## 8. Bot đối thủ (pha chuẩn bị)
 
-Heuristic, không học máy: chọn đội hình mục tiêu theo tộc/hệ từ tướng đang có, đường cong lên cấp theo vòng, giữ lãi 50 vàng từ giữa ván, gộp trang bị cho tướng chủ lực, xếp tank hàng trước / ranged hàng sau. 3 mức khó bằng độ nhiễu khi chọn.
+Heuristic, không học máy: chọn đội hình mục tiêu theo tộc/hệ từ tướng đang có, đường cong lên cấp theo vòng, giữ lãi 50 vàng từ giữa ván, gộp trang bị cho tướng chủ lực, xếp tank hàng trước / ranged hàng sau. 3 mức khó là bộ tham số `BotProfile` (nhiễu khi chọn, lên cấp, giữ lãi, ưu tiên tộc/hệ, trang bị); riêng **Khó soi bàn đối thủ**: trước mỗi trận thử 5–6 phương án đội hình (lật trái/phải, đánh xa dồn góc, tank dàn hàng, đổi tướng yếu nhất) bằng mô phỏng với đội của 3 đối thủ mạnh nhất rồi chọn phương án thắng nhiều nhất. Mục tiêu đo bằng một ghế bot Thường giữa 7 bot mức D: Dễ ~75%, Thường 50%, Khó ~30% top-4.
 
 ## 9. Kiến trúc – giữ / thay
 

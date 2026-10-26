@@ -24,15 +24,21 @@ namespace Game.Logic.Tft
         public int TraitWeight;
         /// <summary>true: dồn trang bị cho chủ lực/tank chính; false: lắp ngẫu nhiên.</summary>
         public bool CarryItems;
+        /// <summary>
+        /// Soi bàn đối thủ: thử các phương án đội hình bằng mô phỏng với đội của ScoutOpponents đối thủ mạnh nhất,
+        /// mỗi cặp ScoutSeeds trận; 0 = không soi.
+        /// </summary>
+        public int ScoutOpponents;
+        public int ScoutSeeds = 2;
 
         // Số chọn bằng thí nghiệm 4 ghế gốc vs 4 ghế biến thể (600 ván, 2026-10-26): lên cấp sớm hơn đường chuẩn trễ 3 vòng
         // là sai lầm lớn nhất (top-4 23% khi sớm 2 vòng); không giữ lãi, ít ưu tiên tộc/hệ, đồ lắp ngẫu nhiên, không đổi
         // tướng mỗi thứ mất 3–5% top-4. Easy gom đủ các điểm yếu đó.
         public static BotProfile For(BotDifficulty d) => d switch
         {
-            BotDifficulty.Easy => new BotProfile { LevelDelay = 0, Noise = 7, AllInHp = 15, RollHp = 0, TraitWeight = 1 },
+            BotDifficulty.Easy => new BotProfile { LevelDelay = 1, Noise = 5, AllInHp = 15, RollHp = 0, TraitWeight = 2 },
             BotDifficulty.Normal => new BotProfile { LevelDelay = 3, Noise = 3, EconFromRound = 5, AllInHp = 35, RollHp = 40, RollAboveGold = 70, TraitWeight = 4, CarryItems = true },
-            _ => new BotProfile { LevelDelay = 4, EconFromRound = 5, AllInHp = 50, RollHp = 50, RollAboveGold = 60, TraitWeight = 6, CarryItems = true },
+            _ => new BotProfile { LevelDelay = 4, EconFromRound = 5, AllInHp = 50, RollHp = 50, RollAboveGold = 60, TraitWeight = 6, CarryItems = true, ScoutOpponents = 3 },
         };
     }
 
@@ -78,7 +84,7 @@ namespace Game.Logic.Tft
             Buy(shop, round);
             Roll(shop, round);
             CleanBench(shop);
-            ArrangeBoard(shop);
+            ArrangeBoard(shop, match);
             EquipItems(shop);
         }
 
@@ -212,11 +218,13 @@ namespace Game.Logic.Tft
         // ---------------- Đội hình ----------------
 
         /// <summary>Chọn tướng mạnh nhất cho đủ giới hạn, rồi xếp: tank hàng 3, sát thủ hàng 2, còn lại hàng 0–1.</summary>
-        private void ArrangeBoard(TftShop shop)
+        private void ArrangeBoard(TftShop shop, TftMatch match)
         {
             var p = shop.Player;
             var all = new List<(Location Where, ChampionInstance Champion)>(p.AllChampions());
             var picked = PickTeam(p, all);
+            var cells = Layout(picked);
+            if (Profile.ScoutOpponents > 0 && picked.Count > 0) Scout(match, p, all, ref picked, ref cells);
             var pickedSet = new HashSet<ChampionInstance>(picked);
 
             // Đưa tướng được chọn từ hàng chờ lên, đổi chỗ với tướng không được chọn nếu sân đã đầy.
@@ -235,13 +243,153 @@ namespace Game.Logic.Tft
                 if (to != null) shop.Move(where, to.Value);
             }
 
-            var cells = Layout(picked);
             for (int i = 0; i < picked.Count; i++)
             {
                 var where = Find(p, picked[i]);
                 if (where.Kind == LocationKind.Board && where.Cell != cells[i])
                     shop.Move(where, Location.Board(cells[i]));
             }
+        }
+
+        // ---------------- Soi bàn đối thủ (Hard) ----------------
+
+        /// <summary>
+        /// Chọn phương án đội hình thắng nhiều nhất khi đánh thử với đội hiện tại của các đối thủ mạnh nhất (RuleBrain hai phe,
+        /// seed từ bot nên tất định). Phương án: gốc, lật trái/phải, đánh xa/hỗ trợ dồn góc, tank dàn đều hàng đầu, và đổi tướng
+        /// yếu nhất trên sân lấy tướng tốt nhất ngoài sân. Hoà điểm giữ phương án đứng trước (gốc).
+        /// </summary>
+        private void Scout(TftMatch match, TftPlayer p, List<(Location Where, ChampionInstance Champion)> all,
+            ref List<ChampionInstance> picked, ref List<Cell> cells)
+        {
+            var opponents = new List<TftPlayer>();
+            foreach (var o in match.Players) if (o != p && o.IsAlive && o.BoardCount > 0) opponents.Add(o);
+            if (opponents.Count == 0) return;
+            opponents.Sort((a, b) => Strength(b) != Strength(a) ? Strength(b).CompareTo(Strength(a)) : a.Id.CompareTo(b.Id));
+            if (opponents.Count > Profile.ScoutOpponents) opponents.RemoveRange(Profile.ScoutOpponents, opponents.Count - Profile.ScoutOpponents);
+            var enemySetups = new List<CombatSetup>();
+            foreach (var o in opponents) enemySetups.Add(CombatSetup.FromBoard(o));
+
+            var candidates = new List<(List<ChampionInstance> Team, List<Cell> Cells)> { (picked, cells) };
+            candidates.Add((picked, Mirror(cells)));
+            candidates.Add((picked, Corner(picked, cells)));
+            candidates.Add((picked, Mirror(Corner(picked, cells))));
+            candidates.Add((picked, SpreadTanks(picked, cells)));
+            var swapped = SwapWeakest(all, picked);
+            if (swapped != null) candidates.Add((swapped, Layout(swapped)));
+            candidates.RemoveAll(c => !Valid(c.Cells));
+
+            int bestScore = int.MinValue, best = 0;
+            int seedBase = _random.Next(int.MaxValue / 2);
+            for (int k = 0; k < candidates.Count; k++)
+            {
+                var (team, layout) = candidates[k];
+                var mine = new CombatSetup();
+                for (int i = 0; i < team.Count; i++) mine.Add(team[i], layout[i]);
+                int score = 0;
+                for (int e = 0; e < enemySetups.Count; e++)
+                    for (int sd = 0; sd < Profile.ScoutSeeds; sd++)
+                    {
+                        var r = CombatSimulator.Run(mine, enemySetups[e], new RuleBrain(), new RuleBrain(),
+                            new SeededRandom(seedBase + e * 7 + sd), false);
+                        // Thắng + số sao mình còn sống, thua − số sao địch còn sống: phân biệt cả thắng/thua sát nút.
+                        score += r.Winner == 0 ? 100 + r.SurvivorStarsA : r.Winner == 1 ? -100 - r.SurvivorStarsB : 0;
+                    }
+                if (score > bestScore) { bestScore = score; best = k; }
+            }
+            (picked, cells) = candidates[best];
+        }
+
+        /// <summary>Mọi ô khác nhau và nằm trong nửa sân (phương án dời chỗ có thể hết ô trống giữa chừng).</summary>
+        private static bool Valid(List<Cell> cells)
+        {
+            var seen = new HashSet<Cell>();
+            foreach (var c in cells) if (!TftRules.InHalf(c) || !seen.Add(c)) return false;
+            return true;
+        }
+
+        private static int Strength(TftPlayer o)
+        {
+            int s = 0;
+            foreach (var c in o.Board.Values) s += ChampionPool.CopiesFor(c.Star) * c.Def.Cost + c.Items.Count;
+            return s;
+        }
+
+        private static List<Cell> Mirror(List<Cell> cells)
+        {
+            var m = new List<Cell>(cells.Count);
+            foreach (var c in cells) m.Add(new Cell(TftRules.BoardCols - 1 - c.Col, c.Row));
+            return m;
+        }
+
+        /// <summary>Đánh xa/hỗ trợ dồn về góc trái hai hàng sau (ít bị sát thủ và AoE với tới), tank/sát thủ giữ chỗ.</summary>
+        private static List<Cell> Corner(List<ChampionInstance> team, List<Cell> cells)
+        {
+            var result = new List<Cell>(cells);
+            var used = new HashSet<Cell>();
+            for (int i = 0; i < team.Count; i++)
+                if (team[i].Def.Role == Role.Tank || team[i].Def.Role == Role.Assassin) used.Add(cells[i]);
+            var spots = new List<Cell>();
+            for (int r = 0; r < 2; r++)
+                for (int col = 0; col < TftRules.BoardCols; col++) spots.Add(new Cell(col, r));
+            int next = 0;
+            for (int i = 0; i < team.Count; i++)
+            {
+                var role = team[i].Def.Role;
+                if (role == Role.Tank || role == Role.Assassin) continue;
+                while (next < spots.Count && used.Contains(spots[next])) next++;
+                if (next >= spots.Count) break;
+                result[i] = spots[next];
+                used.Add(spots[next++]);
+            }
+            return result;
+        }
+
+        /// <summary>Tank dàn đều hàng đầu (cột 1, 5, 3, 0, 6…) thay vì dồn giữa – chặn nhiều đường vào tuyến sau hơn.</summary>
+        private static List<Cell> SpreadTanks(List<ChampionInstance> team, List<Cell> cells)
+        {
+            var result = new List<Cell>(cells);
+            var used = new HashSet<Cell>();
+            for (int i = 0; i < team.Count; i++) if (team[i].Def.Role != Role.Tank) used.Add(cells[i]);
+            int[] cols = { 1, 5, 3, 0, 6, 2, 4 };
+            int next = 0;
+            for (int i = 0; i < team.Count; i++)
+            {
+                if (team[i].Def.Role != Role.Tank) continue;
+                while (next < cols.Length && used.Contains(new Cell(cols[next], TftRules.HalfRows - 1))) next++;
+                if (next >= cols.Length) break;
+                result[i] = new Cell(cols[next++], TftRules.HalfRows - 1);
+                used.Add(result[i]);
+            }
+            return result;
+        }
+
+        /// <summary>Đội đổi tướng có Power thấp nhất lấy tướng ngoài đội có Power cao nhất; null nếu không có ai ngoài đội.</summary>
+        private List<ChampionInstance> SwapWeakest(List<(Location Where, ChampionInstance Champion)> all, List<ChampionInstance> picked)
+        {
+            var ids = new HashSet<string>();
+            foreach (var c in picked) ids.Add(c.Def.Id);
+            ChampionInstance outside = null;
+            int outsideScore = int.MinValue;
+            foreach (var (_, c) in all)
+            {
+                if (picked.Contains(c) || ids.Contains(c.Def.Id)) continue;
+                int s = Power(c, picked, ids);
+                if (s > outsideScore) { outside = c; outsideScore = s; }
+            }
+            if (outside == null) return null;
+            int weakest = 0, weakScore = int.MaxValue;
+            for (int i = 0; i < picked.Count; i++)
+            {
+                var rest = new List<ChampionInstance>(picked);
+                rest.RemoveAt(i);
+                var restIds = new HashSet<string>();
+                foreach (var c in rest) restIds.Add(c.Def.Id);
+                int s = Power(picked[i], rest, restIds);
+                if (s < weakScore) { weakest = i; weakScore = s; }
+            }
+            var team = new List<ChampionInstance>(picked);
+            team[weakest] = outside;
+            return team;
         }
 
         private List<ChampionInstance> PickTeam(TftPlayer p, List<(Location Where, ChampionInstance Champion)> all)

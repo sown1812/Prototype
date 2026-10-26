@@ -78,6 +78,7 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [VIEW] Menu, chơi với máy (chọn mức AI), kết quả hạng 1–8, cài đặt âm lượng, tiếng Việt/Anh.
 - [ ] [VIEW] **C9 – Hoàn thiện giao diện** (ưu tiên trước online): sửa lỗi trạng thái giữa các pha, hình tạm đọc được khi chưa có art, thay toàn bộ `OnGUI` bằng uGUI, chỉnh màn chuẩn bị/giao tranh/kết quả, nghiệm thu bằng ảnh render 3 kích thước × 2 ngôn ngữ – chi tiết `CODEX_TASKS_TFT.md` mục C9.
 - [x] [LOGIC] Cân bằng offline lượt 1 (5000 ván 8 bot): tộc/hệ mốc 4 từ 39–80% về 51–63% top-4, mốc 2 trong 47–58%; chỉnh số Tử Linh/Hộ Vệ/Sát Thủ/Người Lùn/Rừng Thiêng/Thú Nhân/Đấu Sĩ và kỹ năng 9 tướng lệch (`Tools/Balance/reports/tft-balance-v1.md`).
+- [x] [LOGIC] Tách 3 mức khó bot: Khó soi bàn đối thủ (thử phương án đội hình bằng mô phỏng), Dễ bớt lỗi lên cấp sớm. Ghế bot Thường giữa 7 bot Dễ / Thường / Khó vào top-4 75,7% / 50% / 30,7% (trước: 89,6% / 50% / 43,3%).
 - [x] [LOGIC] Avatar + tên bot cố định cho ván offline: `TftRules.Avatars`, `TftPlayer.AvatarId`, `TftMatchSettings.PlayerName/PlayerAvatar` (bot không còn "Bot 2").
 - [x] [LOGIC] API truy vấn cho UI: `TftShop.Check*`, `SellValue`, `PreviewCombine`, `WouldStarUp` (không đổi trạng thái; thao tác thật dùng lại cùng hàm kiểm tra) + test.
 - [ ] [ART] Order ChatGPT nhóm H (khung + icon giao diện bổ sung) và I (ô sáng kéo thả, nền menu) trước tuần 8 theo `ART_PROMPTS_PIXEL.md`.

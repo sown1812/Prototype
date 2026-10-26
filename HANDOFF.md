@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-26 — 3 mức khó bot tách rõ (LOGIC → VIEW)
+- Đo bằng một ghế bot Thường giữa 7 bot mức D, tỉ lệ vào top-4: Dễ 75,7% · Thường 50% · Khó 30,7% (trước: 89,6% / 50% / 43,3% – Khó gần như bằng Thường). Không đổi API.
+- **Khó soi bàn đối thủ**: trước mỗi trận thử 5–6 phương án đội hình bằng mô phỏng với đội của 3 đối thủ mạnh nhất (~7 ms mỗi bot mỗi vòng trên PC) → `TftMatch.EndPrep` chậm thêm khoảng 0,05 giây (PC) / ~0,2 giây (điện thoại tầm trung) ở mức Khó. Nếu thấy giật, gọi `EndPrep` sau một frame hiện "Đang xếp trận…". Tất định theo seed nên lưu ván vẫn phát lại đúng (save cũ ở mức Dễ/Khó coi như khác phiên bản).
+- Gợi ý mô tả trong menu: Dễ "Bot hay mắc lỗi", Thường "Bot theo tộc/hệ, giữ lãi", Khó "Bot soi bàn và xếp đội theo đối thủ".
+
 ## 2026-10-26 — L2 mới (LOGIC → VIEW)
 - `Tools/Balance/models/combat-l2.json` đã thay bằng **L2 v5** (cùng định dạng, cùng `RlPolicy.FromJson`, MLP 218 → 128 → 128 → 20): thắng L1 59%, Elo 1092 (bản cũ 1051). **Cần chép đè** vào `Assets/_Game/Data/Tft/combat-l2.json` (giữ `.meta`/GUID) – nút "RL" ở menu và server (`--tft-brain rl`) đều đọc file đó. Không đổi code.
 - Bản cũ giữ ở `Tools/Balance/models/combat-l2-v2.json`. Ván offline đã lưu bằng chế độ RL sẽ phát lại khác đi sau khi đổi model – nên coi như đổi phiên bản save.
