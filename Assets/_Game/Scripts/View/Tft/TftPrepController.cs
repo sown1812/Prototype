@@ -138,6 +138,13 @@ namespace Game.View.Tft
             foreach (var view in _views.Values) if (view != null) view.gameObject.SetActive(visible);
         }
 
+        /// <summary>Spectators inspect the board and bench without seeing or operating the shop.</summary>
+        public void SetSpectating(bool spectating)
+        {
+            _readOnly = spectating;
+            if (_shopBar != null) _shopBar.gameObject.SetActive(!spectating);
+        }
+
         private void CreateDemoShop()
         {
             _player = new TftPlayer(0, "Player") { Gold = 50 };

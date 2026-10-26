@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Game.Data;
 using Game.Logic.Tft;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Game.View.Tft
 {
@@ -26,8 +27,12 @@ namespace Game.View.Tft
         private int _damageToLoser;
         private int _cursor;
         private float _clockMs;
-        private bool _showResult;
         private AiDecisionOverlay _aiOverlay;
+        private RectTransform _controls, _banner;
+        private Text _opponent, _bannerText;
+        private Button _aiButton;
+        private bool _showAiButton;
+        private string _reward;
         private static Sprite _whiteSprite;
 
         private struct UnitArt { public Sprite Idle; public Sprite Attack; public bool Enemy; public Color TraitColor; public int ManaMax; }
@@ -51,7 +56,38 @@ namespace Game.View.Tft
             if (layout == null) layout = GetComponent<HexLayout>();
             _aiOverlay = GetComponent<AiDecisionOverlay>();
             if (_aiOverlay == null) _aiOverlay = gameObject.AddComponent<AiDecisionOverlay>();
+            BuildHud();
         }
+
+        private void BuildHud()
+        {
+            Canvas canvas = FindFirstObjectByType<Canvas>(); if (canvas == null) return;
+            Transform safe = canvas.transform.Find("TftSafeArea") ?? canvas.transform;
+            _controls = Ui.Rect("TftCombatControls", safe); _controls.Place(.5f, 1f, new Vector2(-100,-102), new Vector2(610,64));
+            Ui.WoodSurface("Panel", _controls).rectTransform.Stretch();
+            var layoutGroup = _controls.gameObject.AddComponent<HorizontalLayoutGroup>(); layoutGroup.padding=new RectOffset(8,8,7,7); layoutGroup.spacing=7; layoutGroup.childControlWidth=true; layoutGroup.childForceExpandWidth=true;
+            Ui.Button("Speed1", _controls, "×1", Ui.Secondary, () => SetSpeed(1));
+            Ui.Button("Speed2", _controls, "×2", Ui.Secondary, () => SetSpeed(2));
+            Ui.Button("Skip", _controls, Localization.Get("tut_skip"), Ui.Secondary, Skip);
+            _aiButton = Ui.Button("Ai", _controls, "AI", Ui.Accent, () => { if (_aiOverlay != null) { _aiOverlay.Toggle(); RefreshAiLabel(); } });
+            _opponent = Ui.Text("Opponent", safe, "", 24, Color.white); _opponent.rectTransform.Place(.5f,1f,new Vector2(-100,-174),new Vector2(560,44)); Ui.Stroke(_opponent);
+            _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.5f,.5f,new Vector2(-100,0),new Vector2(640,130));
+            Ui.Surface("Banner", _banner, new Color(.08f,.35f,.29f,.97f)).rectTransform.Stretch();
+            _bannerText=Ui.Text("Label",_banner,"",34,Color.white); _bannerText.rectTransform.Stretch(); Ui.Emphasize(_bannerText);
+            _controls.gameObject.SetActive(false); _opponent.gameObject.SetActive(false); _banner.gameObject.SetActive(false);
+        }
+
+        public void ConfigureHud(bool showAi, bool overlayDefault, string opponent, string reward = null)
+        {
+            _showAiButton=showAi; if (_aiButton != null) _aiButton.gameObject.SetActive(showAi);
+            _reward = reward;
+            if (_aiOverlay != null) _aiOverlay.SetVisible(showAi && overlayDefault);
+            if (_opponent != null) _opponent.text=string.IsNullOrEmpty(opponent) ? "" : "vs " + opponent;
+            RefreshAiLabel();
+        }
+
+        private void RefreshAiLabel()
+        { if (_aiButton != null) _aiButton.SetLabel("AI " + (_aiOverlay != null && _aiOverlay.Visible ? "ON" : "OFF")); }
 
         public void Play(CombatResult result, CombatSetup setupA, CombatSetup setupB, bool selfIsA = true, int damageToLoser = 0)
         {
@@ -60,6 +96,9 @@ namespace Game.View.Tft
             _result = result;
             _selfIsA = selfIsA;
             _damageToLoser = damageToLoser;
+            if (_controls != null) _controls.gameObject.SetActive(true);
+            if (_opponent != null) _opponent.gameObject.SetActive(true);
+            if (_aiButton != null) _aiButton.gameObject.SetActive(_showAiButton);
             IndexSetup(setupA, !selfIsA);
             IndexSetup(setupB, selfIsA);
             _replay = StartCoroutine(Replay());
@@ -78,7 +117,9 @@ namespace Game.View.Tft
             _result = null;
             _cursor = 0;
             _clockMs = 0f;
-            _showResult = false;
+            if (_controls != null) _controls.gameObject.SetActive(false);
+            if (_opponent != null) _opponent.gameObject.SetActive(false);
+            if (_banner != null) _banner.gameObject.SetActive(false);
         }
 
         public void SetSpeed(float speed) => PlaybackSpeed = speed >= 2f ? 2f : 1f;
@@ -91,8 +132,19 @@ namespace Game.View.Tft
             foreach (var effect in _effects) if (effect != null) Destroy(effect);
             _effects.Clear();
             while (_cursor < _result.Events.Count) Apply(_result.Events[_cursor++], true);
-            _showResult = true;
+            ShowBanner();
             _replay = null;
+        }
+
+        private void ShowBanner()
+        {
+            if (_banner == null || _result == null) return;
+            int selfSide = _selfIsA ? 0 : 1;
+            string label = Localization.Get(_result.Winner < 0 ? "tft.draw" : _result.Winner == selfSide ? "tft.win" : "tft.lose");
+            if (_damageToLoser > 0) label += "  ·  -" + _damageToLoser + " HP";
+            if (_opponent != null && !string.IsNullOrEmpty(_opponent.text)) label += "\n" + _opponent.text;
+            if (!string.IsNullOrEmpty(_reward)) label += "\n" + (Localization.Language == GameLanguage.Vietnamese ? "Nhận: " : "Loot: ") + _reward;
+            _bannerText.text=label; _banner.gameObject.SetActive(true);
         }
 
         private void IndexSetup(CombatSetup setup, bool enemy)
@@ -125,7 +177,6 @@ namespace Game.View.Tft
 
         private IEnumerator Replay()
         {
-            PlaybackSpeed = 1f;
             while (_cursor < _result.Events.Count)
             {
                 _clockMs += Time.unscaledDeltaTime * 1000f * PlaybackSpeed;
@@ -133,7 +184,7 @@ namespace Game.View.Tft
                     Apply(_result.Events[_cursor++], false);
                 yield return null;
             }
-            _showResult = true;
+            ShowBanner();
             _replay = null;
         }
 
@@ -191,7 +242,7 @@ namespace Game.View.Tft
                     if (_aiOverlay != null) _aiOverlay.UnitDied(e.Target);
                     break;
                 case CombatEventType.End:
-                    _showResult = true;
+                    if (!instant) ShowBanner();
                     break;
                 case CombatEventType.Decision:
                     if (_aiOverlay != null) _aiOverlay.ShowDecision(source, target, e.Amount);
@@ -297,22 +348,5 @@ namespace Game.View.Tft
             Destroy(go);
         }
 
-        private void OnGUI()
-        {
-            if (_result == null) return;
-            const float width = 92f;
-            if (GUI.Button(new Rect(Screen.width / 2f - 150f, 18f, width, 38f), "x1")) SetSpeed(1f);
-            if (GUI.Button(new Rect(Screen.width / 2f - 46f, 18f, width, 38f), "x2")) SetSpeed(2f);
-            if (GUI.Button(new Rect(Screen.width / 2f + 58f, 18f, width, 38f), Localization.Get("tut_skip"))) Skip();
-            string debugLabel = Localization.Get(_aiOverlay != null && _aiOverlay.Visible ? "tft.ai_on" : "tft.ai_off");
-            if (GUI.Button(new Rect(Screen.width / 2f + 162f, 18f, width, 38f), debugLabel) && _aiOverlay != null)
-                _aiOverlay.Toggle();
-            if (!_showResult) return;
-            int selfSide = _selfIsA ? 0 : 1;
-            string label = Localization.Get(_result.Winner < 0 ? "tft.draw" : _result.Winner == selfSide ? "tft.win" : "tft.lose");
-            if (_damageToLoser > 0) label += "  ·  -" + _damageToLoser + " HP";
-            var style = new GUIStyle(GUI.skin.box) { fontSize = 38, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
-            GUI.Box(new Rect(Screen.width / 2f - 220f, Screen.height / 2f - 55f, 440f, 110f), label, style);
-        }
     }
 }

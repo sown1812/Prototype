@@ -1,5 +1,11 @@
 # HANDOFF
 
+## 2026-10-26 — C9.2 uGUI shell (VIEW)
+- Thêm `TftMenuScreen`: menu responsive + settings overlay, lưu difficulty/AI/timer/speed/overlay bằng PlayerPrefs.
+- Thêm `TftMatchHud`: HUD vòng/timer, danh sách 8 avatar cố định, spectate read-only, standings và màn kết quả.
+- `CombatPlayer` dùng uGUI cho tốc độ/bỏ qua/AI, đối thủ và banner kết quả/PvE loot; không còn `OnGUI` trong `Game.View.Tft`.
+- Placeholder vẫn dùng màu/chữ; art thật có thể thay ở C9.6 theo id `avatars/avatar_*`, `ui/ai_*`, `ui/icon_pve|pvp`, `ui/ui_banner`.
+
 ## 2026-10-26 — Ưu tiên offline; avatar/tên bot; cân bằng lượt 1 (LOGIC → VIEW)
 - **Ưu tiên mới: làm xong bản offline trước** (C9 rồi nghiệm thu). C7 online tạm dừng – mục M8 bên dưới chỉ để tham khảo khi quay lại.
 - Avatar (cho C9.2 danh sách 8 người): `TftRules.Avatars` = `knight, elf, necro, dragon, beast, dwarf, witch, captain`; mỗi `TftPlayer` có `AvatarId` (khác nhau trong ván) → ảnh `avatars/avatar_<id>`. `TftMatchSettings.PlayerName` / `PlayerAvatar` (mặc định "Player" / "knight") cho người chơi id 0 – lấy từ Cài đặt. Bot nhận 7 avatar còn lại, `Name` = tên tiếng Anh (`TftRules.AvatarName`: Knight, Elf, Necromancer…); View nên hiện tên dịch theo khoá riêng từ `AvatarId` thay vì `Name`.
