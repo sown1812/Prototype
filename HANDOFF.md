@@ -1,5 +1,11 @@
 # HANDOFF
 
+## 2026-10-26 — LOGIC xong M2 (cửa hàng, kinh tế, gộp sao) → Codex làm được C2
+- `TftShop(player, pool, random, catalog, uids)`: `Buy(slot)`, `Sell(Location)`, `Reroll()`, `BuyXp()`, `ToggleLock()`, `Move(from, to)` (ô đích có tướng thì đổi chỗ), `Equip(itemBenchIndex, Location)`; `AllowActions` (false trong giao tranh → `NotPrepPhase`).
+- `ShopResult`: `Ok`, `Error` (`ShopError`: `None, NotEnoughGold, BenchFull, BoardFull, InvalidSlot, Empty, ItemSlotsFull, Locked, NotPrepPhase, MaxLevel` – **thêm `MaxLevel`** so với hợp đồng), `StarUps` (`Uid, NewStar, Location`), `CombinedItem`, `GoldGained` (giá bán – **mới**). Giá bán để hiện trước khi bán: `TftEconomy.SellValue(def.Cost, star)`.
+- Gộp sao giữ con **trên sân trước, rồi hàng chờ trái → phải**; con bị gộp biến mất khỏi `Board/Bench`, trang bị chuyển sang con giữ lại.
+- Chưa có `TftMatch` (M5): để thử C2 trong View, tự dựng `new TftShop(new TftPlayer(0,"me"){Gold=50}, new ChampionPool(TftCatalog.Default), new SeededRandom(1), TftCatalog.Default, new UidSource())` rồi gọi `StartRound(0)` để có cửa hàng.
+
 ## 2026-10-26 — LOGIC xong M1 (lưới lục giác + mô hình dữ liệu)
 - Thư mục `Scripts/Logic/Tft/`, namespace `Game.Logic.Tft`. Có: `Cell`, `TftRules`, `HexPathfinder`, `ChampionDef`/`TraitDef`/`ItemDef`/`CreepDef` + `Role`/`TraitKind`, `TftCatalog`, `ChampionInstance`, `Location`, `TftPlayer`.
 - `Cell` giống hệt kiểu tạm C0 (`Col`, `Row`, `==`, `ToString` = `Cell(c, r)`) + `Q` (axial), `Distance`, `Neighbor(dir)`, `ForSide(side)`. **VIEW: xoá `Game.View.Tft.Cell`, dùng bản Logic.** `TftRules.InHalf/InCombatBoard/CombatIndex/CombatCell` thay cho kiểm tra biên tự viết.

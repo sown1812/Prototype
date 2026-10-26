@@ -34,12 +34,12 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [LOGIC] Test: toạ độ/láng giềng/khoảng cách, tìm đường (vòng tường, không có đường), danh mục (30 tướng 8/7/6/5/4, mỗi tộc/hệ 5 tướng, 15 công thức ghép), tỉ lệ shop. 10/10 pass trong Unity 6000.3.21f1.
 
 ## M2 – Cửa hàng, kinh tế, nâng sao (tuần 6–7)
-- [ ] [LOGIC] `ChampionPool` dùng chung phòng (29/22/18/12/10 bản), bảng tỉ lệ theo cấp, cửa hàng 5 ô, đổi tướng, khoá.
-- [ ] [LOGIC] `TftShop`: mua vào hàng chờ, bán (hoàn tiền theo sao, trả trang bị), mua EXP, lên cấp, xếp/đổi chỗ sân ↔ hàng chờ, giới hạn số tướng theo cấp.
-- [ ] [LOGIC] Tự gộp sao 3 → 2★ → 3★ trên cả sân + hàng chờ; cho mua khi hàng chờ đầy nếu tạo ra gộp.
-- [ ] [LOGIC] Thu nhập cuối vòng: cơ bản, lãi, chuỗi, thắng PvP, +2 EXP.
-- [ ] [LOGIC] Mọi thao tác trả kết quả hợp lệ/lỗi (thiếu vàng, đầy chỗ…), không throw – giống `ShopLogic` cũ.
-- [ ] [LOGIC] Test: tỉ lệ theo cấp, gộp sao (kể cả lúc đầy hàng chờ), hoàn tiền, lãi.
+- [x] [LOGIC] `ChampionPool` dùng chung phòng (29/22/18/12/10 bản; tướng đang bày cũng bị rút khỏi kho), bảng tỉ lệ theo cấp, cửa hàng 5 ô, đổi tướng, khoá. `UidSource` cấp Uid.
+- [x] [LOGIC] `TftShop`: mua vào hàng chờ, bán (hoàn tiền theo sao, trả trang bị), mua EXP, lên cấp, xếp/đổi chỗ sân ↔ hàng chờ, giới hạn số tướng theo cấp, lắp + tự ghép trang bị (M3 dùng tiếp).
+- [x] [LOGIC] Tự gộp sao 3 → 2★ → 3★ trên cả sân + hàng chờ (giữ con trên sân, gom trang bị); cho mua khi hàng chờ đầy nếu tạo ra gộp.
+- [x] [LOGIC] `TftEconomy`: thu nhập (cơ bản, lãi, chuỗi, thắng PvP), giá bán; `TftShop.StartRound(income)` cộng vàng + 2 EXP + làm mới cửa hàng.
+- [x] [LOGIC] Mọi thao tác trả `ShopResult` (`ShopError`), không throw.
+- [x] [LOGIC] Test: kho + tỉ lệ cấp 1, mua, gộp 2★/3★ (cả lúc đầy hàng chờ), bán, giới hạn sân, ghép đồ, kinh tế, đổi tướng. Unity 20/20 pass.
 
 ## M3 – Tộc/hệ và trang bị (tuần 7)
 - [ ] [LOGIC] Đếm tộc/hệ theo tướng **khác nhau** trên sân, mốc kích hoạt; hiệu ứng áp vào giao tranh qua `BattleModifier`.
