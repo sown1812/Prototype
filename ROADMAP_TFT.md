@@ -89,6 +89,7 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [LOGIC] `BalanceSim combat-eval`: chạy brain A vs B trên bộ đề ~200 cặp đội hình, đánh đối xứng; xuất `report.md` (tỉ lệ thắng + Wilson CI, Elo, µs/quyết định, độ dài trận). Bản đã chạy: `Tools/Balance/reports/combat-eval-rule-utility.md`.
 - [x] [LOGIC] `BalanceSim combat-serve` + `py/combat/env.py`: môi trường học tăng cường nhiều tướng, quan sát/mask/thưởng theo `GAME_DESIGN_TFT.md` mục 7. Mỗi env một luồng trận, ~10.000 bước/giây khi huấn luyện; trả kèm hành động UtilityBrain để học bắt chước.
 - [x] [LOGIC] Huấn luyện PPO chia sẻ tham số, giáo trình 1v1 → 3v3 → đủ đội, đối thủ L0/L1/checkpoint cũ; lưu đường cong học vào `Tools/Balance/runs/combat-*` (bản commit: `Tools/Balance/reports/combat-curves/`). PPO từ số 0 kẹt dưới L0 (38.6%); khởi tạo bằng học bắt chước L1 + DAgger rồi PPO tinh chỉnh → L2 ngang L1 (51.6% trước L1, 54.7% trước L0, bộ đề kiểm lại) – chi tiết `Tools/Balance/reports/combat-l2.md`.
+- [x] [LOGIC] L2 v5 (2026-10-26): sửa tầm nhìn phần thưởng (γ 0.99 → 0.998), đối thủ chủ yếu L1, cỡ đội 2–8 và sao 1–3 khi học, 20M bước → thắng L1 59.4% (trước là 55%), Elo 1092 (`Tools/Balance/reports/combat-l2.md`). Cần VIEW chép `models/combat-l2.json` vào `Assets/_Game/Data/Tft/`.
 - [x] [LOGIC] `RlBrain` (L2): đọc trọng số JSON, forward MLP bằng C# thuần; so khớp với ONNX trên 1000 quan sát ngẫu nhiên. Lệch logit ≤ 6.7e-6, cùng hành động 1000/1000 (`BalanceSim rl-check`). Model: `Tools/Balance/models/combat-l2.json`.
 - [x] [LOGIC] Ghi `HANDOFF.md`: cách chọn brain cho từng phe, sự kiện `Decision` (tuỳ chọn) để View vẽ đường nhắm khi demo.
 - [x] [VIEW] Lớp phủ debug: vẽ đường từ tướng tới mục tiêu, nhãn chế độ (dùng cho video demo và báo cáo).
@@ -114,7 +115,7 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [ ] [VIEW] Bản web (WebGL) cho máy tính – giữ nếu kịp.
 
 ## M10 – Thử nghiệm, đánh giá, báo cáo (tuần 12–16)
-- [x] [LOGIC] Chạy thí nghiệm AI đầy đủ (L0 vs L1 vs L2, theo vai trò, theo cỡ đội, theo sao, hành vi, ván 8 người), xuất bảng và biểu đồ cho báo cáo: `BalanceSim ai-experiments` + `py/combat/plots.py` → `Tools/Balance/reports/m10-ai/` (Elo L1 1047, L2 1063; ván 8 người: ghế L1 top-4 77%, L2 63%, đối chứng 50%).
+- [x] [LOGIC] Chạy thí nghiệm AI đầy đủ (L0 vs L1 vs L2, theo vai trò, theo cỡ đội, theo sao, hành vi, ván 8 người), xuất bảng và biểu đồ cho báo cáo: `BalanceSim ai-experiments` + `py/combat/plots.py` → `Tools/Balance/reports/m10-ai/` (Elo L1 1047, L2 1092; L2 thắng L1 59%; ván 8 người: ghế L1 top-4 77%, L2 66%, đối chứng 50%).
 - [ ] Chơi thử với người thật: phiếu khảo sát (Google Form) so cảm nhận AI L1 và L2, độ khó, độ vui; tổng hợp kết quả.
 - [ ] Telemetry trận online: so tỉ lệ top-4 thực tế với mô phỏng.
 - [ ] Viết báo cáo đồ án, slide, video demo.

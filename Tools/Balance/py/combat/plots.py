@@ -78,14 +78,22 @@ def pair_lines(df, exp, xlabel, out, heading, sub):
     f, ax = fig()
     style(ax, "Tỉ lệ thắng của brain trái (%)")
     half_line(ax)
+    ends = []
     for key, label, brain, ls in PAIRS:
         s = d[d.pair == key].sort_values("x")
         ax.fill_between(s.x, s.lo * 100, s.hi * 100, color=BRAIN[brain], alpha=0.12, linewidth=0)
         ax.plot(s.x, s.rate * 100, color=BRAIN[brain], linestyle=ls, linewidth=2, marker="o", markersize=5, label=label,
                 markeredgecolor=SURFACE, markeredgewidth=1.5)
         last = s.iloc[-1]
-        ax.annotate(f"{label} {last.rate * 100:.1f}%", (last.x, last.rate * 100), xytext=(6, 0), textcoords="offset points",
-                    va="center", fontsize=8, color=INK)
+        ends.append([last.rate * 100, last.x, f"{label} {last.rate * 100:.1f}%"])
+    # Nhãn cuối đường: giãn theo chiều dọc để không chồng nhau khi các giá trị sát nhau.
+    lo, hi = ax.get_ylim()
+    gap = (hi - lo) * 0.06
+    ends.sort(key=lambda e: e[0])
+    for i in range(1, len(ends)):
+        ends[i][0] = max(ends[i][0], ends[i - 1][0] + gap)
+    for y, x, text in ends:
+        ax.annotate(text, (x, y), xytext=(8, 0), textcoords="offset points", va="center", fontsize=8, color=INK)
     ax.set_xticks(sorted(d.x.unique()))
     ax.set_xlabel(xlabel, color=INK2, fontsize=9)
     ax.set_xlim(d.x.min() - 0.3, d.x.max() + 1.8)

@@ -44,8 +44,37 @@ value net của v2, lr 1e-4 giảm tuyến tính về 2e-5, entropy 0.003, giáo
 | v3 @ 3M | 57.7% | 54.6% | **seed 3, 300 cặp** |
 
 Đấu trực tiếp trên seed 3: v3 51.4% (48.6–54.2%) trước L2; Elo 1065 so với 1058. Phần hơn ở seed 1 không lặp lại trên bộ độc lập
-(thiên lệch do chọn checkpoint trên chính bộ đó) → **giữ `combat-l2.json`**. Kết luận: L2 không nhạy với đợt cân bằng này; muốn mạnh
+(thiên lệch do chọn checkpoint trên chính bộ đó) → giữ `combat-l2.json` (lúc đó là v2, nay ở `combat-l2-v2.json`). Kết luận: L2 không nhạy với đợt cân bằng này; muốn mạnh
 hơn cần đổi cách học (đối thủ/thưởng/quan sát), không chỉ học thêm.
+
+## L2 v5 – sửa tầm nhìn phần thưởng và giáo trình (2026-10-26) – **model hiện dùng**
+Chẩn đoán: mỗi trận phe học ra ~172 quyết định (đội 8 tướng nhiều hơn) nhưng γ = 0.99 chỉ có nửa đời ~69 quyết định → thưởng thắng/thua
+cuối trận còn ~18% trọng số ở đầu trận; L2 chủ yếu tối ưu đổi máu ngắn hạn. Thêm ba lệch giữa lúc học và lúc đánh giá: 40% đối thủ là L0
+(mục tiêu là vượt L1), đội 3–5 tướng chỉ ~30% số trận (đúng cỡ L2 thua L1), chỉ học tới 2★.
+
+| Lần học | Thay đổi (từ actor L2 v2, value net v2) | Bước | Kết quả |
+|---|---|---|---|
+| v3 | lr 1e-4 → 2e-5 | 3M | ngang L2 v2 trên bộ kiểm lại (mục trên) |
+| v4 | + γ 0.998 | 3M | tốt nhất 59.7% / 56.6% trước L0 / L1 trên seed 1, cùng mức v3 |
+| **v5** | + γ 0.998, lr 1e-4 → 1e-5, đối thủ 70% L1 / 15% L0 / 15% tự đấu, cỡ đội 8/5/3/2 = 40/25/20/15%, sao 1–3 | 20M (~32 phút) | xem bảng dưới |
+
+Chọn checkpoint bằng `combat.select` (400 cặp, seed 1, mỗi 2M bước): tốt nhất 17M và 19M (~60% / 59% trước L0 / L1). Kiểm lại seed 3, 300 cặp:
+
+| | vs L0 | vs L1 | Elo (L0 = 1000) |
+|---|---|---|---|
+| L2 v2 (cũ) | 56.0% | 55.3% | 1051 |
+| **v5 @ 17M (L2 mới)** | **60.0%** (57.2–62.7) | **59.4%** (56.6–62.2) | **1090** |
+| v5 @ 19M | 60.8% | 57.7% | 1084 |
+| v5 @ 20M (cuối) | 58.0% | 56.6% | 1059 |
+
+Đấu trực tiếp: v5 @ 17M thắng L2 v2 55.7% (52.8–58.5%). Bản cuối kém hơn 17M → vẫn trôi nhẹ ở cuối dù lr giảm; chọn checkpoint bằng đánh giá
+định kỳ là cần thiết. Đường cong: `combat-curves/v5-gamma998-l1heavy.jsonl`. L2 v2 giữ ở `models/combat-l2-v2.json`.
+
+```bash
+uv run python -m combat.train --name v5 --resume ../runs/combat-v2/model.zip --init-policy ../models/combat-l2-v2.json     --lr 1e-4 --lr-final 1e-5 --ent 0.003 --gamma 0.998 --self-play 0.15 --rule-share 0.18     --late-sizes "8:0.4,5:0.25,3:0.2,2:0.15" --max-star 3 --steps 20000000 --pool-every 1000000 --start-progress 0.25 --eval-pairs 0
+uv run python -m combat.select ../runs/combat-v5 --baseline ../models/combat-l2-v2.json --pairs 400 --every 2
+cp ../runs/combat-v5/pool/ckpt_17000000.json ../models/combat-l2.json
+```
 
 ## Tái lập
 ```bash
@@ -56,5 +85,5 @@ uv run python -m combat.bc --name bc2 --samples 1000000 --dagger 2              
 uv run python -m combat.train --name v2 --resume ../runs/combat-bc2/model.zip --lr 1e-4 --ent 0.003 \
     --steps 5000000 --start-progress 0.25
 cd ../BalanceSim
-dotnet run -c Release -- combat-eval --brains rule,utility,rl:../models/combat-l2.json --pairs 300 --seed 2
+dotnet run -c Release -- combat-eval --brains rule,utility,rl:../models/combat-l2-v2.json --pairs 300 --seed 2   # số bảng đầu (v2)
 ```

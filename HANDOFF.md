@@ -1,5 +1,9 @@
 # HANDOFF
 
+## 2026-10-26 — L2 mới (LOGIC → VIEW)
+- `Tools/Balance/models/combat-l2.json` đã thay bằng **L2 v5** (cùng định dạng, cùng `RlPolicy.FromJson`, MLP 218 → 128 → 128 → 20): thắng L1 59%, Elo 1092 (bản cũ 1051). **Cần chép đè** vào `Assets/_Game/Data/Tft/combat-l2.json` (giữ `.meta`/GUID) – nút "RL" ở menu và server (`--tft-brain rl`) đều đọc file đó. Không đổi code.
+- Bản cũ giữ ở `Tools/Balance/models/combat-l2-v2.json`. Ván offline đã lưu bằng chế độ RL sẽ phát lại khác đi sau khi đổi model – nên coi như đổi phiên bản save.
+
 ## 2026-10-26 — C9.2 uGUI shell (VIEW)
 - Thêm `TftMenuScreen`: menu responsive + settings overlay, lưu difficulty/AI/timer/speed/overlay bằng PlayerPrefs.
 - Thêm `TftMatchHud`: HUD vòng/timer, danh sách 8 avatar cố định, spectate read-only, standings và màn kết quả.
