@@ -175,13 +175,13 @@ Mục tiêu: chưa có ảnh vẫn nhận ra **từng tướng, từng trang b�
 - [x] **Màn kết quả**: bục hạng 1–3 có avatar, danh sách 8 hạng (avatar, tên, máu cuối, đội cuối dạng hàng icon tướng nhỏ + sao), dòng "Bạn về hạng N" to; nút Chơi lại / Về menu.
 
 #### C9.3 – Màn chuẩn bị
-- [ ] **Thanh kinh tế** (góc trái dưới, cạnh cửa hàng): icon vàng + số vàng (28 px), "+lãi" (`TftEconomy.Interest(gold)`, 5 chấm tô theo mốc 10/20/30/40/50), chuỗi hiện tại; cấp + **thanh EXP** (`Xp/XpToNext`) gắn liền nút Mua EXP; tỉ lệ ra tướng ở cấp hiện tại (5 số màu theo giá, `TftRules.ShopOdds`) cạnh nút Đổi tướng.
-- [ ] **Thẻ cửa hàng**: nền theo giá, hình tướng (C9.1), tên, giá có icon vàng, 2 icon tộc/hệ + tên ngắn; **thẻ sẽ gộp sao** (`WouldStarUp`) viền vàng sáng + nhãn "★"; thẻ mua không nổi (`CheckBuy` = `NotEnoughGold`) mờ 50%; ô đã mua để trống có viền mờ. Khoá cửa hàng: icon ổ khoá trên nút + viền thanh đổi màu.
-- [ ] **Nút** Đổi tướng / Mua EXP / Khoá mờ khi `Check*` khác `None`, giữ chỗ để hiện lý do khi bấm.
-- [ ] **Bảng tộc/hệ** (trái): icon, tên, số đang có và các mốc dạng "2 ▸ 4" (mốc đạt tô sáng), nền đồng/bạc/vàng theo mốc; chạm → bubble mô tả từng mốc (`trait.<id>.description`) **và** làm sáng các tướng thuộc tộc đó trên sân/hàng chờ.
-- [ ] **Hàng trang bị** (10 ô): icon C9.1; kéo → bóng icon theo con trỏ, tướng thả được sáng (`CheckEquip`), nếu `PreviewCombine` khác null hiện "→ [icon đồ ghép]" cạnh tướng; chạm → bubble (tên, chỉ số, hiệu ứng, công thức ghép).
-- [ ] **Bàn**: "5/6" ngay trên mép bàn (đỏ khi sân còn chỗ trống mà hàng chờ có tướng – nhắc người chơi; `AutoFillBoard` vẫn tự điền); tướng trên sân có sao + tối đa 3 icon đồ; chạm giữ → bubble đầy đủ (sao, máu/công/AP/tốc đánh/giáp/kháng phép/tầm, kỹ năng + mô tả `ability.<id>` nếu có, 2 tộc/hệ).
-- [ ] **Gộp sao**: hiệu ứng nảy + loé (đã có) + toast "Hiệp Sĩ Khiên ★★"; khi 2 bản bị gộp, chúng bay về con giữ lại (dùng `StarUp.Location` + vị trí cũ trước thao tác).
+- [x] **Thanh kinh tế** (góc trái dưới, cạnh cửa hàng): icon vàng + số vàng (28 px), "+lãi" (`TftEconomy.Interest(gold)`, 5 chấm tô theo mốc 10/20/30/40/50), chuỗi hiện tại; cấp + **thanh EXP** (`Xp/XpToNext`) gắn liền nút Mua EXP; tỉ lệ ra tướng ở cấp hiện tại (5 số màu theo giá, `TftRules.ShopOdds`) cạnh nút Đổi tướng.
+- [x] **Thẻ cửa hàng**: nền theo giá, hình tướng (C9.1), tên, giá có icon vàng, 2 icon tộc/hệ + tên ngắn; **thẻ sẽ gộp sao** (`WouldStarUp`) viền vàng sáng + nhãn "★"; thẻ mua không nổi (`CheckBuy` = `NotEnoughGold`) mờ 50%; ô đã mua để trống có viền mờ. Khoá cửa hàng: icon ổ khoá trên nút + viền thanh đổi màu.
+- [x] **Nút** Đổi tướng / Mua EXP / Khoá mờ khi `Check*` khác `None`, giữ chỗ để hiện lý do khi bấm.
+- [x] **Bảng tộc/hệ** (trái): icon, tên, số đang có và các mốc dạng "2 ▸ 4" (mốc đạt tô sáng), nền đồng/bạc/vàng theo mốc; chạm → bubble mô tả từng mốc (`trait.<id>.description`) **và** làm sáng các tướng thuộc tộc đó trên sân/hàng chờ.
+- [x] **Hàng trang bị** (10 ô): icon C9.1; kéo → bóng icon theo con trỏ, tướng thả được sáng (`CheckEquip`), nếu `PreviewCombine` khác null hiện "→ [icon đồ ghép]" cạnh tướng; chạm → bubble (tên, chỉ số, hiệu ứng, công thức ghép).
+- [x] **Bàn**: "5/6" ngay trên mép bàn (đỏ khi sân còn chỗ trống mà hàng chờ có tướng – nhắc người chơi; `AutoFillBoard` vẫn tự điền); tướng trên sân có sao + tối đa 3 icon đồ; chạm giữ → bubble đầy đủ (sao, máu/công/AP/tốc đánh/giáp/kháng phép/tầm, kỹ năng + mô tả `ability.<id>` nếu có, 2 tộc/hệ).
+- [x] **Gộp sao**: hiệu ứng nảy + loé (đã có) + toast "Hiệp Sĩ Khiên ★★"; khi 2 bản bị gộp, chúng bay về con giữ lại (dùng `StarUp.Location` + vị trí cũ trước thao tác).
 
 #### C9.4 – Giao tranh
 - [ ] Thanh máu có vạch mỗi 300 máu (giống TFT) để thấy tank/carry; khiên trắng nối đuôi; năng lượng xanh dương; đội mình viền xanh, địch viền đỏ; sao dưới chân và icon đồ trên đầu cả trong giao tranh (đọc từ `CombatSetup.Entries`).

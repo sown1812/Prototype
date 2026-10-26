@@ -1,5 +1,11 @@
 # HANDOFF
 
+## 2026-10-26 — C9.3 màn chuẩn bị (VIEW)
+- `TftPrepController` có bảng kinh tế sát shop: vàng/lãi 5 mốc, cấp + EXP bar và tỉ lệ ra tướng theo giá; nút reroll/EXP mờ theo `Check*`, khóa đổi màu thanh shop.
+- Thẻ shop hiện tộc/hệ, mờ khi thiếu vàng và đánh dấu ★ nếu `WouldStarUp`; bảng tộc/hệ hiện toàn bộ mốc + nền đồng/bạc/vàng, bấm để highlight tướng cùng trait.
+- Kéo đồ có ghost theo con trỏ, highlight đích và hiện preview đồ ghép; bubble đồ có công thức, bubble tướng có đủ chỉ số/kỹ năng.
+- Gộp sao có các bản bị tiêu thụ bay về bản giữ lại, nảy sáng và toast tên + số sao. Placeholder vẫn được ưu tiên sau sprite thật.
+
 ## 2026-10-26 — 3 mức khó bot tách rõ (LOGIC → VIEW)
 - Đo bằng một ghế bot Thường giữa 7 bot mức D, tỉ lệ vào top-4: Dễ 75,7% · Thường 50% · Khó 30,7% (trước: 89,6% / 50% / 43,3% – Khó gần như bằng Thường). Không đổi API.
 - **Khó soi bàn đối thủ**: trước mỗi trận thử 5–6 phương án đội hình bằng mô phỏng với đội của 3 đối thủ mạnh nhất (~7 ms mỗi bot mỗi vòng trên PC) → `TftMatch.EndPrep` chậm thêm khoảng 0,05 giây (PC) / ~0,2 giây (điện thoại tầm trung) ở mức Khó. Nếu thấy giật, gọi `EndPrep` sau một frame hiện "Đang xếp trận…". Tất định theo seed nên lưu ván vẫn phát lại đúng (save cũ ở mức Dễ/Khó coi như khác phiên bản).

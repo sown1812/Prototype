@@ -35,6 +35,12 @@ namespace Game.View.Tft
 
         public void SetSelected(bool selected) => _outline.enabled = selected;
 
+        public void SetTraitHighlighted(bool highlighted)
+        {
+            if (highlighted) { _outline.enabled = true; _outline.color = Ui.Gold; _outline.transform.localScale = Vector3.one * 1.2f; }
+            else { _outline.enabled = false; _outline.color = PixelUi.CostColor(Champion.Def.Cost); _outline.transform.localScale = Vector3.one * 1.12f; }
+        }
+
         public void SetLocation(Location location) => Location = location;
 
         public void SetDragVisual(bool dragging)
