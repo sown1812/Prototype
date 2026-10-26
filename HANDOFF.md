@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-26 — M7 UtilityBrain L1 (LOGIC → VIEW)
+- `BrainKind.Utility` giờ chạy `UtilityBrain` thật (L1, thắng L0 ~58%); `BrainKind.Rl` tạm cũng dùng UtilityBrain tới khi có RlBrain. Menu C5 chọn mức AI tướng qua `TftMatchSettings.BrainForPlayer` / `BrainForBots`.
+- Lớp phủ debug C6: nhật ký có sự kiện mới **`CombatEventType.Decision`** (thêm cuối enum, giá trị cũ giữ nguyên) – `Source` = tướng, `Target` = mục tiêu brain đang nhắm, `Amount` = `(int)BrainMode` (`Engage = 0, Retreat = 1, Support = 2`). Chỉ phe dùng UtilityBrain mới có, và chỉ ghi khi mục tiêu/chế độ đổi → vẽ đường tới `Target` cho tới Decision kế tiếp hoặc khi một trong hai chết. `CombatPlayer` hiện bỏ qua loại lạ nên không vỡ gì.
+- `CombatUnit` thêm getter public `AttackDamage`, `SpellPower` (AI đọc; View không cần).
+
 ## 2026-10-26 — M5 ván 8 người + bot (LOGIC → VIEW)
 - `TftMatch` khớp hợp đồng mục 3 `CODEX_TASKS_TFT.md` (đã cập nhật tên chính xác). Vòng lặp cho `LocalTftSession`: `var m = new TftMatch(new TftMatchSettings { BotDifficulty = …, BrainForPlayer = … }, seed)` → người chơi id 0 thao tác `m.ShopFor(0)` → bấm Sẵn sàng: `var combats = m.EndPrep()` → phát lại `m.LastReport.CombatOf(0)` bằng `CombatPlayer.Play(c.Result, c.SetupA, c.SetupB, c.SideOf(0) == 0, c.DamageToLoser)` → xong thì `m.FinishRound()` → nếu `m.Phase == TftPhase.Ended` thì sang màn kết quả (`TftPlayer.Placement` 1–8), không thì vẽ lại Prep.
 - **Máu chỉ trừ ở `FinishRound`**, để thanh máu đổi sau khi phát lại xong. Số sẽ mất có sẵn ở `CombatRecord.DamageToA/B` cho băng-rôn.

@@ -282,7 +282,8 @@ namespace Game.Logic.Tft
             return s;
         }
 
-        private static List<Cell> Layout(List<ChampionInstance> team)
+        /// <summary>Ô đứng cho từng tướng theo vai trò: tank hàng 3, sát thủ hàng 2, còn lại hàng 0–1; cột từ giữa ra.</summary>
+        public static List<Cell> Layout(IReadOnlyList<ChampionInstance> team)
         {
             int[] cols = { 3, 2, 4, 1, 5, 0, 6 };
             var used = new HashSet<Cell>();

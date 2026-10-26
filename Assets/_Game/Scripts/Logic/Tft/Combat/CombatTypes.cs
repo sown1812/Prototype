@@ -2,7 +2,8 @@ using System.Collections.Generic;
 
 namespace Game.Logic.Tft
 {
-    public enum CombatEventType { Spawn, Move, Attack, Projectile, Damage, Heal, Shield, Mana, Cast, StatusOn, StatusOff, Death, End }
+    /// <summary>Decision (thêm cuối để giữ giá trị cũ) chỉ có khi brain là <see cref="IExplainableBrain"/>.</summary>
+    public enum CombatEventType { Spawn, Move, Attack, Projectile, Damage, Heal, Shield, Mana, Cast, StatusOn, StatusOff, Death, End, Decision }
 
     public enum DamageType { Physical, Magic, True }
 
@@ -17,6 +18,8 @@ namespace Game.Logic.Tft
     /// (Projectile bay trong DurationMs). Damage: Target, Amount (trước khiên), Hp còn lại, DamageType, IsCrit.
     /// Heal: Target, Amount, Hp. Shield: Target, Amount = tổng khiên hiện có. Mana: Source, Amount = năng lượng mới.
     /// Cast: Source, Target, AbilityId. StatusOn: Target, Status, DurationMs. Death: Target. End: Amount = phe thắng (−1 hoà).
+    /// Decision (lớp phủ debug): Source, Target = mục tiêu brain đang nhắm (0 = chưa có), Amount = (int)<see cref="BrainMode"/>;
+    /// chỉ ghi khi mục tiêu hoặc chế độ đổi.
     /// </summary>
     public struct CombatEvent
     {
@@ -103,5 +106,11 @@ namespace Game.Logic.Tft
     public interface IUnitBrain
     {
         UnitAction Decide(CombatUnit self, ICombatState state);
+    }
+
+    /// <summary>Brain giải thích được lần quyết định gần nhất của một tướng – engine ghi thành sự kiện Decision.</summary>
+    public interface IExplainableBrain
+    {
+        bool Explain(int uid, out int targetUid, out int mode);
     }
 }

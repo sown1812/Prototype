@@ -14,6 +14,15 @@ dotnet run -c Release -- run --games 2000 --bots normal        # ~170 ván/giây
 ```
 Output `runs/tft-<bots>/`: `summary.md` (số vòng TB, tỉ lệ trận PvP hoà, độ dài giao tranh; top-4 / nhất / hạng TB theo mức bot, tộc/hệ theo mốc, tướng – tính theo đội trên sân lúc bị loại hoặc kết thúc ván) và `games.jsonl` (mỗi ván: hạng, cấp, đội, tộc/hệ từng ghế). Bản đã chạy: `reports/tft-m5-normal.md`.
 
+## Bản TFT (M7) – `combat-eval`
+Đấu các brain giao tranh trên bộ đề cố định theo seed (cặp đội ngẫu nhiên 8 tướng, xếp như bot). Mỗi cặp đội (X, Y) và mỗi cặp brain đánh 4 trận: đổi đội, đổi phe – loại lệch đội hình và lệch phe; cùng seed trận cho mọi cặp brain.
+
+```bash
+dotnet run -c Release -- combat-eval --brains rule,utility --pairs 200 --seed 1
+#   --size 8 --star 2   (cỡ đội, số sao)   --out ../runs/combat-eval-<brains>
+```
+`report.md`: Elo (Bradley–Terry, brain đầu neo 1000), µs mỗi quyết định, điểm từng cặp + Wilson CI 95%, tỉ lệ hoà, độ dài trận. Bản đã chạy: `reports/combat-eval-rule-utility.md`. Thử trọng số: `CombatEval.Evaluate(new Func<IUnitBrain>[] { … }, CombatEval.MakeSet(300, seed), seed)` với `new UtilityBrain(role => …) { HoldMs = … }`.
+
 Chỉnh tham số bot (`BotProfile`) để thử: tạo `new TftBot(diff, rng, profile)` – cách đo đã dùng ở M5 là 4 ghế gốc vs 4 ghế biến thể, 600 ván.
 
 **Đóng băng (bản kiểu Super Auto Pets cũ):** các mục dưới đây (`run-legacy`, `autobalance`, `compare`, `validate`, `serve`, phân tích LightGBM/LLM/CMA-ES) không còn trong quy trình TFT; giữ để tham khảo và cho báo cáo.

@@ -99,6 +99,8 @@ namespace Game.Logic.Tft
         internal int RangerStepPct;
         internal int StartShield;
         internal bool LeapAtStart;
+        internal int LastDecisionTarget = -1;
+        internal int LastDecisionMode = -1;
 
         internal CombatUnit(int uid, int side, string id, ChampionDef def, int star, Role role, AbilityTargeting targeting)
         {
@@ -112,6 +114,11 @@ namespace Game.Logic.Tft
         }
 
         public bool IsStunned(int now) => now < StunUntil;
+
+        /// <summary>Công đánh thường hiện tại (đã gồm sao, trang bị, tộc/hệ) – AI ước lượng sát thương/giây.</summary>
+        public int AttackDamage => AttackDmg;
+        /// <summary>Sức mạnh phép hiện tại (100 = 100%).</summary>
+        public int SpellPower => AbilityPower;
 
         public int Armor(int now) => System.Math.Max(0, ArmorBase + BuffSum(BuffKind.Armor, now));
         public int MagicResist(int now) => System.Math.Max(0, MagicResistBase + BuffSum(BuffKind.MagicResist, now));

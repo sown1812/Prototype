@@ -198,7 +198,9 @@ namespace Game.Logic.Tft
                         if (i >= list.Count) continue;
                         var u = list[i];
                         if (!u.IsAlive || u.IsStunned(NowMs) || NowMs < u.BusyUntil) continue;
-                        Act(u, _brains[u.Side].Decide(u, this));
+                        var brain = _brains[u.Side];
+                        Act(u, brain.Decide(u, this));
+                        if (_events != null && brain is IExplainableBrain x) Explain(u, x);
                     }
             }
 
@@ -329,6 +331,16 @@ namespace Game.Logic.Tft
         }
 
         // ---------------- Hành động dùng chung cho kỹ năng / tộc / trang bị ----------------
+
+        /// <summary>Ghi sự kiện Decision khi mục tiêu hoặc chế độ brain chọn cho tướng thay đổi (chỉ khi đang ghi nhật ký).</summary>
+        private void Explain(CombatUnit u, IExplainableBrain brain)
+        {
+            if (!brain.Explain(u.Uid, out int target, out int mode)) return;
+            if (target == u.LastDecisionTarget && mode == u.LastDecisionMode) return;
+            u.LastDecisionTarget = target;
+            u.LastDecisionMode = mode;
+            Emit(new CombatEvent { Type = CombatEventType.Decision, Source = u.Uid, Target = target, Amount = mode });
+        }
 
         internal void Emit(CombatEvent e)
         {

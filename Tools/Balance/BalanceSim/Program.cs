@@ -6,6 +6,8 @@ using Game.Logic;
 // BalanceSim – chạy ván Match 4 người headless bằng đúng code Logic, xuất games.jsonl + summary.
 //   run [--games 500] [--seed 1] [--bots normal|mixed|easy,hard,...] [--out runs/tft-<bots>]
 //       → ván TFT 8 bot (TftMatch + TftBot): top-4 theo tướng/tộc/hệ, độ dài ván, tỉ lệ hoà (TftRun.cs)
+//   combat-eval [--brains rule,utility] [--pairs 200] [--size 8] [--star 2] [--seed 1] [--out runs/combat-eval-<brains>]
+//       → brain giao tranh đấu đối xứng trên bộ đề cố định: tỉ lệ thắng + Wilson CI, Elo, µs/quyết định (CombatEval.cs)
 //   Các lệnh dưới đây là của bản cũ (Match 4 người kiểu Super Auto Pets) – đóng băng, chỉ để tham khảo:
 //   export-config [--out configs/base.json]
 //   run-legacy --config configs/base.json [--games 2000] [--seed 1] [--agents heuristic] [--out runs/<version>] [--battles]
@@ -33,6 +35,8 @@ switch (opts.Command)
     }
     case "run":
         return TftRun.Main(opts, toolDir);
+    case "combat-eval":
+        return CombatEval.Main(opts, toolDir);
     case "run-legacy":
     {
         var cfg = opts.Has("config") ? BalanceConfig.Load(opts.Get("config", null)) : BalanceConfig.FromProject(unitsDir);
@@ -136,7 +140,7 @@ switch (opts.Command)
         return 0;
     }
     default:
-        Console.WriteLine("Lệnh: run (TFT) | run-legacy | export-config | autobalance | compare | validate | serve (xem đầu Program.cs)");
+        Console.WriteLine("Lệnh: run (TFT) | combat-eval | run-legacy | export-config | autobalance | compare | validate | serve (xem đầu Program.cs)");
         return 1;
 }
 

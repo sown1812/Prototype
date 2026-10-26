@@ -5,7 +5,7 @@ namespace Game.Logic.Tft
 {
     public enum TftPhase { Prep, Combat, Ended }
 
-    /// <summary>AI điều khiển tướng trong giao tranh. Utility (M7) và Rl (M7) tạm dùng RuleBrain cho tới khi có.</summary>
+    /// <summary>AI điều khiển tướng trong giao tranh: L0 RuleBrain, L1 UtilityBrain, L2 RlBrain (chưa có – tạm dùng UtilityBrain).</summary>
     public enum BrainKind { Rule, Utility, Rl }
 
     /// <summary>Người chơi do máy điều khiển trong pha chuẩn bị (bot). Chỉ được thao tác qua <see cref="TftShop"/>.</summary>
@@ -23,7 +23,7 @@ namespace Game.Logic.Tft
         public BrainKind BrainForBots = BrainKind.Rule;
         public TftCatalog Catalog;
 
-        public static IUnitBrain CreateBrain(BrainKind kind) => new RuleBrain();
+        public static IUnitBrain CreateBrain(BrainKind kind) => kind == BrainKind.Rule ? new RuleBrain() : (IUnitBrain)new UtilityBrain();
     }
 
     /// <summary>
