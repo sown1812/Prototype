@@ -119,3 +119,6 @@ InitTestScene*.unity*
 
 # Ảnh gốc ChatGPT (xử lý bằng Tools/Art/pixelize.py)
 /ArtRaw/
+
+# Tài liệu đồ án cá nhân (PDF/Excel), không commit
+/Docs/DATN/

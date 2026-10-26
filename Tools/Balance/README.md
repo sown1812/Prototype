@@ -1,6 +1,6 @@
 # Tools/Balance – công cụ tự cân bằng
 
-Thiết kế tổng: `BALANCE_AI.md` (gốc repo). Làn sở hữu: LOGIC.
+Thiết kế tổng: `Docs/legacy-sap/BALANCE_AI.md`. Làn sở hữu: LOGIC.
 
 ## Bản TFT (M5) – `run`
 Chạy ván 8 bot (`TftMatch` + `TftBot`) song song bằng đúng code Logic; ván i dùng seed `seed + i`, cùng tham số → cùng kết quả.
@@ -123,7 +123,7 @@ Chi phí: in ra cuối phiên (giá Opus 5.5 $4/$20 mỗi 1M token, có prompt c
 dotnet run -c Release -- validate --config ../configs/base.json            # V1–V8, heuristic, ~6 phút
 dotnet run -c Release -- validate --config ../configs/base.json --full     # + V9–V10 dùng SearchAgent
 ```
-Báo cáo: `reports/validation*.md`. Chi tiết từng phép thử và lý do: `BALANCE_AI.md` mục 10.
+Báo cáo: `reports/validation*.md`. Chi tiết từng phép thử và lý do: `Docs/legacy-sap/BALANCE_AI.md` mục 10.
 
 **Cấu hình khuyến nghị khi tạo đề xuất thật** (theo kết quả V7/V8): `autobalance --strategy greedy --restarts 3` – trên phép thử khôi phục, cấu hình này không đổi oan quân nào, còn `batch` một lần đổi oan 5 quân.
 

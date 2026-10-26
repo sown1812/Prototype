@@ -1,6 +1,6 @@
 # ROADMAP v2 – auto-battler kiểu TFT, pixel 2D, AI tướng (2026-10-25)
 
-Thay `ROADMAP.md` (bản kiểu Super Auto Pets, đã xong). Luật và số liệu: `GAME_DESIGN_TFT.md`. Đồ họa: `ART_PROMPTS_PIXEL.md`.
+Thay `Docs/legacy-sap/ROADMAP.md` (bản kiểu Super Auto Pets, đã xong). Luật và số liệu: `GAME_DESIGN_TFT.md`. Đồ họa: `ART_PROMPTS_PIXEL.md`.
 Quy tắc làn vẫn theo `AGENTS.md`; thêm hai nhãn **[ART]** (người dùng + ChatGPT) và **[STORE]** (người dùng, Google Play Console).
 
 Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, hạn cuối **12/01/2027**. Hiện tại là **tuần 5** (21–27/10).

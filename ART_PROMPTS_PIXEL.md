@@ -1,6 +1,6 @@
 # Order ChatGPT – đồ họa pixel art fantasy (bản TFT)
 
-Thay `ART_PROMPTS_CHATGPT.md` (bộ thú/con giáp kiểu cũ). Danh sách tướng, tộc/hệ, trang bị lấy từ `GAME_DESIGN_TFT.md`.
+Thay `Docs/legacy-sap/ART_PROMPTS_CHATGPT.md` (bộ thú/con giáp kiểu cũ). Danh sách tướng, tộc/hệ, trang bị lấy từ `GAME_DESIGN_TFT.md`.
 Mỗi khối `text` là **một tin nhắn gửi ChatGPT = một ảnh**. Prompt viết tiếng Anh vì ChatGPT vẽ đúng ý hơn.
 
 ## Tổng số ảnh: 210 (134 gốc + 76 bổ sung H–M)

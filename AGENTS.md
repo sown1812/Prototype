@@ -1,6 +1,6 @@
 # Quy tắc chung cho mọi agent (Claude Code, Codex)
 
-Dự án: game auto-battler kiểu TFT, 2D pixel art trên Unity 6. Lộ trình ở `ROADMAP_TFT.md`, luật và số liệu ở `GAME_DESIGN_TFT.md` – chỉ làm task được giao, xong thì đánh dấu [x]. (`ROADMAP.md` là bản kiểu Super Auto Pets cũ, chỉ để tham khảo.)
+Dự án: game auto-battler kiểu TFT, 2D pixel art trên Unity 6. Lộ trình ở `ROADMAP_TFT.md`, luật và số liệu ở `GAME_DESIGN_TFT.md` – chỉ làm task được giao, xong thì đánh dấu [x]. (Tài liệu bản kiểu Super Auto Pets cũ nằm ở `Docs/legacy-sap/`, chỉ để tham khảo.)
 
 ## Phân làn
 - Agent LOGIC: chỉ sửa `Assets/_Game/Scripts/Logic/`, `Assets/_Game/Tests/`, `Tools/Balance/` (mô phỏng, đánh giá và huấn luyện AI) và `Tools/Art/` (công cụ xử lý ảnh).

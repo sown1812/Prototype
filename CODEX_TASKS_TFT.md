@@ -1,6 +1,6 @@
 # CODEX TASKS – làn VIEW + DATA, bản TFT pixel 2D (2026-10-25)
 
-Codex đọc file này từ đầu đến cuối trước khi làm. Bản cũ `CODEX_TASKS.md` (kiểu Super Auto Pets, T1–T11) đã xong, chỉ để tham khảo cách làm.
+Codex đọc file này từ đầu đến cuối trước khi làm. Bản cũ `Docs/legacy-sap/CODEX_TASKS.md` (kiểu Super Auto Pets, T1–T11) đã xong, chỉ để tham khảo cách làm.
 
 ## 0. Đọc trước (theo thứ tự)
 1. `AGENTS.md` – phân làn và quy tắc chung.
