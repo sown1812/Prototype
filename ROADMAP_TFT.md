@@ -73,6 +73,9 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [ ] [VIEW] Phát lại giao tranh từ nhật ký: đi từng ô, lao đánh + đổi sprite đánh, đạn, số sát thương, thanh máu/năng lượng, nháy khi dùng kỹ năng, choáng, chết; tốc độ ×1/×2.
 - [ ] [VIEW] Animation bằng code (`Feel`): nhún khi đứng, nảy khi đi, nháy trắng khi trúng đòn.
 - [ ] [VIEW] Menu, chơi với máy (chọn mức AI), kết quả hạng 1–8, cài đặt âm lượng, tiếng Việt/Anh.
+- [ ] [ART] Order ChatGPT nhóm H (khung + icon giao diện bổ sung) và I (ô sáng kéo thả, nền menu) trước tuần 8 theo `ART_PROMPTS_PIXEL.md`.
+- [ ] [ART] Order nhóm J (15 hiệu ứng kỹ năng) và K (8 avatar người chơi) trong tuần 9.
+- [ ] [ART] Nhóm M – 30 icon kỹ năng cho bảng thông tin tướng (nếu kịp, tuần 10).
 
 ## M7 – AI tướng: trọng tâm đồ án (tuần 9–13)
 - [ ] [LOGIC] `UtilityBrain` (L1): cây hành vi nhỏ chọn chế độ + chấm điểm mục tiêu/ô đứng theo vai trò; trọng số theo vai trò trong data.
@@ -94,6 +97,7 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 > **2026-10-25: bỏ qua phần Google Play** (các task [STORE] dưới đây). Chỉ làm bản Android cài bằng APK.
 
 - [ ] [VIEW] Build Android APK/AAB (IL2CPP, ARM64), khoá màn ngang, vùng an toàn, chạm/kéo thả mượt, 60 fps trên máy tầm trung.
+- [ ] [ART] Order nhóm L: `app_icon.png` (512 × 512, xuất vào `Store/`) làm icon cho bản APK.
 - [ ] [STORE] Tên gói (vd `com.sonnn.<tên game>`), keystore + Play App Signing.
 - [ ] [STORE] Trang chính sách quyền riêng tư (GitHub Pages) – bắt buộc vì có chơi online và telemetry.
 - [ ] [STORE] Khai báo An toàn dữ liệu, phân loại nội dung (IARC), đối tượng 13+.

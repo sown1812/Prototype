@@ -3,7 +3,7 @@
 Thay `ART_PROMPTS_CHATGPT.md` (bộ thú/con giáp kiểu cũ). Danh sách tướng, tộc/hệ, trang bị lấy từ `GAME_DESIGN_TFT.md`.
 Mỗi khối `text` là **một tin nhắn gửi ChatGPT = một ảnh**. Prompt viết tiếng Anh vì ChatGPT vẽ đúng ý hơn.
 
-## Tổng số ảnh: 134
+## Tổng số ảnh: 210 (134 gốc + 76 bổ sung H–M)
 
 | Nhóm | Nội dung | Số ảnh | Kích thước pixel sau xử lý | Cần trước |
 |---|---|---|---|---|
@@ -14,8 +14,14 @@ Mỗi khối `text` là **một tin nhắn gửi ChatGPT = một ảnh**. Prompt
 | E | Bàn cờ và nền | 4 | xem bảng E | tuần 8 |
 | F | Khung UI + icon giao diện | 23 | xem bảng F | tuần 8 |
 | G | Hiệu ứng giao tranh | 9 | 16–48 | tuần 9 |
+| H | Khung + icon giao diện bổ sung (ô trang bị, huy hiệu tộc/hệ, băng-rôn, HUD, menu, mức AI) | 19 | xem bảng H | tuần 8 |
+| I | Ô sáng khi kéo thả + nền menu | 2 | xem bảng I | tuần 8 |
+| J | Hiệu ứng kỹ năng bổ sung | 15 | 16–48 | tuần 9 |
+| K | Avatar 8 người chơi | 8 | 32 × 32 | tuần 9 |
+| L | Icon ứng dụng (+ ảnh bìa nếu làm Google Play) | 2 | 512 × 512 | tuần 11 |
+| M | Icon kỹ năng 30 tướng (nếu kịp) | 30 | 24 × 24 | tuần 10 |
 
-**Thứ tự làm:** A1 (8 tướng giá 1) → E (bàn cờ) → F (UI) → C → D → A2 → A3 → A4 → A5 → G → B.
+**Thứ tự làm:** A1 (8 tướng giá 1) → E (bàn cờ) → I → F (UI) → H → C → D → A2 → A3 → A4 → A5 → G → J → B → K → L → M.
 
 ---
 
@@ -30,8 +36,10 @@ Mỗi khối `text` là **một tin nhắn gửi ChatGPT = một ảnh**. Prompt
    |---|---|---|---|
    | A tướng | `champions` | E bàn cờ, nền | `board` |
    | B quái | `creeps` | F khung UI, icon giao diện | `ui` |
-   | C tộc/hệ | `traits` | G hiệu ứng | `fx` |
-   | D trang bị | `items` | | |
+   | C tộc/hệ | `traits` | G, J hiệu ứng | `fx` |
+   | D trang bị | `items` | H khung, icon bổ sung | `ui` |
+   | I ô sáng, nền menu | `board` | K avatar | `avatars` |
+   | L icon ứng dụng | `store` (xuất ra `Store/`) | M icon kỹ năng | `abilities` |
 
 5. Chạy công cụ xử lý ảnh:
    ```
@@ -464,6 +472,152 @@ Mẫu tin: `Create effect sprite: <file> — <mô tả>. Pixel art, crisp pixels
 | `fx_shield.png` | 48 × 48 | a white circular bubble outline, 2 pixels thick, empty center |
 | `fx_stun.png` | 24 × 12 | three small yellow stars in a row (keep yellow) |
 | `fx_burn.png` | 16 × 16 | a small white flame |
+
+---
+
+## H. Giao diện bổ sung (19 ảnh) – cùng chat icon
+
+Dùng cho: hàng trang bị và bảng tộc/hệ (C3), băng-rôn Thắng/Thua (C4), HUD vòng đấu, menu, cài đặt, chọn mức AI tướng (C5), lớp phủ debug (C6).
+
+### Khung (3 ảnh) – mẫu tin như khung F
+| File | Sau xử lý | Mô tả (EN) |
+|---|---|---|
+| `ui_item_slot.png` | 32 × 32, viền 6 px | a small square inventory slot: dark recessed stone floor, a 2-pixel bronze border with tiny corner rivets, flat empty center |
+| `ui_trait_badge.png` | 32 × 32 | a blank pointy-top hexagon badge in plain light-grey metal with a 2-pixel darker rim and a flat empty center (it is tinted bronze / silver / gold in code, the trait icon is drawn on top) |
+| `ui_banner.png` | 96 × 32, viền 16 ngang / 8 dọc | a horizontal cloth ribbon banner with folded swallow-tail ends, plain white cloth with light-grey shading only (it is tinted green / red / grey in code), flat empty center, no text |
+
+### Icon (16 ảnh, 24 × 24) – mẫu tin `Create icon: <file> — <mô tả>`
+| File | Mô tả (EN) | Dùng ở |
+|---|---|---|
+| `icon_pvp.png` | two crossed steel swords | nhãn vòng PvP |
+| `icon_pve.png` | a small green slime monster with two dot eyes | nhãn vòng PvE |
+| `icon_settings.png` | a steel gear cog | nút cài đặt |
+| `icon_sound_on.png` | a small speaker with two sound-wave arcs | âm thanh bật |
+| `icon_sound_off.png` | a small speaker with a small red cross mark next to it | âm thanh tắt |
+| `icon_speed.png` | two gold right-pointing triangles side by side (fast forward) | tốc độ ×1/×2 |
+| `icon_skip.png` | one gold right-pointing triangle followed by a vertical bar (skip to end) | bỏ qua trận |
+| `icon_back.png` | a curved arrow pointing left | quay lại |
+| `icon_eye.png` | an open eye with a blue iris | xem bàn người khác |
+| `icon_crown.png` | a gold crown with three red gems | hạng 1, người thắng |
+| `icon_eliminated.png` | a grey cracked skull | người đã bị loại |
+| `icon_language.png` | a small blue-and-green globe | đổi ngôn ngữ |
+| `ai_rule.png` | a parchment scroll with three short ink lines | AI mức Luật (L0) |
+| `ai_utility.png` | a bronze balance scale | AI mức Utility (L1) |
+| `ai_rl.png` | a pink brain with small cyan sparkles | AI mức RL (L2) |
+| `icon_debug.png` | a magnifying glass with a brass handle | bật lớp phủ debug AI |
+
+---
+
+## I. Ô sáng và nền menu (2 ảnh) – cùng chat cảnh
+
+| File | Khung ChatGPT | Sau xử lý | Prompt (gửi sau thiết lập) |
+|---|---|---|---|
+| `hex_highlight.png` | 1024 × 1024 | 48 × 56 | `Create tile: hex_highlight.png — ONLY the outline of the SAME pointy-top hexagon as the attached hex_tile: a 2-pixel white border, completely transparent inside and outside. It is tinted green / red in code to show valid and invalid drop cells.` (đính kèm `hex_tile.png` đã duyệt) |
+| `menu_bg.png` | 1536 × 1024 (ngang) | 960 × 540 | `Create background: menu_bg.png — a wide landscape fantasy scene at dusk: a castle on a far hill, a winding dirt road, six faction banners on poles along the road (royal blue, leaf green, dark purple, red-orange, warm brown, steel grey), a few hexagonal stone tiles set in the foreground grass. Keep the left 40% of the image calm and low-detail (open sky and grass) because the menu buttons are drawn there. Muted colors.` |
+
+---
+
+## J. Hiệu ứng kỹ năng bổ sung (15 ảnh) – chat cảnh, mẫu tin như G
+
+Vẫn vẽ **trắng/sáng** để code tô màu, trừ dòng ghi "keep colors".
+
+| File | Sau xử lý | Mô tả (EN) | Dùng cho |
+|---|---|---|---|
+| `fx_bomb.png` | 16 × 16 | a round black bomb with a short lit fuse (keep these colors) | Thợ Mìn Lùn, Pháo Thủ (thay `fx_bolt` tô đen) |
+| `fx_explosion.png` | 32 × 32 | a round explosion burst: yellow core, orange flames, dark grey smoke puffs at the edge (keep these colors) | bom, pháo, Pháp Sư Cung Đình nổ vùng |
+| `fx_lightning.png` | 32 × 16 | a jagged white lightning bolt going from left to right | Cung Bão nảy đòn, Vua Tử Linh (tô xanh ma) |
+| `fx_wave.png` | 32 × 16 | a flat, wide white crescent energy wave moving to the right | Thợ Rèn Rune sóng hàng, Du Hiệp Tiên mũi tên xuyên |
+| `fx_ring.png` | 48 × 48 | a flat white shockwave ring seen from a three-quarter top view (a wide ellipse), 2 pixels thick, empty center | Vua Sư Tử gầm, Pháp Sư Thú Tộc, Rồng Cổ Đại |
+| `fx_claw.png` | 32 × 32 | three parallel white diagonal claw scratches | Báo Đen, Người Sói, Ma Cà Rồng, Rồng Bóng Đêm |
+| `fx_vines.png` | 32 × 32 | thorny green vines coiling up from the ground (keep green) | Đại Tư Tế Rừng trói, Người Cây mọc rễ |
+| `fx_rune.png` | 24 × 24 | a white circular rune sigil with simple geometric marks (no letters) | Thầy Rune, Thợ Rèn Rune |
+| `fx_poison.png` | 16 × 16 | three small green bubbles rising (keep green) | Cung Thủ Xương |
+| `fx_lifesteal.png` | 16 × 16 | a small red blood drop with a white highlight (keep red) | Chiến Binh Xương, Ma Cà Rồng, Kiếm Phép |
+| `fx_taunt.png` | 16 × 16 | a red cross-shaped anger vein mark, like in anime (keep red) | Hiệp Sĩ Khiên khiêu khích |
+| `fx_slow.png` | 16 × 16 | a small white downward double chevron | làm chậm |
+| `fx_sparkle.png` | 16 × 16 | a white four-pointed sparkle star | ghép đồ, lên sao |
+| `fx_levelup.png` | 32 × 48 | a vertical beam of white light rising from the ground with a few small sparkles | lên cấp, lên sao |
+| `fx_loot_orb.png` | 24 × 24 | a round glowing orb, white with a light-grey inner ring and a small highlight (tinted grey / blue / gold by rarity in code) | quả cầu rơi đồ vòng PvE |
+
+---
+
+## K. Avatar người chơi (8 ảnh, 32 × 32) – chat mới
+
+Dùng ở danh sách 8 người cột phải (C5) và màn kết quả. Bot dùng chung bộ này.
+
+### Thiết lập style – avatar
+```text
+I'm making player portrait avatars for a 2D pixel-art fantasy auto-battler game. Every image I ask for next must follow these rules EXACTLY:
+- Authentic low-resolution pixel art, as if drawn on a 32x32 pixel grid and scaled up with nearest-neighbor: crisp square pixels, NO anti-aliasing, NO gradients, NO blur, NO glow.
+- Head-and-shoulders bust, three-quarter view facing RIGHT, centered, filling about 90% of the canvas.
+- 1-pixel dark navy outline, at most about 12 colors, simple 2-tone shading, light from the top-left.
+- Each avatar has ONE strong dominant color so 8 players are easy to tell apart in a small list.
+- Square 1024x1024, TRANSPARENT background. No frame, no circle badge, no text, no watermark.
+Reply "OK" and wait. One avatar per message.
+```
+
+Mẫu tin: `Create avatar: <file> — <mô tả>`
+
+| File | Mô tả (EN) |
+|---|---|
+| `avatar_knight.png` | a young human commander in a blue helmet with a gold crest (dominant blue) |
+| `avatar_elf.png` | an elf queen with long blond hair, a silver circlet and a green hood (dominant green) |
+| `avatar_necro.png` | a hooded necromancer, face in shadow, glowing ghost-green eyes, dark purple hood (dominant purple) |
+| `avatar_dragon.png` | a red-scaled dragonkin warlord with swept-back horns (dominant red) |
+| `avatar_beast.png` | a tiger-folk chieftain with orange fur and white war paint (dominant orange) |
+| `avatar_dwarf.png` | a dwarf king with a long braided white beard and a small iron crown (dominant grey) |
+| `avatar_witch.png` | a young witch with a wide pink pointed hat and a cheeky smile (dominant pink) |
+| `avatar_captain.png` | a one-eyed mercenary captain with a brown tricorn hat and a gold earring (dominant brown and gold) |
+
+---
+
+## L. Icon ứng dụng (2 ảnh) – chat cảnh
+
+Công cụ xuất vào `Store/` (không vào `Assets/`). `app_icon` cần cho bản APK (C8). `feature_graphic` chỉ cần khi quay lại làm Google Play.
+
+| File | Khung ChatGPT | Sau xử lý | Prompt (gửi sau thiết lập) |
+|---|---|---|---|
+| `app_icon.png` | 1024 × 1024 | 128 × 128, phóng ×4 = 512 × 512 | `Create app icon: app_icon.png — a square game app icon with a FULL-BLEED opaque background (no transparency, no rounded corners): a knight's helmet with a blue plume and a round gold-rimmed blue shield in front of it, on a dark green background of hexagon floor tiles, warm rim light from the top-left. Big bold shapes that read clearly at 128x128 pixels. No text.` |
+| `feature_graphic.png` | 1536 × 1024 (ngang) | 512 × 250, phóng ×2 = 1024 × 500 | `Create banner: feature_graphic.png — this one is the exception: characters ARE allowed. A wide battle scene on a hexagon stone battlefield at dusk: a blue knight with a round shield, a green elf archer, a skeleton warrior, a chubby orange baby dragon and a dwarf holding a bomb charging from the left toward a huge mossy stone golem on the right. Keep all important content inside the middle horizontal band: the top 15% and bottom 15% will be cropped. No text.` |
+
+---
+
+## M. Icon kỹ năng (30 ảnh, 24 × 24) – chat icon, làm nếu kịp
+
+Dùng trong bảng thông tin tướng khi chạm giữ (C2) và ảnh báo cáo. Tên file `ability_<id tướng>.png`. Mẫu tin `Create icon: <file> — <mô tả>`; quá rối thì gửi `Simplify: fewer details, thicker shapes, it must read at 24x24 pixels.`
+
+| File | Mô tả (EN) |
+|---|---|
+| `ability_shield_knight.png` | a blue shield with a small red anger mark above it |
+| `ability_royal_archer.png` | three arrows flying to the right in a fan |
+| `ability_sprite.png` | a green leaf with a small pink heart on it |
+| `ability_skeleton.png` | a rusty hand axe with a red drop on the blade |
+| `ability_whelp.png` | a small orange fireball |
+| `ability_panther.png` | a black claw with a yellow spark at the tips |
+| `ability_dwarf_guard.png` | a square iron shield with a glowing white edge |
+| `ability_saboteur.png` | a black bomb with a lit fuse |
+| `ability_court_mage.png` | a blue magic orb bursting outward |
+| `ability_elf_ranger.png` | a long arrow with a green light trail going right |
+| `ability_treant.png` | thick brown roots with a green plus sign above |
+| `ability_bone_archer.png` | a bone arrow dripping green poison |
+| `ability_drake_knight.png` | a red dragon-head shield with a yellow stun star |
+| `ability_werewolf.png` | a howling grey wolf head in front of a full moon |
+| `ability_rune_priest.png` | a cyan glowing rune stone inside a shield outline |
+| `ability_gladiator.png` | a spiked mace with small yellow stun stars |
+| `ability_night_blade.png` | two crossed crescent-shaped silver daggers |
+| `ability_vampire.png` | two white fangs with a red drop |
+| `ability_dragonborn.png` | a fist wrapped in orange flames |
+| `ability_fox_archer.png` | several arrows raining down diagonally |
+| `ability_shaman.png` | a small blue spirit wisp shaped like a wolf |
+| `ability_high_priestess.png` | a golden sun with a green plus sign in the middle |
+| `ability_death_knight.png` | a dark greatsword with a purple crescent slash |
+| `ability_lich.png` | a ghost-green lightning bolt zig-zagging |
+| `ability_shadow_drake.png` | a dark purple wing with magenta claw marks |
+| `ability_runesmith.png` | a forge hammer sending out an orange rune wave |
+| `ability_archdruid.png` | green thorny vines forming a circle |
+| `ability_elder_dragon.png` | a glowing white pearl held in a golden claw |
+| `ability_lion_king.png` | a roaring golden lion head with yellow sound-wave arcs |
+| `ability_gunner.png` | a brass cannon firing with a small explosion |
 
 ---
 
