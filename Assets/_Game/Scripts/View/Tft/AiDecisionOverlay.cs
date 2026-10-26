@@ -7,9 +7,11 @@ namespace Game.View.Tft
     /// <summary>Presentation-only view of explainable brain decisions recorded in the combat log.</summary>
     public sealed class AiDecisionOverlay : MonoBehaviour
     {
-        private sealed class Marker { public CombatUnitView Source; public CombatUnitView Target; public LineRenderer Line; public TextMesh Label; }
+        private sealed class Marker { public CombatUnitView Source; public CombatUnitView Target; public LineRenderer Line; public TextMesh Label; public int Mode; }
         private readonly Dictionary<int, Marker> _markers = new Dictionary<int, Marker>();
         public bool Visible { get; private set; }
+
+        private void Awake() => Localization.Changed += RefreshLanguage;
 
         public void SetVisible(bool visible)
         {
@@ -47,7 +49,7 @@ namespace Game.View.Tft
             label.color = Color.white;
             label.GetComponent<MeshRenderer>().sortingOrder = 71;
 
-            var marker = new Marker { Source = source, Target = target, Line = line, Label = label };
+            var marker = new Marker { Source = source, Target = target, Line = line, Label = label, Mode = mode };
             _markers.Add(source.Uid, marker);
             SetMarkerVisible(marker, Visible);
             Position(marker);
@@ -85,13 +87,16 @@ namespace Game.View.Tft
 
         private static string ModeLabel(int mode)
         {
+            bool vi = Localization.Language == GameLanguage.Vietnamese;
             switch ((BrainMode)mode)
             {
-                case BrainMode.Retreat: return "Retreat";
-                case BrainMode.Support: return "Support";
-                default: return "Engage";
+                case BrainMode.Retreat: return vi ? "Rút lui" : "Retreat";
+                case BrainMode.Support: return vi ? "Hỗ trợ" : "Support";
+                default: return vi ? "Giao chiến" : "Engage";
             }
         }
+
+        private void RefreshLanguage() { foreach (var marker in _markers.Values) if (marker.Label != null) marker.Label.text=ModeLabel(marker.Mode); }
 
         private static void SetMarkerVisible(Marker marker, bool visible)
         {
@@ -106,6 +111,6 @@ namespace Game.View.Tft
             _markers.Remove(sourceUid);
         }
 
-        private void OnDestroy() => Clear();
+        private void OnDestroy() { Localization.Changed -= RefreshLanguage; Clear(); }
     }
 }

@@ -411,3 +411,7 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - Menu chính có thêm **Cẩm nang** gồm hướng dẫn chơi, danh sách tướng/trang bị/tộc-hệ sinh trực tiếp từ `TftCatalog.Default`; không sao chép số liệu luật sang View.
 - HUD có nút **Tạm dừng**. Cả đồng hồ chuẩn bị, timeline phát lại và animation đơn vị dừng bằng `CombatPlayer.DeltaTime`; “Lưu và rời” quay về menu nhưng giữ journal offline để tiếp tục ván.
 - Menu/cài đặt/cẩm nang/tạm dừng/HUD/danh sách người chơi/kết quả dùng breakpoint `ScreenLayout.Compact`/portrait. C9.6 render matrix vẫn chưa hoàn tất; lượt này chỉ xác nhận compile assembly `Game.View` sạch.
+
+# 2026-10-26 — Đồng bộ tiếng Việt / English cho TFT (Codex, VIEW)
+- `TftMenuScreen`, `TftGuideScreen`, `TftPauseScreen`, `TftMatchHud` và điều khiển `CombatPlayer` lắng nghe `Localization.Changed`, nên đổi ngôn ngữ cập nhật ngay cả các object uGUI đã dựng từ lúc mở scene.
+- Cẩm nang không còn hiện ID nội bộ: tên tướng/trang bị/tộc-hệ và mô tả lấy từ `Localization`; vai trò và nhãn chỉ số có bản Việt/Anh phù hợp.

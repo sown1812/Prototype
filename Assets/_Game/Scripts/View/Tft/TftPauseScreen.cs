@@ -9,6 +9,8 @@ namespace Game.View.Tft
     {
         private RectTransform _root, _panel, _confirm;
         private Action _resume, _quit;
+        private Text _pauseTitle, _saveHint, _confirmTitle, _confirmHint;
+        private Button _resumeButton, _quitButton, _confirmButton, _cancelButton;
 
         public void Build(Transform parent, Action resume, Action quit)
         {
@@ -17,18 +19,27 @@ namespace Game.View.Tft
             Ui.Image("Scrim", _root, new Color(0,0,0,.8f)).rectTransform.Stretch();
             _panel = Ui.ParchmentPanel("PausePanel", _root).rectTransform;
             var layout = _panel.gameObject.AddComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(40,40,34,34); layout.spacing = 16; layout.childControlHeight = true; layout.childForceExpandHeight = false;
-            AddLabel(_panel, L("TẠM DỪNG", "PAUSED"), 36, 72);
-            AddLabel(_panel, L("Ván đấu đã được lưu tự động.", "Your match is saved automatically."), 19, 48);
-            AddButton(_panel, "Resume", L("TIẾP TỤC", "RESUME"), Ui.Accent, () => _resume?.Invoke());
-            AddButton(_panel, "Quit", L("VỀ MENU CHÍNH", "RETURN TO MENU"), Ui.Secondary, () => _confirm.gameObject.SetActive(true));
+            _pauseTitle=AddLabel(_panel, "", 36, 72); _saveHint=AddLabel(_panel, "", 19, 48);
+            _resumeButton=AddButton(_panel, "Resume", "", Ui.Accent, () => _resume?.Invoke());
+            _quitButton=AddButton(_panel, "Quit", "", Ui.Secondary, () => _confirm.gameObject.SetActive(true));
 
             _confirm = Ui.ParchmentPanel("Confirm", _root).rectTransform;
             var confirmLayout = _confirm.gameObject.AddComponent<VerticalLayoutGroup>(); confirmLayout.padding = new RectOffset(34,34,30,30); confirmLayout.spacing = 14; confirmLayout.childControlHeight = true; confirmLayout.childForceExpandHeight = false;
-            AddLabel(_confirm, L("Rời ván đấu?", "Leave the match?"), 30, 62);
-            AddLabel(_confirm, L("Bạn có thể tiếp tục ván này từ menu chính.", "You can continue this match from the main menu."), 18, 62);
-            AddButton(_confirm, "Confirm", L("LƯU VÀ RỜI", "SAVE & LEAVE"), Ui.Bad, () => _quit?.Invoke());
-            AddButton(_confirm, "Cancel", L("Ở LẠI", "STAY"), Ui.Secondary, () => _confirm.gameObject.SetActive(false));
+            _confirmTitle=AddLabel(_confirm, "", 30, 62); _confirmHint=AddLabel(_confirm, "", 18, 62);
+            _confirmButton=AddButton(_confirm, "Confirm", "", Ui.Bad, () => _quit?.Invoke());
+            _cancelButton=AddButton(_confirm, "Cancel", "", Ui.Secondary, () => _confirm.gameObject.SetActive(false));
+            Localization.Changed += RefreshLanguage; RefreshLanguage();
             ApplyLayout(); _confirm.gameObject.SetActive(false); _root.gameObject.SetActive(false);
+        }
+
+        private void OnDestroy() => Localization.Changed -= RefreshLanguage;
+        private void RefreshLanguage()
+        {
+            if (_pauseTitle == null) return;
+            _pauseTitle.text=L("TẠM DỪNG","PAUSED"); _saveHint.text=L("Ván đấu đã được lưu tự động.","Your match is saved automatically.");
+            _resumeButton.SetLabel(L("TIẾP TỤC","RESUME")); _quitButton.SetLabel(L("VỀ MENU CHÍNH","RETURN TO MENU"));
+            _confirmTitle.text=L("Rời ván đấu?","Leave the match?"); _confirmHint.text=L("Bạn có thể tiếp tục ván này từ menu chính.","You can continue this match from the main menu.");
+            _confirmButton.SetLabel(L("LƯU VÀ RỜI","SAVE & LEAVE")); _cancelButton.SetLabel(L("Ở LẠI","STAY"));
         }
 
         public void Show(bool visible)
@@ -43,8 +54,8 @@ namespace Game.View.Tft
             Anchor(_confirm, compact ? new Vector2(.2f,.15f) : new Vector2(.32f,.2f), compact ? new Vector2(.8f,.85f) : new Vector2(.68f,.8f));
         }
         private static void Anchor(RectTransform rect, Vector2 min, Vector2 max) { rect.anchorMin=min; rect.anchorMax=max; rect.offsetMin=rect.offsetMax=Vector2.zero; }
-        private static void AddButton(Transform parent, string name, string label, Color color, Action action) { var b=Ui.Button(name,parent,label,color,action); var e=b.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=64; }
-        private static void AddLabel(Transform parent, string label, int size, float height) { var t=Ui.Text("Label",parent,label,size,Ui.Dark); var e=t.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=height; }
+        private static Button AddButton(Transform parent, string name, string label, Color color, Action action) { var b=Ui.Button(name,parent,label,color,action); var e=b.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=64; return b; }
+        private static Text AddLabel(Transform parent, string label, int size, float height) { var t=Ui.Text("Label",parent,label,size,Ui.Dark); var e=t.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=height; return t; }
         private static string L(string vi, string en) => Localization.Language == GameLanguage.Vietnamese ? vi : en;
     }
 }

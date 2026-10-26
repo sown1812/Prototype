@@ -19,10 +19,11 @@ namespace Game.View.Tft
         private RectTransform _root, _top, _players, _watch, _result;
         private Text _round, _timer, _watchText, _resultTitle;
         private Image _timerFill;
-        private Button _ready, _pauseButton;
+        private Button _ready, _pauseButton, _ownButton, _replayButton, _menuButton;
         private readonly List<PlayerRow> _rows = new List<PlayerRow>();
         private Action<int> _view;
         private Action _readyAction, _own, _replay, _menu, _pause;
+        private TftMatch _resultMatch;
 
         private sealed class PlayerRow { public Button Button; public Image Panel, Hp; public Text Avatar, Name, HpText, Streak; }
 
@@ -48,11 +49,20 @@ namespace Game.View.Tft
             _watch = Ui.Rect("SpectatorBanner", _root); _watch.anchorMin = new Vector2(.3f,.84f); _watch.anchorMax = new Vector2(.72f,.9f); _watch.offsetMin = _watch.offsetMax = Vector2.zero;
             Ui.WoodSurface("WatchPanel", _watch).rectTransform.Stretch();
             _watchText = Ui.Text("Label", _watch, "", 22, Color.white); _watchText.rectTransform.anchorMin = Vector2.zero; _watchText.rectTransform.anchorMax = new Vector2(.72f,1); _watchText.rectTransform.offsetMin = _watchText.rectTransform.offsetMax = Vector2.zero;
-            var ownButton = Ui.Button("OwnBoard", _watch, L("Về bàn mình", "My board"), Ui.Secondary, () => _own?.Invoke()); ownButton.GetComponent<RectTransform>().anchorMin = new Vector2(.72f,.1f); ownButton.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.9f); ownButton.GetComponent<RectTransform>().offsetMin = ownButton.GetComponent<RectTransform>().offsetMax = Vector2.zero;
+            _ownButton = Ui.Button("OwnBoard", _watch, "", Ui.Secondary, () => _own?.Invoke()); _ownButton.GetComponent<RectTransform>().anchorMin = new Vector2(.72f,.1f); _ownButton.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.9f); _ownButton.GetComponent<RectTransform>().offsetMin = _ownButton.GetComponent<RectTransform>().offsetMax = Vector2.zero;
 
             BuildResult();
+            Localization.Changed += RefreshLanguage; RefreshLanguage();
             ApplyLayout();
             SetMode(false, false, false);
+        }
+
+        private void OnDestroy() => Localization.Changed -= RefreshLanguage;
+        private void RefreshLanguage()
+        {
+            if(_ready!=null)_ready.SetLabel(L("SẴN SÀNG","READY")); if(_ownButton!=null)_ownButton.SetLabel(L("Về bàn mình","My board"));
+            if(_replayButton!=null)_replayButton.SetLabel(L("CHƠI LẠI","PLAY AGAIN")); if(_menuButton!=null)_menuButton.SetLabel(L("VỀ MENU","MENU"));
+            if(_resultMatch!=null && _result!=null && _result.gameObject.activeSelf) ShowResult(_resultMatch);
         }
 
         private void ApplyLayout()
@@ -90,6 +100,7 @@ namespace Game.View.Tft
 
         public void ShowResult(TftMatch match)
         {
+            _resultMatch=match;
             SetMode(false, false, true);
             int place = match.PlayerById(0).Placement;
             _resultTitle.text = place == 1 ? L("CHIẾN THẮNG", "VICTORY") : string.Format(L("BẠN VỀ HẠNG {0}", "YOU PLACED #{0}"), place);
@@ -153,8 +164,8 @@ namespace Game.View.Tft
             _resultTitle = Ui.Text("Title", panel, "", 38, Ui.Dark); _resultTitle.rectTransform.anchorMin = new Vector2(.05f,.87f); _resultTitle.rectTransform.anchorMax = new Vector2(.95f,.98f); _resultTitle.rectTransform.offsetMin = _resultTitle.rectTransform.offsetMax = Vector2.zero; Ui.Emphasize(_resultTitle);
             var podium = Ui.Text("Podium", panel, "🥈      🥇      🥉", 42, Ui.Gold); podium.rectTransform.anchorMin = new Vector2(.1f,.76f); podium.rectTransform.anchorMax = new Vector2(.9f,.87f); podium.rectTransform.offsetMin = podium.rectTransform.offsetMax = Vector2.zero;
             var list = Ui.Rect("Standings", panel); list.anchorMin = new Vector2(.06f,.15f); list.anchorMax = new Vector2(.94f,.75f); list.offsetMin = list.offsetMax = Vector2.zero; var v = list.gameObject.AddComponent<VerticalLayoutGroup>(); v.spacing=5; v.childControlHeight=true; v.childForceExpandHeight=true;
-            var replay = Ui.Button("Replay", panel, L("CHƠI LẠI", "PLAY AGAIN"), Ui.Accent, () => _replay?.Invoke()); replay.GetComponent<RectTransform>().anchorMin = new Vector2(.12f,.04f); replay.GetComponent<RectTransform>().anchorMax = new Vector2(.48f,.13f); replay.GetComponent<RectTransform>().offsetMin = replay.GetComponent<RectTransform>().offsetMax = Vector2.zero;
-            var menu = Ui.Button("Menu", panel, L("VỀ MENU", "MENU"), Ui.Secondary, () => _menu?.Invoke()); menu.GetComponent<RectTransform>().anchorMin = new Vector2(.52f,.04f); menu.GetComponent<RectTransform>().anchorMax = new Vector2(.88f,.13f); menu.GetComponent<RectTransform>().offsetMin = menu.GetComponent<RectTransform>().offsetMax = Vector2.zero;
+            _replayButton = Ui.Button("Replay", panel, "", Ui.Accent, () => _replay?.Invoke()); _replayButton.GetComponent<RectTransform>().anchorMin = new Vector2(.12f,.04f); _replayButton.GetComponent<RectTransform>().anchorMax = new Vector2(.48f,.13f); _replayButton.GetComponent<RectTransform>().offsetMin = _replayButton.GetComponent<RectTransform>().offsetMax = Vector2.zero;
+            _menuButton = Ui.Button("Menu", panel, "", Ui.Secondary, () => _menu?.Invoke()); _menuButton.GetComponent<RectTransform>().anchorMin = new Vector2(.52f,.04f); _menuButton.GetComponent<RectTransform>().anchorMax = new Vector2(.88f,.13f); _menuButton.GetComponent<RectTransform>().offsetMin = _menuButton.GetComponent<RectTransform>().offsetMax = Vector2.zero;
         }
         private static string L(string vi, string en) => Localization.Language == GameLanguage.Vietnamese ? vi : en;
     }

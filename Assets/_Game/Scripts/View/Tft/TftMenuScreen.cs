@@ -33,6 +33,8 @@ namespace Game.View.Tft
         private Action _continue;
         private Button _continueButton;
         private Button _avatarButton;
+        private Button _playButton, _guideButton, _settingsButton, _languageButton, _settingsClose;
+        private Text _titleLabel, _difficultyLabel, _brainLabel, _settingsTitle, _volumeLabel, _speedLabel, _timerLabel;
         private static readonly string[] Avatars = { "knight", "elf", "necro", "dragon", "beast", "dwarf", "witch", "captain" };
 
         public void Build(Transform parent, Action play, Action continueMatch = null)
@@ -59,36 +61,39 @@ namespace Game.View.Tft
             layout.padding = new RectOffset(36, 36, 28, 28); layout.spacing = 12;
             layout.childControlHeight = true; layout.childForceExpandHeight = false;
 
-            Label(_panel, L("ĐẤU TRƯỜNG CHIẾN THUẬT", "TACTICS ARENA"), 36, 70, true);
+            _titleLabel=Label(_panel, "", 36, 70, true);
             _continueButton = Ui.Button("ContinueOffline", _panel, L("TIẾP TỤC VÁN", "CONTINUE MATCH"), new Color(.55f,.38f,.12f), () => _continue?.Invoke());
             Height(_continueButton.gameObject, 64);
-            Label(_panel, L("Độ khó bot", "Bot difficulty"), 23, 34, true);
+            _difficultyLabel=Label(_panel, "", 23, 34, true);
             var difficultyRow = Row(_panel, 74);
             _difficulty[0] = Choice(difficultyRow, L("Dễ", "Easy"), () => SelectDifficulty(BotDifficulty.Easy));
             _difficulty[1] = Choice(difficultyRow, L("Thường", "Normal"), () => SelectDifficulty(BotDifficulty.Normal));
             _difficulty[2] = Choice(difficultyRow, L("Khó", "Hard"), () => SelectDifficulty(BotDifficulty.Hard));
             _difficultyHint = Label(_panel, "", 18, 42, false);
 
-            Label(_panel, L("AI tướng", "Champion AI"), 23, 34, true);
+            _brainLabel=Label(_panel, "", 23, 34, true);
             var brainRow = Row(_panel, 74);
             _brain[0] = Choice(brainRow, "⚙  " + L("Luật", "Rules"), () => SelectBrain(BrainKind.Rule));
             _brain[1] = Choice(brainRow, "◆  Utility", () => SelectBrain(BrainKind.Utility));
             _brain[2] = Choice(brainRow, "✦  RL", () => SelectBrain(BrainKind.Rl));
             _brainHint = Label(_panel, "", 18, 42, false);
 
-            var playButton = Ui.Button("PlayBots", _panel, L("CHƠI VỚI MÁY", "PLAY VS BOTS"), Ui.Accent, () => _play?.Invoke());
-            Height(playButton.gameObject, 72);
+            _playButton = Ui.Button("PlayBots", _panel, "", Ui.Accent, () => _play?.Invoke());
+            Height(_playButton.gameObject, 72);
             var lower = Row(_panel, 58);
-            Choice(lower, L("Cẩm nang", "Guide"), () => _guide.Show());
-            Choice(lower, L("Cài đặt", "Settings"), () => _settings.gameObject.SetActive(true));
-            var language = Ui.Button("Language", _panel, Localization.Language == GameLanguage.Vietnamese ? "English" : "Tiếng Việt", Ui.Secondary, ToggleLanguage);
-            Height(language.gameObject, 52);
+            _guideButton=Choice(lower, "", () => _guide.Show());
+            _settingsButton=Choice(lower, "", () => _settings.gameObject.SetActive(true));
+            _languageButton = Ui.Button("Language", _panel, "", Ui.Secondary, ToggleLanguage);
+            Height(_languageButton.gameObject, 52);
 
             BuildSettings();
             _guide = gameObject.AddComponent<TftGuideScreen>(); _guide.Build(_root);
             ApplyLayout();
+            Localization.Changed += Refresh;
             Refresh();
         }
+
+        private void OnDestroy() => Localization.Changed -= Refresh;
 
         public void SetContinueAvailable(bool available) { if (_continueButton != null) _continueButton.gameObject.SetActive(available); }
 
@@ -103,24 +108,24 @@ namespace Game.View.Tft
             var layout = _settingsPanel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(42, 42, 34, 34); layout.spacing = 14;
             layout.childControlHeight = true; layout.childForceExpandHeight = false;
-            Label(_settingsPanel, L("CÀI ĐẶT", "SETTINGS"), 34, 62, true);
+            _settingsTitle=Label(_settingsPanel, "", 34, 62, true);
             _avatarButton = Ui.Button("Avatar", _settingsPanel, "", Ui.Secondary, CycleAvatar); Height(_avatarButton.gameObject, 58);
-            Label(_settingsPanel, L("Âm lượng", "Volume"), 22, 34, true);
+            _volumeLabel=Label(_settingsPanel, "", 22, 34, true);
             var sliderGo = Ui.Rect("Volume", _settingsPanel).gameObject; Height(sliderGo, 44);
             var slider = sliderGo.AddComponent<Slider>();
             var baseImage = Ui.Surface("Track", sliderGo.transform, new Color(.1f, .15f, .16f)); baseImage.rectTransform.Stretch();
             var fill = Ui.Surface("Fill", baseImage.transform, Ui.Accent); fill.rectTransform.Stretch();
             slider.fillRect = fill.rectTransform; slider.targetGraphic = fill; slider.value = AudioListener.volume;
             slider.onValueChanged.AddListener(v => { AudioListener.volume = v; PlayerPrefs.SetFloat("Game.SoundVolume", v); });
-            Label(_settingsPanel, L("Tốc độ phát lại mặc định", "Default replay speed"), 22, 34, true);
+            _speedLabel=Label(_settingsPanel, "", 22, 34, true);
             var speed = Row(_settingsPanel, 58);
             Choice(speed, "×1", () => SaveSpeed(1)); Choice(speed, "×2", () => SaveSpeed(2));
-            Label(_settingsPanel, L("Đồng hồ chuẩn bị", "Preparation timer"), 22, 34, true);
+            _timerLabel=Label(_settingsPanel, "", 22, 34, true);
             var timer = Row(_settingsPanel, 58);
             Choice(timer, "30s", () => SavePrep(30)); Choice(timer, "45s", () => SavePrep(45)); Choice(timer, "∞", () => SavePrep(-1));
             var overlay = Ui.Button("AiOverlay", _settingsPanel, "", Ui.Secondary, () => { AiOverlay = !AiOverlay; PlayerPrefs.SetInt(OverlayKey, AiOverlay ? 1 : 0); Refresh(); });
             Height(overlay.gameObject, 58);
-            var close = Ui.Button("Close", _settingsPanel, L("Xong", "Done"), Ui.Accent, () => _settings.gameObject.SetActive(false)); Height(close.gameObject, 62);
+            _settingsClose = Ui.Button("Close", _settingsPanel, "", Ui.Accent, () => _settings.gameObject.SetActive(false)); Height(_settingsClose.gameObject, 62);
             _settings.gameObject.SetActive(false);
         }
 
@@ -144,6 +149,18 @@ namespace Game.View.Tft
 
         private void Refresh()
         {
+            if (_titleLabel != null) _titleLabel.text=L("ĐẤU TRƯỜNG CHIẾN THUẬT","TACTICS ARENA");
+            if (_continueButton != null) _continueButton.SetLabel(L("TIẾP TỤC VÁN","CONTINUE MATCH"));
+            if (_difficultyLabel != null) _difficultyLabel.text=L("Độ khó bot","Bot difficulty");
+            if (_brainLabel != null) _brainLabel.text=L("AI tướng","Champion AI");
+            string[] difficultyLabels={L("Dễ","Easy"),L("Thường","Normal"),L("Khó","Hard")};
+            for(int i=0;i<3;i++) if(_difficulty[i]!=null)_difficulty[i].SetLabel(difficultyLabels[i]);
+            if(_brain[0]!=null)_brain[0].SetLabel("⚙  "+L("Luật","Rules"));
+            if(_playButton!=null)_playButton.SetLabel(L("CHƠI VỚI MÁY","PLAY VS BOTS"));
+            if(_guideButton!=null)_guideButton.SetLabel(L("Cẩm nang","Guide")); if(_settingsButton!=null)_settingsButton.SetLabel(L("Cài đặt","Settings"));
+            if(_languageButton!=null)_languageButton.SetLabel(Localization.Language==GameLanguage.Vietnamese?"English":"Tiếng Việt");
+            if(_settingsTitle!=null)_settingsTitle.text=L("CÀI ĐẶT","SETTINGS"); if(_volumeLabel!=null)_volumeLabel.text=L("Âm lượng","Volume"); if(_speedLabel!=null)_speedLabel.text=L("Tốc độ phát lại mặc định","Default replay speed"); if(_timerLabel!=null)_timerLabel.text=L("Đồng hồ chuẩn bị","Preparation timer");
+            if(_settingsClose!=null)_settingsClose.SetLabel(L("Xong","Done"));
             for (int i = 0; i < 3; i++) { Ui.Focus(_difficulty[i].targetGraphic, (int)Difficulty == i); Ui.Focus(_brain[i].targetGraphic, (int)Brain == i); }
             if (_difficultyHint != null) _difficultyHint.text = Difficulty == BotDifficulty.Easy ? L("Chơi thư giãn, bot ít tối ưu.", "Relaxed bots with fewer optimizations.") : Difficulty == BotDifficulty.Hard ? L("Bot quản lý vàng và đội hình quyết liệt.", "Bots optimize economy and positioning.") : L("Trải nghiệm cân bằng cho ván đầu.", "A balanced first-match experience.");
             if (_brainHint != null) _brainHint.text = Brain == BrainKind.Rule ? L("L0 – luật cố định", "L0 – fixed rules") : Brain == BrainKind.Utility ? L("L1 – chấm điểm theo vai trò", "L1 – role-based scoring") : L("L2 – học tăng cường", "L2 – reinforcement learning");

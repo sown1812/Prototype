@@ -32,7 +32,7 @@ namespace Game.View.Tft
         private RectTransform _details;
         private Text _opponent, _bannerText;
         private Text _detailsText;
-        private Button _aiButton;
+        private Button _aiButton, _skipButton, _detailButton;
         private bool _showAiButton;
         private string _reward;
         private bool _bannerShown;
@@ -69,7 +69,10 @@ namespace Game.View.Tft
             _aiOverlay = GetComponent<AiDecisionOverlay>();
             if (_aiOverlay == null) _aiOverlay = gameObject.AddComponent<AiDecisionOverlay>();
             BuildHud();
+            Localization.Changed += RefreshLanguage;
         }
+
+        private void OnDestroy() => Localization.Changed -= RefreshLanguage;
 
         private void BuildHud()
         {
@@ -80,19 +83,27 @@ namespace Game.View.Tft
             var layoutGroup = _controls.gameObject.AddComponent<HorizontalLayoutGroup>(); layoutGroup.padding=new RectOffset(8,8,7,7); layoutGroup.spacing=7; layoutGroup.childControlWidth=true; layoutGroup.childForceExpandWidth=true;
             Ui.Button("Speed1", _controls, "×1", Ui.Secondary, () => SetSpeed(1));
             Ui.Button("Speed2", _controls, "×2", Ui.Secondary, () => SetSpeed(2));
-            Ui.Button("Skip", _controls, Localization.Get("tut_skip"), Ui.Secondary, Skip);
+            _skipButton=Ui.Button("Skip", _controls, Localization.Get("tut_skip"), Ui.Secondary, Skip);
             _aiButton = Ui.Button("Ai", _controls, "AI", Ui.Accent, () => { if (_aiOverlay != null) { _aiOverlay.Toggle(); RefreshAiLabel(); } });
             _opponent = Ui.Text("Opponent", safe, "", 24, Color.white); _opponent.rectTransform.Place(.5f,1f,new Vector2(-100,-174),new Vector2(560,44)); Ui.Stroke(_opponent);
             _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.5f,.5f,new Vector2(-100,0),new Vector2(640,130));
             Ui.Surface("Banner", _banner, new Color(.08f,.35f,.29f,.97f)).rectTransform.Stretch();
             _bannerText=Ui.Text("Label",_banner,"",34,Color.white); _bannerText.rectTransform.Stretch(); Ui.Emphasize(_bannerText);
-            var detailButton=Ui.Button("Details",_banner,Localization.Language==GameLanguage.Vietnamese?"Chi tiết":"Details",Ui.Secondary,ToggleDetails);
-            detailButton.GetComponent<RectTransform>().anchorMin=new Vector2(.78f,.08f);detailButton.GetComponent<RectTransform>().anchorMax=new Vector2(.98f,.4f);detailButton.GetComponent<RectTransform>().offsetMin=detailButton.GetComponent<RectTransform>().offsetMax=Vector2.zero;
+            _detailButton=Ui.Button("Details",_banner,"",Ui.Secondary,ToggleDetails);
+            _detailButton.GetComponent<RectTransform>().anchorMin=new Vector2(.78f,.08f);_detailButton.GetComponent<RectTransform>().anchorMax=new Vector2(.98f,.4f);_detailButton.GetComponent<RectTransform>().offsetMin=_detailButton.GetComponent<RectTransform>().offsetMax=Vector2.zero;
             _details=Ui.Rect("CombatDetails",safe);_details.Place(.5f,.5f,new Vector2(-100,0),new Vector2(820,640));Ui.ParchmentPanel("Panel",_details).rectTransform.Stretch();
             _detailsText=Ui.Text("Text",_details,"",20,Ui.Dark,TextAnchor.UpperLeft);_detailsText.rectTransform.Stretch();_detailsText.rectTransform.offsetMin=new Vector2(34,30);_detailsText.rectTransform.offsetMax=new Vector2(-34,-30);
             Ui.Button("Close",_details,"×",Ui.Secondary,()=>_details.gameObject.SetActive(false)).GetComponent<RectTransform>().Place(1,1,new Vector2(-18,-18),new Vector2(58,58));
             _details.gameObject.SetActive(false);
             _controls.gameObject.SetActive(false); _opponent.gameObject.SetActive(false); _banner.gameObject.SetActive(false);
+            RefreshLanguage();
+        }
+
+        private void RefreshLanguage()
+        {
+            if(_skipButton!=null)_skipButton.SetLabel(Localization.Get("tut_skip"));
+            if(_detailButton!=null)_detailButton.SetLabel(Localization.Language==GameLanguage.Vietnamese?"Chi tiết":"Details");
+            RefreshAiLabel();
         }
 
         public void ConfigureHud(bool showAi, bool overlayDefault, string opponent, string reward = null)

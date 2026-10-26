@@ -11,6 +11,7 @@ namespace Game.View.Tft
     {
         private RectTransform _root, _panel, _content;
         private Text _title;
+        private readonly Button[] _tabs = new Button[4];
         private int _tab;
 
         public void Build(Transform parent)
@@ -27,8 +28,7 @@ namespace Game.View.Tft
 
             var tabs = Ui.Rect("Tabs", _panel); tabs.anchorMin = new Vector2(.04f, .78f); tabs.anchorMax = new Vector2(.96f, .87f); tabs.offsetMin = tabs.offsetMax = Vector2.zero;
             var row = tabs.gameObject.AddComponent<HorizontalLayoutGroup>(); row.spacing = 8; row.childControlWidth = true; row.childForceExpandWidth = true;
-            AddTab(tabs, 0, L("Cách chơi", "How to play")); AddTab(tabs, 1, L("Tướng", "Champions"));
-            AddTab(tabs, 2, L("Trang bị", "Items")); AddTab(tabs, 3, L("Tộc / Hệ", "Traits"));
+            AddTab(tabs, 0); AddTab(tabs, 1); AddTab(tabs, 2); AddTab(tabs, 3);
 
             var viewport = Ui.Rect("Viewport", _panel); viewport.anchorMin = new Vector2(.04f, .05f); viewport.anchorMax = new Vector2(.96f, .76f); viewport.offsetMin = viewport.offsetMax = Vector2.zero;
             viewport.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, .035f); viewport.gameObject.AddComponent<Mask>().showMaskGraphic = false;
@@ -36,13 +36,22 @@ namespace Game.View.Tft
             var vertical = _content.gameObject.AddComponent<VerticalLayoutGroup>(); vertical.padding = new RectOffset(16, 16, 14, 14); vertical.spacing = 8; vertical.childControlHeight = true; vertical.childForceExpandHeight = false;
             var fitter = _content.gameObject.AddComponent<ContentSizeFitter>(); fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var scroll = viewport.gameObject.AddComponent<ScrollRect>(); scroll.viewport = viewport; scroll.content = _content; scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped;
-            ApplyLayout(); ShowTab(0); _root.gameObject.SetActive(false);
+            ApplyLayout(); Localization.Changed += RefreshLanguage; RefreshLanguage(); _root.gameObject.SetActive(false);
         }
+
+        private void OnDestroy() => Localization.Changed -= RefreshLanguage;
 
         public void Show() { ApplyLayout(); ShowTab(_tab); _root.gameObject.SetActive(true); _root.SetAsLastSibling(); }
         public void Hide() { if (_root != null) _root.gameObject.SetActive(false); }
 
-        private void AddTab(Transform parent, int tab, string label) => Ui.Button("Tab" + tab, parent, label, Ui.Secondary, () => ShowTab(tab));
+        private void AddTab(Transform parent, int tab) => _tabs[tab] = Ui.Button("Tab" + tab, parent, "", Ui.Secondary, () => ShowTab(tab));
+
+        private void RefreshLanguage()
+        {
+            string[] labels = { L("Cách chơi", "How to play"), L("Tướng", "Champions"), L("Trang bị", "Items"), L("Tộc / Hệ", "Traits") };
+            for (int i = 0; i < _tabs.Length; i++) if (_tabs[i] != null) _tabs[i].SetLabel(labels[i]);
+            ShowTab(_tab);
+        }
 
         private void ShowTab(int tab)
         {
@@ -62,14 +71,19 @@ namespace Game.View.Tft
             AddSection(L("5. Giao tranh", "5. Combat"), L("Tướng tự chiến đấu. Vị trí, tầm đánh và vai trò quyết định mục tiêu và khả năng sống sót.", "Champions fight automatically. Position, range, and role decide targeting and survival."));
         }
 
-        private void AddChampion(ChampionDef d) => AddCard(d.Id, $"{d.Cost}g  ·  {string.Join(" + ", d.TraitIds)}  ·  {d.Role}\nHP {d.MaxHp}   AD {d.Attack}   ARM {d.Armor}   MR {d.MagicResist}   Range {d.Range}", TftPlaceholderArt.Champion(d));
+        private void AddChampion(ChampionDef d) => AddCard(Localization.Get("champ." + d.Id), $"{d.Cost} {L("vàng", "gold")}  ·  {string.Join(" + ", d.TraitIds.Select(x => Localization.Get("trait." + x)))}  ·  {RoleName(d.Role)}\n{L("Máu", "HP")} {d.MaxHp}   {L("Công", "AD")} {d.Attack}   {L("Giáp", "Armor")} {d.Armor}   {L("Kháng phép", "MR")} {d.MagicResist}   {L("Tầm", "Range")} {d.Range}", TftPlaceholderArt.Champion(d));
         private void AddItem(ItemDef d)
         {
             string recipe = d.IsComponent ? L("Mảnh ghép", "Component") : d.RecipeA + " + " + d.RecipeB;
             string stats = Stats(d.Attack, d.AbilityPower, d.AttackSpeedPct, d.Armor, d.MagicResist, d.ManaStart);
-            AddCard(d.Id, recipe + (string.IsNullOrEmpty(stats) ? "" : "\n" + stats), TftPlaceholderArt.Item(d));
+            string description = Localization.Get("item." + d.Id + ".description");
+            AddCard(Localization.Get("item." + d.Id), recipe + (string.IsNullOrEmpty(stats) ? "" : "  ·  " + stats) + (description.EndsWith(".description") ? "" : "\n" + description), TftPlaceholderArt.Item(d), 98);
         }
-        private void AddTrait(TraitDef d) => AddCard(d.Id, (d.Kind == TraitKind.Origin ? L("Tộc", "Origin") : L("Hệ", "Class")) + "  ·  " + string.Join(" / ", d.Thresholds), TftPlaceholderArt.Trait(d));
+        private void AddTrait(TraitDef d)
+        {
+            string description = Localization.Get("trait." + d.Id + ".description");
+            AddCard(Localization.Get("trait." + d.Id), (d.Kind == TraitKind.Origin ? L("Tộc", "Origin") : L("Hệ", "Class")) + "  ·  " + L("Mốc ", "Tiers ") + string.Join(" / ", d.Thresholds) + (description.EndsWith(".description") ? "" : "\n" + description), TftPlaceholderArt.Trait(d), 98);
+        }
 
         private void AddSection(string heading, string body) => AddCard(heading, body, null, 104);
         private void AddCard(string heading, string body, Sprite icon, float height = 84)
@@ -89,8 +103,14 @@ namespace Game.View.Tft
 
         private static string Stats(int ad, int ap, int speed, int armor, int mr, int mana)
         {
-            string[] values = { ad == 0 ? null : "AD +" + ad, ap == 0 ? null : "AP +" + ap, speed == 0 ? null : "AS +" + speed + "%", armor == 0 ? null : "ARM +" + armor, mr == 0 ? null : "MR +" + mr, mana == 0 ? null : "Mana +" + mana };
+            bool vi=Localization.Language==GameLanguage.Vietnamese;
+            string[] values = { ad == 0 ? null : (vi?"Công +":"AD +") + ad, ap == 0 ? null : (vi?"SMPT +":"AP +") + ap, speed == 0 ? null : (vi?"Tốc đánh +":"AS +") + speed + "%", armor == 0 ? null : (vi?"Giáp +":"Armor +") + armor, mr == 0 ? null : (vi?"Kháng phép +":"MR +") + mr, mana == 0 ? null : (vi?"Năng lượng +":"Mana +") + mana };
             return string.Join("  ", values.Where(x => x != null));
+        }
+        private static string RoleName(Role role)
+        {
+            if (Localization.Language == GameLanguage.English) return role.ToString();
+            switch (role) { case Role.Tank: return "Đỡ đòn"; case Role.Ranged: return "Đánh xa"; case Role.Assassin: return "Sát thủ"; default: return "Hỗ trợ"; }
         }
         private static string L(string vi, string en) => Localization.Language == GameLanguage.Vietnamese ? vi : en;
     }
