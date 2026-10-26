@@ -12,6 +12,9 @@ namespace Game.View.Tft
     {
         private enum ScreenState { Menu, Prep, Combat, Result }
 
+        [SerializeField] private TextAsset rlPolicyJson;
+        private static RlPolicy _cachedRlPolicy;
+
         private TftPrepController _prep;
         private CombatPlayer _combat;
         private TftMatch _match;
@@ -34,12 +37,15 @@ namespace Game.View.Tft
 
         private void StartMatch()
         {
+            if (_brain == BrainKind.Rl && _cachedRlPolicy == null && rlPolicyJson != null)
+                _cachedRlPolicy = RlPolicy.FromJson(rlPolicyJson.text);
             var settings = new TftMatchSettings
             {
                 BotCount = 7,
                 BotDifficulty = _difficulty,
                 BrainForPlayer = _brain,
-                BrainForBots = _brain
+                BrainForBots = _brain,
+                RlPolicy = _brain == BrainKind.Rl ? _cachedRlPolicy : null
             };
             _match = new TftMatch(settings, Environment.TickCount);
             _viewPlayerId = 0;

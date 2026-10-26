@@ -1,5 +1,9 @@
 # HANDOFF
 
+## 2026-10-26 — C5 dùng model RL L2 (VIEW)
+- `combat-l2.json` đã được đưa vào `Assets/_Game/Data/Tft/` và gán cho `LocalTftSession` trong `Tft.unity`; policy được parse đúng một lần rồi dùng chung qua `TftMatchSettings.RlPolicy` khi chọn nút RL.
+- Chế độ Luật/Utility không nạp model. L2 không phát `Decision`, vì vậy overlay C6 trống khi chạy RL là hành vi dự kiến.
+
 ## 2026-10-26 — M7 RlBrain L2 (LOGIC → VIEW)
 - Model L2 đã huấn luyện: `Tools/Balance/models/combat-l2.json` (~1 MB, MLP 218 → 128 → 128 → 20). Để nút "RL" ở menu C5 dùng L2 thật: chép file vào `Assets/_Game/Data/Tft/` (TextAsset), rồi trong `LocalTftSession` đặt `settings.RlPolicy = RlPolicy.FromJson(textAsset.text)` – đọc **một lần** và dùng chung (bất biến, an toàn đa luồng). Chưa đặt thì `BrainKind.Rl` vẫn chạy UtilityBrain như hiện tại.
 - Sức mạnh (bộ đề kiểm lại 300 cặp): L2 ngang L1 (51.6% trước L1), thắng L0 54.7%; ~27 µs mỗi quyết định – trận 8v8 vẫn mô phỏng xong trong vài ms trên máy tính, nên trên điện thoại chạy được.

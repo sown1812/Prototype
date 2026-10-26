@@ -57,6 +57,10 @@ namespace Game.EditorTools
             SetSprite(combat, "slashSprite", "Assets/_Game/Art/Pixel/fx/fx_slash.png");
             SetSprite(combat, "healSprite", "Assets/_Game/Art/Pixel/fx/fx_heal.png");
             combat.ApplyModifiedPropertiesWithoutUndo();
+            var session = new SerializedObject(boardObject.GetComponent<LocalTftSession>());
+            session.FindProperty("rlPolicyJson").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Game/Data/Tft/combat-l2.json");
+            session.ApplyModifiedPropertiesWithoutUndo();
 
             var canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasObject.GetComponent<Canvas>();
