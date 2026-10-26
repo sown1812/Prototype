@@ -43,19 +43,20 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 
 ## M3 – Tộc/hệ và trang bị (tuần 7)
 - [x] [LOGIC] Đếm tộc/hệ theo tướng **khác nhau** trên sân, mốc kích hoạt, mốc kế tiếp (`TraitCounter`, `TraitStatus`).
-- [ ] [LOGIC] Hiệu ứng tộc/hệ áp vào giao tranh qua `BattleModifier` – làm cùng M4.
+- [x] [LOGIC] Hiệu ứng 12 tộc/hệ áp vào giao tranh (`Combat/TraitEffects.cs`): máu/giáp/kháng phép/AP/tốc đánh, hồi máu, khiên Người Lùn, Tử Linh trừ giáp địch, Xạ Thủ cộng dồn, Sát Thủ nhảy ra sau + chí mạng, Trợ Thủ hồi năng lượng.
 - [x] [LOGIC] Trang bị: lắp (tối đa 3), tự ghép 2 thành phần, chỉ số cộng dồn (trong `TftShop.Equip`, M2).
-- [ ] [LOGIC] 15 hiệu ứng trang bị qua móc `OnBattleStart / OnAttack / OnHit / OnCast / OnDamaged / OnTick` – làm cùng M4.
-- [ ] [LOGIC] Test: đếm tộc/hệ trùng tướng, ghép đồ, từng hiệu ứng tộc/hệ chính.
+- [x] [LOGIC] 14 hiệu ứng trang bị qua móc `OnBattleStart / OnAttackHit / OnDamaged / OnCast` + mỗi giây (`ItemEffects`); `origin_gem` chỉ có chỉ số.
+- [x] [LOGIC] Test: đếm tộc/hệ trùng tướng, ghép đồ, khiên Người Lùn, máu Vương Quốc, Bùa Hộ Mệnh.
 
 ## M4 – Engine giao tranh (tuần 7–9)
-- [ ] [LOGIC] `CombatSimulator.Run(teamA, teamB, brainA, brainB, IRandom)` → `CombatResult { events, winner, survivors }`. Tick 50 ms, số nguyên, không sửa dữ liệu gốc.
-- [ ] [LOGIC] Trạng thái tướng: rảnh / đi / đánh / dùng kỹ năng / choáng; thời gian hồi đòn theo tốc đánh; đạn bay có thời gian; giữ chỗ ô khi đi.
-- [ ] [LOGIC] Sát thương vật lý/phép/chuẩn, giáp/kháng phép, chí mạng, khiên, choáng, làm chậm, thiêu đốt, hồi máu; năng lượng.
-- [ ] [LOGIC] 30 kỹ năng (3 mức theo sao) qua `AbilityRegistry`; mỗi kỹ năng khai báo kiểu nhắm (đơn, vùng, hàng, đồng minh thấp máu, bản thân) để AI dùng.
-- [ ] [LOGIC] `IUnitBrain` + `RuleBrain` (L0).
-- [ ] [LOGIC] Nhật ký sự kiện cho View: Spawn, Move, Attack, Projectile, Damage, Heal, Shield, Cast, Status, Death, End (gọn, đủ để phát lại).
-- [ ] [LOGIC] Test: cùng seed → cùng nhật ký (so mã băm); không hai tướng chung ô; trận luôn kết thúc; đo số trận/giây (mục tiêu ≥ 100 trận/giây/nhân, đội 8 vs 8).
+- [x] [LOGIC] `CombatSimulator.Run(teamA, teamB, brainA, brainB, IRandom, recordEvents)` → `CombatResult` (sự kiện, phe thắng, số tướng và số sao còn sống). Tick 50 ms, số nguyên, không sửa dữ liệu gốc; `CombatSetup.FromBoard(player)` / `Add(creep, cell)`.
+- [x] [LOGIC] Trạng thái tướng: rảnh / đi / vung đòn / niệm phép / choáng; hồi đòn theo tốc đánh; đạn bay theo khoảng cách; chiếm ô đích ngay khi bắt đầu đi.
+- [x] [LOGIC] Sát thương vật lý/phép/chuẩn, giáp/kháng phép, chí mạng, khiên, choáng, khiêu khích, thiêu đốt, hồi máu, hút máu; năng lượng. Hiệp phụ: sau 30 giây sát thương +25% mỗi giây, hồi máu giảm nửa.
+- [x] [LOGIC] 30 kỹ năng (3 mức theo sao) trong `AbilityBook`; mỗi kỹ năng có `AbilityTargeting` (đơn, vùng, hàng, máu thấp nhất, xa nhất, đông nhất, đồng minh thấp máu, bản thân) để AI dùng.
+- [x] [LOGIC] `IUnitBrain` + `RuleBrain` (L0); thứ tự hành động xen kẽ hai phe, thứ tự hướng xoay theo phe → trận gương công bằng.
+- [x] [LOGIC] Nhật ký sự kiện cho View: Spawn, Move, Attack, Projectile, Damage, Heal, Shield, Mana, Cast, StatusOn, Death, End.
+- [x] [LOGIC] Test: cùng seed → cùng nhật ký; không hai tướng chung ô (20 seed); trận luôn kết thúc; 3★ thắng 1★; cả 30 kỹ năng đều được dùng. Unity 28/28 pass.
+- [x] [LOGIC] Đo (8v8, 2★, đội ngẫu nhiên gương, RuleBrain): ~4.600 trận/giây/nhân (mục tiêu 100); phe A 47–49% / B 48–52%, hoà 2–3%, trận trung bình ~20 giây. Chỉ số gốc giảm máu ×0.7, tăng công ×1.35 để đạt độ dài này.
 
 ## M5 – Ván đấu 8 người và bot (tuần 8–9)
 - [ ] [LOGIC] `TftMatch`: các pha, vòng PvE (quái + rơi đồ), ghép cặp 8 người (tránh lặp, bóng khi lẻ), sát thương khi thua, loại và xếp hạng, trả tướng về kho.

@@ -42,7 +42,7 @@ Làn LOGIC sẽ làm đúng các tên dưới đây; thay đổi nào cũng ghi 
 - `Cell(int Col, int Row)` – ô offset trên lưới lục giác **đỉnh nhọn (pointy-top), hàng lẻ lệch phải nửa ô (odd-r)**.
 - `TftRules.BoardCols = 7`, `TftRules.HalfRows = 4`, `TftRules.CombatRows = 8`, `TftRules.BenchSize = 9`, `TftRules.ItemBenchSize = 10`, `TftRules.MaxItemsPerChampion = 3`.
 - Sân của mỗi người: `Row` 0..3, **0 = hàng sau** (xa địch), 3 = hàng đầu.
-- Trong giao tranh, phe A giữ nguyên `(c, r)`; phe B đổi sang `(c, 7 − r)`. View vẽ **mình ở dưới**: nếu mình là phe B thì đổi ngược `(c, 7 − r)` khi vẽ.
+- Trong giao tranh, phe A giữ nguyên `(c, r)`; phe B **quay 180°** sang `(6 − c, 7 − r)` = `cell.ForSide(1)` (đổi 2026-10-26: phép quay này là đối xứng tâm chính xác của lưới odd-r, còn lật dọc thì lệch nửa ô). View vẽ **mình ở dưới**: nếu mình là phe B thì gọi `ForSide(1)` lần nữa khi vẽ.
 
 ### Định nghĩa (bất biến)
 - `ChampionDef`: `Id, Cost (1–5), TraitIds (string[2]: tộc, hệ), MaxHp, Attack, AbilityPower, AttackSpeed (đòn/giây ×100), Armor, MagicResist, Range (ô), ManaStart, ManaMax, AbilityId, Role (Tank | Ranged | Assassin | Support)`.
@@ -67,10 +67,11 @@ Làn LOGIC sẽ làm đúng các tên dưới đây; thay đổi nào cũng ghi 
 - `TftMatchSettings`: `BotCount = 7`, `BotDifficulty`, `BrainForPlayer`, `BrainForBots` (`BrainKind.Rule | Utility | Rl`).
 
 ### Nhật ký giao tranh (để phát lại)
-- `CombatResult`: `Events (IReadOnlyList<CombatEvent>)`, `Winner (0 = A, 1 = B, −1 = hoà)`, `DurationMs`, `SurvivorsA`, `SurvivorsB`.
-- `CombatEvent` (struct): `TimeMs, Type, Source (uid), Target (uid), From (Cell), To (Cell), Amount, DamageType (Physical | Magic | True), IsCrit, Status (Stun | Slow | Burn | Shield…), DurationMs, AbilityId, Projectile (None | Arrow | Bolt | Fireball | Bomb …)`.
-- `CombatEventType`: `Spawn` (Source, To, Amount = máu tối đa), `Move` (From → To, DurationMs), `Attack` (Source → Target, bắt đầu vung), `Projectile` (bay trong DurationMs), `Damage` (Target, Amount, DamageType, IsCrit; kèm máu còn lại ở `Hp`), `Heal`, `Shield`, `Mana` (giá trị mới), `Cast` (Source, AbilityId, Target/To), `StatusOn`, `StatusOff`, `Death`, `End`.
-- Uid quái: âm (−1, −2…). Tướng của phe B trong `CombatEvent` dùng toạ độ đã đổi `(c, 7 − r)`.
+- `CombatResult`: `Events (IReadOnlyList<CombatEvent>)`, `Winner (0 = A, 1 = B, −1 = hoà)`, `DurationMs`, `SurvivorsA`, `SurvivorsB`, `SurvivorStarsA`, `SurvivorStarsB`.
+- `CombatEvent` (struct, trường public): `TimeMs, Type, Source (uid), Target (uid), From (Cell), To (Cell), Amount, Hp, DamageType (Physical | Magic | True), IsCrit, Status (StatusKind: Stun | Burn | Taunt | DamageReduction | AttackSpeed | CcImmune), DurationMs, AbilityId, Projectile (None | Arrow | Bolt | Fireball)`.
+- `CombatEventType` (**đã có từ M4**): `Spawn` (Source, To, Amount = máu tối đa, Hp), `Move` (Source, From → To, DurationMs; 500 ms đi bộ, 200–300 ms khi nhảy), `Attack` (Source → Target, bắt đầu vung), `Projectile` (Source → Target, bay trong DurationMs), `Damage` (Source, Target, Amount, Hp còn lại, DamageType, IsCrit), `Heal` (Target, Amount, Hp), `Shield` (Target, Amount = tổng khiên hiện có, 0 = hết), `Mana` (Source, Amount = năng lượng mới), `Cast` (Source, Target, AbilityId = id tướng), `StatusOn` (Target, Status, DurationMs – tự hết theo thời gian, **không có `StatusOff`**), `Death` (Target), `End` (Amount = phe thắng).
+- Uid quái: âm (−1, −2…). Toạ độ trong `CombatEvent` là toạ độ giao tranh (phe B đã quay 180°).
+- Dựng trận để thử View trước khi có `TftMatch`: `CombatSimulator.Run(CombatSetup.FromBoard(a), CombatSetup.FromBoard(b), new RuleBrain(), new RuleBrain(), new SeededRandom(1))`.
 - Tra tên/sprite từ `Id` qua database ở C1, không hardcode.
 
 ## 4. Task chi tiết

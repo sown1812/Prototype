@@ -16,8 +16,9 @@ namespace Game.Logic.Tft
         /// Ô kế tiếp trên đường ngắn nhất từ <paramref name="from"/> tới ô đích gần nhất.
         /// Đứng sẵn ở ô đích thì <paramref name="step"/> = from. Không có đường thì trả false.
         /// Ô bị chặn không được đi qua cũng không được làm đích (trừ ô xuất phát).
+        /// <paramref name="dirOffset"/> xoay thứ tự hướng (phe B dùng 3) để hai phe đã quay 180° hoà điểm giống hệt nhau.
         /// </summary>
-        public static bool TryNextStep(Cell from, Func<Cell, bool> isGoal, Func<Cell, bool> isBlocked, out Cell step)
+        public static bool TryNextStep(Cell from, Func<Cell, bool> isGoal, Func<Cell, bool> isBlocked, out Cell step, int dirOffset = 0)
         {
             step = from;
             if (!TftRules.InCombatBoard(from)) return false;
@@ -38,7 +39,7 @@ namespace Game.Logic.Tft
                 var cell = TftRules.CombatCell(cur);
                 for (int d = 0; d < 6; d++)
                 {
-                    var n = cell.Neighbor(d);
+                    var n = cell.Neighbor((d + dirOffset) % 6);
                     if (!TftRules.InCombatBoard(n)) continue;
                     int ni = TftRules.CombatIndex(n);
                     if (parent[ni] != -2 || isBlocked(n)) continue;

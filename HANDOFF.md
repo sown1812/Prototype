@@ -1,5 +1,12 @@
 # HANDOFF
 
+## 2026-10-26 — LOGIC xong M4 + phần còn lại của M3 (engine giao tranh) → Codex làm được C4
+- `CombatSimulator.Run(CombatSetup a, CombatSetup b, IUnitBrain brainA, IUnitBrain brainB, IRandom random, bool recordEvents = true)` → `CombatResult`. `CombatSetup.FromBoard(TftPlayer)`, `new CombatSetup().Add(championInstance, cell)` / `.Add(creepDef, cell)` (toạ độ sân của phe đó). Brain L0: `new RuleBrain()`.
+- **Đổi toạ độ phe B:** quay 180° `(6 − c, 7 − r)` = `Cell.ForSide(1)`, không còn `(c, 7 − r)`. Lý do và chi tiết nhật ký sự kiện: `CODEX_TASKS_TFT.md` mục 3 (đã cập nhật). Mình là phe B thì vẽ `cell.ForSide(1)`.
+- Phát lại: sự kiện đã sắp theo `TimeMs` (mỗi tick 50 ms). `Move` chiếm ô đích ngay đầu bước. `Damage.Hp`/`Heal.Hp` là máu sau sự kiện – đặt thanh máu theo giá trị này, không tự trừ. `Shield.Amount` là tổng khiên hiện có. `StatusOn` tự hết sau `DurationMs` (không có `StatusOff`). Đạn: `Projectile` phát lúc ra đòn, `Damage` tới sau `DurationMs`.
+- Ánh xạ hiệu ứng: `Cast.AbilityId` = id tướng → bảng mục J của `ART_PROMPTS_PIXEL.md`; `Projectile`: `Arrow` (Xạ Thủ), `Fireball` (Rồng Con), `Bolt` (còn lại có tầm xa).
+- Số liệu: chỉ số gốc theo hệ đã giảm máu ×0.7, tăng công ×1.35 (`GAME_DESIGN_TFT.md`, nhật ký); trận ~20 giây.
+
 ## 2026-10-26 — LOGIC: `TraitCounter` (phần M3 cần cho C3)
 - `TraitCounter.Count(TftPlayer)` → `List<TraitStatus>` (`Trait`, `Count`, `ActiveThreshold`, `NextThreshold`, `IsActive`), chỉ tính tướng **khác nhau trên sân**, đã sắp: đang kích hoạt → số lượng giảm dần → thứ tự catalog. Bảng tộc/hệ của C3 hiện `Count/NextThreshold` (hết mốc thì `Count/ActiveThreshold`).
 - Lắp và ghép trang bị đã có ở `TftShop.Equip` (M2). Hiệu ứng tộc/hệ và trang bị trong giao tranh làm cùng M4.

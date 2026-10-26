@@ -43,12 +43,19 @@ namespace Game.Logic.Tests
         }
 
         [Test]
-        public void ForSide_FlipsRowsForSideB_AndIsItsOwnInverse()
+        public void ForSide_RotatesSideB_AndPreservesDistances()
         {
             var c = new Cell(2, 0);
             Assert.AreEqual(c, c.ForSide(0));
-            Assert.AreEqual(new Cell(2, 7), c.ForSide(1));
+            Assert.AreEqual(new Cell(4, 7), c.ForSide(1));
             Assert.AreEqual(c, c.ForSide(1).ForSide(1));
+            // Đối xứng tâm thật: khoảng cách giữa mọi cặp ô giữ nguyên sau khi quay.
+            for (int i = 0; i < TftRules.CombatCells; i++)
+                for (int j = 0; j < TftRules.CombatCells; j++)
+                {
+                    Cell x = TftRules.CombatCell(i), y = TftRules.CombatCell(j);
+                    Assert.AreEqual(Cell.Distance(x, y), Cell.Distance(x.ForSide(1), y.ForSide(1)));
+                }
         }
 
         [Test]

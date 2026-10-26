@@ -58,12 +58,12 @@ namespace Game.Logic.Tft
         /// <summary>Chỉ số gốc theo hệ ở giá 1: máu, công, tốc đánh, giáp, kháng phép, tầm, năng lượng đầu/tối đa.</summary>
         private static readonly Dictionary<string, int[]> ClassBase = new Dictionary<string, int[]>
         {
-            { "guardian", new[] { 650, 50, 60, 45, 45, 1, 30, 80 } },
-            { "brawler",  new[] { 750, 55, 65, 30, 30, 1, 30, 90 } },
-            { "ranger",   new[] { 500, 55, 75, 20, 20, 4, 0, 60 } },
-            { "mage",     new[] { 480, 35, 65, 20, 25, 4, 20, 70 } },
-            { "assassin", new[] { 550, 60, 75, 25, 25, 1, 0, 50 } },
-            { "mystic",   new[] { 520, 35, 65, 25, 30, 3, 30, 90 } },
+            { "guardian", new[] { 450, 68, 60, 45, 45, 1, 30, 80 } },
+            { "brawler",  new[] { 520, 74, 65, 30, 30, 1, 30, 90 } },
+            { "ranger",   new[] { 350, 74, 75, 20, 20, 4, 0, 60 } },
+            { "mage",     new[] { 340, 47, 65, 20, 25, 4, 20, 70 } },
+            { "assassin", new[] { 380, 81, 75, 25, 25, 1, 0, 50 } },
+            { "mystic",   new[] { 360, 47, 65, 25, 30, 3, 30, 90 } },
         };
 
         private static Role RoleOf(string cls)

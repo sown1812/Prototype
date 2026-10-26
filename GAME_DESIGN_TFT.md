@@ -17,7 +17,7 @@ Số liệu dưới đây là mặc định để bắt đầu; làn LOGIC đư�
 | Bàn cờ | lục giác đỉnh nhọn (pointy-top), 7 cột × 4 hàng mỗi bên (cả trận 7 × 8) |
 | Hàng chờ | 9 ô tướng + 10 ô trang bị |
 | Pha chuẩn bị | 30 giây (online), không giới hạn khi chơi với máy |
-| Giao tranh | tối đa 30 giây + 10 giây hiệp phụ; hết giờ thì cả hai bên thua |
+| Giao tranh | tối đa 30 giây + 10 giây hiệp phụ (sát thương +25% mỗi giây, hồi máu giảm nửa); hết giờ thì cả hai bên thua |
 | Vòng PvE | vòng 1–3, sau đó vòng 9, 15, 21, 27 (đánh quái, rơi trang bị/vàng) |
 | Sát thương khi thua | theo vòng (4–8: 2 · 9–14: 5 · 15–20: 8 · 21+: 12) + tổng số sao tướng địch còn sống |
 | Ghép cặp | ngẫu nhiên, tránh gặp lại 2 vòng gần nhất; lẻ người thì đánh bóng (đội hình đã lưu) |
@@ -54,8 +54,9 @@ Số liệu dưới đây là mặc định để bắt đầu; làn LOGIC đư�
 - Chỉ số tướng: Máu, Công (AD), Sức mạnh phép (AP, mặc định 100 = 100%), Tốc đánh (đòn/giây ×100), Giáp, Kháng phép, Tầm đánh (ô), Năng lượng (khởi đầu / tối đa), Chí mạng 25% × 140%, Tốc chạy (ms mỗi ô, mặc định 500).
 - Giảm sát thương: `sát thương × 100 / (100 + Giáp hoặc Kháng phép)`. Ba loại: vật lý, phép, chuẩn.
 - Năng lượng: +10 mỗi đòn đánh; bị đánh +1 mỗi 1% máu tối đa mất (tối đa +15 mỗi lần). Đầy thì dùng kỹ năng, về 0 (trừ khi trang bị cho thêm).
-- Di chuyển từng ô, có **giữ chỗ ô đích** để hai tướng không chồng nhau; tìm đường A* trên lưới lục giác, hoà điểm phá theo thứ tự cố định.
-- Trạng thái tối thiểu: choáng, làm chậm, khiên, thiêu đốt, hồi máu.
+- Di chuyển từng ô, có **giữ chỗ ô đích** để hai tướng không chồng nhau; tìm đường trên lưới lục giác (BFS, mọi bước cùng chi phí), hoà điểm phá theo thứ tự hướng cố định.
+- Trạng thái: choáng, khiêu khích, khiên, thiêu đốt, hồi máu, giảm sát thương, tăng tốc đánh, miễn khống chế.
+- **Công bằng hai phe:** phe B quay 180° (`(6 − c, 7 − r)`, đối xứng tâm chính xác trên lưới odd-r 7×8); mỗi tick hai phe hành động xen kẽ, phe đi trước đổi luân phiên; thứ tự hướng khi tìm đường xoay theo phe. Đo trên trận gương: hai phe thắng ngang nhau.
 
 ## 4. Tộc/hệ (12) – mỗi tộc/hệ đúng 5 tướng, mốc 2 / 4
 
@@ -175,3 +176,4 @@ Heuristic, không học máy: chọn đội hình mục tiêu theo tộc/hệ t�
 ## Nhật ký thay đổi số liệu
 - 2026-10-25: bản đầu.
 - 2026-10-26: chỉ số gốc theo hệ (giá 1) ở `TftCatalog.ClassBase` – Hộ Vệ 650 máu/50 công/0.60 tốc/45 giáp; Đấu Sĩ 750/55/0.65/30; Xạ Thủ 500/55/0.75/20, tầm 4; Pháp Sư 480/35/0.65/20, tầm 4; Sát Thủ 550/60/0.75/25; Trợ Thủ 520/35/0.65/25, tầm 3. Máu và công +15% mỗi bậc giá.
+- 2026-10-26 (M4): với bộ số trên, trận 8v8 kéo trung bình ~30 giây, 52% trận vào hiệp phụ, hoà 10–12%. Giảm máu ×0.7 và tăng công ×1.35: Hộ Vệ 450/68, Đấu Sĩ 520/74, Xạ Thủ 350/74, Pháp Sư 340/47, Sát Thủ 380/81, Trợ Thủ 360/47 → trận trung bình ~20 giây, hoà 2–3%. Thêm luật hiệp phụ (sát thương +25%/giây sau 30 giây, hồi máu giảm nửa).
