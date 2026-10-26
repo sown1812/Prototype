@@ -115,7 +115,14 @@ namespace Game.View.Tft
         {
             Canvas canvas = FindFirstObjectByType<Canvas>();
             if (canvas == null) return;
-            _hud = Ui.Rect("TftPrepHud", canvas.transform);
+            Transform safeRoot = canvas.transform.Find("TftSafeArea");
+            if (safeRoot == null)
+            {
+                var safe = SafeArea.Create(canvas.transform);
+                safe.name = "TftSafeArea";
+                safeRoot = safe;
+            }
+            _hud = Ui.Rect("TftPrepHud", safeRoot);
             _hud.Stretch();
             _shopBar = Ui.Rect("ShopBar", _hud);
             _shopBar.Place(0.5f, 0f, new Vector2(-120, 18), new Vector2(1420, 210));

@@ -1,5 +1,9 @@
 # HANDOFF
 
+## 2026-10-26 — C8 chuẩn bị Android (VIEW, chưa xuất được APK)
+- Có `TftAndroidRuntime` (60 fps, landscape trái), SafeArea cho HUD chuẩn bị và menu `Game ▸ TFT ▸ Build Android APK` cấu hình IL2CPP + ARM64, đầu ra `Builds/android/PixelTactics.apk`.
+- Unity compile sạch nhưng máy hiện thiếu module `PlaybackEngines/AndroidPlayer`, Android SDK/NDK và OpenJDK của Unity 6000.3.21f1; vì chưa sinh được APK nên checkbox C8 vẫn để trống.
+
 ## 2026-10-26 — C5 ván 8 người chơi với máy (VIEW)
 - `LocalTftSession` điều phối đúng vòng `TftMatch`: menu chọn `BotDifficulty` + `BrainKind`, prep 30 giây/Sẵn sàng, replay trận của player 0 rồi mới gọi `FinishRound`, và màn xếp hạng 1–8.
 - `TftPrepController.Bind(player, shop, readOnly)` cho phép xem bàn 7 đối thủ mà không thao tác; HUD có vòng/PvE, đối thủ hiện tại, máu và trạng thái loại. `Tft.unity` đã là scene đầu tiên trong Build Settings.
