@@ -36,7 +36,7 @@ namespace Game.EditorTools
             pixelPerfect.gridSnapping = PixelPerfectCamera.GridSnapping.PixelSnapping;
             pixelPerfect.cropFrame = PixelPerfectCamera.CropFrame.None;
 
-            var boardObject = new GameObject("TFT Board", typeof(HexLayout), typeof(TftBoardView), typeof(TftPrepController));
+            var boardObject = new GameObject("TFT Board", typeof(HexLayout), typeof(TftBoardView), typeof(TftPrepController), typeof(CombatPlayer));
             var board = boardObject.GetComponent<TftBoardView>();
             var serializedBoard = new SerializedObject(board);
             SetSprite(serializedBoard, "playerTile", "Assets/_Game/Art/Pixel/board/hex_tile.png");
@@ -47,6 +47,16 @@ namespace Game.EditorTools
             prep.FindProperty("database").objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<Game.Data.TftDatabase>("Assets/_Game/Data/Tft/TftDatabase.asset");
             prep.ApplyModifiedPropertiesWithoutUndo();
+            var combat = new SerializedObject(boardObject.GetComponent<CombatPlayer>());
+            combat.FindProperty("database").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Game.Data.TftDatabase>("Assets/_Game/Data/Tft/TftDatabase.asset");
+            combat.FindProperty("layout").objectReferenceValue = boardObject.GetComponent<HexLayout>();
+            SetSprite(combat, "arrowSprite", "Assets/_Game/Art/Pixel/fx/fx_arrow.png");
+            SetSprite(combat, "boltSprite", "Assets/_Game/Art/Pixel/fx/fx_bolt.png");
+            SetSprite(combat, "fireballSprite", "Assets/_Game/Art/Pixel/fx/fx_fireball.png");
+            SetSprite(combat, "slashSprite", "Assets/_Game/Art/Pixel/fx/fx_slash.png");
+            SetSprite(combat, "healSprite", "Assets/_Game/Art/Pixel/fx/fx_heal.png");
+            combat.ApplyModifiedPropertiesWithoutUndo();
 
             var canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasObject.GetComponent<Canvas>();

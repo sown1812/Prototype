@@ -104,11 +104,11 @@ Làn LOGIC sẽ làm đúng các tên dưới đây; thay đổi nào cũng ghi 
 - [x] Bảng thông tin tộc/hệ và trang bị khi chạm giữ (mô tả từ Localization).
 
 ### C4 – Phát lại giao tranh (sau LOGIC M4)
-- [ ] `CombatPlayer`: chạy `CombatResult.Events` theo `TimeMs`, tốc độ ×1/×2, nút bỏ qua; không tự tính gì ngoài nội suy hiển thị.
-- [ ] Animation bằng code: đứng = nhún nhẹ (lệch pha); `Move` = trượt sang ô mới trong `DurationMs` + nảy nhỏ; `Attack` = lao 0.15 unit về phía mục tiêu, đổi sang sprite `attack` trong ~150 ms; `Damage` = nháy trắng 80 ms + rung; `Death` = mờ dần + rơi nhẹ.
-- [ ] Thanh máu (xanh mình / đỏ địch, khiên trắng nối đuôi) và thanh năng lượng (xanh dương) trên đầu tướng; số sát thương nổi: vật lý cam, phép tím, chuẩn trắng, chí mạng to hơn có dấu "!".
-- [ ] Đạn: `fx_arrow`, `fx_bolt` (tô màu theo tộc của tướng bắn), `fx_fireball`, bomb dùng `fx_bolt` tô đen; `Cast` = loé + `fx_slash`/`fx_heal` tuỳ `AbilityId` (bảng ánh xạ trong View); trạng thái: `fx_stun` trên đầu, `fx_burn` nhấp nháy, `fx_shield` vòng quanh.
-- [ ] Kết thúc: băng-rôn Thắng/Thua/Hoà + sát thương người thua.
+- [x] `CombatPlayer`: chạy `CombatResult.Events` theo `TimeMs`, tốc độ ×1/×2, nút bỏ qua; không tự tính gì ngoài nội suy hiển thị.
+- [x] Animation bằng code: đứng = nhún nhẹ (lệch pha); `Move` = trượt sang ô mới trong `DurationMs` + nảy nhỏ; `Attack` = lao 0.15 unit về phía mục tiêu, đổi sang sprite `attack` trong ~150 ms; `Damage` = nháy trắng 80 ms + rung; `Death` = mờ dần + rơi nhẹ.
+- [x] Thanh máu (xanh mình / đỏ địch, khiên trắng nối đuôi) và thanh năng lượng (xanh dương) trên đầu tướng; số sát thương nổi: vật lý cam, phép tím, chuẩn trắng, chí mạng to hơn có dấu "!".
+- [x] Đạn: `fx_arrow`, `fx_bolt` (tô màu theo tộc của tướng bắn), `fx_fireball`, bomb dùng `fx_bolt` tô đen; `Cast` = loé + `fx_slash`/`fx_heal` tuỳ `AbilityId` (bảng ánh xạ trong View); trạng thái: `fx_stun` trên đầu, `fx_burn` nhấp nháy, `fx_shield` vòng quanh.
+- [x] Kết thúc: băng-rôn Thắng/Thua/Hoà + sát thương người thua.
 
 ### C5 – Ván 8 người chơi với máy (sau LOGIC M5)
 - [ ] Menu: Chơi với máy (chọn độ khó bot và **mức AI tướng**: Luật / Utility / RL), Tìm trận (C7), Cài đặt, Ngôn ngữ.

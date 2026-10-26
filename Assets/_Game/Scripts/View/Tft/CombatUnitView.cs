@@ -1,0 +1,185 @@
+using System.Collections;
+using Game.Logic.Tft;
+using UnityEngine;
+
+namespace Game.View.Tft
+{
+    /// <summary>Pure presentation state for one unit during a combat replay.</summary>
+    public sealed class CombatUnitView : MonoBehaviour
+    {
+        private SpriteRenderer _body;
+        private Sprite _idle;
+        private Sprite _attack;
+        private Transform _bars;
+        private SpriteRenderer _hp;
+        private SpriteRenderer _shield;
+        private SpriteRenderer _mana;
+        private SpriteRenderer _status;
+        private float _maxHp = 1f;
+        private Vector3 _rest;
+        private int _animationToken;
+
+        public int Uid { get; private set; }
+        public bool IsEnemy { get; private set; }
+        public Vector3 RestPosition => _rest;
+
+        public void Initialize(int uid, bool enemy, Sprite idle, Sprite attack, Sprite fallback, int maxHp, Vector3 position)
+        {
+            Uid = uid;
+            IsEnemy = enemy;
+            _idle = idle != null ? idle : fallback;
+            _attack = attack != null ? attack : _idle;
+            _maxHp = Mathf.Max(1, maxHp);
+            _rest = position;
+            transform.position = position;
+
+            _body = gameObject.AddComponent<SpriteRenderer>();
+            _body.sprite = _idle;
+            _body.color = idle != null ? Color.white : (enemy ? new Color(0.85f, 0.28f, 0.3f) : new Color(0.25f, 0.75f, 0.55f));
+            _body.sortingOrder = 20;
+            _body.flipX = enemy;
+
+            _bars = new GameObject("Bars").transform;
+            _bars.SetParent(transform, false);
+            _bars.localPosition = new Vector3(-0.42f, 0.72f, 0f);
+            MakeBar("Hp", enemy ? new Color(0.9f, 0.22f, 0.25f) : new Color(0.2f, 0.85f, 0.3f), 0f, out _hp);
+            MakeBar("Shield", Color.white, 0.045f, out _shield);
+            MakeBar("Mana", new Color(0.15f, 0.5f, 1f), -0.09f, out _mana);
+            _status = MakeRenderer("Status", fallback, new Color(1f, 0.8f, 0.15f, 0f), 24);
+            _status.transform.localPosition = new Vector3(0f, 0.92f, 0f);
+            _status.transform.localScale = Vector3.one * 0.18f;
+        }
+
+        private void MakeBar(string name, Color color, float y, out SpriteRenderer renderer)
+        {
+            renderer = MakeRenderer(name, CombatPlayer.WhiteSprite, color, 25);
+            renderer.transform.SetParent(_bars, false);
+            renderer.transform.localPosition = new Vector3(0f, y, 0f);
+            renderer.transform.localScale = new Vector3(0.84f, 0.055f, 1f);
+        }
+
+        private SpriteRenderer MakeRenderer(string name, Sprite sprite, Color color, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var renderer = go.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.color = color;
+            renderer.sortingOrder = order;
+            return renderer;
+        }
+
+        private void LateUpdate()
+        {
+            if (_body == null || !isActiveAndEnabled) return;
+            _body.transform.localPosition = new Vector3(0f, Mathf.Sin((Time.unscaledTime + Uid * 0.19f) * 3f) * 0.025f, 0f);
+        }
+
+        public void SetHp(int hp)
+        {
+            float ratio = Mathf.Clamp01(hp / _maxHp);
+            _hp.transform.localScale = new Vector3(0.84f * ratio, 0.055f, 1f);
+            _hp.transform.localPosition = new Vector3(0.42f * (ratio - 1f), 0f, 0f);
+        }
+
+        public void SetShield(int amount)
+        {
+            float ratio = Mathf.Clamp01(amount / _maxHp);
+            _shield.transform.localScale = new Vector3(0.84f * ratio, 0.035f, 1f);
+            _shield.transform.localPosition = new Vector3(0.42f * (ratio - 1f), 0.045f, 0f);
+        }
+
+        public void SetMana(int mana)
+        {
+            float ratio = Mathf.Clamp01(mana / 100f);
+            _mana.transform.localScale = new Vector3(0.84f * ratio, 0.045f, 1f);
+            _mana.transform.localPosition = new Vector3(0.42f * (ratio - 1f), -0.09f, 0f);
+        }
+
+        public void SnapTo(Vector3 destination)
+        {
+            ++_animationToken;
+            _rest = destination;
+            transform.position = destination;
+        }
+
+        public IEnumerator MoveTo(Vector3 destination, float seconds)
+        {
+            int token = ++_animationToken;
+            Vector3 start = transform.position;
+            float elapsed = 0f;
+            while (elapsed < seconds && token == _animationToken)
+            {
+                elapsed += Time.unscaledDeltaTime * CombatPlayer.PlaybackSpeed;
+                float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, seconds));
+                transform.position = Vector3.Lerp(start, destination, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 0.12f;
+                yield return null;
+            }
+            _rest = destination;
+            transform.position = destination;
+        }
+
+        public IEnumerator Attack(Vector3 target)
+        {
+            Vector3 start = transform.position;
+            Vector3 direction = (target - start).normalized;
+            _body.sprite = _attack;
+            float elapsed = 0f;
+            const float duration = 0.15f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime * CombatPlayer.PlaybackSpeed;
+                float t = Mathf.Clamp01(elapsed / duration);
+                transform.position = start + direction * (Mathf.Sin(t * Mathf.PI) * 0.15f);
+                yield return null;
+            }
+            transform.position = _rest;
+            _body.sprite = _idle;
+        }
+
+        public IEnumerator FlashDamage()
+        {
+            Color original = _body.color;
+            Vector3 originalPosition = transform.position;
+            _body.color = Color.white;
+            float elapsed = 0f;
+            while (elapsed < 0.08f)
+            {
+                elapsed += Time.unscaledDeltaTime * CombatPlayer.PlaybackSpeed;
+                transform.position = originalPosition + Vector3.right * (Mathf.Sin(elapsed * 180f) * 0.035f);
+                yield return null;
+            }
+            transform.position = _rest;
+            _body.color = original;
+        }
+
+        public IEnumerator ShowStatus(StatusKind kind, float seconds)
+        {
+            _status.color = kind == StatusKind.Burn ? new Color(1f, 0.3f, 0.05f, 0.8f) :
+                kind == StatusKind.Stun ? new Color(1f, 0.85f, 0.15f, 0.9f) : new Color(0.4f, 0.8f, 1f, 0.75f);
+            float elapsed = 0f;
+            while (elapsed < seconds)
+            {
+                elapsed += Time.unscaledDeltaTime * CombatPlayer.PlaybackSpeed;
+                _status.transform.localRotation = Quaternion.Euler(0f, 0f, elapsed * 240f);
+                yield return null;
+            }
+            _status.color = new Color(1f, 1f, 1f, 0f);
+        }
+
+        public IEnumerator Die()
+        {
+            float elapsed = 0f;
+            Color original = _body.color;
+            while (elapsed < 0.35f)
+            {
+                elapsed += Time.unscaledDeltaTime * CombatPlayer.PlaybackSpeed;
+                float t = Mathf.Clamp01(elapsed / 0.35f);
+                _body.color = new Color(original.r, original.g, original.b, 1f - t);
+                transform.position = _rest + Vector3.down * t * 0.25f;
+                yield return null;
+            }
+            gameObject.SetActive(false);
+        }
+    }
+}

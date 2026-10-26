@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-26 — Codex C4 phát lại giao tranh (VIEW)
+- `CombatPlayer.Play(result, setupA, setupB, selfIsA, damageToLoser)` phát trực tiếp log theo `TimeMs`, hỗ trợ ×1/×2/bỏ qua và tự đổi góc nhìn nếu người chơi là phe B.
+- `CombatUnitView` đảm nhiệm nội suy di chuyển, idle/attack/damage/death, thanh HP–shield–mana; projectile, số nổi, cast/status và banner kết quả đều chỉ là presentation.
+- Scene `Tft.unity` đã gắn `CombatPlayer` + `TftDatabase`; C5 chỉ cần gọi `Play` với `CombatRecord.Result` và hai setup tương ứng khi chuyển sang pha Combat.
+
 ## 2026-10-26 — Codex C3 tộc/hệ và trang bị (VIEW)
 - `TftPrepController` có bảng trait từ `TraitCounter.Count`, 10 ô item bench và kéo item lên tướng qua `TftShop.Equip`; demo stash 5 thành phần để thử ngay.
 - `ChampionView` vẽ tối đa 3 item marker; `CombinedItem` hiện toast. Bubble item/trait đọc các chuỗi hiệu ứng VI/EN mới trong `Localization`.
