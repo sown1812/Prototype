@@ -300,13 +300,13 @@ namespace Game.View.Tft
             const float width = 92f;
             if (GUI.Button(new Rect(Screen.width / 2f - 150f, 18f, width, 38f), "x1")) SetSpeed(1f);
             if (GUI.Button(new Rect(Screen.width / 2f - 46f, 18f, width, 38f), "x2")) SetSpeed(2f);
-            if (GUI.Button(new Rect(Screen.width / 2f + 58f, 18f, width, 38f), "Bỏ qua")) Skip();
-            string debugLabel = _aiOverlay != null && _aiOverlay.Visible ? "AI: ON" : "AI: OFF";
+            if (GUI.Button(new Rect(Screen.width / 2f + 58f, 18f, width, 38f), Localization.Get("tut_skip"))) Skip();
+            string debugLabel = Localization.Get(_aiOverlay != null && _aiOverlay.Visible ? "tft.ai_on" : "tft.ai_off");
             if (GUI.Button(new Rect(Screen.width / 2f + 162f, 18f, width, 38f), debugLabel) && _aiOverlay != null)
                 _aiOverlay.Toggle();
             if (!_showResult) return;
             int selfSide = _selfIsA ? 0 : 1;
-            string label = _result.Winner < 0 ? "HOÀ" : _result.Winner == selfSide ? "THẮNG" : "THUA";
+            string label = Localization.Get(_result.Winner < 0 ? "tft.draw" : _result.Winner == selfSide ? "tft.win" : "tft.lose");
             if (_damageToLoser > 0) label += "  ·  -" + _damageToLoser + " HP";
             var style = new GUIStyle(GUI.skin.box) { fontSize = 38, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             GUI.Box(new Rect(Screen.width / 2f - 220f, Screen.height / 2f - 55f, 440f, 110f), label, style);

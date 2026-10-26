@@ -18,11 +18,13 @@ namespace Game.View.Tft
         private HexLayout _layout;
         private Sprite _fallbackHex;
         private Sprite _fallbackBench;
+        private bool _visible;
 
         private void Awake()
         {
             _layout = GetComponent<HexLayout>();
             BuildBoard();
+            SetVisible(_visible);
         }
 
         private void OnDestroy()
@@ -31,14 +33,13 @@ namespace Game.View.Tft
             DestroyGeneratedSprite(_fallbackBench);
         }
 
-        private void Update()
+        public void SetVisible(bool visible)
         {
-            var pointer = Pointer.current;
-            Camera camera = Camera.main;
-            if (pointer == null || camera == null || !pointer.press.wasPressedThisFrame) return;
-            Vector2 screen = pointer.position.ReadValue();
-            Vector3 world = camera.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -camera.transform.position.z));
-            if (_layout.TryWorldToCell(world, out Cell cell)) Debug.Log("[TFT] " + cell);
+            _visible = visible;
+            Transform tiles = transform.Find("Tiles");
+            Transform bench = transform.Find("Bench");
+            if (tiles != null) tiles.gameObject.SetActive(visible);
+            if (bench != null) bench.gameObject.SetActive(visible);
         }
 
         private void BuildBoard()

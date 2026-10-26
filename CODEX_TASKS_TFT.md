@@ -140,18 +140,18 @@ Rà soát code View ngày 2026-10-26 (`LocalTftSession`, `TftPrepController`, `C
 - Thứ tự làm: C9.0 → C9.1 → C9.2 → C9.3 → C9.4 → C9.6 (nghiệm thu); C9.5 nếu kịp. Mỗi mục một commit `VIEW: C9.x …`.
 
 #### C9.0 – Lỗi cần sửa trước
-- [ ] **Tàn dư giao tranh đè lên màn chuẩn bị.** `LocalTftSession.FinishCombat` gọi `_combat.Skip()` rồi `EnterPrep()` mà không `Stop()` → đơn vị phát lại còn sống, băng-rôn THẮNG/THUA và các nút x1/x2/Bỏ qua (OnGUI của `CombatPlayer`, hiện khi `_result != null`) vẫn hiện suốt pha chuẩn bị. Vào Prep phải `CombatPlayer.Stop()` (sau khi băng-rôn hiện đủ, xem dưới).
-- [ ] **Đồng hồ 30 giây cứng khi chơi với máy** (`LocalTftSession.EnterPrep`) trái `GAME_DESIGN_TFT.md` mục 1 ("không giới hạn khi chơi với máy"). Mặc định không giới hạn; Cài đặt cho chọn 30 / 45 / Không giới hạn. Chỉ đặt `PrepEndsAtMs` khi có giới hạn.
-- [ ] **Kéo tướng không có hình kéo theo.** `TftPrepController.Update` chỉ tô ô; tướng đứng yên tới lúc thả. Cần "bóng" tướng bám ngón tay/chuột (nâng 0.3 unit, phóng 1.1, mờ 85%), thả không hợp lệ thì trượt về chỗ cũ (~0.12 s).
-- [ ] **Tô ô khi kéo luôn xanh mọi ô**, kể cả ô không thả được (`SetDropHighlights`). Dùng `CheckMove(from, to)`: xanh = thả được, vàng = sẽ đổi chỗ, đỏ = không được (vd `BoardFull`, hiện lý do ngắn cạnh con trỏ). Kéo trang bị dùng `CheckEquip`.
-- [ ] **Vùng bán là 15% đáy màn hình (cứng).** Khi đang kéo tướng, thanh cửa hàng đổi thành vùng bán: nền đỏ sẫm + "Bán · +X vàng" (`SellValue`), sáng lên khi con trỏ ở trên.
-- [ ] **Tạo lại toàn bộ `ChampionView` sau mỗi thao tác** (`TftPrepController.Refresh` → `Destroy` + tạo mới): nhấp nháy, mất animation chọn/thở. Giữ view theo `Uid`, chỉ cập nhật sao/đồ và trượt tới vị trí mới; tạo/huỷ khi tướng thật sự vào/ra.
-- [ ] **Băng-rôn kết quả chỉ ~1.2 giây** rồi tự sang vòng (`CompleteAfter`). Giữ băng-rôn ≥ 2 giây (bấm để bỏ qua), trong lúc đó thanh máu ở danh sách người chơi tụt dần tới số mới (máu chỉ trừ ở `FinishRound`, đọc `CombatRecord.DamageToA/B`).
-- [ ] **Bàn cờ + hàng chờ vẫn hiện sau menu và màn kết quả.** Ẩn `TftBoardView` ngoài Prep/Combat.
-- [ ] Toast lỗi không tự ẩn (`TftPrepController._toast`) → mờ dần sau 1.8 giây, lỗi mới thay lỗi cũ.
-- [ ] `TftBoardView.Update` ghi `Debug.Log` mỗi lần chạm → bỏ.
-- [ ] Chuỗi cứng: `"{n} gold"`, `" gold"` ở thẻ cửa hàng, `"Component"/"Combined"`, toàn bộ chuỗi tiếng Việt trong `OnGUI` của `LocalTftSession` và `CombatPlayer` ("THẮNG", "Bỏ qua", "Sẵn sàng", "8 NGƯỜI CHƠI"…) → `Localization`.
-- [ ] Chọn tướng: chuột rê 0.35 s đang dùng chung cho chạm. Trên chạm: chạm nhanh = chọn + bubble, chạm giữ 0.25 s rồi kê = kéo; không mở bubble khi đang kéo.
+- [x] **Tàn dư giao tranh đè lên màn chuẩn bị.** `LocalTftSession.FinishCombat` gọi `_combat.Skip()` rồi `EnterPrep()` mà không `Stop()` → đơn vị phát lại còn sống, băng-rôn THẮNG/THUA và các nút x1/x2/Bỏ qua (OnGUI của `CombatPlayer`, hiện khi `_result != null`) vẫn hiện suốt pha chuẩn bị. Vào Prep phải `CombatPlayer.Stop()` (sau khi băng-rôn hiện đủ, xem dưới).
+- [x] **Đồng hồ 30 giây cứng khi chơi với máy** (`LocalTftSession.EnterPrep`) trái `GAME_DESIGN_TFT.md` mục 1 ("không giới hạn khi chơi với máy"). Mặc định không giới hạn; Cài đặt cho chọn 30 / 45 / Không giới hạn. Chỉ đặt `PrepEndsAtMs` khi có giới hạn.
+- [x] **Kéo tướng không có hình kéo theo.** `TftPrepController.Update` chỉ tô ô; tướng đứng yên tới lúc thả. Cần "bóng" tướng bám ngón tay/chuột (nâng 0.3 unit, phóng 1.1, mờ 85%), thả không hợp lệ thì trượt về chỗ cũ (~0.12 s).
+- [x] **Tô ô khi kéo luôn xanh mọi ô**, kể cả ô không thả được (`SetDropHighlights`). Dùng `CheckMove(from, to)`: xanh = thả được, vàng = sẽ đổi chỗ, đỏ = không được (vd `BoardFull`, hiện lý do ngắn cạnh con trỏ). Kéo trang bị dùng `CheckEquip`.
+- [x] **Vùng bán là 15% đáy màn hình (cứng).** Khi đang kéo tướng, thanh cửa hàng đổi thành vùng bán: nền đỏ sẫm + "Bán · +X vàng" (`SellValue`), sáng lên khi con trỏ ở trên.
+- [x] **Tạo lại toàn bộ `ChampionView` sau mỗi thao tác** (`TftPrepController.Refresh` → `Destroy` + tạo mới): nhấp nháy, mất animation chọn/thở. Giữ view theo `Uid`, chỉ cập nhật sao/đồ và trượt tới vị trí mới; tạo/huỷ khi tướng thật sự vào/ra.
+- [x] **Băng-rôn kết quả chỉ ~1.2 giây** rồi tự sang vòng (`CompleteAfter`). Giữ băng-rôn ≥ 2 giây (bấm để bỏ qua), trong lúc đó thanh máu ở danh sách người chơi tụt dần tới số mới (máu chỉ trừ ở `FinishRound`, đọc `CombatRecord.DamageToA/B`).
+- [x] **Bàn cờ + hàng chờ vẫn hiện sau menu và màn kết quả.** Ẩn `TftBoardView` ngoài Prep/Combat.
+- [x] Toast lỗi không tự ẩn (`TftPrepController._toast`) → mờ dần sau 1.8 giây, lỗi mới thay lỗi cũ.
+- [x] `TftBoardView.Update` ghi `Debug.Log` mỗi lần chạm → bỏ.
+- [x] Chuỗi cứng: `"{n} gold"`, `" gold"` ở thẻ cửa hàng, `"Component"/"Combined"`, toàn bộ chuỗi tiếng Việt trong `OnGUI` của `LocalTftSession` và `CombatPlayer` ("THẮNG", "Bỏ qua", "Sẵn sàng", "8 NGƯỜI CHƠI"…) → `Localization`.
+- [x] Chọn tướng: chuột rê 0.35 s đang dùng chung cho chạm. Trên chạm: chạm nhanh = chọn + bubble, chạm giữ 0.25 s rồi kê = kéo; không mở bubble khi đang kéo.
 
 #### C9.1 – Bộ hình tạm đọc được (`TftPlaceholderArt`)
 Mục tiêu: chưa có ảnh vẫn nhận ra **từng tướng, từng trang bị, từng tộc/hệ** trong 1 giây nhìn.

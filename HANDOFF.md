@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-26 — C9.0 sửa lỗi giao diện nền (VIEW)
+- Dọn replay khi về Prep, ẩn bàn ngoài Prep/Combat, timer bot mặc định không giới hạn (tuỳ chọn 30/45), banner giữ 2 giây và preview thanh máu tụt trước `FinishRound`.
+- Kéo tướng có bóng theo con trỏ, trả về 0.12 giây khi sai; ô đích dùng `CheckMove/CheckEquip`, vùng bán dùng `SellValue`. `ChampionView` được giữ theo UID thay vì huỷ/tạo lại.
+- Toast tự mờ 1.8 giây, touch tách chạm nhanh/chạm giữ 0.25 giây, bỏ log click bàn và chuyển chuỗi C9.0 sang `Localization`. Unity compile sạch; nhóm TFT Foundation/Shop/Combat 19/19 pass.
+
 ## 2026-10-26 — API truy vấn cho UI + kế hoạch C9 (LOGIC → VIEW)
 - **Việc kế tiếp của Codex: C9 – Hoàn thiện giao diện** (`CODEX_TASKS_TFT.md` mục C9, ưu tiên trước C7). Bắt đầu bằng C9.0 (các lỗi có vị trí cụ thể trong code), không cần chờ art.
 - `TftShop` có truy vấn **không đổi trạng thái**, trả `ShopError` (`None` = làm được): `CheckBuy(slot)`, `CheckSell(loc)`, `CheckReroll()`, `CheckBuyXp()`, `CheckMove(from, to)`, `CheckEquip(itemSlot, target)`. Thao tác thật gọi đúng các hàm này nên kết quả luôn khớp. Thêm `SellValue(loc)` (0 nếu trống), `PreviewCombine(item, champion)` (đồ ghép sẽ ra hoặc null), `WouldStarUp(shopSlot)` (mua sẽ gộp 2★).

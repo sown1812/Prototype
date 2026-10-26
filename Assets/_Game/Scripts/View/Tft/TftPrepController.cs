@@ -14,7 +14,8 @@ namespace Game.View.Tft
     public sealed class TftPrepController : MonoBehaviour
     {
         [SerializeField] private TftDatabase database;
-        private readonly Dictionary<Location, ChampionView> _views = new Dictionary<Location, ChampionView>();
+        private readonly Dictionary<int, ChampionView> _views = new Dictionary<int, ChampionView>();
+        private readonly Dictionary<SpriteRenderer, Color> _tileColors = new Dictionary<SpriteRenderer, Color>();
         private HexLayout _layout;
         private TftPlayer _player;
         private TftShop _shop;
@@ -26,10 +27,19 @@ namespace Game.View.Tft
         private Text _level;
         private Text _boardLimit;
         private Text _toast;
+        private RectTransform _sellZone;
+        private Image _sellZoneImage;
+        private Text _sellZoneLabel;
+        private Text _dragHint;
         private Button _lockButton;
         private SelectionBubble _bubble;
         private RectTransform _bubbleAnchor;
         private Location? _dragFrom;
+        private Location? _pressedLocation;
+        private Vector2 _pressScreen;
+        private float _pressStarted;
+        private bool _draggingChampion;
+        private float _toastUntil;
         private ChampionView _selected;
         private Location? _hoverLocation;
         private float _hoverSince;
@@ -44,14 +54,19 @@ namespace Game.View.Tft
             CreateDemoShop();
             BuildUi();
             Refresh();
+            Localization.Changed += Refresh;
         }
+
+        private void OnDestroy() => Localization.Changed -= Refresh;
 
         private void Update()
         {
+            UpdateToast();
             var pointer = Pointer.current;
             if (pointer == null || Camera.main == null) return;
             Vector2 screen = pointer.position.ReadValue();
-            if (!_dragFrom.HasValue && !pointer.press.isPressed)
+            bool touch = Touchscreen.current != null && pointer == Touchscreen.current;
+            if (!_pressedLocation.HasValue && !pointer.press.isPressed && Mouse.current != null)
             {
                 if (TryScreenLocation(screen, out Location hovered) && _player.At(hovered) != null)
                 {
@@ -67,20 +82,33 @@ namespace Game.View.Tft
             }
             if (!_readOnly && pointer.press.wasPressedThisFrame && TryScreenLocation(screen, out Location pressedLocation) && _player.At(pressedLocation) != null)
             {
-                _dragFrom = pressedLocation;
-                Select(pressedLocation);
-                SetDropHighlights(true);
+                _pressedLocation = pressedLocation;
+                _pressScreen = screen;
+                _pressStarted = Time.unscaledTime;
             }
-            if (_dragFrom.HasValue && pointer.press.wasReleasedThisFrame)
+            if (_pressedLocation.HasValue && pointer.press.isPressed && !_draggingChampion &&
+                (touch ? Time.unscaledTime - _pressStarted >= 0.25f : (screen - _pressScreen).sqrMagnitude >= 36f))
             {
-                Location origin = _dragFrom.Value;
-                _dragFrom = null;
-                SetDropHighlights(false);
-                ShopResult result;
-                if (screen.y <= Screen.height * 0.15f) result = _shop.Sell(origin);
-                else if (TryScreenLocation(screen, out Location to)) result = _shop.Move(origin, to);
-                else return;
-                Handle(result);
+                BeginChampionDrag(_pressedLocation.Value);
+            }
+            if (_draggingChampion && _dragFrom.HasValue)
+            {
+                ChampionView dragged = ViewAt(_dragFrom.Value);
+                if (dragged != null)
+                {
+                    Vector3 world = ScreenToWorld(screen);
+                    dragged.transform.position = new Vector3(world.x, world.y + 0.3f, -0.5f);
+                }
+                UpdateSellZone(screen);
+                UpdateDragHint(screen);
+            }
+            else if (_dragItemSlot >= 0) UpdateDragHint(screen);
+            if (_pressedLocation.HasValue && pointer.press.wasReleasedThisFrame)
+            {
+                Location origin = _pressedLocation.Value;
+                if (_draggingChampion) EndChampionDrag(origin, screen);
+                else Select(origin);
+                _pressedLocation = null;
             }
         }
 
@@ -97,6 +125,15 @@ namespace Game.View.Tft
 
         public void SetVisible(bool visible)
         {
+            if (!visible && _draggingChampion)
+            {
+                SetDropHighlights(false);
+                _dragFrom = null;
+                _pressedLocation = null;
+                _draggingChampion = false;
+                if (_sellZone != null) _sellZone.gameObject.SetActive(false);
+                if (_dragHint != null) _dragHint.gameObject.SetActive(false);
+            }
             if (_hud != null) _hud.gameObject.SetActive(visible);
             foreach (var view in _views.Values) if (view != null) view.gameObject.SetActive(visible);
         }
@@ -127,6 +164,13 @@ namespace Game.View.Tft
             _shopBar = Ui.Rect("ShopBar", _hud);
             _shopBar.Place(0.5f, 0f, new Vector2(-120, 18), new Vector2(1420, 210));
             PixelUi.Panel("ShopPanel", _shopBar).rectTransform.Stretch();
+            _sellZone = Ui.Rect("SellZone", _shopBar);
+            _sellZone.Stretch();
+            _sellZoneImage = _sellZone.gameObject.AddComponent<Image>();
+            _sellZoneImage.color = new Color(0.35f, 0.05f, 0.07f, 0.96f);
+            _sellZoneLabel = Ui.Text("Label", _sellZone, "", 30, Color.white);
+            _sellZoneLabel.rectTransform.Stretch();
+            _sellZone.gameObject.SetActive(false);
 
             _gold = Ui.Text("Gold", _hud, "", 28, Ui.Gold);
             _gold.rectTransform.Place(0f, 1f, new Vector2(28, -26), new Vector2(220, 44));
@@ -136,6 +180,9 @@ namespace Game.View.Tft
             _boardLimit.rectTransform.Place(0.5f, 1f, new Vector2(-150, -58), new Vector2(240, 42));
             _toast = Ui.Text("Toast", _hud, "", 24, Ui.Bad);
             _toast.rectTransform.Place(0.5f, 0f, new Vector2(-120, 234), new Vector2(720, 42));
+            _dragHint = Ui.Text("DragHint", _hud, "", 20, Ui.Bad, TextAnchor.MiddleLeft);
+            _dragHint.rectTransform.sizeDelta = new Vector2(340, 40);
+            _dragHint.gameObject.SetActive(false);
 
             _traitPanel = Ui.Rect("TraitPanel", _hud);
             _traitPanel.Place(0f, 0.5f, new Vector2(18, 20), new Vector2(250, 620));
@@ -195,13 +242,27 @@ namespace Game.View.Tft
         private void Refresh()
         {
             if (_bubble != null) _bubble.Hide();
-            foreach (var view in _views.Values) if (view != null) Destroy(view.gameObject);
-            _views.Clear();
-            foreach (var pair in _player.Board) CreateChampion(pair.Value, Location.Board(pair.Key), _layout.CellToWorld(pair.Key));
+            var alive = new HashSet<int>();
+            foreach (var pair in _player.Board)
+            {
+                alive.Add(pair.Value.Uid);
+                UpsertChampion(pair.Value, Location.Board(pair.Key), _layout.CellToWorld(pair.Key));
+            }
             for (int i = 0; i < _player.Bench.Length; i++)
-                if (_player.Bench[i] != null) CreateChampion(_player.Bench[i], Location.Bench(i), _layout.BenchToWorld(i));
+                if (_player.Bench[i] != null)
+                {
+                    alive.Add(_player.Bench[i].Uid);
+                    UpsertChampion(_player.Bench[i], Location.Bench(i), _layout.BenchToWorld(i));
+                }
+            var removed = new List<int>();
+            foreach (var pair in _views) if (!alive.Contains(pair.Key)) removed.Add(pair.Key);
+            foreach (int uid in removed)
+            {
+                if (_views[uid] != null) Destroy(_views[uid].gameObject);
+                _views.Remove(uid);
+            }
 
-            _gold.text = $"{_player.Gold} gold";
+            _gold.text = Localization.Format("shop_price_short", _player.Gold);
             _level.text = $"{Localization.Get("tft.level")} {_player.Level} · EXP {_player.Xp}/{_player.XpToNext}";
             _boardLimit.text = $"{_player.BoardCount}/{_player.BoardLimit}";
             _boardLimit.color = _player.BoardCount > _player.BoardLimit ? Ui.Bad : Color.white;
@@ -246,9 +307,10 @@ namespace Game.View.Tft
 
         public void BeginItemDrag(int slot)
         {
-            if (_readOnly) return;
+            if (_readOnly || slot < 0 || slot >= _player.ItemBench.Length || _player.ItemBench[slot] == null) return;
             _dragItemSlot = slot;
             SetDropHighlights(true);
+            _dragHint.gameObject.SetActive(true);
         }
 
         public void EndItemDrag(int slot, Vector2 screenPosition)
@@ -256,6 +318,7 @@ namespace Game.View.Tft
             if (_readOnly) return;
             _dragItemSlot = -1;
             SetDropHighlights(false);
+            _dragHint.gameObject.SetActive(false);
             if (TryScreenLocation(screenPosition, out Location target) && _player.At(target) != null)
                 Handle(_shop.Equip(slot, target));
         }
@@ -265,7 +328,7 @@ namespace Game.View.Tft
             ItemDef item = slot >= 0 && slot < _player.ItemBench.Length ? _player.ItemBench[slot] : null;
             if (item == null) { _bubble.Hide(); return; }
             _bubbleAnchor.anchoredPosition = _itemBench.anchoredPosition + new Vector2((slot - 4.5f) * 60, 15);
-            _bubble.Show(_bubbleAnchor, Localization.Get("item." + item.Id), item.IsComponent ? "Component" : "Combined",
+            _bubble.Show(_bubbleAnchor, Localization.Get("item." + item.Id), Localization.Get(item.IsComponent ? "tft.component" : "tft.combined_item"),
                 Localization.Get("item." + item.Id + ".description"));
         }
 
@@ -276,13 +339,20 @@ namespace Game.View.Tft
                 Localization.Get("trait." + id + ".description"));
         }
 
-        private void CreateChampion(ChampionInstance champion, Location location, Vector3 position)
+        private void UpsertChampion(ChampionInstance champion, Location location, Vector3 position)
         {
-            var go = new GameObject("Champion_" + champion.Uid, typeof(ChampionView));
-            go.transform.position = position + new Vector3(0, 0, -0.1f);
-            var view = go.GetComponent<ChampionView>();
+            bool created = false;
+            if (!_views.TryGetValue(champion.Uid, out ChampionView view) || view == null)
+            {
+                var go = new GameObject("Champion_" + champion.Uid, typeof(ChampionView));
+                view = go.GetComponent<ChampionView>();
+                _views[champion.Uid] = view;
+                view.transform.position = position + new Vector3(0, 0, -0.1f);
+                created = true;
+            }
             view.Bind(champion, location, database != null ? database.FindChampion(champion.Def.Id) : null);
-            _views[location] = view;
+            view.SetSelected(view == _selected);
+            view.MoveTo(position + new Vector3(0, 0, -0.1f), !created);
         }
 
         private void RefreshShopCard(int slot)
@@ -296,7 +366,7 @@ namespace Game.View.Tft
             portrait.sprite = data != null ? data.idle : null;
             portrait.color = portrait.sprite != null ? Color.white : new Color(1, 1, 1, def == null ? 0f : 0.18f);
             root.Find("Name").GetComponent<Text>().text = def == null ? "" : Localization.Get("champ." + def.Id);
-            root.Find("Cost").GetComponent<Text>().text = def == null ? "" : def.Cost + " gold";
+            root.Find("Cost").GetComponent<Text>().text = def == null ? "" : Localization.Format("shop_price_short", def.Cost);
             for (int traitIndex = 0; traitIndex < 2; traitIndex++)
             {
                 var icon = root.Find("Trait" + traitIndex).GetComponent<Image>();
@@ -308,11 +378,11 @@ namespace Game.View.Tft
         private void Handle(ShopResult result)
         {
             if (_readOnly) return;
-            _toast.text = result.Ok ? "" : ErrorText(result.Error);
+            SetToast(result.Ok ? "" : ErrorText(result.Error));
             Refresh();
             if (!result.Ok) return;
             if (result.CombinedItem != null)
-                _toast.text = Localization.Get("tft.combined") + ": " + Localization.Get("item." + result.CombinedItem.Id);
+                SetToast(Localization.Get("tft.combined") + ": " + Localization.Get("item." + result.CombinedItem.Id));
             foreach (var starUp in result.StarUps)
                 foreach (var view in _views.Values)
                     if (view.Champion.Uid == starUp.Uid) view.PlayStarUp();
@@ -321,7 +391,8 @@ namespace Game.View.Tft
         private void Select(Location location)
         {
             if (_selected != null) _selected.SetSelected(false);
-            if (!_views.TryGetValue(location, out _selected)) { _bubble.Hide(); return; }
+            _selected = ViewAt(location);
+            if (_selected == null) { _bubble.Hide(); return; }
             _selected.SetSelected(true);
             Vector3 screen = Camera.main.WorldToScreenPoint(_selected.transform.position);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud, screen, null, out Vector2 local);
@@ -357,15 +428,126 @@ namespace Game.View.Tft
             Transform bench = transform.Find("Bench");
             if (tiles != null)
                 for (int r = 0; r < TftRules.HalfRows; r++) for (int c = 0; c < TftRules.BoardCols; c++)
-                    Tint(tiles.Find($"Cell_{c}_{r}"), active);
-            if (bench != null) for (int i = 0; i < TftRules.BenchSize; i++) Tint(bench.Find("Bench_" + i), active);
+                    Tint(tiles.Find($"Cell_{c}_{r}"), active, Location.Board(new Cell(c, r)));
+            if (bench != null) for (int i = 0; i < TftRules.BenchSize; i++) Tint(bench.Find("Bench_" + i), active, Location.Bench(i));
         }
 
-        private static void Tint(Transform target, bool active)
+        private ChampionView ViewAt(Location location)
+        {
+            ChampionInstance champion = _player != null ? _player.At(location) : null;
+            return champion != null && _views.TryGetValue(champion.Uid, out ChampionView view) ? view : null;
+        }
+
+        private void BeginChampionDrag(Location origin)
+        {
+            _dragFrom = origin;
+            _draggingChampion = true;
+            _bubble.Hide();
+            ChampionView view = ViewAt(origin);
+            if (view != null) view.SetDragVisual(true);
+            int value = _shop.SellValue(origin);
+            _sellZoneLabel.text = Localization.Format("sell", value);
+            _sellZone.gameObject.SetActive(true);
+            _dragHint.gameObject.SetActive(true);
+            SetDropHighlights(true);
+        }
+
+        private void EndChampionDrag(Location origin, Vector2 screen)
+        {
+            ChampionView view = ViewAt(origin);
+            if (view != null) view.SetDragVisual(false);
+            bool overSell = IsOverSellZone(screen);
+            ShopError error = ShopError.InvalidSlot;
+            ShopResult result = null;
+            if (overSell)
+            {
+                error = _shop.CheckSell(origin);
+                if (error == ShopError.None) result = _shop.Sell(origin);
+            }
+            else if (TryScreenLocation(screen, out Location target))
+            {
+                error = _shop.CheckMove(origin, target);
+                if (error == ShopError.None) result = _shop.Move(origin, target);
+            }
+            SetDropHighlights(false);
+            _sellZone.gameObject.SetActive(false);
+            _dragHint.gameObject.SetActive(false);
+            _dragFrom = null;
+            _draggingChampion = false;
+            if (result != null) Handle(result);
+            else
+            {
+                if (view != null) view.MoveTo(LocationWorld(origin), true);
+                SetToast(ErrorText(error));
+            }
+        }
+
+        private Vector3 LocationWorld(Location location) => location.Kind == LocationKind.Board
+            ? _layout.CellToWorld(location.Cell) + new Vector3(0, 0, -0.1f)
+            : _layout.BenchToWorld(location.Index) + new Vector3(0, 0, -0.1f);
+
+        private Vector3 ScreenToWorld(Vector2 screen)
+        {
+            Camera camera = Camera.main;
+            return camera.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -camera.transform.position.z));
+        }
+
+        private bool IsOverSellZone(Vector2 screen)
+        {
+            Canvas canvas = _sellZone.GetComponentInParent<Canvas>();
+            Camera camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            return RectTransformUtility.RectangleContainsScreenPoint(_sellZone, screen, camera);
+        }
+
+        private void UpdateSellZone(Vector2 screen)
+        {
+            bool hovered = IsOverSellZone(screen);
+            _sellZoneImage.color = hovered ? new Color(0.78f, 0.12f, 0.12f, 0.98f) : new Color(0.35f, 0.05f, 0.07f, 0.96f);
+        }
+
+        private void UpdateDragHint(Vector2 screen)
+        {
+            ShopError error = ShopError.InvalidSlot;
+            if (_draggingChampion && IsOverSellZone(screen)) error = _shop.CheckSell(_dragFrom.Value);
+            else if (TryScreenLocation(screen, out Location target))
+                error = _dragItemSlot >= 0
+                    ? (_player.At(target) != null ? _shop.CheckEquip(_dragItemSlot, target) : ShopError.Empty)
+                    : _shop.CheckMove(_dragFrom.Value, target);
+            _dragHint.text = error == ShopError.None ? "" : ErrorText(error);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud, screen, null, out Vector2 local);
+            _dragHint.rectTransform.anchoredPosition = local + new Vector2(28, 24);
+        }
+
+        private void SetToast(string message)
+        {
+            _toast.text = message;
+            _toast.color = new Color(Ui.Bad.r, Ui.Bad.g, Ui.Bad.b, string.IsNullOrEmpty(message) ? 0f : 1f);
+            _toastUntil = Time.unscaledTime + 1.8f;
+        }
+
+        private void UpdateToast()
+        {
+            if (_toast == null || string.IsNullOrEmpty(_toast.text)) return;
+            float remaining = _toastUntil - Time.unscaledTime;
+            Color color = _toast.color;
+            color.a = Mathf.Clamp01(remaining / 0.35f);
+            _toast.color = color;
+            if (remaining <= 0f) _toast.text = "";
+        }
+
+        private void Tint(Transform target, bool active, Location targetLocation)
         {
             if (target == null) return;
             var renderer = target.GetComponent<SpriteRenderer>();
-            renderer.color = active ? new Color(0.5f, 1f, 0.65f) : Color.white;
+            if (!_tileColors.ContainsKey(renderer)) _tileColors[renderer] = renderer.color;
+            if (!active) { renderer.color = _tileColors[renderer]; return; }
+            ShopError error;
+            bool occupied = _player.At(targetLocation) != null;
+            if (_dragItemSlot >= 0) error = occupied ? _shop.CheckEquip(_dragItemSlot, targetLocation) : ShopError.Empty;
+            else error = _dragFrom.HasValue ? _shop.CheckMove(_dragFrom.Value, targetLocation) : ShopError.InvalidSlot;
+            renderer.color = error == ShopError.None
+                ? (occupied ? new Color(1f, 0.78f, 0.2f) : new Color(0.35f, 1f, 0.55f))
+                : new Color(1f, 0.25f, 0.25f);
         }
 
         private static string ErrorText(ShopError error)
@@ -378,6 +560,8 @@ namespace Game.View.Tft
                 case ShopError.ItemSlotsFull: return Localization.Get("tft.error.items_full");
                 case ShopError.MaxLevel: return Localization.Get("tft.error.max_level");
                 case ShopError.NotPrepPhase: return Localization.Get("tft.error.not_prep");
+                case ShopError.Empty: return Localization.Get("tft.error.empty");
+                case ShopError.InvalidSlot: return Localization.Get("tft.error.invalid");
                 default: return error.ToString();
             }
         }

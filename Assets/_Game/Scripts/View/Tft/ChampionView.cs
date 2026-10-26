@@ -35,6 +35,27 @@ namespace Game.View.Tft
 
         public void SetSelected(bool selected) => _outline.enabled = selected;
 
+        public void SetLocation(Location location) => Location = location;
+
+        public void SetDragVisual(bool dragging)
+        {
+            transform.localScale = _baseScale * (dragging ? 1.1f : 1f);
+            foreach (var renderer in GetComponentsInChildren<SpriteRenderer>())
+            {
+                Color color = renderer.color;
+                color.a = dragging ? 0.85f : 1f;
+                renderer.color = color;
+                if (renderer == _body || renderer == _outline) renderer.sortingOrder = dragging ? 80 : (renderer == _body ? 10 : 9);
+            }
+        }
+
+        public void MoveTo(Vector3 destination, bool animate)
+        {
+            StopCoroutine(nameof(SlideTo));
+            if (animate) StartCoroutine(SlideTo(destination));
+            else transform.position = destination;
+        }
+
         public void PlayStarUp()
         {
             StopAllCoroutines();
@@ -101,6 +122,20 @@ namespace Game.View.Tft
                 yield return null;
             }
             transform.localScale = _baseScale;
+        }
+
+        private IEnumerator SlideTo(Vector3 destination)
+        {
+            Vector3 start = transform.position;
+            float elapsed = 0f;
+            const float duration = 0.12f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                transform.position = Vector3.Lerp(start, destination, Mathf.Clamp01(elapsed / duration));
+                yield return null;
+            }
+            transform.position = destination;
         }
 
         private static Sprite _fallback;
