@@ -139,7 +139,7 @@ namespace Game.View.Tft
             float elapsed = 0f;
             while (elapsed < seconds && token == _animationToken)
             {
-                elapsed += Time.unscaledDeltaTime * CombatPlayer.PlaybackSpeed;
+                elapsed += CombatPlayer.DeltaTime;
                 float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, seconds));
                 transform.position = Vector3.Lerp(start, destination, t) + Vector3.up * Mathf.Sin(t * Mathf.PI) * 0.12f;
                 yield return null;
@@ -157,7 +157,7 @@ namespace Game.View.Tft
             const float duration = 0.15f;
             while (elapsed < duration)
             {
-                elapsed += Time.unscaledDeltaTime * CombatPlayer.PlaybackSpeed;
+                elapsed += CombatPlayer.DeltaTime;
                 float t = Mathf.Clamp01(elapsed / duration);
                 transform.position = start + direction * (Mathf.Sin(t * Mathf.PI) * 0.15f);
                 yield return null;
@@ -174,7 +174,7 @@ namespace Game.View.Tft
             float elapsed = 0f;
             while (elapsed < 0.08f)
             {
-                elapsed += Time.unscaledDeltaTime * CombatPlayer.PlaybackSpeed;
+                elapsed += CombatPlayer.DeltaTime;
                 transform.position = originalPosition + Vector3.right * (Mathf.Sin(elapsed * 180f) * 0.035f);
                 yield return null;
             }
@@ -190,7 +190,7 @@ namespace Game.View.Tft
             float elapsed = 0f;
             while (elapsed < seconds)
             {
-                elapsed += Time.unscaledDeltaTime * CombatPlayer.PlaybackSpeed;
+                elapsed += CombatPlayer.DeltaTime;
                 _status.transform.localRotation = Quaternion.Euler(0f, 0f, elapsed * 240f);
                 if(kind==StatusKind.Burn) _body.color=Color.Lerp(Color.white,new Color(1f,.2f,.1f),Mathf.PingPong(elapsed*5,1));
                 yield return null;
@@ -202,7 +202,7 @@ namespace Game.View.Tft
         public IEnumerator Celebrate()
         {
             Vector3 start=_rest; float elapsed=0;
-            while(elapsed<1.2f){elapsed+=Time.unscaledDeltaTime;float t=Mathf.Repeat(elapsed/.4f,1);transform.position=start+Vector3.up*Mathf.Sin(t*Mathf.PI)*.18f;yield return null;}
+            while(elapsed<1.2f){elapsed+=CombatPlayer.UiDeltaTime;float t=Mathf.Repeat(elapsed/.4f,1);transform.position=start+Vector3.up*Mathf.Sin(t*Mathf.PI)*.18f;yield return null;}
             transform.position=start;
         }
 
@@ -212,7 +212,7 @@ namespace Game.View.Tft
             Color original = _body.color;
             while (elapsed < 0.35f)
             {
-                elapsed += Time.unscaledDeltaTime * CombatPlayer.PlaybackSpeed;
+                elapsed += CombatPlayer.DeltaTime;
                 float t = Mathf.Clamp01(elapsed / 0.35f);
                 _body.color = new Color(original.r, original.g, original.b, 1f - t);
                 transform.position = _rest + Vector3.down * t * 0.25f;

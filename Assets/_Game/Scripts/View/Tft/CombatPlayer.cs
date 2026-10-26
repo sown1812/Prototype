@@ -46,6 +46,10 @@ namespace Game.View.Tft
         private struct UnitArt { public Sprite Idle; public Sprite Attack; public bool Enemy; public Color TraitColor; public int ManaMax; public int Star; public IReadOnlyList<ItemDef> Items; public string Name; }
 
         public static float PlaybackSpeed { get; private set; } = 1f;
+        public static bool Paused { get; private set; }
+        public static float DeltaTime => Paused ? 0f : Time.unscaledDeltaTime * PlaybackSpeed;
+        public static float UiDeltaTime => Paused ? 0f : Time.unscaledDeltaTime;
+        public static void SetPaused(bool paused) => Paused = paused;
         public static Sprite WhiteSprite
         {
             get
@@ -217,7 +221,7 @@ namespace Game.View.Tft
         {
             while (_cursor < _result.Events.Count)
             {
-                _clockMs += Time.unscaledDeltaTime * 1000f * PlaybackSpeed;
+                _clockMs += DeltaTime * 1000f;
                 while (_cursor < _result.Events.Count && _result.Events[_cursor].TimeMs <= _clockMs)
                     Apply(_result.Events[_cursor++], false);
                 yield return null;
@@ -319,7 +323,7 @@ namespace Game.View.Tft
             float elapsed = 0f, duration = Mathf.Max(0.05f, e.DurationMs / 1000f);
             while (elapsed < duration && target != null)
             {
-                elapsed += Time.unscaledDeltaTime * PlaybackSpeed;
+                elapsed += DeltaTime;
                 go.transform.position = Vector3.Lerp(start, target.transform.position, Mathf.Clamp01(elapsed / duration));
                 yield return null;
             }
@@ -342,7 +346,7 @@ namespace Game.View.Tft
             float elapsed = 0f;
             while (elapsed < 0.25f)
             {
-                elapsed += Time.unscaledDeltaTime * PlaybackSpeed;
+                elapsed += DeltaTime;
                 ring.transform.localScale = Vector3.one * (0.3f + elapsed * 3f) * profile.Scale;
                 renderer.color = new Color(renderer.color.r, renderer.color.g, renderer.color.b, 0.65f * (1f - elapsed / 0.25f));
                 yield return null;
@@ -367,7 +371,7 @@ namespace Game.View.Tft
 
         private IEnumerator FlushDamage(int uid,DamageBurst burst)
         {
-            float elapsed=0;while(elapsed<.05f){elapsed+=Time.unscaledDeltaTime*PlaybackSpeed;yield return null;}
+            float elapsed=0;while(elapsed<.05f){elapsed+=DeltaTime;yield return null;}
             if(_damageBursts.TryGetValue(uid,out DamageBurst current)&&ReferenceEquals(current,burst))
             {
                 _damageBursts.Remove(uid);var e=new CombatEvent{Amount=burst.Amount,IsCrit=burst.Crit,DamageType=burst.Type};if(burst.Unit!=null)FloatNumber(burst.Unit,e);
@@ -397,8 +401,8 @@ namespace Game.View.Tft
             float elapsed = 0f;
             while (elapsed < 0.6f)
             {
-                elapsed += Time.unscaledDeltaTime * PlaybackSpeed;
-                go.transform.position += Vector3.up * Time.unscaledDeltaTime * PlaybackSpeed * 0.7f;
+                elapsed += DeltaTime;
+                go.transform.position += Vector3.up * DeltaTime * 0.7f;
                 yield return null;
             }
             _effects.Remove(go);

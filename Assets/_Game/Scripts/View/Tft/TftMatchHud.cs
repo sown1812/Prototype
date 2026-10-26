@@ -19,16 +19,16 @@ namespace Game.View.Tft
         private RectTransform _root, _top, _players, _watch, _result;
         private Text _round, _timer, _watchText, _resultTitle;
         private Image _timerFill;
-        private Button _ready;
+        private Button _ready, _pauseButton;
         private readonly List<PlayerRow> _rows = new List<PlayerRow>();
         private Action<int> _view;
-        private Action _readyAction, _own, _replay, _menu;
+        private Action _readyAction, _own, _replay, _menu, _pause;
 
         private sealed class PlayerRow { public Button Button; public Image Panel, Hp; public Text Avatar, Name, HpText, Streak; }
 
-        public void Build(Transform parent, Action ready, Action<int> view, Action own, Action replay, Action menu)
+        public void Build(Transform parent, Action ready, Action<int> view, Action own, Action replay, Action menu, Action pauseAction)
         {
-            _readyAction = ready; _view = view; _own = own; _replay = replay; _menu = menu;
+            _readyAction = ready; _view = view; _own = own; _replay = replay; _menu = menu; _pause = pauseAction;
             _root = Ui.Rect("TftMatchHud", parent); _root.Stretch();
             _top = Ui.Rect("TopHud", _root); _top.anchorMin = new Vector2(.2f, 1); _top.anchorMax = new Vector2(.82f, 1); _top.pivot = new Vector2(.5f, 1); _top.sizeDelta = new Vector2(0, 88);
             PixelUi.Panel("TopPanel", _top).rectTransform.Stretch();
@@ -37,6 +37,7 @@ namespace Game.View.Tft
             _timerFill = Ui.Surface("TimerFill", track.transform, Ui.Good); _timerFill.rectTransform.Stretch(); _timerFill.rectTransform.pivot = new Vector2(0,.5f);
             _timer = Ui.Text("Timer", _top, "", 22, Color.white); _timer.rectTransform.anchorMin = new Vector2(.45f,.28f); _timer.rectTransform.anchorMax = new Vector2(.64f,1); _timer.rectTransform.offsetMin = _timer.rectTransform.offsetMax = Vector2.zero;
             _ready = Ui.Button("Ready", _top, L("SẴN SÀNG", "READY"), Ui.Accent, () => _readyAction?.Invoke()); _ready.GetComponent<RectTransform>().anchorMin = new Vector2(.75f,.15f); _ready.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.85f); _ready.GetComponent<RectTransform>().offsetMin = _ready.GetComponent<RectTransform>().offsetMax = Vector2.zero;
+            _pauseButton = Ui.Button("Pause", _root, "Ⅱ", Ui.Secondary, () => _pause?.Invoke()); _pauseButton.GetComponent<RectTransform>().Place(0,1,new Vector2(40,-40),new Vector2(64,64));
 
             _players = Ui.Rect("PlayerList", _root); _players.anchorMin = new Vector2(.84f,.08f); _players.anchorMax = new Vector2(.995f,.91f); _players.offsetMin = _players.offsetMax = Vector2.zero;
             PixelUi.Panel("PlayersPanel", _players).rectTransform.Stretch();
@@ -50,13 +51,23 @@ namespace Game.View.Tft
             var ownButton = Ui.Button("OwnBoard", _watch, L("Về bàn mình", "My board"), Ui.Secondary, () => _own?.Invoke()); ownButton.GetComponent<RectTransform>().anchorMin = new Vector2(.72f,.1f); ownButton.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.9f); ownButton.GetComponent<RectTransform>().offsetMin = ownButton.GetComponent<RectTransform>().offsetMax = Vector2.zero;
 
             BuildResult();
+            ApplyLayout();
             SetMode(false, false, false);
+        }
+
+        private void ApplyLayout()
+        {
+            bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
+            _top.anchorMin = new Vector2(compact ? .08f : .2f,1); _top.anchorMax = new Vector2(compact ? .78f : .82f,1);
+            _players.anchorMin = new Vector2(compact ? .79f : .84f,.08f); _players.anchorMax = new Vector2(.995f,.91f);
+            _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMin = compact ? new Vector2(.05f,.035f) : new Vector2(.18f,.06f);
+            _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMax = compact ? new Vector2(.95f,.965f) : new Vector2(.82f,.94f);
         }
 
         public void SetMode(bool match, bool prep, bool result)
         {
             if (_root == null) return;
-            _root.gameObject.SetActive(match || result); _top.gameObject.SetActive(match); _players.gameObject.SetActive(match); _ready.gameObject.SetActive(prep); _result.gameObject.SetActive(result);
+            _root.gameObject.SetActive(match || result); _top.gameObject.SetActive(match); _players.gameObject.SetActive(match); _ready.gameObject.SetActive(prep); _pauseButton.gameObject.SetActive(match); _result.gameObject.SetActive(result);
             if (!prep) _watch.gameObject.SetActive(false);
         }
 

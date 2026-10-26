@@ -14,11 +14,12 @@ namespace Game.View.Tft
         [SerializeField] private TextAsset rlPolicyJson;
         private static RlPolicy _cachedRlPolicy;
         private TftPrepController _prep; private CombatPlayer _combat; private TftBoardView _board;
-        private TftMatch _match; private TftMenuScreen _menu; private TftMatchHud _hud;
+        private TftMatch _match; private TftMenuScreen _menu; private TftMatchHud _hud; private TftPauseScreen _pause;
         private TftOfflineSaveData _save;
         private ScreenState _screen = ScreenState.Menu;
         private BotDifficulty _difficulty = BotDifficulty.Normal; private BrainKind _brain = BrainKind.Rule;
-        private float _prepDeadline, _hpPreview; private int _prepSeconds = -1, _viewPlayerId, _opponentId = -1;
+        private float _prepDeadline, _hpPreview, _pauseStarted; private int _prepSeconds = -1, _viewPlayerId, _opponentId = -1;
+        private bool _paused;
         private Coroutine _roundRoutine; private IReadOnlyList<CombatRecord> _roundCombats;
         private readonly Dictionary<int,int> _previewHpFrom = new Dictionary<int,int>();
         private readonly Dictionary<int,int> _previewHpTo = new Dictionary<int,int>();
@@ -32,7 +33,8 @@ namespace Game.View.Tft
             if (safe == null) { var area = SafeArea.Create(canvas.transform); area.name = "TftSafeArea"; safe = area; }
             _menu = gameObject.AddComponent<TftMenuScreen>(); _menu.Build(safe, StartMatch, ContinueMatch);
             _menu.SetContinueAvailable(TftOfflineSave.TryLoad(out _));
-            _hud = gameObject.AddComponent<TftMatchHud>(); _hud.Build(safe, BeginCombat, ViewPlayer, () => ViewPlayer(0), StartMatch, BackToMenu);
+            _hud = gameObject.AddComponent<TftMatchHud>(); _hud.Build(safe, BeginCombat, ViewPlayer, () => ViewPlayer(0), StartMatch, BackToMenu, Pause);
+            _pause = gameObject.AddComponent<TftPauseScreen>(); _pause.Build(safe, Resume, LeaveToMenu);
         }
 
         private void Start() { if (_screen == ScreenState.Menu) { _prep.SetVisible(false); _board.SetVisible(false); _hud?.SetMode(false,false,false); _menu?.SetVisible(true); } }
@@ -79,6 +81,7 @@ namespace Game.View.Tft
 
         private void Update()
         {
+            if (_paused) return;
             if (_screen == ScreenState.Prep && _prepSeconds > 0 && Time.unscaledTime >= _prepDeadline) BeginCombat();
             if (_match != null && (_screen == ScreenState.Prep || _screen == ScreenState.Combat))
             {
@@ -107,9 +110,9 @@ namespace Game.View.Tft
 
         private IEnumerator CompleteAfter(float seconds)
         {
-            float elapsed=0; while (elapsed<seconds) { elapsed += Time.unscaledDeltaTime*CombatPlayer.PlaybackSpeed; yield return null; }
+            float elapsed=0; while (elapsed<seconds) { elapsed += CombatPlayer.DeltaTime; yield return null; }
             _combat.Skip(); BeginHpPreview(); elapsed=0;
-            while (elapsed<2f) { elapsed += Time.unscaledDeltaTime; _hpPreview=Mathf.Clamp01(elapsed/2f); yield return null; }
+            while (elapsed<2f) { elapsed += CombatPlayer.UiDeltaTime; _hpPreview=Mathf.Clamp01(elapsed/2f); yield return null; }
             FinishCombat();
         }
 
@@ -130,7 +133,18 @@ namespace Game.View.Tft
             _viewPlayerId=id; _prep.Bind(_match.PlayerById(id), _match.ShopFor(id), id != 0); _prep.SetSpectating(id != 0);
         }
         private void BackToMenu()
-        { _combat.Stop(); _prep.SetVisible(false); _board.SetVisible(false); _match=null; _screen=ScreenState.Menu; _hud?.SetMode(false,false,false); _menu?.SetVisible(true); _menu?.SetContinueAvailable(TftOfflineSave.TryLoad(out _)); }
+        { Resume(); _combat.Stop(); _prep.SetVisible(false); _board.SetVisible(false); _match=null; _screen=ScreenState.Menu; _hud?.SetMode(false,false,false); _menu?.SetVisible(true); _menu?.SetContinueAvailable(TftOfflineSave.TryLoad(out _)); }
+        private void Pause()
+        {
+            if (_screen != ScreenState.Prep && _screen != ScreenState.Combat) return;
+            _paused=true; _pauseStarted=Time.unscaledTime; CombatPlayer.SetPaused(true); _pause?.Show(true);
+        }
+        private void Resume()
+        {
+            if (_paused && _screen == ScreenState.Prep && _prepSeconds > 0) _prepDeadline += Time.unscaledTime-_pauseStarted;
+            _paused=false; CombatPlayer.SetPaused(false); _pause?.Show(false);
+        }
+        private void LeaveToMenu() { Resume(); BackToMenu(); }
         private void BeginHpPreview()
         {
             _previewHpFrom.Clear(); _previewHpTo.Clear(); _hpPreview=0;
