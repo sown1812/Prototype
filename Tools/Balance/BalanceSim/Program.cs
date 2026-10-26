@@ -8,6 +8,8 @@ using Game.Logic;
 //       → ván TFT 8 bot (TftMatch + TftBot): top-4 theo tướng/tộc/hệ, độ dài ván, tỉ lệ hoà (TftRun.cs)
 //   combat-eval [--brains rule,utility] [--pairs 200] [--size 8] [--star 2] [--seed 1] [--out runs/combat-eval-<brains>]
 //       → brain giao tranh đấu đối xứng trên bộ đề cố định: tỉ lệ thắng + Wilson CI, Elo, µs/quyết định (CombatEval.cs)
+//   ai-experiments [--seed 3] [--pairs 300] [--games 1000] [--rl models/combat-l2.json] [--out runs/ai-experiments]
+//       → thí nghiệm M10: L0/L1/L2 vòng tròn, theo cỡ đội / sao / vai trò, hành vi, ván 8 người (AiExperiments.cs)
 //   combat-serve [--envs 16]   (môi trường RL giao tranh qua stdin/stdout JSON-lines – Rl/CombatServer.cs, py/combat/)
 //   rl-check --policy runs/combat-<name>/policy.json [--samples 1000]   (RlPolicy C# so với ONNX)
 //   Các lệnh dưới đây là của bản cũ (Match 4 người kiểu Super Auto Pets) – đóng băng, chỉ để tham khảo:
@@ -39,6 +41,8 @@ switch (opts.Command)
         return TftRun.Main(opts, toolDir);
     case "combat-eval":
         return CombatEval.Main(opts, toolDir);
+    case "ai-experiments":
+        return AiExperiments.Run(opts, toolDir);
     case "rl-check":
         return Game.Balance.Rl.RlCheck.Run(opts.Get("policy", null), int.Parse(opts.Get("samples", "1000")));
     case "combat-serve":

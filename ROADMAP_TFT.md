@@ -114,7 +114,7 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [ ] [VIEW] Bản web (WebGL) cho máy tính – giữ nếu kịp.
 
 ## M10 – Thử nghiệm, đánh giá, báo cáo (tuần 12–16)
-- [ ] [LOGIC] Chạy thí nghiệm AI đầy đủ (L0 vs L1 vs L2, theo vai trò, theo cỡ đội), xuất bảng và biểu đồ cho báo cáo.
+- [x] [LOGIC] Chạy thí nghiệm AI đầy đủ (L0 vs L1 vs L2, theo vai trò, theo cỡ đội, theo sao, hành vi, ván 8 người), xuất bảng và biểu đồ cho báo cáo: `BalanceSim ai-experiments` + `py/combat/plots.py` → `Tools/Balance/reports/m10-ai/` (Elo L1 1047, L2 1063; ván 8 người: ghế L1 top-4 77%, L2 63%, đối chứng 50%).
 - [ ] Chơi thử với người thật: phiếu khảo sát (Google Form) so cảm nhận AI L1 và L2, độ khó, độ vui; tổng hợp kết quả.
 - [ ] Telemetry trận online: so tỉ lệ top-4 thực tế với mô phỏng.
 - [ ] Viết báo cáo đồ án, slide, video demo.

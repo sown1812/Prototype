@@ -23,6 +23,14 @@ dotnet run -c Release -- combat-eval --brains rule,utility --pairs 200 --seed 1
 ```
 `report.md`: Elo (Bradley–Terry, brain đầu neo 1000), µs mỗi quyết định, điểm từng cặp + Wilson CI 95%, tỉ lệ hoà, độ dài trận. Bản đã chạy: `reports/combat-eval-rule-utility.md`. Thử trọng số: `CombatEval.Evaluate(new Func<IUnitBrain>[] { … }, CombatEval.MakeSet(300, seed), seed)` với `new UtilityBrain(role => …) { HoldMs = … }`.
 
+## Bản TFT (M10) – `ai-experiments`
+Bộ thí nghiệm cho báo cáo: L0/L1/L2 vòng tròn, theo cỡ đội, theo sao, nâng AI cho một vai trò, hành vi theo vai trò, ván 8 người (4 ghế brain thử, 4 ghế L0).
+```bash
+dotnet run -c Release -- ai-experiments --seed 3 --pairs 300 --games 1000      # ~3 phút → runs/ai-experiments/ (report.md + CSV)
+cd ../py && uv run python -m combat.plots ../runs/ai-experiments ../reports/m10-ai   # hình PNG cho báo cáo
+```
+Bản đã chạy + nhận xét: `reports/m10-ai/README.md`.
+
 ## Bản TFT (M7) – AI giao tranh L2: `combat-serve` + `py/combat/`
 Môi trường RL dùng đúng engine giao tranh: mỗi env chạy trận trên một luồng, phe học dùng brain proxy dừng ở mỗi quyết định; một bước RL = một quyết định của một tướng, mọi tướng chung một chính sách. Quan sát (218 số: bản thân + 4 đồng minh + 4 địch gần nhất, toạ độ quay theo phe, chỉ số máu/công/tốc đánh/giáp/AP), mask và 20 hành động nằm trong Logic (`Combat/CombatObs.cs`) để `RlBrain` trong game dùng đúng mã hoá lúc huấn luyện. Thưởng: ½ × Δ(phần máu địch mất − phần máu mình mất) mỗi bước, cuối trận +1 thắng / −1 thua / −0.5 hoà.
 

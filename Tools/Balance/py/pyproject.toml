@@ -18,6 +18,7 @@ dependencies = [
     "gymnasium>=1.4.0",
     "onnx>=1.23.2",
     "onnxscript>=0.7.2",
+    "matplotlib>=3.11.2",
 ]
 
 [dependency-groups]
