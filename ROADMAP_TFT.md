@@ -66,9 +66,9 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 
 ## M6 – Giao diện pixel 2D (tuần 8–11)
 - [x] [VIEW] Scene mới `Tft.unity`, màn ngang, Pixel Perfect Camera tham chiếu 960×540; import art pixel (Point, không nén, PPU 48), sửa `ArtAutoImporter` cho thư mục `Art/Pixel/`.
-- [ ] [VIEW] Vẽ bàn lục giác 7×8 + hàng chờ 9; tướng địch ở nửa trên, lật ngang.
+- [x] [VIEW] Vẽ bàn lục giác 7×8 + hàng chờ 9; tướng địch ở nửa trên, lật ngang.
 - [ ] [VIEW] Kéo thả (chuột + chạm): hàng chờ ↔ sân, kéo lên cửa hàng để bán, kéo trang bị lên tướng.
-- [ ] [VIEW] Thanh cửa hàng 5 thẻ (khung màu theo giá, icon tộc/hệ), nút đổi tướng / mua EXP / khoá, vàng–cấp–EXP.
+- [x] [VIEW] Thanh cửa hàng 5 thẻ (khung màu theo giá, icon tộc/hệ), nút đổi tướng / mua EXP / khoá, vàng–cấp–EXP.
 - [ ] [VIEW] Bảng tộc/hệ (số đang có / mốc), hàng trang bị, bảng thông tin tướng/trang bị/tộc khi chạm giữ.
 - [ ] [VIEW] Danh sách 8 người chơi (máu, hạng), đồng hồ pha, xem bàn người khác khi bấm tên (nếu kịp).
 - [ ] [VIEW] Phát lại giao tranh từ nhật ký: đi từng ô, lao đánh + đổi sprite đánh, đạn, số sát thương, thanh máu/năng lượng, nháy khi dùng kỹ năng, choáng, chết; tốc độ ×1/×2.

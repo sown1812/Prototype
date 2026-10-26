@@ -91,12 +91,12 @@ Làn LOGIC sẽ làm đúng các tên dưới đây; thay đổi nào cũng ghi 
 - [x] Menu `Game ▸ TFT ▸ Kiểm tra dữ liệu`: báo id trùng, thiếu sprite, tộc/hệ không đủ 5 tướng.
 
 ### C2 – Màn chuẩn bị (sau LOGIC M2)
-- [ ] `ChampionView` (SpriteRenderer): sprite `idle`, sao 1–3 (icon_star dưới chân), viền màu theo giá khi đang chọn; tướng địch lật ngang (`flipX`).
-- [ ] Vẽ `TftPlayer.Board` và `Bench`; nhãn "5/6" số tướng trên sân / `BoardLimit` (đỏ khi vượt).
-- [ ] Thanh cửa hàng dưới màn: 5 thẻ (khung theo giá, sprite tướng, tên, giá, 2 icon tộc/hệ), ô trống khi đã mua; nút Đổi tướng (2 vàng), Mua EXP (4 vàng), Khoá; vàng, cấp, thanh EXP.
-- [ ] Kéo thả chuột + chạm (Input System): hàng chờ ↔ sân, sân ↔ sân, kéo lên thanh cửa hàng để bán (hiện giá bán do `ShopResult`/Logic trả). Ô hợp lệ sáng lên khi kéo. Mọi thao tác gọi `TftShop`, lỗi hiện thông báo ngắn theo `ShopResult.Error`.
-- [ ] `StarUps` → hiệu ứng lên sao (dùng `Feel`/`Fx` sẵn có: nảy + loé).
-- [ ] Chạm giữ (mobile) hoặc rê chuột (PC) lên tướng → `SelectionBubble` sẵn có hiện tên, chỉ số, kỹ năng.
+- [x] `ChampionView` (SpriteRenderer): sprite `idle`, sao 1–3 (icon_star dưới chân), viền màu theo giá khi đang chọn; tướng địch lật ngang (`flipX`).
+- [x] Vẽ `TftPlayer.Board` và `Bench`; nhãn "5/6" số tướng trên sân / `BoardLimit` (đỏ khi vượt).
+- [x] Thanh cửa hàng dưới màn: 5 thẻ (khung theo giá, sprite tướng, tên, giá, 2 icon tộc/hệ), ô trống khi đã mua; nút Đổi tướng (2 vàng), Mua EXP (4 vàng), Khoá; vàng, cấp, thanh EXP.
+- [x] Kéo thả chuột + chạm (Input System): hàng chờ ↔ sân, sân ↔ sân, kéo lên thanh cửa hàng để bán (hiện giá bán do `ShopResult`/Logic trả). Ô hợp lệ sáng lên khi kéo. Mọi thao tác gọi `TftShop`, lỗi hiện thông báo ngắn theo `ShopResult.Error`.
+- [x] `StarUps` → hiệu ứng lên sao (dùng `Feel`/`Fx` sẵn có: nảy + loé).
+- [x] Chạm giữ (mobile) hoặc rê chuột (PC) lên tướng → `SelectionBubble` sẵn có hiện tên, chỉ số, kỹ năng.
 
 ### C3 – Tộc/hệ và trang bị (sau LOGIC M3)
 - [ ] Bảng tộc/hệ cột trái: icon, tên, `Count/mốc kế tiếp`, sáng khi kích hoạt, mờ khi chưa; lấy từ `TraitCounter.Count`.

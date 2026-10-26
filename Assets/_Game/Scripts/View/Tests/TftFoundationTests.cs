@@ -3,6 +3,8 @@ using Game.Logic.Tft;
 using Game.Data;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 
 namespace Game.View.Tests
@@ -76,6 +78,25 @@ namespace Game.View.Tests
             Assert.That(db.FindTrait("mystic").Def, Is.SameAs(TftCatalog.Default.FindTrait("mystic")));
             Assert.That(db.FindItem("steel_shield").Def, Is.SameAs(TftCatalog.Default.FindItem("steel_shield")));
             Assert.That(db.FindCreep("stone_golem").Def, Is.SameAs(TftCatalog.Default.FindCreep("stone_golem")));
+        }
+
+        [Test]
+        public void TftScene_ContainsPreparationControllerAndDatabase()
+        {
+            Scene scene = EditorSceneManager.OpenScene("Assets/_Game/Scenes/Tft.unity", OpenSceneMode.Additive);
+            try
+            {
+                TftPrepController prep = null;
+                foreach (var root in scene.GetRootGameObjects())
+                    if ((prep = root.GetComponentInChildren<TftPrepController>(true)) != null) break;
+                Assert.That(prep, Is.Not.Null);
+                var serialized = new SerializedObject(prep);
+                Assert.That(serialized.FindProperty("database").objectReferenceValue, Is.Not.Null);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
         }
     }
 }

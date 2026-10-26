@@ -1,0 +1,98 @@
+using System.Collections;
+using Game.Data;
+using Game.Logic.Tft;
+using UnityEngine;
+
+namespace Game.View.Tft
+{
+    public sealed class ChampionView : MonoBehaviour
+    {
+        private SpriteRenderer _outline;
+        private SpriteRenderer _body;
+        private Transform _stars;
+        private Vector3 _baseScale;
+        public ChampionInstance Champion { get; private set; }
+        public Location Location { get; private set; }
+
+        public void Bind(ChampionInstance champion, Location location, ChampionData data, bool enemy = false)
+        {
+            Champion = champion;
+            Location = location;
+            if (_body == null) Build();
+            Sprite sprite = data != null ? data.idle : null;
+            _body.sprite = sprite != null ? sprite : FallbackSprite();
+            _body.color = sprite != null ? Color.white : PixelUi.CostColor(champion.Def.Cost);
+            _body.flipX = enemy;
+            _outline.sprite = _body.sprite;
+            _outline.flipX = enemy;
+            _outline.color = PixelUi.CostColor(champion.Def.Cost);
+            _outline.transform.localScale = Vector3.one * 1.12f;
+            _outline.enabled = false;
+            DrawStars(champion.Star);
+        }
+
+        public void SetSelected(bool selected) => _outline.enabled = selected;
+
+        public void PlayStarUp()
+        {
+            StopAllCoroutines();
+            StartCoroutine(StarPulse());
+        }
+
+        private void Build()
+        {
+            _baseScale = transform.localScale;
+            _outline = new GameObject("CostOutline", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+            _outline.transform.SetParent(transform, false);
+            _outline.sortingOrder = 9;
+            _body = new GameObject("Body", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+            _body.transform.SetParent(transform, false);
+            _body.sortingOrder = 10;
+            _stars = new GameObject("Stars").transform;
+            _stars.SetParent(transform, false);
+            _stars.localPosition = new Vector3(0, -0.49f, 0);
+        }
+
+        private void DrawStars(int count)
+        {
+            for (int i = _stars.childCount - 1; i >= 0; i--) Destroy(_stars.GetChild(i).gameObject);
+            for (int i = 0; i < count; i++)
+            {
+                var star = new GameObject("Star", typeof(SpriteRenderer));
+                star.transform.SetParent(_stars, false);
+                star.transform.localPosition = new Vector3((i - (count - 1) * 0.5f) * 0.18f, 0, 0);
+                star.transform.localScale = Vector3.one * 0.11f;
+                var renderer = star.GetComponent<SpriteRenderer>();
+                renderer.sprite = FallbackSprite();
+                renderer.color = new Color(1f, 0.78f, 0.12f);
+                renderer.sortingOrder = 12;
+            }
+        }
+
+        private IEnumerator StarPulse()
+        {
+            float time = 0f;
+            while (time < 0.42f)
+            {
+                time += Time.unscaledDeltaTime;
+                float wave = Mathf.Sin(Mathf.Clamp01(time / 0.42f) * Mathf.PI);
+                transform.localScale = _baseScale * (1f + wave * 0.35f);
+                yield return null;
+            }
+            transform.localScale = _baseScale;
+        }
+
+        private static Sprite _fallback;
+        private static Sprite FallbackSprite()
+        {
+            if (_fallback != null) return _fallback;
+            var texture = new Texture2D(16, 16, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            var colors = new Color32[256];
+            for (int i = 0; i < colors.Length; i++) colors[i] = Color.white;
+            texture.SetPixels32(colors);
+            texture.Apply(false, true);
+            _fallback = Sprite.Create(texture, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0f), 16);
+            return _fallback;
+        }
+    }
+}

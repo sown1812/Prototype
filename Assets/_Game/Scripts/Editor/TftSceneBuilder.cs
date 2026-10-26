@@ -36,13 +36,17 @@ namespace Game.EditorTools
             pixelPerfect.gridSnapping = PixelPerfectCamera.GridSnapping.PixelSnapping;
             pixelPerfect.cropFrame = PixelPerfectCamera.CropFrame.None;
 
-            var boardObject = new GameObject("TFT Board", typeof(HexLayout), typeof(TftBoardView));
+            var boardObject = new GameObject("TFT Board", typeof(HexLayout), typeof(TftBoardView), typeof(TftPrepController));
             var board = boardObject.GetComponent<TftBoardView>();
             var serializedBoard = new SerializedObject(board);
             SetSprite(serializedBoard, "playerTile", "Assets/_Game/Art/Pixel/board/hex_tile.png");
             SetSprite(serializedBoard, "enemyTile", "Assets/_Game/Art/Pixel/board/hex_tile_dark.png");
             SetSprite(serializedBoard, "benchSlot", "Assets/_Game/Art/Pixel/board/bench_slot.png");
             serializedBoard.ApplyModifiedPropertiesWithoutUndo();
+            var prep = new SerializedObject(boardObject.GetComponent<TftPrepController>());
+            prep.FindProperty("database").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Game.Data.TftDatabase>("Assets/_Game/Data/Tft/TftDatabase.asset");
+            prep.ApplyModifiedPropertiesWithoutUndo();
 
             var canvasObject = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasObject.GetComponent<Canvas>();

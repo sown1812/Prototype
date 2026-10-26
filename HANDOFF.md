@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-26 — Codex C2 màn chuẩn bị TFT (VIEW)
+- `TftPrepController` dựng demo trực tiếp từ `TftShop`: board/bench, shop 5 thẻ, vàng–cấp–EXP, reroll/xp/lock, mua, kéo đổi vị trí và bán; mọi mutation đi qua Logic.
+- `ChampionView` dùng SpriteRenderer, màu giá/sao/flipX, chọn và pulse `StarUps`; `SelectionBubble` hiển thị trait + chỉ số đã nhân sao/trang bị.
+- Scene `Tft.unity` đã gắn `TftDatabase`. Compile scene sạch; lượt test sau đó tạm bị chặn bởi M5 song song (`TftMatchTests` chờ `MatchPhase.Ended/Combat`), VIEW không sửa Logic.
+
 ## 2026-10-26 — Codex C1 dữ liệu TFT (DATA/VIEW)
 - `TftDatabase.asset` có đủ 30/12/20/3 asset hình ảnh; số liệu luôn đọc từ `TftCatalog.Default`. Menu tạo/kiểm tra nằm ở `Game ▸ TFT`.
 - `ArtAutoImporter` tự gán idle/attack/icon theo tên file trong `Art/Pixel`; art chưa có được báo bởi validator và View tiếp tục dùng fallback.
