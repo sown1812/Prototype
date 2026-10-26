@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Data;
 using Game.Logic.Tft;
@@ -13,6 +14,7 @@ namespace Game.View.Tft
     [RequireComponent(typeof(HexLayout))]
     public sealed class TftPrepController : MonoBehaviour
     {
+        public event Action<TftSavedCommand> CommandSucceeded;
         [SerializeField] private TftDatabase database;
         private readonly Dictionary<int, ChampionView> _views = new Dictionary<int, ChampionView>();
         private readonly Dictionary<SpriteRenderer, Color> _tileColors = new Dictionary<SpriteRenderer, Color>();
@@ -198,9 +200,9 @@ namespace Game.View.Tft
             _itemBench.Place(0.5f, 0f, new Vector2(-120, 240), new Vector2(620, 58));
             PixelUi.Panel("Background", _itemBench).rectTransform.Stretch();
 
-            MakeAction("Reroll", Localization.Get("tft.reroll") + " · 2", new Vector2(-650, 0), () => { if (!_readOnly) Handle(_shop.Reroll()); });
-            MakeAction("BuyXp", Localization.Get("tft.buy_xp") + " · 4", new Vector2(530, 0), () => { if (!_readOnly) Handle(_shop.BuyXp()); });
-            _lockButton = MakeAction("Lock", Localization.Get("tft.lock"), new Vector2(650, 0), () => { if (!_readOnly) Handle(_shop.ToggleLock()); });
+            MakeAction("Reroll", Localization.Get("tft.reroll") + " · 2", new Vector2(-650, 0), () => { if (!_readOnly) Execute(new TftSavedCommand("reroll"), _shop.Reroll); });
+            MakeAction("BuyXp", Localization.Get("tft.buy_xp") + " · 4", new Vector2(530, 0), () => { if (!_readOnly) Execute(new TftSavedCommand("xp"), _shop.BuyXp); });
+            _lockButton = MakeAction("Lock", Localization.Get("tft.lock"), new Vector2(650, 0), () => { if (!_readOnly) Execute(new TftSavedCommand("lock"), _shop.ToggleLock); });
 
             for (int i = 0; i < TftRules.ShopSize; i++) CreateShopCard(i);
             for (int i = 0; i < TftRules.ItemBenchSize; i++) CreateItemSlot(i);
@@ -235,7 +237,7 @@ namespace Game.View.Tft
             card.rectTransform.Place(0.5f, 0.5f, new Vector2(-360 + slot * 180, 4), new Vector2(166, 174));
             var button = card.gameObject.AddComponent<Button>();
             int captured = slot;
-            button.onClick.AddListener(() => { if (!_readOnly) Handle(_shop.Buy(captured)); });
+            button.onClick.AddListener(() => { if (!_readOnly) Execute(new TftSavedCommand("buy", captured), () => _shop.Buy(captured)); });
             var portrait = Ui.Image("Portrait", card.transform, new Color(1, 1, 1, 0.15f));
             portrait.rectTransform.Place(0.5f, 1f, new Vector2(0, -8), new Vector2(100, 100));
             var name = Ui.Text("Name", card.transform, "", 18, Color.white);
@@ -331,7 +333,7 @@ namespace Game.View.Tft
             SetDropHighlights(false);
             _dragHint.gameObject.SetActive(false);
             if (TryScreenLocation(screenPosition, out Location target) && _player.At(target) != null)
-                Handle(_shop.Equip(slot, target));
+                Execute(EquipCommand(slot, target), () => _shop.Equip(slot, target));
         }
 
         private void ShowItemInfo(int slot)
@@ -399,6 +401,19 @@ namespace Game.View.Tft
             foreach (var starUp in result.StarUps)
                 foreach (var view in _views.Values)
                     if (view.Champion.Uid == starUp.Uid) view.PlayStarUp();
+        }
+
+        private void Execute(TftSavedCommand command, Func<ShopResult> action)
+        {
+            ShopResult result = action();
+            Handle(result);
+            if (result != null && result.Ok) CommandSucceeded?.Invoke(command);
+        }
+
+        private static TftSavedCommand EquipCommand(int slot, Location target)
+        {
+            int[] loc = TftOfflineSave.LocationArgs(target);
+            return new TftSavedCommand("equip", slot, loc[0], loc[1], loc[2]);
         }
 
         private void Select(Location location)
@@ -487,7 +502,20 @@ namespace Game.View.Tft
             _dragHint.gameObject.SetActive(false);
             _dragFrom = null;
             _draggingChampion = false;
-            if (result != null) Handle(result);
+            if (result != null)
+            {
+                Handle(result);
+                if (result.Ok)
+                {
+                    int[] from = TftOfflineSave.LocationArgs(origin);
+                    if (overSell) CommandSucceeded?.Invoke(new TftSavedCommand("sell", from));
+                    else if (TryScreenLocation(screen, out Location destination))
+                    {
+                        int[] to = TftOfflineSave.LocationArgs(destination);
+                        CommandSucceeded?.Invoke(new TftSavedCommand("move", from[0],from[1],from[2],to[0],to[1],to[2]));
+                    }
+                }
+            }
             else
             {
                 if (view != null) view.MoveTo(LocationWorld(origin), true);

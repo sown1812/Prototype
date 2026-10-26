@@ -29,12 +29,15 @@ namespace Game.View.Tft
         private readonly Button[] _difficulty = new Button[3];
         private readonly Button[] _brain = new Button[3];
         private Action _play;
+        private Action _continue;
+        private Button _continueButton;
         private Button _avatarButton;
         private static readonly string[] Avatars = { "knight", "elf", "necro", "dragon", "beast", "dwarf", "witch", "captain" };
 
-        public void Build(Transform parent, Action play)
+        public void Build(Transform parent, Action play, Action continueMatch = null)
         {
             _play = play;
+            _continue = continueMatch;
             Difficulty = (BotDifficulty)PlayerPrefs.GetInt(DifficultyKey, (int)BotDifficulty.Normal);
             Brain = (BrainKind)PlayerPrefs.GetInt(BrainKey, (int)BrainKind.Rule);
             PrepSeconds = PlayerPrefs.GetInt(PrepKey, -1);
@@ -58,6 +61,8 @@ namespace Game.View.Tft
             layout.childControlHeight = true; layout.childForceExpandHeight = false;
 
             Label(panel, L("ĐẤU TRƯỜNG CHIẾN THUẬT", "TACTICS ARENA"), 36, 70, true);
+            _continueButton = Ui.Button("ContinueOffline", panel, L("TIẾP TỤC VÁN", "CONTINUE MATCH"), new Color(.55f,.38f,.12f), () => _continue?.Invoke());
+            Height(_continueButton.gameObject, 64);
             Label(panel, L("Độ khó bot", "Bot difficulty"), 23, 34, true);
             var difficultyRow = Row(panel, 74);
             _difficulty[0] = Choice(difficultyRow, L("Dễ", "Easy"), () => SelectDifficulty(BotDifficulty.Easy));
@@ -84,6 +89,8 @@ namespace Game.View.Tft
             BuildSettings();
             Refresh();
         }
+
+        public void SetContinueAvailable(bool available) { if (_continueButton != null) _continueButton.gameObject.SetActive(available); }
 
         public void SetVisible(bool visible) { if (_root != null) _root.gameObject.SetActive(visible); }
 

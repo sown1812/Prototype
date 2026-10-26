@@ -164,6 +164,7 @@ Mục tiêu: chưa có ảnh vẫn nhận ra **từng tướng, từng trang b�
 - [x] Mỗi hàm nhận sprite thật trước: `ChampionSprite(id, sprite)`, `ItemIcon(id, sprite)`, `TraitIcon(id, sprite)`… Có test: đủ 30 tướng / 20 đồ / 12 tộc tạo được hình tạm, chữ viết tắt không trùng trong cùng giá.
 
 #### C9.2 – Thay `OnGUI` bằng uGUI
+- [x] **Lưu và tiếp tục ván offline:** ghi seed + nhật ký thao tác tất định sau mỗi thao tác thành công/mốc vòng; menu chỉ hiện **Tiếp tục ván** khi có save hợp lệ; app đóng trong giao tranh khôi phục về pha chuẩn bị an toàn ngay trước trận đó; xoá save khi ván kết thúc.
 - [x] **Menu** (`TftMenuScreen`): nền `board/menu_bg` (tạm: gradient + lục giác mờ, chừa 40% trái cho nút như ghi chú art), tiêu đề game; 2 nhóm nút bật kiểu segmented: *Độ khó bot* (Dễ/Thường/Khó + 1 dòng mô tả), *AI tướng* (Luật/Utility/RL + icon `ui/ai_rule|ai_utility|ai_rl` + 1 dòng mô tả: "L0 – luật cố định", "L1 – chấm điểm theo vai trò", "L2 – học tăng cường"); nút Chơi với máy lớn; Tìm trận mờ + nhãn "Sắp có"; Cài đặt; Ngôn ngữ. Lưu lựa chọn bằng PlayerPrefs.
 - [x] **Cài đặt** (bảng nổi): âm lượng (slider, dùng hệ âm thanh sẵn có), tốc độ phát lại mặc định ×1/×2, đồng hồ chuẩn bị (30/45/∞), hiện lớp phủ AI mặc định.
 - [x] **HUD trên cùng**: "Vòng 2-3" + nhãn PvE/PvP có icon (`ui/icon_pve|icon_pvp`), đồng hồ dạng thanh đếm ngược (đỏ + nhấp nháy 5 giây cuối, ẩn khi không giới hạn), nút **Sẵn sàng** lớn bên phải.

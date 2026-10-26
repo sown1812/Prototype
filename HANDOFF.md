@@ -4,6 +4,11 @@
 - `Tools/Balance/models/combat-l2.json` đã thay bằng **L2 v5** (cùng định dạng, cùng `RlPolicy.FromJson`, MLP 218 → 128 → 128 → 20): thắng L1 59%, Elo 1092 (bản cũ 1051). **Cần chép đè** vào `Assets/_Game/Data/Tft/combat-l2.json` (giữ `.meta`/GUID) – nút "RL" ở menu và server (`--tft-brain rl`) đều đọc file đó. Không đổi code.
 - Bản cũ giữ ở `Tools/Balance/models/combat-l2-v2.json`. Ván offline đã lưu bằng chế độ RL sẽ phát lại khác đi sau khi đổi model – nên coi như đổi phiên bản save.
 
+## 2026-10-26 — Lưu/tiếp tục ván offline (VIEW)
+- `TftOfflineSave` ghi `tft-offline-save.json` (+ `.bak`) trong `Application.persistentDataPath`: seed, cấu hình và nhật ký các thao tác thành công; không chụp dữ liệu luật ở View.
+- `LocalTftSession` dựng lại `TftMatch` từ cùng seed rồi phát lại nhật ký. Save ở combat cố ý khôi phục về Prep ngay trước combat; save bị hỏng/từ phiên bản khác bị xoá an toàn.
+- `TftPrepController.CommandSucceeded` phát lệnh buy/reroll/xp/lock/sell/move/equip; mốc `round` chỉ ghi sau `FinishRound`. Save tự xoá khi trận kết thúc.
+
 ## 2026-10-26 — C9.2 uGUI shell (VIEW)
 - Thêm `TftMenuScreen`: menu responsive + settings overlay, lưu difficulty/AI/timer/speed/overlay bằng PlayerPrefs.
 - Thêm `TftMatchHud`: HUD vòng/timer, danh sách 8 avatar cố định, spectate read-only, standings và màn kết quả.
