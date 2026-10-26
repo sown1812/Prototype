@@ -26,7 +26,9 @@ dotnet run -c Release -- combat-eval --brains rule,utility --pairs 200 --seed 1
 ## Bản TFT (M10) – `ai-experiments`
 Bộ thí nghiệm cho báo cáo: L0/L1/L2 vòng tròn, theo cỡ đội, theo sao, nâng AI cho một vai trò, hành vi theo vai trò, ván 8 người (4 ghế brain thử, 4 ghế L0).
 ```bash
-dotnet run -c Release -- ai-experiments --seed 3 --pairs 300 --games 1000      # ~3 phút → runs/ai-experiments/ (report.md + CSV)
+dotnet run -c Release -- ai-experiments --seed 4 --pairs 300 --games 1000      # ~3 phút → runs/ai-experiments/ (report.md + CSV)
+dotnet run -c Release -- ai-experiments --only full --rl <policy.json> --games 1500   # chỉ ván 8 người – chọn model L2
+dotnet run -c Release -- combat-eval --brains rule,utility,rl:<policy.json> --real 150 --pairs 300   # bộ đề cặp đội thật từ ván bot
 cd ../py && uv run python -m combat.plots ../runs/ai-experiments ../reports/m10-ai   # hình PNG cho báo cáo
 ```
 Bản đã chạy + nhận xét: `reports/m10-ai/README.md`.

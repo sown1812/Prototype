@@ -30,7 +30,7 @@ class Curriculum:
     """Chọn cỡ đội và đối thủ cho mỗi trận theo tiến độ huấn luyện (0..1)."""
 
     def __init__(self, self_play: float, seed: int, late_sizes: str | None = None, rule_share: float | None = None,
-                 max_star: int = 2):
+                 max_star: int = 2, real_share: float = 0.0, margin: float = 0.0):
         self.progress = 0.0
         self.pool: list[str] = []
         self.self_play = self_play
@@ -39,6 +39,8 @@ class Curriculum:
         self.late_sizes = [(int(k), float(v)) for k, v in (x.split(":") for x in late_sizes.split(","))] if late_sizes else None
         self.rule_share = rule_share
         self.max_star = max_star
+        self.real_share = real_share
+        self.margin = margin
 
     def size(self) -> int:
         p, r = self.progress, self.rng.random()
@@ -64,7 +66,11 @@ class Curriculum:
         return "rule" if self.rng.random() < (0.7 if self.progress < 0.25 else late_rule) else "utility"
 
     def __call__(self) -> dict:
-        return {"size": self.size(), "opponent": self.opponent(), "maxStar": self.max_star}
+        ep = {"size": self.size(), "opponent": self.opponent(), "maxStar": self.max_star, "margin": self.margin}
+        # Đội thật chỉ sau giai đoạn khởi động (đội thật thường đông, không hợp giáo trình 1v1).
+        if self.progress >= 0.25 and self.rng.random() < self.real_share:
+            ep["real"] = True
+        return ep
 
 
 # =====================================================================================
@@ -182,7 +188,7 @@ def train(a) -> int:
     torch.set_num_threads(max(1, min(4, torch.get_num_threads())))
     run_dir = TOOL_DIR / "runs" / f"combat-{a.name}"
     run_dir.mkdir(parents=True, exist_ok=True)
-    cur = Curriculum(a.self_play, a.seed, a.late_sizes, a.rule_share, a.max_star)
+    cur = Curriculum(a.self_play, a.seed, a.late_sizes, a.rule_share, a.max_star, a.real_share, a.margin)
     env = make_vec_env(a.envs, cur, a.seed)
     spec = env.sim_spec
     # Giảm tuyến tính lr → lr_final (SB3 truyền phần tiến độ còn lại 1 → 0).
@@ -273,6 +279,8 @@ def main(argv=None) -> int:
     ap.add_argument("--late-sizes", help='phân bố cỡ đội sau khởi động, vd "8:0.4,5:0.25,3:0.2,2:0.15"')
     ap.add_argument("--rule-share", type=float, help="tỉ lệ đối thủ L0 trong phần không tự đấu sau khởi động (mặc định 0.4)")
     ap.add_argument("--max-star", type=int, default=2, help="sao tối đa mỗi đội (ngẫu nhiên 1..max)")
+    ap.add_argument("--real-share", type=float, default=0.0, help="tỉ lệ trận dùng cặp đội thật từ ván 8 bot (sau khởi động)")
+    ap.add_argument("--margin", type=float, default=0.0, help="thưởng thêm theo phần sao còn sống cuối trận (thắng +, thua −)")
     ap.add_argument("--log-every", type=int, default=50_000)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--eval-pairs", type=int, default=200)

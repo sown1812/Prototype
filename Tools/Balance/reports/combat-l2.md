@@ -47,7 +47,42 @@ value net của v2, lr 1e-4 giảm tuyến tính về 2e-5, entropy 0.003, giáo
 (thiên lệch do chọn checkpoint trên chính bộ đó) → giữ `combat-l2.json` (lúc đó là v2, nay ở `combat-l2-v2.json`). Kết luận: L2 không nhạy với đợt cân bằng này; muốn mạnh
 hơn cần đổi cách học (đối thủ/thưởng/quan sát), không chỉ học thêm.
 
-## L2 v5 – sửa tầm nhìn phần thưởng và giáo trình (2026-10-26) – **model hiện dùng**
+## L2 v6 → v7 – học trên đội hình thật, thưởng theo thắng đậm (2026-10-26) – **model hiện dùng (v7)**
+Sau lượt cân bằng 2. Vấn đề còn lại của v5: đấu trận hơn L1 nhưng **trong ván 8 người ghế L2 vào top-4 kém ghế L1** (66% so với 77%).
+
+**v6** – từ v5, thêm đối thủ L0 (38% L0 / 47% L1 / 15% tự đấu), lr 5e-5 → 1e-5, 12M bước. Kiểm lại seed 3 (đội ngẫu nhiên): thắng L0 62.4%,
+L1 60.5%, Elo 1099, thắng v5 55.3% (52.5–58.1%). Nhưng ván 8 người chỉ lên 71.5%.
+
+**Chẩn đoán** (lệnh mới `combat-eval --real N`: cặp đội của trận PvP trong N ván 8 bot – có đồ, 3★, lệch số tướng):
+- Trên đội thật L1 thắng L0 ~70% (đội ngẫu nhiên ~59%): bộ đề cũ đánh giá thấp AI. L2 v6 thắng L1 56% nhưng trước L0 chỉ ngang L1.
+- Ván thật trừ máu người thua = mốc vòng + **số sao bên thắng còn sống** → thắng đậm quan trọng; thưởng của L2 chỉ có ±1. L1 giữ quân sống nên thắng đậm hơn.
+- Không phải vòng PvE: cả ba brain thắng quái ở mọi vòng.
+
+**v7** – từ v6: 50% trận lấy cặp đội thật (40.000 cặp từ 400 ván bot, `CombatEpisode.Real`), thưởng cuối trận thêm ±0.5 × phần sao còn sống
+của bên thắng (`--margin 0.5`), 12M bước. Chọn checkpoint bằng `combat.select --real 200` (seed 1) rồi đo **đúng chỉ số mục tiêu** – ván 8 người
+(`ai-experiments --only full`, seed 3, 1500 ván):
+
+| Model | Ván 8 người: ghế L2 top-4 | Đội thật seed 1: vs L0 / vs L1 |
+|---|---|---|
+| v6 | 71.5% | 68.3% / 54.5% |
+| **v7 @ 5M** | **77.3%** | 73.2% / 54.2% |
+| v7 @ 11M | 74.8% | 72.0% / 56.4% |
+| v7 @ 12M (cuối) | 73.6% | – |
+
+Số báo cáo (seed 4, chưa dùng để chọn – `m10-ai/README.md`): Elo 1129 (L1 1080), thắng L1 58.9% (đội ngẫu nhiên) / 55.3% (đội thật),
+ván 8 người 77.6% so với L1 77.9% – **L2 ngang L1 ở chỉ số ván thật và hơn L1 khi đấu trực tiếp**. Nhận xét: checkpoint tốt nhất theo ván 8 người
+(5M) không phải checkpoint tốt nhất theo đấu trận (11M) → chọn model phải đo bằng chỉ số của game, không chỉ tỉ lệ thắng trận.
+Model cũ: `combat-l2-v6.json`, `combat-l2-v5.json`, `combat-l2-v2.json`. Đường cong: `combat-curves/v6-more-l0-balance2.jsonl`, `v7-real-boards-margin.jsonl`.
+
+```bash
+uv run python -m combat.train --name v7 --resume ../runs/combat-v6/model.zip --init-policy ../models/combat-l2-v6.json \
+    --lr 5e-5 --lr-final 1e-5 --ent 0.003 --gamma 0.998 --self-play 0.15 --rule-share 0.45 --late-sizes "8:0.4,5:0.25,3:0.2,2:0.15" \
+    --max-star 3 --real-share 0.5 --margin 0.5 --steps 12000000 --pool-every 1000000 --start-progress 0.25 --eval-pairs 0
+uv run python -m combat.select ../runs/combat-v7 --baseline ../models/combat-l2-v6.json --pairs 400 --real 200 --every 2
+cd ../BalanceSim && dotnet run -c Release -- ai-experiments --only full --rl ../runs/combat-v7/pool/ckpt_5000000.json --games 1500 --seed 3
+```
+
+## L2 v5 – sửa tầm nhìn phần thưởng và giáo trình (2026-10-26)
 Chẩn đoán: mỗi trận phe học ra ~172 quyết định (đội 8 tướng nhiều hơn) nhưng γ = 0.99 chỉ có nửa đời ~69 quyết định → thưởng thắng/thua
 cuối trận còn ~18% trọng số ở đầu trận; L2 chủ yếu tối ưu đổi máu ngắn hạn. Thêm ba lệch giữa lúc học và lúc đánh giá: 40% đối thủ là L0
 (mục tiêu là vượt L1), đội 3–5 tướng chỉ ~30% số trận (đúng cỡ L2 thua L1), chỉ học tới 2★.
@@ -73,7 +108,7 @@ Chọn checkpoint bằng `combat.select` (400 cặp, seed 1, mỗi 2M bước): 
 ```bash
 uv run python -m combat.train --name v5 --resume ../runs/combat-v2/model.zip --init-policy ../models/combat-l2-v2.json     --lr 1e-4 --lr-final 1e-5 --ent 0.003 --gamma 0.998 --self-play 0.15 --rule-share 0.18     --late-sizes "8:0.4,5:0.25,3:0.2,2:0.15" --max-star 3 --steps 20000000 --pool-every 1000000 --start-progress 0.25 --eval-pairs 0
 uv run python -m combat.select ../runs/combat-v5 --baseline ../models/combat-l2-v2.json --pairs 400 --every 2
-cp ../runs/combat-v5/pool/ckpt_17000000.json ../models/combat-l2.json
+cp ../runs/combat-v5/pool/ckpt_17000000.json ../models/combat-l2-v5.json
 ```
 
 ## Tái lập

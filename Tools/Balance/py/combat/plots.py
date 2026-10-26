@@ -104,30 +104,37 @@ def pair_lines(df, exp, xlabel, out, heading, sub):
     plt.close(f)
 
 
-def main(run_dir: str, out_dir: str):
-    run, out = Path(run_dir), Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    pairs = pd.read_csv(run / "pairs.csv")
-
-    # A. vòng tròn: 3 cặp
-    m = pairs[pairs.experiment == "main"].set_index("pair")
+def pair_bars(pairs, exp, out, heading, sub):
+    """Ba cột L1 vs L0 / L2 vs L0 / L2 vs L1 cho một thí nghiệm của pairs.csv."""
+    m = pairs[pairs.experiment == exp].set_index("pair")
     f, ax = fig(6.0, 3.4)
     style(ax, "Tỉ lệ thắng của brain trái (%)")
     half_line(ax)
-    keys = [p[0] for p in PAIRS]
-    xs = range(len(keys))
-    for x, (key, label, brain, _) in zip(xs, PAIRS):
+    for x, (key, label, brain, _) in enumerate(PAIRS):
         r = m.loc[key]
         ax.bar(x, r.rate * 100, 0.5, color=BRAIN[brain], edgecolor=SURFACE, hatch="//" if key == "L2-L1" else None)
         ax.errorbar(x, r.rate * 100, yerr=[[r.rate * 100 - r.lo * 100], [r.hi * 100 - r.rate * 100]], fmt="none",
                     ecolor=INK2, elinewidth=1, capsize=3)
         ax.text(x, r.hi * 100 + 0.8, f"{r.rate * 100:.1f}%", ha="center", va="bottom", fontsize=8.5, color=INK)
-    ax.set_xticks(list(xs), [p[1] for p in PAIRS])
+    ax.set_xticks(range(len(PAIRS)), [p[1] for p in PAIRS])
     ax.set_ylim(0, max(m.hi) * 100 + 10)
-    title(f, "A. Đấu vòng tròn L0 / L1 / L2", "Đội 8 tướng 2★, bộ đề kiểm lại; thanh = khoảng tin cậy Wilson 95%, nét đứt = 50%")
+    title(f, heading, sub)
     f.tight_layout(rect=(0, 0, 1, 0.86))
-    f.savefig(out / "fig_a_round_robin.png", facecolor=SURFACE)
+    f.savefig(out, facecolor=SURFACE)
     plt.close(f)
+
+
+def main(run_dir: str, out_dir: str):
+    run, out = Path(run_dir), Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    pairs = pd.read_csv(run / "pairs.csv")
+
+    # A. vòng tròn (đội ngẫu nhiên) và G. đội thật: cùng kiểu cột 3 cặp
+    pair_bars(pairs, "main", out / "fig_a_round_robin.png", "A. Đấu vòng tròn L0 / L1 / L2",
+              "Đội ngẫu nhiên 8 tướng 2★; thanh = khoảng tin cậy Wilson 95%, nét đứt = 50%")
+    if (pairs.experiment == "real").any():
+        pair_bars(pairs, "real", out / "fig_g_real_boards.png", "G. Đấu trên đội hình thật",
+                  "Cặp đội lấy từ trận PvP của ván 8 bot (đồ, 3★, lệch số tướng); thanh = Wilson 95%")
 
     pair_lines(pairs, "size", "Số tướng mỗi đội", out / "fig_b_team_size.png", "B. Lợi thế của AI theo cỡ đội",
                "Đội 2★; vùng mờ = khoảng tin cậy Wilson 95%")

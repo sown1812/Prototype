@@ -53,6 +53,14 @@ namespace Game.Balance
 
             var names = new[] { "L0", "L1", "L2" };
             var factories = new Func<IUnitBrain>[] { () => new RuleBrain(), () => new UtilityBrain(), () => CombatEval.Create("rl:" + rl) };
+            if (opts.Get("only", "") == "full")
+            {
+                // Chỉ mục F cho brain --rl (chọn model theo đúng chỉ số ván 8 người).
+                var (t4, first, place, n) = FullGames(factories[2], games, seed * 1000);
+                var (lo, hi) = CombatEval.Wilson(t4 / (double)n, n);
+                Console.WriteLine($"{Path.GetFileName(rl)}: top-4 {Pct(t4 / (double)n)} ({Pct(lo)}–{Pct(hi)}), nhất {Pct(first / (double)n)}, hạng TB {F2(place / (double)n)}");
+                return 0;
+            }
             var md = new StringBuilder();
             var total = Stopwatch.StartNew();
             md.AppendLine("# Thí nghiệm AI giao tranh (M10)");
@@ -166,6 +174,19 @@ namespace Game.Balance
             }
             md.AppendLine();
             File.WriteAllText(Path.Combine(outDir, "behavior.csv"), csvBeh.ToString());
+
+            // G. Đội hình thật: cặp đội của các trận PvP trong ván 8 bot (đồ, sao, lệch số tướng như ván thật).
+            Console.WriteLine("G. real boards");
+            var realSet = CombatEval.RealSet(Math.Max(50, pairs / 2), seed + 500, pairs);
+            var real = CombatEval.Evaluate(factories, realSet, seed);
+            md.AppendLine($"## G. Đội hình thật – {realSet.Count} cặp đội lấy từ trận PvP của ván 8 bot Normal");
+            md.AppendLine();
+            md.AppendLine("Bộ đề A–E là đội ngẫu nhiên hai bên bằng số tướng, 0–1 đồ. Ở đây là đội bot xây theo tộc/hệ, tới 3 đồ, có 3★ và hai bên thường lệch số tướng.");
+            md.AppendLine();
+            md.AppendLine("| Cặp | Trận | Điểm brain trái | Wilson 95% | Hoà |");
+            md.AppendLine("|---|---|---|---|---|");
+            PairRows(md, csvPairs, "real", "bot-boards", real, names);
+            md.AppendLine();
 
             // F. Ván 8 người
             Console.WriteLine("F. full games");

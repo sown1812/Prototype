@@ -5,12 +5,15 @@ using Game.Logic.Tft;
 namespace Game.Balance.Rl;
 
 /// <summary>Tuỳ chọn một ván huấn luyện: cỡ đội mỗi bên, brain đối thủ, sao tối đa.</summary>
-public sealed record CombatEpisode(int Size, string Opponent, int MaxStar)
+/// <summary>Real = lấy một cặp đội thật từ ván 8 bot (bỏ qua Size/MaxStar). Margin = trọng số thưởng theo sao còn sống cuối trận.</summary>
+public sealed record CombatEpisode(int Size, string Opponent, int MaxStar, bool Real = false, float Margin = 0f)
 {
     public static CombatEpisode From(JsonNode n) => new(
         n?["size"]?.GetValue<int>() ?? 8,
         n?["opponent"]?.GetValue<string>() ?? "rule",
-        n?["maxStar"]?.GetValue<int>() ?? 2);
+        n?["maxStar"]?.GetValue<int>() ?? 2,
+        n?["real"]?.GetValue<bool>() ?? false,
+        n?["margin"]?.GetValue<float>() ?? 0f);
 }
 
 /// <summary>
@@ -24,6 +27,10 @@ public sealed class CombatRlEnv
 {
     public const float ShapingWeight = 0.5f;
 
+    /// <summary>Cặp đội thật từ 400 ván 8 bot Normal (dựng một lần, chỉ đọc – engine không sửa setup).</summary>
+    private static readonly Lazy<List<(CombatSetup X, CombatSetup Y)>> RealBoards =
+        new(() => CombatEval.RealSet(400, 9001, 40000));
+
     private readonly SemaphoreSlim _toEnv = new(0), _toServer = new(0);
     private Thread _thread;
     private volatile bool _abort;
@@ -33,6 +40,8 @@ public sealed class CombatRlEnv
     private int _action;
     private int _learnSide;
     private double _prevPotential;
+    private float _margin;
+    private int _starsA, _starsB;
     private Proxy _proxy;
     private ICombatState _state;
 
@@ -77,9 +86,21 @@ public sealed class CombatRlEnv
         var rng = new SeededRandom(seed);
         var uids = new UidSource();
         int star = Math.Max(1, ep.MaxStar);
-        var a = CombatEval.RandomTeam(rng, ep.Size, 1 + rng.Next(star), uids);
-        var b = CombatEval.RandomTeam(rng, ep.Size, 1 + rng.Next(star), uids);
+        CombatSetup a, b;
+        if (ep.Real)
+        {
+            var pool = RealBoards.Value;
+            (a, b) = pool[rng.Next(pool.Count)];
+        }
+        else
+        {
+            a = CombatEval.RandomTeam(rng, ep.Size, 1 + rng.Next(star), uids);
+            b = CombatEval.RandomTeam(rng, ep.Size, 1 + rng.Next(star), uids);
+        }
         _learnSide = rng.Next(2);
+        _margin = ep.Margin;
+        _starsA = Stars(a);
+        _starsB = Stars(b);
         _proxy = new Proxy(this);
         var opponent = MakeBrain(ep.Opponent);
         var brainA = _learnSide == 0 ? (IUnitBrain)_proxy : opponent;
@@ -129,7 +150,22 @@ public sealed class CombatRlEnv
         if (!_finished) return (r, false, 0);
         int w = _result.Winner;
         int outcome = w < 0 ? 0 : w == _learnSide ? 1 : -1;
-        return (r + (outcome == 1 ? 1f : outcome == 0 ? -0.5f : -1f), true, outcome);
+        // Margin: sát thương lên người thua trong ván = mốc vòng + số sao bên thắng còn sống → thưởng thắng đậm / phạt thua đậm.
+        float margin = 0;
+        if (_margin > 0 && outcome != 0)
+        {
+            bool aWon = w == 0;
+            int alive = aWon ? _result.SurvivorStarsA : _result.SurvivorStarsB, total = aWon ? _starsA : _starsB;
+            margin = _margin * alive / Math.Max(1, total) * outcome;
+        }
+        return (r + (outcome == 1 ? 1f : outcome == 0 ? -0.5f : -1f) + margin, true, outcome);
+    }
+
+    private static int Stars(CombatSetup s)
+    {
+        int n = 0;
+        foreach (var e in s.Entries) n += e.Champion?.Star ?? 1;
+        return n;
     }
 
     /// <summary>Phần máu địch đã mất − phần máu mình đã mất (đọc lúc luồng trận đang dừng hoặc đã xong).</summary>

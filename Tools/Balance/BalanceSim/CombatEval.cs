@@ -68,7 +68,8 @@ namespace Game.Balance
             string outDir = opts.Get("out", Path.Combine(toolDir, "runs", "combat-eval-" + string.Join("-", names)));
 
             // Bộ đề cố định theo seed, không phụ thuộc brain.
-            var set = MakeSet(pairs, seed, size, star);
+            // --real N: cặp đội thật từ N ván 8 bot thay cho đội ngẫu nhiên.
+            var set = opts.Has("real") ? RealSet(int.Parse(opts.Get("real", "200")), seed, pairs) : MakeSet(pairs, seed, size, star);
             var sw = Stopwatch.StartNew();
             var r = Evaluate(names.Select(nm => (Func<IUnitBrain>)(() => Create(nm))).ToArray(), set, seed);
             sw.Stop();
@@ -131,6 +132,41 @@ namespace Game.Balance
             var set = new List<(CombatSetup X, CombatSetup Y)>();
             for (int p = 0; p < pairs; p++) set.Add((RandomTeam(rng, size, star, uids), RandomTeam(rng, size, star, uids)));
             return set;
+        }
+
+        /// <summary>
+        /// Cặp đội của các trận PvP (không tính bóng) trong <paramref name="games"/> ván 8 bot Normal (L0 điều khiển giao tranh),
+        /// lấy đều tới tối đa <paramref name="maxPairs"/> cặp. Tướng được chụp sâu (sao, đồ) vì về sau còn gộp sao/lắp đồ.
+        /// </summary>
+        public static List<(CombatSetup X, CombatSetup Y)> RealSet(int games, int seed, int maxPairs)
+        {
+            var perGame = new List<(CombatSetup, CombatSetup)>[games];
+            Parallel.For(0, games, g =>
+            {
+                var list = new List<(CombatSetup, CombatSetup)>();
+                var match = new TftMatch(new TftMatchSettings { BotCount = TftRules.MaxPlayers }, seed + g);
+                while (match.Phase != TftPhase.Ended && match.Round <= TftRun.MaxRounds)
+                {
+                    foreach (var c in match.EndPrep())
+                        if (!c.IsPve && !c.IsGhost && c.SetupA.Entries.Count > 0 && c.SetupB.Entries.Count > 0)
+                            list.Add((Copy(c.SetupA), Copy(c.SetupB)));
+                    match.FinishRound();
+                }
+                perGame[g] = list;
+            });
+            var all = perGame.SelectMany(l => l).ToList();
+            if (all.Count <= maxPairs) return all;
+            var picked = new List<(CombatSetup, CombatSetup)>(maxPairs);
+            for (int i = 0; i < maxPairs; i++) picked.Add(all[(int)((long)i * all.Count / maxPairs)]);
+            return picked;
+        }
+
+        private static CombatSetup Copy(CombatSetup s)
+        {
+            var copy = new CombatSetup();
+            foreach (var e in s.Entries)
+                if (e.Champion != null) copy.Add(ChampionInstance.Restore(e.Uid, e.Champion.Def, e.Champion.Star, e.Champion.Items), e.Cell);
+            return copy;
         }
 
         public static EvalResult Evaluate(Func<IUnitBrain>[] factories, List<(CombatSetup X, CombatSetup Y)> set, int seed)

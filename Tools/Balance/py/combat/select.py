@@ -16,10 +16,10 @@ from pathlib import Path
 from .env import SIM_DIR, sim_cmd
 
 
-def score(policy: Path, seed: int, pairs: int, out: Path) -> tuple[float, float]:
-    """(tỉ lệ thắng trước L0, trước L1) của policy."""
+def score(policy: Path, seed: int, pairs: int, out: Path, real: int = 0) -> tuple[float, float]:
+    """(tỉ lệ thắng trước L0, trước L1) của policy; real > 0 = bộ đề cặp đội thật từ ngần ấy ván bot."""
     cmd = sim_cmd() + ["combat-eval", "--brains", f"rule,utility,rl:{policy.resolve()}", "--pairs", str(pairs), "--seed", str(seed),
-                       "--out", str(out.resolve())]
+                       "--out", str(out.resolve())] + (["--real", str(real)] if real else [])
     res = subprocess.run(cmd, cwd=SIM_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if res.returncode != 0:
         raise RuntimeError(res.stderr[-800:] or res.stdout[-800:])
@@ -43,12 +43,13 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--pairs", type=int, default=200)
     ap.add_argument("--every", type=int, default=1, help="chỉ chấm 1 trong mỗi N checkpoint")
+    ap.add_argument("--real", type=int, default=0, help="chấm trên cặp đội thật từ N ván bot (0 = đội ngẫu nhiên)")
     a = ap.parse_args(argv)
 
     ckpts = sorted(a.run.glob("pool/ckpt_*.json"), key=lambda p: int(p.stem.split("_")[1]))[::a.every]
     rows = []
     for p in a.baseline + ckpts:
-        r0, r1 = score(p, a.seed, a.pairs, a.run / "select-eval")
+        r0, r1 = score(p, a.seed, a.pairs, a.run / "select-eval", a.real)
         rows.append((p, r0, r1))
         print(f"{p.name:<22} vs L0 {r0:6.1%}  vs L1 {r1:6.1%}  TB {(r0 + r1) / 2:6.1%}", flush=True)
     best = max(rows[len(a.baseline):], key=lambda r: r[1] + r[2])

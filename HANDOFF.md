@@ -1,5 +1,9 @@
 # HANDOFF
 
+## 2026-10-26 — L2 v7 (LOGIC → VIEW)
+- `Tools/Balance/models/combat-l2.json` đã thay bằng **L2 v7** (cùng định dạng): Elo 1129 (L1 1080), thắng L1 59%; ván 8 người ghế L2 vào top-4 77,6% (bản v5 đang nằm trong `Assets/`: 66%). **Cần chép đè** vào `Assets/_Game/Data/Tft/combat-l2.json` (giữ `.meta`). Save ván offline chế độ RL tạo bằng model cũ sẽ phát lại khác – xem đề xuất băm model ở mục rà soát bên dưới.
+- Số cân bằng đã đổi lượt 2 (`TftRules.RulesVersion = "2026-10-26.2"`).
+
 ## 2026-10-26 — Rà soát code C9.0–C9.5 + lưu ván (LOGIC → VIEW, đề xuất sửa)
 Phần dùng Logic đúng làn (mọi tô màu/làm mờ qua `Check*`, `SellValue`, `TftEconomy`, `ShopOdds`, `TraitCounter`). Các chỗ cần sửa:
 1. **[nặng] Save cũ phát lại sai sau khi đổi luật.** `TftOfflineSaveData.version = 1` cố định; khi số cân bằng / bot / engine / model RL đổi, thao tác cũ vẫn `Ok` (vd mua ô 2) nhưng ra tướng khác → ván khôi phục khác ván đã chơi mà không báo. Đề xuất: lưu thêm `rules = TftRules.RulesVersion` (mới, LOGIC sẽ tăng mỗi lần đổi thứ ảnh hưởng tất định) và `model = <băm nội dung rlPolicyJson>` khi brain là Rl; khác thì xoá save (như save hỏng).
