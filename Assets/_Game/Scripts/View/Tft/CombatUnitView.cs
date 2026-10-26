@@ -16,6 +16,7 @@ namespace Game.View.Tft
         private SpriteRenderer _mana;
         private SpriteRenderer _status;
         private float _maxHp = 1f;
+        private float _maxMana = 1f;
         private Vector3 _rest;
         private int _animationToken;
 
@@ -23,13 +24,14 @@ namespace Game.View.Tft
         public bool IsEnemy { get; private set; }
         public Vector3 RestPosition => _rest;
 
-        public void Initialize(int uid, bool enemy, Sprite idle, Sprite attack, Sprite fallback, int maxHp, Vector3 position)
+        public void Initialize(int uid, bool enemy, Sprite idle, Sprite attack, Sprite fallback, int maxHp, int maxMana, Vector3 position)
         {
             Uid = uid;
             IsEnemy = enemy;
             _idle = idle != null ? idle : fallback;
             _attack = attack != null ? attack : _idle;
             _maxHp = Mathf.Max(1, maxHp);
+            _maxMana = Mathf.Max(1, maxMana);
             _rest = position;
             transform.position = position;
 
@@ -91,7 +93,7 @@ namespace Game.View.Tft
 
         public void SetMana(int mana)
         {
-            float ratio = Mathf.Clamp01(mana / 100f);
+            float ratio = Mathf.Clamp01(mana / _maxMana);
             _mana.transform.localScale = new Vector3(0.84f * ratio, 0.045f, 1f);
             _mana.transform.localPosition = new Vector3(0.42f * (ratio - 1f), -0.09f, 0f);
         }
@@ -101,6 +103,15 @@ namespace Game.View.Tft
             ++_animationToken;
             _rest = destination;
             transform.position = destination;
+        }
+
+        public void CancelAnimations()
+        {
+            ++_animationToken;
+            StopAllCoroutines();
+            transform.position = _rest;
+            if (_body != null) _body.sprite = _idle;
+            if (_status != null) _status.color = new Color(1f, 1f, 1f, 0f);
         }
 
         public IEnumerator MoveTo(Vector3 destination, float seconds)

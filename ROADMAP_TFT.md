@@ -70,10 +70,10 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [VIEW] Kéo thả (chuột + chạm): hàng chờ ↔ sân, kéo lên cửa hàng để bán, kéo trang bị lên tướng.
 - [x] [VIEW] Thanh cửa hàng 5 thẻ (khung màu theo giá, icon tộc/hệ), nút đổi tướng / mua EXP / khoá, vàng–cấp–EXP.
 - [x] [VIEW] Bảng tộc/hệ (số đang có / mốc), hàng trang bị, bảng thông tin tướng/trang bị/tộc khi chạm giữ.
-- [ ] [VIEW] Danh sách 8 người chơi (máu, hạng), đồng hồ pha, xem bàn người khác khi bấm tên (nếu kịp).
+- [x] [VIEW] Danh sách 8 người chơi (máu, hạng), đồng hồ pha, xem bàn người khác khi bấm tên (nếu kịp).
 - [x] [VIEW] Phát lại giao tranh từ nhật ký: đi từng ô, lao đánh + đổi sprite đánh, đạn, số sát thương, thanh máu/năng lượng, nháy khi dùng kỹ năng, choáng, chết; tốc độ ×1/×2.
 - [x] [VIEW] Animation bằng code (`Feel`): nhún khi đứng, nảy khi đi, nháy trắng khi trúng đòn.
-- [ ] [VIEW] Menu, chơi với máy (chọn mức AI), kết quả hạng 1–8, cài đặt âm lượng, tiếng Việt/Anh.
+- [x] [VIEW] Menu, chơi với máy (chọn mức AI), kết quả hạng 1–8, cài đặt âm lượng, tiếng Việt/Anh.
 - [ ] [ART] Order ChatGPT nhóm H (khung + icon giao diện bổ sung) và I (ô sáng kéo thả, nền menu) trước tuần 8 theo `ART_PROMPTS_PIXEL.md`.
 - [ ] [ART] Order nhóm J (15 hiệu ứng kỹ năng) và K (8 avatar người chơi) trong tuần 9.
 - [ ] [ART] Nhóm M – 30 icon kỹ năng cho bảng thông tin tướng (nếu kịp, tuần 10).
@@ -85,7 +85,7 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [ ] [LOGIC] Huấn luyện PPO chia sẻ tham số, giáo trình 1v1 → 3v3 → đủ đội, đối thủ L0/L1/checkpoint cũ; lưu đường cong học vào `Tools/Balance/runs/combat-*`.
 - [ ] [LOGIC] `RlBrain` (L2): đọc trọng số JSON, forward MLP bằng C# thuần; so khớp với ONNX trên 1000 quan sát ngẫu nhiên.
 - [ ] [LOGIC] Ghi `HANDOFF.md`: cách chọn brain cho từng phe, sự kiện `Decision` (tuỳ chọn) để View vẽ đường nhắm khi demo.
-- [ ] [VIEW] Lớp phủ debug: vẽ đường từ tướng tới mục tiêu, nhãn chế độ (dùng cho video demo và báo cáo).
+- [x] [VIEW] Lớp phủ debug: vẽ đường từ tướng tới mục tiêu, nhãn chế độ (dùng cho video demo và báo cáo).
 
 ## M8 – Online 8 người (tuần 10–12)
 - [ ] [LOGIC] Giao thức v2 (`Game.Net`): sân lục giác, hàng chờ, trang bị, EXP, nhật ký giao tranh.

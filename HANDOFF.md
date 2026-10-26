@@ -1,5 +1,14 @@
 # HANDOFF
 
+## 2026-10-26 — C5 ván 8 người chơi với máy (VIEW)
+- `LocalTftSession` điều phối đúng vòng `TftMatch`: menu chọn `BotDifficulty` + `BrainKind`, prep 30 giây/Sẵn sàng, replay trận của player 0 rồi mới gọi `FinishRound`, và màn xếp hạng 1–8.
+- `TftPrepController.Bind(player, shop, readOnly)` cho phép xem bàn 7 đối thủ mà không thao tác; HUD có vòng/PvE, đối thủ hiện tại, máu và trạng thái loại. `Tft.unity` đã là scene đầu tiên trong Build Settings.
+- Menu có đổi Việt/Anh và bật/tắt âm thanh; Tìm trận được giữ vô hiệu hóa để C7 nối online sau.
+
+## 2026-10-26 — C6 AI debug overlay (VIEW)
+- `CombatPlayer` xử lý `CombatEventType.Decision` qua `AiDecisionOverlay`: nút `AI: ON/OFF` trong HUD giao tranh, đường xanh/đỏ theo phe tới mục tiêu và nhãn `Engage / Retreat / Support`. Đường được cập nhật theo vị trí replay, thay thế ở Decision tiếp theo và xoá khi nguồn hoặc mục tiêu chết.
+- Không cần thay đổi scene/prefab: `CombatPlayer.Awake()` tự gắn overlay. Unity batch compile chưa chạy được do một Unity Editor khác đang giữ project; `git diff --check` sạch.
+
 ## 2026-10-26 — M7 UtilityBrain L1 (LOGIC → VIEW)
 - `BrainKind.Utility` giờ chạy `UtilityBrain` thật (L1, thắng L0 ~58%); `BrainKind.Rl` tạm cũng dùng UtilityBrain tới khi có RlBrain. Menu C5 chọn mức AI tướng qua `TftMatchSettings.BrainForPlayer` / `BrainForBots`.
 - Lớp phủ debug C6: nhật ký có sự kiện mới **`CombatEventType.Decision`** (thêm cuối enum, giá trị cũ giữ nguyên) – `Source` = tướng, `Target` = mục tiêu brain đang nhắm, `Amount` = `(int)BrainMode` (`Engage = 0, Retreat = 1, Support = 2`). Chỉ phe dùng UtilityBrain mới có, và chỉ ghi khi mục tiêu/chế độ đổi → vẽ đường tới `Target` cho tới Decision kế tiếp hoặc khi một trong hai chết. `CombatPlayer` hiện bỏ qua loại lạ nên không vỡ gì.

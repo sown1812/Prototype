@@ -112,14 +112,14 @@ Làn LOGIC sẽ làm đúng các tên dưới đây; thay đổi nào cũng ghi 
 - [x] Kết thúc: băng-rôn Thắng/Thua/Hoà + sát thương người thua.
 
 ### C5 – Ván 8 người chơi với máy (sau LOGIC M5)
-- [ ] Menu: Chơi với máy (chọn độ khó bot và **mức AI tướng**: Luật / Utility / RL), Tìm trận (C7), Cài đặt, Ngôn ngữ.
-- [ ] `LocalTftSession` chạy `TftMatch` ngay trên máy; HUD: vòng "2-3", đồng hồ pha, vòng PvE có nhãn riêng.
-- [ ] Danh sách 8 người cột phải: tên, máu (thanh + số), đánh dấu đối thủ vòng này; bấm vào tên để xem bàn người đó (chỉ xem).
-- [ ] Màn kết quả hạng 1–8 (dùng huy chương sẵn có), nút Chơi lại / Về menu.
-- [ ] Đặt `Tft.unity` làm scene đầu tiên trong Build Settings khi C5 chơi được (đây là thay đổi `ProjectSettings` duy nhất được phép, ghi vào HANDOFF).
+- [x] Menu: Chơi với máy (chọn độ khó bot và **mức AI tướng**: Luật / Utility / RL), Tìm trận (C7), Cài đặt, Ngôn ngữ.
+- [x] `LocalTftSession` chạy `TftMatch` ngay trên máy; HUD: vòng "2-3", đồng hồ pha, vòng PvE có nhãn riêng.
+- [x] Danh sách 8 người cột phải: tên, máu (thanh + số), đánh dấu đối thủ vòng này; bấm vào tên để xem bàn người đó (chỉ xem).
+- [x] Màn kết quả hạng 1–8 (dùng huy chương sẵn có), nút Chơi lại / Về menu.
+- [x] Đặt `Tft.unity` làm scene đầu tiên trong Build Settings khi C5 chơi được (đây là thay đổi `ProjectSettings` duy nhất được phép, ghi vào HANDOFF).
 
 ### C6 – Lớp phủ debug AI (sau LOGIC M7)
-- [ ] Nút bật/tắt trong màn giao tranh: vẽ đường mảnh từ tướng tới mục tiêu hiện tại (màu theo phe), nhãn nhỏ chế độ của UtilityBrain (`Engage / Retreat / Support`) từ sự kiện `Decision` (LOGIC sẽ thêm, xem HANDOFF). Dùng cho video demo và ảnh báo cáo.
+- [x] Nút bật/tắt trong màn giao tranh: vẽ đường mảnh từ tướng tới mục tiêu hiện tại (màu theo phe), nhãn nhỏ chế độ của UtilityBrain (`Engage / Retreat / Support`) từ sự kiện `Decision` (LOGIC sẽ thêm, xem HANDOFF). Dùng cho video demo và ảnh báo cáo.
 
 ### C7 – Online 8 người (sau LOGIC M8)
 - [ ] Chuyển `OnlineSessionAdapter` sang giao thức v2: phòng 8 người, phòng riêng bằng mã, kết nối lại, xem trận; phát lại nhật ký giao tranh server gửi (cùng `CombatPlayer`).

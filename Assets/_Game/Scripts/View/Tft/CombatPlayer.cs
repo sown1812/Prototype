@@ -19,6 +19,7 @@ namespace Game.View.Tft
 
         private readonly Dictionary<int, CombatUnitView> _units = new Dictionary<int, CombatUnitView>();
         private readonly Dictionary<int, UnitArt> _art = new Dictionary<int, UnitArt>();
+        private readonly HashSet<GameObject> _effects = new HashSet<GameObject>();
         private Coroutine _replay;
         private CombatResult _result;
         private bool _selfIsA = true;
@@ -26,9 +27,10 @@ namespace Game.View.Tft
         private int _cursor;
         private float _clockMs;
         private bool _showResult;
+        private AiDecisionOverlay _aiOverlay;
         private static Sprite _whiteSprite;
 
-        private struct UnitArt { public Sprite Idle; public Sprite Attack; public bool Enemy; public Color TraitColor; }
+        private struct UnitArt { public Sprite Idle; public Sprite Attack; public bool Enemy; public Color TraitColor; public int ManaMax; }
 
         public static float PlaybackSpeed { get; private set; } = 1f;
         public static Sprite WhiteSprite
@@ -47,26 +49,33 @@ namespace Game.View.Tft
         private void Awake()
         {
             if (layout == null) layout = GetComponent<HexLayout>();
+            _aiOverlay = GetComponent<AiDecisionOverlay>();
+            if (_aiOverlay == null) _aiOverlay = gameObject.AddComponent<AiDecisionOverlay>();
         }
 
         public void Play(CombatResult result, CombatSetup setupA, CombatSetup setupB, bool selfIsA = true, int damageToLoser = 0)
         {
             Stop();
+            if (result == null) return;
             _result = result;
             _selfIsA = selfIsA;
             _damageToLoser = damageToLoser;
-            IndexSetup(setupA, false);
-            IndexSetup(setupB, true);
+            IndexSetup(setupA, !selfIsA);
+            IndexSetup(setupB, selfIsA);
             _replay = StartCoroutine(Replay());
         }
 
         public void Stop()
         {
-            if (_replay != null) StopCoroutine(_replay);
+            StopAllCoroutines();
             _replay = null;
             foreach (var unit in _units.Values) if (unit != null) Destroy(unit.gameObject);
+            foreach (var effect in _effects) if (effect != null) Destroy(effect);
             _units.Clear();
+            _effects.Clear();
             _art.Clear();
+            if (_aiOverlay != null) _aiOverlay.Clear();
+            _result = null;
             _cursor = 0;
             _clockMs = 0f;
             _showResult = false;
@@ -77,9 +86,12 @@ namespace Game.View.Tft
         public void Skip()
         {
             if (_result == null) return;
+            StopAllCoroutines();
+            foreach (var unit in _units.Values) if (unit != null) unit.CancelAnimations();
+            foreach (var effect in _effects) if (effect != null) Destroy(effect);
+            _effects.Clear();
             while (_cursor < _result.Events.Count) Apply(_result.Events[_cursor++], true);
             _showResult = true;
-            if (_replay != null) StopCoroutine(_replay);
             _replay = null;
         }
 
@@ -94,7 +106,8 @@ namespace Game.View.Tft
                     Enemy = enemy,
                     Idle = entry.Champion != null ? database?.ChampionSprite(id) : database?.CreepSprite(id),
                     Attack = entry.Champion != null ? database?.AttackSprite(id) : database?.CreepAttackSprite(id),
-                    TraitColor = TraitColor(entry.Champion?.Def.TraitIds)
+                    TraitColor = TraitColor(entry.Champion?.Def.TraitIds),
+                    ManaMax = entry.Champion != null ? entry.Champion.Def.ManaMax : 1
                 };
             }
         }
@@ -172,9 +185,13 @@ namespace Game.View.Tft
                     break;
                 case CombatEventType.Death:
                     if (target != null) { if (instant) target.gameObject.SetActive(false); else StartCoroutine(target.Die()); }
+                    if (_aiOverlay != null) _aiOverlay.UnitDied(e.Target);
                     break;
                 case CombatEventType.End:
                     _showResult = true;
+                    break;
+                case CombatEventType.Decision:
+                    if (_aiOverlay != null) _aiOverlay.ShowDecision(source, target, e.Amount);
                     break;
             }
         }
@@ -188,7 +205,7 @@ namespace Game.View.Tft
             var go = new GameObject("Combat Unit " + uid);
             go.transform.SetParent(transform, false);
             var unit = go.AddComponent<CombatUnitView>();
-            unit.Initialize(uid, art.Enemy, art.Idle, art.Attack, WhiteSprite, maxHp, layout.CellToWorld(DisplayCell(cell)));
+            unit.Initialize(uid, art.Enemy, art.Idle, art.Attack, WhiteSprite, maxHp, art.ManaMax, layout.CellToWorld(DisplayCell(cell)));
             unit.SetHp(hp);
             _units.Add(uid, unit);
         }
@@ -196,6 +213,7 @@ namespace Game.View.Tft
         private IEnumerator Projectile(CombatUnitView source, CombatUnitView target, CombatEvent e)
         {
             var go = new GameObject("Projectile " + e.Projectile);
+            _effects.Add(go);
             var renderer = go.AddComponent<SpriteRenderer>();
             renderer.sprite = e.Projectile == ProjectileKind.Arrow ? arrowSprite : e.Projectile == ProjectileKind.Fireball ? fireballSprite : boltSprite;
             if (renderer.sprite == null) renderer.sprite = WhiteSprite;
@@ -212,12 +230,14 @@ namespace Game.View.Tft
                 go.transform.position = Vector3.Lerp(start, target.transform.position, Mathf.Clamp01(elapsed / duration));
                 yield return null;
             }
+            _effects.Remove(go);
             Destroy(go);
         }
 
         private IEnumerator CastFlash(CombatUnitView source, string abilityId)
         {
             var ring = new GameObject("Cast " + abilityId);
+            _effects.Add(ring);
             var renderer = ring.AddComponent<SpriteRenderer>();
             bool heals = abilityId == "sprite" || abilityId == "treant" || abilityId == "rune_priest" ||
                          abilityId == "high_priestess" || abilityId == "archdruid";
@@ -235,6 +255,7 @@ namespace Game.View.Tft
                 renderer.color = new Color(renderer.color.r, renderer.color.g, renderer.color.b, 0.65f * (1f - elapsed / 0.25f));
                 yield return null;
             }
+            _effects.Remove(ring);
             Destroy(ring);
         }
 
@@ -248,6 +269,7 @@ namespace Game.View.Tft
         private void FloatText(CombatUnitView unit, string value, Color color, bool large)
         {
             var go = new GameObject("Float " + value);
+            _effects.Add(go);
             var text = go.AddComponent<TextMesh>();
             text.text = value;
             text.fontSize = large ? 48 : 36;
@@ -268,6 +290,7 @@ namespace Game.View.Tft
                 go.transform.position += Vector3.up * Time.unscaledDeltaTime * PlaybackSpeed * 0.7f;
                 yield return null;
             }
+            _effects.Remove(go);
             Destroy(go);
         }
 
@@ -278,6 +301,9 @@ namespace Game.View.Tft
             if (GUI.Button(new Rect(Screen.width / 2f - 150f, 18f, width, 38f), "x1")) SetSpeed(1f);
             if (GUI.Button(new Rect(Screen.width / 2f - 46f, 18f, width, 38f), "x2")) SetSpeed(2f);
             if (GUI.Button(new Rect(Screen.width / 2f + 58f, 18f, width, 38f), "Bỏ qua")) Skip();
+            string debugLabel = _aiOverlay != null && _aiOverlay.Visible ? "AI: ON" : "AI: OFF";
+            if (GUI.Button(new Rect(Screen.width / 2f + 162f, 18f, width, 38f), debugLabel) && _aiOverlay != null)
+                _aiOverlay.Toggle();
             if (!_showResult) return;
             int selfSide = _selfIsA ? 0 : 1;
             string label = _result.Winner < 0 ? "HOÀ" : _result.Winner == selfSide ? "THẮNG" : "THUA";
