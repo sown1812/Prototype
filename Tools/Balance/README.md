@@ -2,6 +2,22 @@
 
 Thiết kế tổng: `BALANCE_AI.md` (gốc repo). Làn sở hữu: LOGIC.
 
+## Bản TFT (M5) – `run`
+Chạy ván 8 bot (`TftMatch` + `TftBot`) song song bằng đúng code Logic; ván i dùng seed `seed + i`, cùng tham số → cùng kết quả.
+
+```bash
+cd Tools/Balance/BalanceSim
+dotnet run -c Release -- run --games 2000 --bots normal        # ~170 ván/giây
+#   --bots mixed            (ghế Easy, Normal, Hard, Normal lặp lại – so mức khó)
+#   --bots easy,hard        (danh sách theo ghế, lặp lại cho đủ 8)
+#   --seed 1 --out ../runs/tft-<bots>
+```
+Output `runs/tft-<bots>/`: `summary.md` (số vòng TB, tỉ lệ trận PvP hoà, độ dài giao tranh; top-4 / nhất / hạng TB theo mức bot, tộc/hệ theo mốc, tướng – tính theo đội trên sân lúc bị loại hoặc kết thúc ván) và `games.jsonl` (mỗi ván: hạng, cấp, đội, tộc/hệ từng ghế). Bản đã chạy: `reports/tft-m5-normal.md`.
+
+Chỉnh tham số bot (`BotProfile`) để thử: tạo `new TftBot(diff, rng, profile)` – cách đo đã dùng ở M5 là 4 ghế gốc vs 4 ghế biến thể, 600 ván.
+
+**Đóng băng (bản kiểu Super Auto Pets cũ):** các mục dưới đây (`run-legacy`, `autobalance`, `compare`, `validate`, `serve`, phân tích LightGBM/LLM/CMA-ES) không còn trong quy trình TFT; giữ để tham khảo và cho báo cáo.
+
 ## BalanceSim (B2)
 .NET console, link thẳng code `Assets/_Game/Scripts/Logic` – luật chơi giống hệt game/server.
 Chạy `Match` 4 người (kho chung, ghost) toàn bot, song song; ván i dùng seed `seed + i` nên hai config chạy cùng seed được so trên cùng bộ ván (Common Random Numbers). Cùng config + seed → output giống hệt.
@@ -9,7 +25,7 @@ Chạy `Match` 4 người (kho chung, ghost) toàn bot, song song; ván i dùng 
 ```bash
 cd Tools/Balance/BalanceSim
 dotnet run -c Release -- export-config                       # UnitData .asset + số mặc định → configs/base.json
-dotnet run -c Release -- run --config ../configs/base.json --games 4000 --seed 1
+dotnet run -c Release -- run-legacy --config ../configs/base.json --games 4000 --seed 1
 #   --agents heuristic,heuristic0   (luân phiên theo ghế; heuristic0 = không reroll)
 #   --agents search                 (SearchAgent – nên dùng cho số liệu cân bằng; ~8 ván/giây)
 #   --warmup 400 --ghost-iters 2    (search: số ván gom bóng; lượt 1 bóng = heuristic, lượt sau = chính agent)
@@ -42,7 +58,7 @@ Python (uv). Cần chạy sim với `--battles` (ghi từng trận).
 
 ```bash
 cd Tools/Balance/BalanceSim
-dotnet run -c Release -- run --config ../configs/base.json --games 3000 --agents search --battles --out ../runs/b3-search
+dotnet run -c Release -- run-legacy --config ../configs/base.json --games 3000 --agents search --battles --out ../runs/b3-search
 cd ../py
 uv sync                                         # lần đầu: numpy, pandas, lightgbm, shap...
 uv run python -m balance ../runs/b3-search      # ~2 phút; --no-surrogate = chỉ B3 (vài giây)

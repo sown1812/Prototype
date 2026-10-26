@@ -61,10 +61,11 @@ Làn LOGIC sẽ làm đúng các tên dưới đây; thay đổi nào cũng ghi 
 - `TraitStatus`: `Trait (TraitDef), Count, ActiveThreshold (0 = chưa kích hoạt)`; lấy bằng `TraitCounter.Count(TftPlayer)` – đã sắp: đang kích hoạt trước, rồi theo số lượng.
 
 ### Ván đấu
-- `TftMatch`: `Players (IReadOnlyList<TftPlayer>)`, `Round`, `Stage` + `StageRound` (để hiện "2-3"), `Phase (Prep | Combat | Ended)`, `PrepEndsAtMs`, `IsPveRound`.
-- `TftMatch.ShopFor(playerId)` → `TftShop`. `EndPrep()` → `IReadOnlyList<CombatRecord>`; `FinishRound()` áp sát thương, loại người, sang vòng mới.
-- `CombatRecord`: `PlayerA, PlayerB (id, hoặc −1 nếu là quái/bóng), OpponentName, IsGhost, Result (CombatResult), DamageToLoser`.
-- `TftMatchSettings`: `BotCount = 7`, `BotDifficulty`, `BrainForPlayer`, `BrainForBots` (`BrainKind.Rule | Utility | Rl`).
+- `TftMatch` (**đã có từ M5**, `new TftMatch(TftMatchSettings, seed)`): `Players (IReadOnlyList<TftPlayer>)`, `Round`, `Stage` + `StageRound` (để hiện "2-3"), `Phase (TftPhase: Prep | Combat | Ended)`, `PrepEndsAtMs` (phiên online tự đặt; 0 = không giới hạn), `IsPveRound`, `LastReport`, `Winner`, `PlayerById(id)`.
+- `TftMatch.ShopFor(playerId)` → `TftShop`. `EndPrep()` → `IReadOnlyList<CombatRecord>` (bot thao tác, tự điền sân, mô phỏng mọi trận, **chưa trừ máu**); `FinishRound()` → `TftRoundReport` áp sát thương, nhận đồ PvE, loại người, sang vòng mới (hoặc `Ended`).
+- `CombatRecord`: `PlayerA, PlayerB (id, hoặc −1 nếu là quái/bóng), GhostOf (chủ bóng, −1), OpponentName, IsGhost, IsPve, SetupA, SetupB, Result (CombatResult), DamageToA, DamageToB, DamageToLoser`, `SideOf(playerId)` (0 = A, 1 = B, −1 = không đánh). Người chơi có thể là phe B.
+- `TftRoundReport`: `Round, IsPve, Combats, Loot (TftLoot: PlayerId, Item hoặc null, Gold, Stashed), Eliminated`, `CombatOf(playerId)`.
+- `TftMatchSettings`: `BotCount = 7`, `BotDifficulty (Easy | Normal | Hard)`, `BrainForPlayer`, `BrainForBots` (`BrainKind.Rule | Utility | Rl` – Utility/Rl tạm chạy RuleBrain tới M7).
 
 ### Nhật ký giao tranh (để phát lại)
 - `CombatResult`: `Events (IReadOnlyList<CombatEvent>)`, `Winner (0 = A, 1 = B, −1 = hoà)`, `DurationMs`, `SurvivorsA`, `SurvivorsB`, `SurvivorStarsA`, `SurvivorStarsB`.

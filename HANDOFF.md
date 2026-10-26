@@ -1,5 +1,17 @@
 # HANDOFF
 
+## 2026-10-26 — M5 ván 8 người + bot (LOGIC → VIEW)
+- `TftMatch` khớp hợp đồng mục 3 `CODEX_TASKS_TFT.md` (đã cập nhật tên chính xác). Vòng lặp cho `LocalTftSession`: `var m = new TftMatch(new TftMatchSettings { BotDifficulty = …, BrainForPlayer = … }, seed)` → người chơi id 0 thao tác `m.ShopFor(0)` → bấm Sẵn sàng: `var combats = m.EndPrep()` → phát lại `m.LastReport.CombatOf(0)` bằng `CombatPlayer.Play(c.Result, c.SetupA, c.SetupB, c.SideOf(0) == 0, c.DamageToLoser)` → xong thì `m.FinishRound()` → nếu `m.Phase == TftPhase.Ended` thì sang màn kết quả (`TftPlayer.Placement` 1–8), không thì vẽ lại Prep.
+- **Máu chỉ trừ ở `FinishRound`**, để thanh máu đổi sau khi phát lại xong. Số sẽ mất có sẵn ở `CombatRecord.DamageToA/B` cho băng-rôn.
+- Người chơi có thể là **phe B** của trận PvP (`SideOf(0) == 1`). Trận PvE: phe B là quái (Uid âm). Lẻ người: một người đánh **bóng** của người khác (`IsGhost`, `PlayerB = −1`, `GhostOf` = chủ đội hình, `OpponentName` = tên chủ); chủ bóng không mất máu.
+- Chỉ trận có người thật mới ghi nhật ký sự kiện (nhanh hơn); muốn xem trận của bot khác thì đặt `m.RecordAllEvents = true` trước `EndPrep`.
+- `EndPrep` tự đưa tướng hàng chờ lên ô trống nếu sân chưa đủ `BoardLimit` (`AutoFillBoard`, giống TFT) – View vẽ lại sân sau `EndPrep`.
+- Đồ PvE: `TftRoundReport.Loot` có ngay sau `EndPrep` (để thả orb `fx_loot_orb` trong lúc phát lại); vào hàng trang bị khi `FinishRound` (`Stashed = false` nếu hàng đầy, đồ mất).
+- HUD: `m.Stage`-`m.StageRound` ("2-3"); vòng PvE: 1-1…1-3 và x-6 (vòng 9, 15, 21, 27). `TftMatch.CreepWave(round)` cho biết đội quái. `TftRules.PrepMs = 30000` cho đồng hồ online.
+- Danh sách 8 người: `Players` (Hp có thể âm khi vừa bị loại → hiển thị `max(0, Hp)`), `Placement` (0 = còn sống), `RecentOpponents(id)` (đối thủ 2 vòng gần nhất).
+- Bot: `TftBot` (gắn sẵn trong constructor settings), `Focus` = 2 tộc/hệ bot đang theo (nếu muốn hiện ở debug).
+- BalanceSim: `run` giờ là ván TFT 8 bot (`--bots normal|mixed|easy,hard`); bản cũ đổi tên `run-legacy`.
+
 ## 2026-10-26 — Codex C4 phát lại giao tranh (VIEW)
 - `CombatPlayer.Play(result, setupA, setupB, selfIsA, damageToLoser)` phát trực tiếp log theo `TimeMs`, hỗ trợ ×1/×2/bỏ qua và tự đổi góc nhìn nếu người chơi là phe B.
 - `CombatUnitView` đảm nhiệm nội suy di chuyển, idle/attack/damage/death, thanh HP–shield–mana; projectile, số nổi, cast/status và banner kết quả đều chỉ là presentation.

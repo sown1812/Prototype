@@ -59,10 +59,10 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [LOGIC] Đo (8v8, 2★, đội ngẫu nhiên gương, RuleBrain): ~4.600 trận/giây/nhân (mục tiêu 100); phe A 47–49% / B 48–52%, hoà 2–3%, trận trung bình ~20 giây. Chỉ số gốc giảm máu ×0.7, tăng công ×1.35 để đạt độ dài này.
 
 ## M5 – Ván đấu 8 người và bot (tuần 8–9)
-- [ ] [LOGIC] `TftMatch`: các pha, vòng PvE (quái + rơi đồ), ghép cặp 8 người (tránh lặp, bóng khi lẻ), sát thương khi thua, loại và xếp hạng, trả tướng về kho.
-- [ ] [LOGIC] `TftBot` heuristic (đội hình theo tộc/hệ, đường cong cấp, giữ lãi, gộp đồ cho tướng chủ lực, xếp tank trước/ranged sau), 3 mức khó.
-- [ ] [LOGIC] `BalanceSim run` chuyển sang ván 8 bot: tỉ lệ top-4 theo tướng/tộc/hệ, độ dài ván, số trận hoà. Bỏ autobalance khỏi quy trình.
-- [ ] [LOGIC] Ghi `HANDOFF.md`: API `TftMatch`, `TftShop`, sự kiện giao tranh cho làn VIEW.
+- [x] [LOGIC] `TftMatch`: các pha, vòng PvE (quái + rơi đồ), ghép cặp 8 người (tránh lặp, bóng khi lẻ), sát thương khi thua, loại và xếp hạng, trả tướng về kho.
+- [x] [LOGIC] `TftBot` heuristic (đội hình theo tộc/hệ, đường cong cấp, giữ lãi, gộp đồ cho tướng chủ lực, xếp tank trước/ranged sau), 3 mức khó. Đo 2000 ván mixed: top-4 Hard 61.5% · Normal 57.2% · Easy 24.2%.
+- [x] [LOGIC] `BalanceSim run` chuyển sang ván 8 bot: tỉ lệ top-4 theo tướng/tộc/hệ, độ dài ván, số trận hoà. Bỏ autobalance khỏi quy trình. ~170 ván/giây, ván TB 26.6 vòng, hoà 0.3% (`Tools/Balance/reports/tft-m5-normal.md`).
+- [x] [LOGIC] Ghi `HANDOFF.md`: API `TftMatch`, `TftShop`, sự kiện giao tranh cho làn VIEW. Test: 4 test ván đấu, dotnet 134/134 pass.
 
 ## M6 – Giao diện pixel 2D (tuần 8–11)
 - [x] [VIEW] Scene mới `Tft.unity`, màn ngang, Pixel Perfect Camera tham chiếu 960×540; import art pixel (Point, không nén, PPU 48), sửa `ArtAutoImporter` cho thư mục `Art/Pixel/`.
