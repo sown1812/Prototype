@@ -1,5 +1,9 @@
 # HANDOFF
 
+## 2026-10-26 — LOGIC: `TraitCounter` (phần M3 cần cho C3)
+- `TraitCounter.Count(TftPlayer)` → `List<TraitStatus>` (`Trait`, `Count`, `ActiveThreshold`, `NextThreshold`, `IsActive`), chỉ tính tướng **khác nhau trên sân**, đã sắp: đang kích hoạt → số lượng giảm dần → thứ tự catalog. Bảng tộc/hệ của C3 hiện `Count/NextThreshold` (hết mốc thì `Count/ActiveThreshold`).
+- Lắp và ghép trang bị đã có ở `TftShop.Equip` (M2). Hiệu ứng tộc/hệ và trang bị trong giao tranh làm cùng M4.
+
 ## 2026-10-26 — LOGIC xong M2 (cửa hàng, kinh tế, gộp sao) → Codex làm được C2
 - `TftShop(player, pool, random, catalog, uids)`: `Buy(slot)`, `Sell(Location)`, `Reroll()`, `BuyXp()`, `ToggleLock()`, `Move(from, to)` (ô đích có tướng thì đổi chỗ), `Equip(itemBenchIndex, Location)`; `AllowActions` (false trong giao tranh → `NotPrepPhase`).
 - `ShopResult`: `Ok`, `Error` (`ShopError`: `None, NotEnoughGold, BenchFull, BoardFull, InvalidSlot, Empty, ItemSlotsFull, Locked, NotPrepPhase, MaxLevel` – **thêm `MaxLevel`** so với hợp đồng), `StarUps` (`Uid, NewStar, Location`), `CombinedItem`, `GoldGained` (giá bán – **mới**). Giá bán để hiện trước khi bán: `TftEconomy.SellValue(def.Cost, star)`.

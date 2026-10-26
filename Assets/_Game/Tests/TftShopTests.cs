@@ -174,6 +174,26 @@ namespace Game.Logic.Tests
         }
 
         [Test]
+        public void Traits_CountUniqueChampionsOnBoardOnly_ActiveFirst()
+        {
+            Give(Knight, Location.Board(new Cell(0, 0)));
+            Give(Knight, Location.Board(new Cell(1, 0)));                          // trùng tướng: không tính thêm
+            Give(_cat.FindChampion("royal_archer"), Location.Board(new Cell(2, 0)));
+            Give(_cat.FindChampion("dwarf_guard"), Location.Board(new Cell(3, 0)));
+            Give(_cat.FindChampion("court_mage"), Location.Bench(0));             // hàng chờ: không tính
+
+            var traits = TraitCounter.Count(_p);
+            var byId = traits.ToDictionary(t => t.Trait.Id);
+            Assert.AreEqual(2, byId["kingdom"].Count);
+            Assert.AreEqual(2, byId["guardian"].Count);
+            Assert.IsTrue(byId["kingdom"].IsActive);
+            Assert.AreEqual(4, byId["kingdom"].NextThreshold);
+            Assert.IsFalse(byId.ContainsKey("mage"));
+            Assert.IsTrue(traits.TakeWhile(t => t.IsActive).Count() == traits.Count(t => t.IsActive), "đang kích hoạt đứng trước");
+            Assert.AreEqual(1, byId["dwarf"].Count);
+        }
+
+        [Test]
         public void Reroll_ReturnsOfferedChampionsToPool()
         {
             _p.Level = 1;

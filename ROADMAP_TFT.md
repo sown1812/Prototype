@@ -42,8 +42,10 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [LOGIC] Test: kho + tỉ lệ cấp 1, mua, gộp 2★/3★ (cả lúc đầy hàng chờ), bán, giới hạn sân, ghép đồ, kinh tế, đổi tướng. Unity 20/20 pass.
 
 ## M3 – Tộc/hệ và trang bị (tuần 7)
-- [ ] [LOGIC] Đếm tộc/hệ theo tướng **khác nhau** trên sân, mốc kích hoạt; hiệu ứng áp vào giao tranh qua `BattleModifier`.
-- [ ] [LOGIC] Trang bị: lắp (tối đa 3), tự ghép 2 thành phần, chỉ số cộng dồn; 15 hiệu ứng qua móc `OnBattleStart / OnAttack / OnHit / OnCast / OnDamaged / OnTick`.
+- [x] [LOGIC] Đếm tộc/hệ theo tướng **khác nhau** trên sân, mốc kích hoạt, mốc kế tiếp (`TraitCounter`, `TraitStatus`).
+- [ ] [LOGIC] Hiệu ứng tộc/hệ áp vào giao tranh qua `BattleModifier` – làm cùng M4.
+- [x] [LOGIC] Trang bị: lắp (tối đa 3), tự ghép 2 thành phần, chỉ số cộng dồn (trong `TftShop.Equip`, M2).
+- [ ] [LOGIC] 15 hiệu ứng trang bị qua móc `OnBattleStart / OnAttack / OnHit / OnCast / OnDamaged / OnTick` – làm cùng M4.
 - [ ] [LOGIC] Test: đếm tộc/hệ trùng tướng, ghép đồ, từng hiệu ứng tộc/hệ chính.
 
 ## M4 – Engine giao tranh (tuần 7–9)
