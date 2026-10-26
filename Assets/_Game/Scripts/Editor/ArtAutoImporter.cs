@@ -19,6 +19,7 @@ namespace Game.EditorTools
         private const string PixelRoot = "Assets/_Game/Art/Pixel/";
         private const string UnitsFolder = "Assets/_Game/Data/Units";
         private const string SkinPath = "Assets/_Game/Data/UiSkin.asset";
+        private const string TftDatabasePath = "Assets/_Game/Data/Tft/TftDatabase.asset";
 
         /// <summary>Tên file (không đuôi) → field trong UiSkin.</summary>
         private static readonly Dictionary<string, string> SkinFields = new Dictionary<string, string>
@@ -191,6 +192,12 @@ namespace Game.EditorTools
                 if (sprite == null) continue;
                 string key = Key(path);
 
+                if (IsPixelArt(path))
+                {
+                    count += AssignTftPixel(path, sprite, overwrite);
+                    continue;
+                }
+
                 if (units.TryGetValue(key, out var unit))
                 {
                     if (unit.sprite == null || overwrite)
@@ -222,6 +229,64 @@ namespace Game.EditorTools
             if (skinSo != null) skinSo.ApplyModifiedProperties();
             if (count > 0) AssetDatabase.SaveAssets();
             return count;
+        }
+
+        private static int AssignTftPixel(string path, Sprite sprite, bool overwrite)
+        {
+            var db = AssetDatabase.LoadAssetAtPath<TftDatabase>(TftDatabasePath);
+            if (db == null) return 0;
+            string normalized = path.Replace('\\', '/').ToLowerInvariant();
+            string key = Key(path);
+
+            if (normalized.Contains("/pixel/champions/"))
+            {
+                bool attack = key.EndsWith("_atk");
+                string id = attack ? key.Substring(0, key.Length - 4) : key;
+                var data = db.FindChampion(id);
+                if (data == null) return 0;
+                if (attack ? data.attack != null && !overwrite : data.idle != null && !overwrite) return 0;
+                Undo.RecordObject(data, "Assign TFT champion sprite");
+                if (attack) data.attack = sprite; else data.idle = sprite;
+                EditorUtility.SetDirty(data);
+                return 1;
+            }
+
+            if (normalized.Contains("/pixel/creeps/"))
+            {
+                bool attack = key.EndsWith("_atk");
+                string id = attack ? key.Substring(0, key.Length - 4) : key;
+                var data = db.FindCreep(id);
+                if (data == null) return 0;
+                if (attack ? data.attack != null && !overwrite : data.idle != null && !overwrite) return 0;
+                Undo.RecordObject(data, "Assign TFT creep sprite");
+                if (attack) data.attack = sprite; else data.idle = sprite;
+                EditorUtility.SetDirty(data);
+                return 1;
+            }
+
+            if (normalized.Contains("/pixel/traits/"))
+            {
+                string id = key.StartsWith("trait_") ? key.Substring(6) : key;
+                var data = db.FindTrait(id);
+                if (data == null || data.icon != null && !overwrite) return 0;
+                Undo.RecordObject(data, "Assign TFT trait icon");
+                data.icon = sprite;
+                EditorUtility.SetDirty(data);
+                return 1;
+            }
+
+            if (normalized.Contains("/pixel/items/"))
+            {
+                string id = key.StartsWith("item_") ? key.Substring(5) : key;
+                var data = db.FindItem(id);
+                if (data == null || data.icon != null && !overwrite) return 0;
+                Undo.RecordObject(data, "Assign TFT item icon");
+                data.icon = sprite;
+                EditorUtility.SetDirty(data);
+                return 1;
+            }
+
+            return 0;
         }
     }
 }

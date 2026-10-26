@@ -1,3 +1,4 @@
+using Game.Logic.Tft;
 using UnityEngine;
 
 namespace Game.View.Tft

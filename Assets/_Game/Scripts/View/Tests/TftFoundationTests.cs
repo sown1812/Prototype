@@ -1,4 +1,5 @@
 using Game.View.Tft;
+using Game.Logic.Tft;
 using NUnit.Framework;
 using UnityEngine;
 
