@@ -101,11 +101,14 @@ namespace Game.View.Tft
             foreach (var entry in setup.Entries)
             {
                 string id = entry.Champion != null ? entry.Champion.Def.Id : entry.Creep?.Id;
+                Sprite idle = entry.Champion != null ? database?.ChampionSprite(id) : database?.CreepSprite(id);
+                if (idle == null) idle = entry.Champion != null ? TftPlaceholderArt.Champion(entry.Champion.Def) : TftPlaceholderArt.Creep(entry.Creep);
+                Sprite attack = entry.Champion != null ? database?.AttackSprite(id) : database?.CreepAttackSprite(id);
                 _art[entry.Uid] = new UnitArt
                 {
                     Enemy = enemy,
-                    Idle = entry.Champion != null ? database?.ChampionSprite(id) : database?.CreepSprite(id),
-                    Attack = entry.Champion != null ? database?.AttackSprite(id) : database?.CreepAttackSprite(id),
+                    Idle = idle,
+                    Attack = attack != null ? attack : idle,
                     TraitColor = TraitColor(entry.Champion?.Def.TraitIds),
                     ManaMax = entry.Champion != null ? entry.Champion.Def.ManaMax : 1
                 };

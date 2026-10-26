@@ -1,6 +1,5 @@
 using Game.Logic.Tft;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace Game.View.Tft
 {
@@ -16,21 +15,14 @@ namespace Game.View.Tft
         [SerializeField] private Color benchFallback = new Color(0.35f, 0.23f, 0.13f, 1f);
 
         private HexLayout _layout;
-        private Sprite _fallbackHex;
-        private Sprite _fallbackBench;
         private bool _visible;
+        private SpriteRenderer _background;
 
         private void Awake()
         {
             _layout = GetComponent<HexLayout>();
             BuildBoard();
             SetVisible(_visible);
-        }
-
-        private void OnDestroy()
-        {
-            DestroyGeneratedSprite(_fallbackHex);
-            DestroyGeneratedSprite(_fallbackBench);
         }
 
         public void SetVisible(bool visible)
@@ -40,11 +32,20 @@ namespace Game.View.Tft
             Transform bench = transform.Find("Bench");
             if (tiles != null) tiles.gameObject.SetActive(visible);
             if (bench != null) bench.gameObject.SetActive(visible);
+            if (_background != null) _background.enabled = visible;
         }
 
         private void BuildBoard()
         {
             if (transform.Find("Tiles") != null) return;
+            var backdrop = new GameObject("BoardBackdrop", typeof(SpriteRenderer));
+            backdrop.transform.SetParent(transform, false);
+            backdrop.transform.position = new Vector3(-1.6f, 0.9f, 0.5f);
+            backdrop.transform.localScale = new Vector3(9f, 8f, 1f);
+            _background = backdrop.GetComponent<SpriteRenderer>();
+            _background.sprite = TftPlaceholderArt.BoardBackground();
+            _background.color = Color.white;
+            _background.sortingOrder = -2;
             var tileRoot = new GameObject("Tiles").transform;
             tileRoot.SetParent(transform, false);
             for (int row = 0; row < HexLayout.Rows; row++)
@@ -67,59 +68,12 @@ namespace Game.View.Tft
             go.transform.SetParent(parent, false);
             go.transform.position = position;
             var renderer = go.GetComponent<SpriteRenderer>();
-            renderer.sprite = sprite != null ? sprite : GetFallback(hex);
-            renderer.color = sprite != null ? Color.white : fallback;
+            int lastUnderscore = name.LastIndexOf('_');
+            int index = lastUnderscore >= 0 ? int.Parse(name.Substring(lastUnderscore + 1)) : 0;
+            bool player = hex && index < TftRules.HalfRows;
+            renderer.sprite = sprite != null ? sprite : (hex ? TftPlaceholderArt.BoardHex(player) : TftPlaceholderArt.Bench(index));
+            renderer.color = Color.white;
             renderer.sortingOrder = 0;
-        }
-
-        private Sprite GetFallback(bool hex)
-        {
-            if (hex && _fallbackHex == null) _fallbackHex = CreateFlatSprite(true);
-            if (!hex && _fallbackBench == null) _fallbackBench = CreateFlatSprite(false);
-            return hex ? _fallbackHex : _fallbackBench;
-        }
-
-        private static Sprite CreateFlatSprite(bool hex)
-        {
-            int width = 48;
-            int height = hex ? 56 : 48;
-            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
-            {
-                name = hex ? "C0 fallback hex" : "C0 fallback bench",
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp
-            };
-            var pixels = new Color32[width * height];
-            for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-            {
-                bool filled = !hex || IsHexPixel(x, y, width, height);
-                bool edge = filled && (x == 0 || y == 0 || x == width - 1 || y == height - 1 ||
-                                       !IsHexPixel(x - 1, y, width, height) || !IsHexPixel(x + 1, y, width, height) ||
-                                       !IsHexPixel(x, y - 1, width, height) || !IsHexPixel(x, y + 1, width, height));
-                pixels[y * width + x] = filled
-                    ? (edge ? new Color32(255, 255, 255, 210) : new Color32(255, 255, 255, 150))
-                    : new Color32(0, 0, 0, 0);
-            }
-            texture.SetPixels32(pixels);
-            texture.Apply(false, true);
-            return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 48f);
-        }
-
-        private static bool IsHexPixel(int x, int y, int width, int height)
-        {
-            if (x < 0 || y < 0 || x >= width || y >= height) return false;
-            float nx = Mathf.Abs((x + 0.5f) / width - 0.5f) * 2f;
-            float ny = Mathf.Abs((y + 0.5f) / height - 0.5f) * 2f;
-            return ny <= 0.5f || nx + 2f * (ny - 0.5f) <= 1f;
-        }
-
-        private static void DestroyGeneratedSprite(Sprite sprite)
-        {
-            if (sprite == null) return;
-            Texture texture = sprite.texture;
-            Destroy(sprite);
-            Destroy(texture);
         }
     }
 }

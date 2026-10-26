@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-26 — C9.1 bộ hình tạm TFT (VIEW)
+- `TftPlaceholderArt` là nguồn fallback duy nhất: tướng có màu tộc/viền giá/chữ tắt/vai trò, quái riêng, icon đồ–tộc–sao và bàn hai sắc độ với nền gradient hoạ tiết.
+- `ChampionView`, combat, shop, item bench, trait panel và board đều ưu tiên sprite thật rồi mới dùng placeholder; cache được reset cùng Play session.
+- Validator `Game ▸ TFT ▸ Kiểm tra hình tạm C9.1` đã pass đủ 30 tướng/20 đồ/12 tộc và chữ tắt không trùng trong cùng giá; Unity compile sạch.
+
 ## 2026-10-26 — C9.0 sửa lỗi giao diện nền (VIEW)
 - Dọn replay khi về Prep, ẩn bàn ngoài Prep/Combat, timer bot mặc định không giới hạn (tuỳ chọn 30/45), banner giữ 2 giây và preview thanh máu tụt trước `FinishRound`.
 - Kéo tướng có bóng theo con trỏ, trả về 0.12 giây khi sai; ô đích dùng `CheckMove/CheckEquip`, vùng bán dùng `SellValue`. `ChampionView` được giữ theo UID thay vì huỷ/tạo lại.

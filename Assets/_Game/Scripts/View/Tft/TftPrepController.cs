@@ -282,7 +282,10 @@ namespace Game.View.Tft
                 TraitStatus status = statuses[i];
                 var row = Ui.Rect("Trait_" + status.Trait.Id, _traitPanel);
                 row.Place(0f, 1f, new Vector2(10, -12 - i * 47), new Vector2(230, 42));
-                var icon = PixelUi.Icon("Icon", row, database != null ? database.TraitIcon(status.Trait.Id) : null);
+                Sprite traitSprite = database != null ? database.TraitIcon(status.Trait.Id) : null;
+                int tier = 0;
+                for (int t = 0; t < status.Trait.Thresholds.Count; t++) if (status.ActiveThreshold >= status.Trait.Thresholds[t]) tier = t + 1;
+                var icon = PixelUi.Icon("Icon", row, traitSprite != null ? traitSprite : TftPlaceholderArt.Trait(status.Trait, tier));
                 icon.rectTransform.Place(0f, 0.5f, new Vector2(4, 0), new Vector2(32, 32));
                 int threshold = status.NextThreshold > 0 ? status.NextThreshold : status.ActiveThreshold;
                 var label = Ui.Text("Label", row, $"{Localization.Get("trait." + status.Trait.Id)}  {status.Count}/{threshold}",
@@ -301,7 +304,8 @@ namespace Game.View.Tft
                 var image = _itemBench.Find("Item_" + i).GetComponent<Image>();
                 ItemDef item = _player.ItemBench[i];
                 image.sprite = item != null && database != null ? database.ItemIcon(item.Id) : null;
-                image.color = image.sprite != null ? Color.white : new Color(1, 1, 1, item == null ? 0.1f : 0.35f);
+                if (item != null && image.sprite == null) image.sprite = TftPlaceholderArt.Item(item);
+                image.color = item != null ? Color.white : new Color(1, 1, 1, 0.1f);
             }
         }
 
@@ -364,14 +368,16 @@ namespace Game.View.Tft
             var portrait = root.Find("Portrait").GetComponent<Image>();
             var data = def != null && database != null ? database.FindChampion(def.Id) : null;
             portrait.sprite = data != null ? data.idle : null;
-            portrait.color = portrait.sprite != null ? Color.white : new Color(1, 1, 1, def == null ? 0f : 0.18f);
+            if (def != null && portrait.sprite == null) portrait.sprite = TftPlaceholderArt.Champion(def);
+            portrait.color = def != null ? Color.white : new Color(1, 1, 1, 0f);
             root.Find("Name").GetComponent<Text>().text = def == null ? "" : Localization.Get("champ." + def.Id);
             root.Find("Cost").GetComponent<Text>().text = def == null ? "" : Localization.Format("shop_price_short", def.Cost);
             for (int traitIndex = 0; traitIndex < 2; traitIndex++)
             {
                 var icon = root.Find("Trait" + traitIndex).GetComponent<Image>();
                 icon.sprite = def != null && database != null ? database.TraitIcon(def.TraitIds[traitIndex]) : null;
-                icon.color = icon.sprite != null ? Color.white : new Color(1, 1, 1, def == null ? 0f : 0.2f);
+                if (def != null && icon.sprite == null) icon.sprite = TftPlaceholderArt.Trait(TftCatalog.Default.FindTrait(def.TraitIds[traitIndex]));
+                icon.color = def != null ? Color.white : new Color(1, 1, 1, 0f);
             }
         }
 

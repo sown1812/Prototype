@@ -155,13 +155,13 @@ Rà soát code View ngày 2026-10-26 (`LocalTftSession`, `TftPrepController`, `C
 
 #### C9.1 – Bộ hình tạm đọc được (`TftPlaceholderArt`)
 Mục tiêu: chưa có ảnh vẫn nhận ra **từng tướng, từng trang bị, từng tộc/hệ** trong 1 giây nhìn.
-- [ ] **Tướng** (dùng ở `ChampionView`, `CombatUnitView`, thẻ cửa hàng, màn kết quả): khối bo góc 48×48 px tham chiếu, **màu nền theo tộc** (6 màu cố định, ghi bảng trong code), **viền màu theo giá** (`PixelUi.CostColor`), **chữ viết tắt 2 ký tự** từ tên theo ngôn ngữ hiện tại (vd "HK" Hiệp Sĩ Khiên / "SK" Shield Knight; trùng thì lấy ký tự kế), **biểu tượng vai trò** nhỏ góc dưới (tank = khiên, ranged = mũi tên, assassin = dao, support = chữ thập; vẽ bằng pixel trong `Texture2D`). Hiện nay 8 tướng giá 1 là 8 khối xám giống hệt nhau.
-- [ ] **Quái**: hình tròn màu đất + chữ viết tắt (Chất Nhờn / Sói / Golem), to hơn theo loại (golem ×1.3).
-- [ ] **Trang bị**: 5 thành phần mỗi món một màu + ký hiệu pixel (kiếm, cung, gậy, bình, giáp); đồ ghép = ô chia đôi chéo theo màu 2 thành phần của công thức + viền vàng. Icon trên đầu tướng (`ChampionView.DrawItems`, hiện là ô xanh chung) và trong giao tranh dùng đúng icon này.
-- [ ] **Tộc/hệ**: lục giác 24×24, chữ viết tắt + màu tộc (hệ dùng màu xám-xanh); nền đồng/bạc/vàng theo mốc đang kích hoạt (sau này là `ui/ui_trait_badge`).
-- [ ] **Sao**: hình sao 5 cánh pixel (đang là ô vuông vàng), 3★ thêm ánh vàng.
-- [ ] **Bàn cờ**: giữ lục giác tạm nhưng nửa mình/nửa địch khác sắc độ rõ hơn, viền ô mảnh, ô hàng chờ có số thứ tự mờ; nền cảnh sau bàn (gradient + hoạ tiết lục giác mờ) thay cho nền trơn.
-- [ ] Mỗi hàm nhận sprite thật trước: `ChampionSprite(id, sprite)`, `ItemIcon(id, sprite)`, `TraitIcon(id, sprite)`… Có test: đủ 30 tướng / 20 đồ / 12 tộc tạo được hình tạm, chữ viết tắt không trùng trong cùng giá.
+- [x] **Tướng** (dùng ở `ChampionView`, `CombatUnitView`, thẻ cửa hàng, màn kết quả): khối bo góc 48×48 px tham chiếu, **màu nền theo tộc** (6 màu cố định, ghi bảng trong code), **viền màu theo giá** (`PixelUi.CostColor`), **chữ viết tắt 2 ký tự** từ tên theo ngôn ngữ hiện tại (vd "HK" Hiệp Sĩ Khiên / "SK" Shield Knight; trùng thì lấy ký tự kế), **biểu tượng vai trò** nhỏ góc dưới (tank = khiên, ranged = mũi tên, assassin = dao, support = chữ thập; vẽ bằng pixel trong `Texture2D`). Hiện nay 8 tướng giá 1 là 8 khối xám giống hệt nhau.
+- [x] **Quái**: hình tròn màu đất + chữ viết tắt (Chất Nhờn / Sói / Golem), to hơn theo loại (golem ×1.3).
+- [x] **Trang bị**: 5 thành phần mỗi món một màu + ký hiệu pixel (kiếm, cung, gậy, bình, giáp); đồ ghép = ô chia đôi chéo theo màu 2 thành phần của công thức + viền vàng. Icon trên đầu tướng (`ChampionView.DrawItems`, hiện là ô xanh chung) và trong giao tranh dùng đúng icon này.
+- [x] **Tộc/hệ**: lục giác 24×24, chữ viết tắt + màu tộc (hệ dùng màu xám-xanh); nền đồng/bạc/vàng theo mốc đang kích hoạt (sau này là `ui/ui_trait_badge`).
+- [x] **Sao**: hình sao 5 cánh pixel (đang là ô vuông vàng), 3★ thêm ánh vàng.
+- [x] **Bàn cờ**: giữ lục giác tạm nhưng nửa mình/nửa địch khác sắc độ rõ hơn, viền ô mảnh, ô hàng chờ có số thứ tự mờ; nền cảnh sau bàn (gradient + hoạ tiết lục giác mờ) thay cho nền trơn.
+- [x] Mỗi hàm nhận sprite thật trước: `ChampionSprite(id, sprite)`, `ItemIcon(id, sprite)`, `TraitIcon(id, sprite)`… Có test: đủ 30 tướng / 20 đồ / 12 tộc tạo được hình tạm, chữ viết tắt không trùng trong cùng giá.
 
 #### C9.2 – Thay `OnGUI` bằng uGUI
 - [ ] **Menu** (`TftMenuScreen`): nền `board/menu_bg` (tạm: gradient + lục giác mờ, chừa 40% trái cho nút như ghi chú art), tiêu đề game; 2 nhóm nút bật kiểu segmented: *Độ khó bot* (Dễ/Thường/Khó + 1 dòng mô tả), *AI tướng* (Luật/Utility/RL + icon `ui/ai_rule|ai_utility|ai_rl` + 1 dòng mô tả: "L0 – luật cố định", "L1 – chấm điểm theo vai trò", "L2 – học tăng cường"); nút Chơi với máy lớn; Tìm trận mờ + nhãn "Sắp có"; Cài đặt; Ngôn ngữ. Lưu lựa chọn bằng PlayerPrefs.
