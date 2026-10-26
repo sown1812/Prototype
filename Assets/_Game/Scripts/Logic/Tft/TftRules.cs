@@ -14,6 +14,16 @@ namespace Game.Logic.Tft
         public const int MaxStar = 3;
 
         public const int MaxPlayers = 8;
+        /// <summary>8 avatar người chơi (ART nhóm K) – mỗi người trong ván một cái khác nhau.</summary>
+        public static readonly string[] Avatars = { "knight", "elf", "necro", "dragon", "beast", "dwarf", "witch", "captain" };
+        private static readonly string[] AvatarNames = { "Knight", "Elf", "Necromancer", "Dragon", "Beast", "Dwarf", "Witch", "Captain" };
+
+        /// <summary>Tên mặc định (tiếng Anh) của avatar – tên bot; View dịch bằng khoá riêng theo id.</summary>
+        public static string AvatarName(string avatarId)
+        {
+            int i = System.Array.IndexOf(Avatars, avatarId);
+            return i >= 0 ? AvatarNames[i] : avatarId;
+        }
         public const int StartHp = 100;
         public const int MaxLevel = 9;
 

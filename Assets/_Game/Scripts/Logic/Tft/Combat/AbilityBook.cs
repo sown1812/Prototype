@@ -64,7 +64,7 @@ namespace Game.Logic.Tft
                     break;
                 case "court_mage":
                     if (target == null) break;
-                    foreach (var e in c.EnemiesWithin(u.Side, target.Cell, 1)) c.DealDamage(u, e, c.Magic(u, S(u, 180, 270, 450)), DamageType.Magic, false, false);
+                    foreach (var e in c.EnemiesWithin(u.Side, target.Cell, 1)) c.DealDamage(u, e, c.Magic(u, S(u, 210, 315, 500)), DamageType.Magic, false, false);
                     break;
                 case "gladiator":
                     if (target == null) break;
@@ -79,8 +79,8 @@ namespace Game.Logic.Tft
                 case "sprite":
                     foreach (var a in c.LowestAllies(u, 1))
                     {
-                        c.Heal(u, a, c.Magic(u, S(u, 120, 180, 280)));
-                        c.AddShield(a, c.Magic(u, S(u, 80, 120, 200)), 3000);
+                        c.Heal(u, a, c.Magic(u, S(u, 150, 225, 350)));
+                        c.AddShield(a, c.Magic(u, S(u, 100, 150, 250)), 3000);
                     }
                     break;
                 case "elf_ranger":
@@ -123,15 +123,15 @@ namespace Game.Logic.Tft
                 {
                     if (target == null) break;
                     int before = target.Hp;
-                    c.DealDamage(u, target, c.Magic(u, S(u, 200, 300, 450)), DamageType.Magic, false, false);
+                    c.DealDamage(u, target, c.Magic(u, S(u, 180, 270, 400)), DamageType.Magic, false, false);
                     c.Heal(u, u, before - target.Hp);
                     break;
                 }
                 case "death_knight":
                     foreach (var e in c.EnemiesWithin(u.Side, u.Cell, 1))
                     {
-                        c.DealDamage(u, e, Phys(u, S(u, 150, 175, 220)), DamageType.Physical, false, false);
-                        c.Buff(e, BuffKind.DamageDealtPct, -30, 3000);
+                        c.DealDamage(u, e, Phys(u, S(u, 130, 155, 200)), DamageType.Physical, false, false);
+                        c.Buff(e, BuffKind.DamageDealtPct, -25, 3000);
                     }
                     break;
                 case "lich":
@@ -155,7 +155,7 @@ namespace Game.Logic.Tft
                 // ---------- Long Tộc ----------
                 case "whelp":
                     if (target == null) break;
-                    c.DealDamage(u, target, c.Magic(u, S(u, 200, 300, 450)), DamageType.Magic, false, false);
+                    c.DealDamage(u, target, c.Magic(u, S(u, 300, 450, 675)), DamageType.Magic, false, false);
                     break;
                 case "drake_knight":
                     if (target == null) break;
@@ -190,7 +190,7 @@ namespace Game.Logic.Tft
                     u.NextAttackCrit = true;
                     break;
                 case "werewolf":
-                    c.Buff(u, BuffKind.AttackSpeedPct, S(u, 50, 60, 80), 4000, StatusKind.AttackSpeed);
+                    c.Buff(u, BuffKind.AttackSpeedPct, S(u, 60, 75, 100), 4000, StatusKind.AttackSpeed);
                     c.Buff(u, BuffKind.LifestealPct, 25, 4000);
                     break;
                 case "fox_archer":
@@ -198,15 +198,15 @@ namespace Game.Logic.Tft
                     foreach (var e in c.EnemiesWithin(u.Side, target.Cell, 1)) c.DealDamage(u, e, Phys(u, S(u, 120, 140, 170)), DamageType.Physical, false, false);
                     break;
                 case "shaman":
-                    foreach (var a in c.AlliesWithin(u.Side, u.Cell, 2)) c.Buff(a, BuffKind.AttackSpeedPct, S(u, 30, 40, 60), 4000, StatusKind.AttackSpeed);
+                    foreach (var a in c.AlliesWithin(u.Side, u.Cell, 2)) c.Buff(a, BuffKind.AttackSpeedPct, S(u, 50, 65, 90), 4000, StatusKind.AttackSpeed);
                     break;
                 case "lion_king":
                     foreach (var e in c.EnemiesWithin(u.Side, u.Cell, 2))
                     {
                         c.DealDamage(u, e, c.Magic(u, S(u, 100, 150, 400)), DamageType.Magic, false, false);
-                        c.Stun(e, S(u, 1500, 2000, 3000));
+                        c.Stun(e, S(u, 1250, 1750, 3000));
                     }
-                    foreach (var a in c.Allies(u.Side)) c.Buff(a, BuffKind.Armor, 40, 4000);
+                    foreach (var a in c.Allies(u.Side)) c.Buff(a, BuffKind.Armor, 20, 4000);
                     break;
 
                 // ---------- Người Lùn ----------

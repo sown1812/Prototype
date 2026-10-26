@@ -91,6 +91,8 @@ namespace Game.Logic.Tft
         public int Id { get; }
         public string Name { get; }
         public bool IsBot { get; }
+        /// <summary>Một trong <see cref="TftRules.Avatars"/> (ảnh <c>avatars/avatar_&lt;id&gt;</c>); rỗng = chưa chọn.</summary>
+        public string AvatarId { get; set; } = "";
 
         public int Hp { get; set; } = TftRules.StartHp;
         public int Gold { get; set; }

@@ -15,6 +15,8 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 | 10 | 25/11–01/12 | 16 | 06/01–12/01 |
 
 
+> **Ưu tiên (2026-10-26): làm xong bản chơi offline với máy trước** (M6 C9, cân bằng, M7/M10 thí nghiệm AI). Phần online còn lại (M8 deploy, C7) tạm dừng tới khi offline xong.
+
 **Test:** chỉ viết cho luật lõi (cửa hàng, nâng sao, tộc/hệ, trang bị, giao tranh tất định) và thuật toán AI. Không viết test cho từng getter.
 
 ---
@@ -75,6 +77,8 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [VIEW] Animation bằng code (`Feel`): nhún khi đứng, nảy khi đi, nháy trắng khi trúng đòn.
 - [x] [VIEW] Menu, chơi với máy (chọn mức AI), kết quả hạng 1–8, cài đặt âm lượng, tiếng Việt/Anh.
 - [ ] [VIEW] **C9 – Hoàn thiện giao diện** (ưu tiên trước online): sửa lỗi trạng thái giữa các pha, hình tạm đọc được khi chưa có art, thay toàn bộ `OnGUI` bằng uGUI, chỉnh màn chuẩn bị/giao tranh/kết quả, nghiệm thu bằng ảnh render 3 kích thước × 2 ngôn ngữ – chi tiết `CODEX_TASKS_TFT.md` mục C9.
+- [x] [LOGIC] Cân bằng offline lượt 1 (5000 ván 8 bot): tộc/hệ mốc 4 từ 39–80% về 51–63% top-4, mốc 2 trong 47–58%; chỉnh số Tử Linh/Hộ Vệ/Sát Thủ/Người Lùn/Rừng Thiêng/Thú Nhân/Đấu Sĩ và kỹ năng 9 tướng lệch (`Tools/Balance/reports/tft-balance-v1.md`).
+- [x] [LOGIC] Avatar + tên bot cố định cho ván offline: `TftRules.Avatars`, `TftPlayer.AvatarId`, `TftMatchSettings.PlayerName/PlayerAvatar` (bot không còn "Bot 2").
 - [x] [LOGIC] API truy vấn cho UI: `TftShop.Check*`, `SellValue`, `PreviewCombine`, `WouldStarUp` (không đổi trạng thái; thao tác thật dùng lại cùng hàm kiểm tra) + test.
 - [ ] [ART] Order ChatGPT nhóm H (khung + icon giao diện bổ sung) và I (ô sáng kéo thả, nền menu) trước tuần 8 theo `ART_PROMPTS_PIXEL.md`.
 - [ ] [ART] Order nhóm J (15 hiệu ứng kỹ năng) và K (8 avatar người chơi) trong tuần 9.
@@ -93,8 +97,8 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [LOGIC] Giao thức v2 (`Game.Net/TftProtocol.cs`, endpoint `/tft`, chạy song song `/ws` bản SAP): sân lục giác, hàng chờ, trang bị, EXP, nhật ký giao tranh dạng mảng số phẳng (~22 KB/trận); `TftNet.ToResult/ToSetup/ToPlayer` dựng lại đối tượng Logic cho View.
 - [x] [LOGIC] Server: `TftRoom` 8 người dùng `TftMatch`, server mô phỏng và gửi nhật ký; kết nối lại bằng token, xem trận khi bị loại, Elo (rank TFT lưu riêng), chống spam, phòng riêng bằng mã, telemetry `tft-games-*.jsonl`; brain cấu hình `--tft-brain` (RL đọc `combat-l2.json`).
 - [x] [LOGIC] `TestClient tft*`: 8 người giả chơi hết ván (~2000 thao tác, 0 bị từ chối, 0 lỗi, mọi trận giải mã đúng); rớt mạng/vào lại, phòng riêng, brain RL đều pass. 4 phòng × 8 người song song (ván dồn nhanh, ~44 giây): 6,4 giây CPU server ≈ 1,6 giây CPU mỗi ván – với ván thật (~25 phút) tải không đáng kể.
-- [ ] [VIEW] Màn tìm trận/phòng riêng 8 người, kết quả hạng 1–8 + điểm.
-- [ ] [LOGIC] Deploy server có `wss://` (VPS hoặc Render).
+- [ ] [VIEW] Màn tìm trận/phòng riêng 8 người, kết quả hạng 1–8 + điểm. *(tạm dừng – sau offline)*
+- [ ] [LOGIC] Deploy server có `wss://` (VPS hoặc Render). *(tạm dừng – sau offline)*
 
 ## M9 – Android và Google Play (tuần 11–13)
 > **2026-10-25: bỏ qua phần Google Play** (các task [STORE] dưới đây). Chỉ làm bản Android cài bằng APK.

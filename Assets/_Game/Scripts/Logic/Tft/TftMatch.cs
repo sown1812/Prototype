@@ -24,6 +24,9 @@ namespace Game.Logic.Tft
         public TftCatalog Catalog;
         /// <summary>Chính sách L2 (<c>RlPolicy.FromJson(textAsset.text)</c>); null thì Rl lùi về UtilityBrain.</summary>
         public RlPolicy RlPolicy;
+        /// <summary>Tên và avatar của người chơi id 0 (người thật khác: "Player N").</summary>
+        public string PlayerName = "Player";
+        public string PlayerAvatar = "knight";
 
         public IUnitBrain CreateBrain(BrainKind kind) =>
             kind == BrainKind.Rule ? new RuleBrain()
@@ -175,7 +178,7 @@ namespace Game.Logic.Tft
         }
 
         /// <summary>Ván chơi với máy: người thật id 0.., bot (<see cref="TftBot"/>) lấp đủ 8 chỗ, brain theo thiết lập.</summary>
-        public TftMatch(TftMatchSettings settings, int seed) : this(MakePlayers(settings.BotCount), seed, settings.Catalog)
+        public TftMatch(TftMatchSettings settings, int seed) : this(MakePlayers(settings), seed, settings.Catalog)
         {
             foreach (var p in _players)
             {
@@ -184,12 +187,30 @@ namespace Game.Logic.Tft
             }
         }
 
-        private static List<TftPlayer> MakePlayers(int bots)
+        /// <summary>
+        /// Người chơi id 0 lấy <see cref="TftMatchSettings.PlayerAvatar"/>; mỗi bot một avatar còn lại theo thứ tự
+        /// <see cref="TftRules.Avatars"/>, tên = tên tiếng Anh của avatar (View dịch theo <see cref="TftPlayer.AvatarId"/>).
+        /// </summary>
+        private static List<TftPlayer> MakePlayers(TftMatchSettings settings)
         {
             var list = new List<TftPlayer>();
-            int humans = TftRules.MaxPlayers - Math.Max(0, Math.Min(TftRules.MaxPlayers, bots));
-            for (int i = 0; i < TftRules.MaxPlayers; i++)
-                list.Add(i < humans ? new TftPlayer(i, "Player " + (i + 1)) : new TftPlayer(i, "Bot " + (i + 1), isBot: true));
+            int humans = TftRules.MaxPlayers - Math.Max(0, Math.Min(TftRules.MaxPlayers, settings.BotCount));
+            string mine = Array.IndexOf(TftRules.Avatars, settings.PlayerAvatar) >= 0 ? settings.PlayerAvatar : TftRules.Avatars[0];
+            var free = new List<string>();
+            foreach (var a in TftRules.Avatars) if (a != mine) free.Add(a);
+            for (int i = 0, next = 0; i < TftRules.MaxPlayers; i++)
+            {
+                if (i == 0 && humans > 0)
+                {
+                    string name = string.IsNullOrWhiteSpace(settings.PlayerName) ? "Player 1" : settings.PlayerName;
+                    list.Add(new TftPlayer(0, name) { AvatarId = mine });
+                    continue;
+                }
+                string avatar = free[next++ % free.Count];
+                list.Add(i < humans
+                    ? new TftPlayer(i, "Player " + (i + 1)) { AvatarId = avatar }
+                    : new TftPlayer(i, TftRules.AvatarName(avatar), isBot: true) { AvatarId = avatar });
+            }
             return list;
         }
 

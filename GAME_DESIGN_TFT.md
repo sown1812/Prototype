@@ -60,19 +60,21 @@ Số liệu dưới đây là mặc định để bắt đầu; làn LOGIC đư�
 
 ## 4. Tộc/hệ (12) – mỗi tộc/hệ đúng 5 tướng, mốc 2 / 4
 
+Số đã chỉnh theo mô phỏng 5000 ván ngày 2026-10-26 (`Tools/Balance/reports/tft-balance-v1.md`).
+
 | Loại | Id | Tên VI / EN | Mốc 2 | Mốc 4 |
 |---|---|---|---|---|
 | Tộc | kingdom | Vương Quốc / Kingdom | tướng Vương Quốc +20% máu | cả đội +20% máu |
-| Tộc | sylvan | Rừng Thiêng / Sylvan | tướng Rừng Thiêng hồi 2% máu/giây | 4%, cả đội 1% |
-| Tộc | undead | Tử Linh / Undead | địch −20 giáp và kháng phép | −40 |
+| Tộc | sylvan | Rừng Thiêng / Sylvan | tướng Rừng Thiêng hồi 2% máu/giây | 3%, cả đội 1% |
+| Tộc | undead | Tử Linh / Undead | địch −10 giáp và kháng phép | −20 |
 | Tộc | dragonkin | Long Tộc / Dragonkin | tướng Long Tộc +25 kháng phép, +15 AP | +60 kháng phép, +40 AP |
-| Tộc | beastfolk | Thú Nhân / Beastfolk | tướng Thú Nhân +15% tốc đánh | cả đội +25% |
-| Tộc | dwarf | Người Lùn / Dwarf | tướng Người Lùn nhận khiên 200 đầu trận | 450 |
-| Hệ | guardian | Hộ Vệ / Guardian | Hộ Vệ +30 giáp | cả đội +30, Hộ Vệ +70 |
-| Hệ | brawler | Đấu Sĩ / Brawler | Đấu Sĩ +25% máu | +55% |
+| Tộc | beastfolk | Thú Nhân / Beastfolk | tướng Thú Nhân +20% tốc đánh | cả đội +30%, Thú Nhân +40% |
+| Tộc | dwarf | Người Lùn / Dwarf | tướng Người Lùn nhận khiên 200 đầu trận | 350 |
+| Hệ | guardian | Hộ Vệ / Guardian | Hộ Vệ +25 giáp | cả đội +10, Hộ Vệ +45 |
+| Hệ | brawler | Đấu Sĩ / Brawler | Đấu Sĩ +30% máu | +70% |
 | Hệ | ranger | Xạ Thủ / Ranger | mỗi 3 giây +10% tốc đánh (cộng dồn) | +25% |
 | Hệ | mage | Pháp Sư / Mage | Pháp Sư +25 AP | +60 AP |
-| Hệ | assassin | Sát Thủ / Assassin | đầu trận nhảy ra sau tuyến địch; +15% chí mạng | +35% chí mạng, +20% sát thương chí mạng |
+| Hệ | assassin | Sát Thủ / Assassin | đầu trận nhảy ra sau tuyến địch; +15% chí mạng | +25% chí mạng, +10% sát thương chí mạng |
 | Hệ | mystic | Trợ Thủ / Mystic | cả đội +20 kháng phép | +45, hồi 5 năng lượng/giây cho đồng minh |
 
 ## 5. Roster 30 tướng (giá 1–5: 8 / 7 / 6 / 5 / 4)

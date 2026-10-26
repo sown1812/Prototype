@@ -20,7 +20,7 @@ namespace Game.Logic.Tft
             {
                 if (u.Side != side)
                 {
-                    int shred = 20 * T("undead");
+                    int shred = new[] { 0, 10, 20 }[T("undead")];
                     u.ArmorBase -= shred;
                     u.MagicResistBase -= shred;
                     continue;
@@ -30,10 +30,10 @@ namespace Game.Logic.Tft
 
                 int hpPct = 0;
                 if (T("kingdom") == 2 || (T("kingdom") == 1 && Has("kingdom"))) hpPct += 20;
-                if (Has("brawler")) hpPct += new[] { 0, 25, 55 }[T("brawler")];
+                if (Has("brawler")) hpPct += new[] { 0, 30, 70 }[T("brawler")];
                 u.MaxHp = u.MaxHp * (100 + hpPct) / 100;
 
-                if (Has("sylvan")) u.RegenPctPerSecond += new[] { 0, 2, 4 }[T("sylvan")];
+                if (Has("sylvan")) u.RegenPctPerSecond += new[] { 0, 2, 3 }[T("sylvan")];
                 else if (T("sylvan") == 2) u.RegenPctPerSecond += 1;
 
                 if (Has("dragonkin"))
@@ -42,13 +42,13 @@ namespace Game.Logic.Tft
                     u.AbilityPower += new[] { 0, 15, 40 }[T("dragonkin")];
                 }
 
-                if (T("beastfolk") == 2) u.AttackSpeedPct += 25;
-                else if (T("beastfolk") == 1 && Has("beastfolk")) u.AttackSpeedPct += 15;
+                if (T("beastfolk") == 2) u.AttackSpeedPct += Has("beastfolk") ? 40 : 30;
+                else if (T("beastfolk") == 1 && Has("beastfolk")) u.AttackSpeedPct += 20;
 
-                if (Has("dwarf")) u.StartShield += new[] { 0, 200, 450 }[T("dwarf")];
+                if (Has("dwarf")) u.StartShield += new[] { 0, 200, 350 }[T("dwarf")];
 
-                if (Has("guardian")) u.ArmorBase += new[] { 0, 30, 70 }[T("guardian")];
-                else if (T("guardian") == 2) u.ArmorBase += 30;
+                if (Has("guardian")) u.ArmorBase += new[] { 0, 25, 45 }[T("guardian")];
+                else if (T("guardian") == 2) u.ArmorBase += 10;
 
                 if (Has("ranger")) u.RangerStepPct = new[] { 0, 10, 25 }[T("ranger")];
                 if (Has("mage")) u.AbilityPower += new[] { 0, 25, 60 }[T("mage")];
@@ -56,8 +56,8 @@ namespace Game.Logic.Tft
                 if (Has("assassin") && T("assassin") > 0)
                 {
                     u.LeapAtStart = true;
-                    u.CritChance += T("assassin") == 2 ? 35 : 15;
-                    if (T("assassin") == 2) u.CritDamagePct += 20;
+                    u.CritChance += T("assassin") == 2 ? 25 : 15;
+                    if (T("assassin") == 2) u.CritDamagePct += 10;
                 }
 
                 u.MagicResistBase += new[] { 0, 20, 45 }[T("mystic")];

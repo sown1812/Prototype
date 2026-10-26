@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-26 — Ưu tiên offline; avatar/tên bot; cân bằng lượt 1 (LOGIC → VIEW)
+- **Ưu tiên mới: làm xong bản offline trước** (C9 rồi nghiệm thu). C7 online tạm dừng – mục M8 bên dưới chỉ để tham khảo khi quay lại.
+- Avatar (cho C9.2 danh sách 8 người): `TftRules.Avatars` = `knight, elf, necro, dragon, beast, dwarf, witch, captain`; mỗi `TftPlayer` có `AvatarId` (khác nhau trong ván) → ảnh `avatars/avatar_<id>`. `TftMatchSettings.PlayerName` / `PlayerAvatar` (mặc định "Player" / "knight") cho người chơi id 0 – lấy từ Cài đặt. Bot nhận 7 avatar còn lại, `Name` = tên tiếng Anh (`TftRules.AvatarName`: Knight, Elf, Necromancer…); View nên hiện tên dịch theo khoá riêng từ `AvatarId` thay vì `Name`.
+- Cân bằng: đổi số tộc/hệ (bảng mục 4 `GAME_DESIGN_TFT.md` đã cập nhật) và kỹ năng 9 tướng (Rồng Con, Tinh Linh, Người Sói, Pháp Sư Cung Đình, Pháp Sư Thú mạnh lên; Ma Cà Rồng, Hiệp Sĩ Tử Thần, Vua Sư Tử yếu đi). Mô tả trong `Localization` không ghi số nên không cần sửa.
+
 ## 2026-10-26 — M8 giao thức online v2 + server TFT (LOGIC → VIEW, cho C7)
 - Endpoint mới **`/tft`** (bản SAP ở `/ws` giữ nguyên). Giao thức trong `Assets/_Game/Scripts/Net/TftProtocol.cs`: phong bì `TftMessage` (JsonUtility được – chỉ field public, mảng, không dictionary), tên tin ở `TftMsgType`, chuyển đổi ở `TftNet`. Cách chạy/kiểm tra: `Server/README.md` mục TFT.
 - **Vị trí** là một số nguyên: `TftNet.EncodeLoc(Location)` / `TryDecodeLoc` (0..8 = hàng chờ, 100 + hàng × 10 + cột = sân). Tạo tin nhanh: `TftMessage.Move(from, to)`, `.Sell(from)`, `.Equip(itemSlot, target)`, `TftMessage.Action(TftMsgType.Buy, slot)`, `TftMessage.Of(TftMsgType.Reroll | BuyXp | Lock | Ready | CombatDone)`.
