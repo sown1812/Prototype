@@ -242,7 +242,7 @@ namespace Game.Logic.Tft
             u.NextAttackCrit = false;
             int dmg = crit ? u.AttackDmg * u.CritDamagePct / 100 : u.AttackDmg;
             AddMana(u, u.ManaPerAttack);
-            if ((u.Items & ItemFx.Windblade) != 0) u.AttackSpeedPct += 5;
+            if ((u.Items & ItemFx.Windblade) != 0) u.AttackSpeedPct += ItemNumbers.Default.Value("windblade", "attack_speed_per_hit");
 
             int travel = 0;
             if (u.Range > 1)
@@ -288,10 +288,11 @@ namespace Game.Logic.Tft
                 if (!u.IsAlive) continue;
                 if (u.RegenPctPerSecond > 0) Heal(u, u, u.MaxHp * u.RegenPctPerSecond / 100);
                 if (u.ManaPerSecond > 0) AddMana(u, u.ManaPerSecond);
-                if (u.RangerStepPct > 0 && NowMs % 3000 == 0) u.AttackSpeedPct += u.RangerStepPct;
+                if (u.RangerStepPct > 0 && NowMs % TraitNumbers.Default.Get("ranger", "step_ms", 1) == 0) u.AttackSpeedPct += u.RangerStepPct;
                 if (NowMs <= u.BurnUntil && u.BurnPerSecond > 0) DealDamage(Find(u.BurnSource), u, u.BurnPerSecond, DamageType.Magic, false, false);
                 if ((u.Items & ItemFx.FlameCloak) != 0 && u.IsAlive)
-                    foreach (var e in EnemiesWithin(u.Side, u.Cell, 1)) DealDamage(u, e, 25, DamageType.Magic, false, false);
+                    foreach (var e in EnemiesWithin(u.Side, u.Cell, ItemNumbers.Default.Value("flame_cloak", "radius")))
+                        DealDamage(u, e, ItemNumbers.Default.Value("flame_cloak", "burn_per_second"), DamageType.Magic, false, false);
             }
         }
 

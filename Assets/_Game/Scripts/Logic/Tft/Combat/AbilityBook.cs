@@ -1,8 +1,8 @@
 namespace Game.Logic.Tft
 {
     /// <summary>
-    /// 30 kỹ năng (GAME_DESIGN_TFT.md mục 5). Sát thương phép nhân Sức mạnh phép (AP/100);
-    /// sát thương vật lý tính theo % Công. Mảng 3 giá trị = 1★ / 2★ / 3★.
+    /// 30 kỹ năng (GAME_DESIGN_TFT.md mục 5). Mọi số nằm ở <see cref="AbilityNumbers"/> (1★ / 2★ / 3★): sát thương phép nhân Sức mạnh phép (AP/100),
+    /// sát thương vật lý tính theo % Công.
     /// </summary>
     internal static class AbilityBook
     {
@@ -44,67 +44,72 @@ namespace Game.Logic.Tft
             }
         }
 
-        private static int S(CombatUnit u, int one, int two, int three) => u.Star >= 3 ? three : u.Star == 2 ? two : one;
-        private static int Phys(CombatUnit u, int pct) => u.AttackDmg * pct / 100;
+        private static readonly AbilityNumbers Numbers = AbilityNumbers.Default;
+
+        /// <summary>Số của kỹ năng theo sao của tướng (bảng <see cref="AbilityNumbers"/>).</summary>
+        private static int N(CombatUnit u, string key) => Numbers.Get(u.Def.AbilityId, key, u.Star);
+        /// <summary>Sát thương/hồi/khiên phép: số trong bảng × AP/100.</summary>
+        private static int Mag(Combat c, CombatUnit u, string key) => c.Magic(u, N(u, key));
+        /// <summary>Sát thương vật lý: % Công trong bảng.</summary>
+        private static int Phys(CombatUnit u, string key) => u.AttackDmg * N(u, key) / 100;
 
         /// <summary>Thực hiện kỹ năng khi niệm xong. <paramref name="target"/> là địch engine/AI đã chọn (có thể null).</summary>
         public static void Resolve(Combat c, CombatUnit u, CombatUnit target)
         {
-            int now = c.NowMs;
             switch (u.Def?.AbilityId)
             {
                 // ---------- Vương Quốc ----------
                 case "shield_knight":
-                    c.AddShield(u, c.Magic(u, S(u, 250, 350, 500)), 4000);
-                    foreach (var e in c.EnemiesWithin(u.Side, u.Cell, 1)) c.Taunt(u, e, 2000);
+                    c.AddShield(u, Mag(c, u, "shield"), N(u, "shield_ms"));
+                    foreach (var e in c.EnemiesWithin(u.Side, u.Cell, 1)) c.Taunt(u, e, N(u, "taunt_ms"));
                     break;
                 case "royal_archer":
                     if (target == null) break;
-                    for (int i = 0; i < 3; i++) c.DealDamage(u, target, Phys(u, S(u, 70, 80, 95)), DamageType.Physical, false, false);
+                    for (int i = 0; i < N(u, "hits"); i++) c.DealDamage(u, target, Phys(u, "damage"), DamageType.Physical, false, false);
                     break;
                 case "court_mage":
                     if (target == null) break;
-                    foreach (var e in c.EnemiesWithin(u.Side, target.Cell, 1)) c.DealDamage(u, e, c.Magic(u, S(u, 210, 315, 500)), DamageType.Magic, false, false);
+                    foreach (var e in c.EnemiesWithin(u.Side, target.Cell, N(u, "radius"))) c.DealDamage(u, e, Mag(c, u, "damage"), DamageType.Magic, false, false);
                     break;
                 case "gladiator":
                     if (target == null) break;
-                    c.DealDamage(u, target, Phys(u, 180), DamageType.Physical, false, false);
-                    c.Stun(target, S(u, 1500, 1750, 2000));
+                    c.DealDamage(u, target, Phys(u, "damage"), DamageType.Physical, false, false);
+                    c.Stun(target, N(u, "stun_ms"));
                     break;
                 case "high_priestess":
-                    foreach (var a in c.LowestAllies(u, 3)) c.Heal(u, a, c.Magic(u, S(u, 200, 300, 500)));
+                    foreach (var a in c.LowestAllies(u, N(u, "targets"))) c.Heal(u, a, Mag(c, u, "heal"));
                     break;
 
                 // ---------- Rừng Thiêng ----------
                 case "sprite":
                     foreach (var a in c.LowestAllies(u, 1))
                     {
-                        c.Heal(u, a, c.Magic(u, S(u, 150, 225, 350)));
-                        c.AddShield(a, c.Magic(u, S(u, 100, 150, 250)), 3000);
+                        c.Heal(u, a, Mag(c, u, "heal"));
+                        c.AddShield(a, Mag(c, u, "shield"), N(u, "shield_ms"));
                     }
                     break;
                 case "elf_ranger":
                     if (target == null) break;
-                    foreach (var e in c.EnemiesInLine(u, target)) c.DealDamage(u, e, Phys(u, S(u, 160, 190, 240)), DamageType.Physical, false, false);
+                    foreach (var e in c.EnemiesInLine(u, target)) c.DealDamage(u, e, Phys(u, "damage"), DamageType.Physical, false, false);
                     break;
                 case "treant":
-                    c.Heal(u, u, c.Magic(u, S(u, 200, 300, 450)));
-                    c.Buff(u, BuffKind.DamageReductionPct, 30, 3000, StatusKind.DamageReduction);
+                    c.Heal(u, u, Mag(c, u, "heal"));
+                    c.Buff(u, BuffKind.DamageReductionPct, N(u, "reduction"), N(u, "duration_ms"), StatusKind.DamageReduction);
                     break;
                 case "night_blade":
                 {
                     var t = c.LowestHpEnemy(u);
                     if (t == null) break;
                     c.LeapNextTo(u, t);
-                    for (int i = 0; i < 2; i++) c.DealDamage(u, t, Phys(u, S(u, 120, 140, 170)), DamageType.Physical, false, false);
+                    for (int i = 0; i < N(u, "hits"); i++) c.DealDamage(u, t, Phys(u, "damage"), DamageType.Physical, false, false);
                     break;
                 }
                 case "archdruid":
                     if (target == null) break;
-                    foreach (var e in c.EnemiesWithin(u.Side, target.Cell, 2))
+                    foreach (var e in c.EnemiesWithin(u.Side, target.Cell, N(u, "radius")))
                     {
-                        c.DealDamage(u, e, c.Magic(u, S(u, 250, 375, 900)), DamageType.Magic, false, false);
-                        c.Stun(e, 1500);
+                        c.DealDamage(u, e, Mag(c, u, "damage"), DamageType.Magic, false, false);
+                        c.Stun(e, N(u, "stun_ms"));
                     }
                     break;
 
@@ -112,40 +117,40 @@ namespace Game.Logic.Tft
                 case "skeleton":
                     if (target == null) break;
                     int hpBefore = target.Hp;
-                    c.DealDamage(u, target, Phys(u, S(u, 150, 170, 200)), DamageType.Physical, false, false);
-                    c.Heal(u, u, (hpBefore - target.Hp) / 2);
+                    c.DealDamage(u, target, Phys(u, "damage"), DamageType.Physical, false, false);
+                    c.Heal(u, u, (hpBefore - target.Hp) * N(u, "lifesteal") / 100);
                     break;
                 case "bone_archer":
                     if (target == null) break;
-                    c.Burn(u, target, c.Magic(u, S(u, 40, 60, 90)), 4000);
+                    c.Burn(u, target, Mag(c, u, "burn"), N(u, "duration_ms"));
                     break;
                 case "vampire":
                 {
                     if (target == null) break;
                     int before = target.Hp;
-                    c.DealDamage(u, target, c.Magic(u, S(u, 180, 270, 400)), DamageType.Magic, false, false);
+                    c.DealDamage(u, target, Mag(c, u, "damage"), DamageType.Magic, false, false);
                     c.Heal(u, u, before - target.Hp);
                     break;
                 }
                 case "death_knight":
-                    foreach (var e in c.EnemiesWithin(u.Side, u.Cell, 1))
+                    foreach (var e in c.EnemiesWithin(u.Side, u.Cell, N(u, "radius")))
                     {
-                        c.DealDamage(u, e, Phys(u, S(u, 130, 155, 200)), DamageType.Physical, false, false);
-                        c.Buff(e, BuffKind.DamageDealtPct, -25, 3000);
+                        c.DealDamage(u, e, Phys(u, "damage"), DamageType.Physical, false, false);
+                        c.Buff(e, BuffKind.DamageDealtPct, -N(u, "weaken"), N(u, "duration_ms"));
                     }
                     break;
                 case "lich":
                 {
                     var t = target;
                     var hit = new System.Collections.Generic.List<CombatUnit>();
-                    int dmg = c.Magic(u, S(u, 180, 270, 600));
-                    for (int i = 0; i < 4 && t != null; i++)
+                    int dmg = Mag(c, u, "damage");
+                    for (int i = 0; i < N(u, "bounces") && t != null; i++)
                     {
                         c.DealDamage(u, t, dmg, DamageType.Magic, false, false);
                         hit.Add(t);
-                        dmg = dmg * 85 / 100;
+                        dmg = dmg * (100 - N(u, "falloff")) / 100;
                         CombatUnit next = null;
-                        foreach (var e in c.EnemiesWithin(u.Side, t.Cell, 3))
+                        foreach (var e in c.EnemiesWithin(u.Side, t.Cell, N(u, "radius")))
                             if (!hit.Contains(e) && (next == null || Cell.Distance(t.Cell, e.Cell) < Cell.Distance(t.Cell, next.Cell))) next = e;
                         t = next;
                     }
@@ -155,83 +160,83 @@ namespace Game.Logic.Tft
                 // ---------- Long Tộc ----------
                 case "whelp":
                     if (target == null) break;
-                    c.DealDamage(u, target, c.Magic(u, S(u, 300, 450, 675)), DamageType.Magic, false, false);
+                    c.DealDamage(u, target, Mag(c, u, "damage"), DamageType.Magic, false, false);
                     break;
                 case "drake_knight":
                     if (target == null) break;
                     c.LeapNextTo(u, target);
-                    c.Stun(target, 1000);
-                    c.AddShield(u, c.Magic(u, S(u, 200, 300, 450)), 3000);
+                    c.Stun(target, N(u, "stun_ms"));
+                    c.AddShield(u, Mag(c, u, "shield"), N(u, "shield_ms"));
                     break;
                 case "dragonborn":
                     if (target == null) break;
-                    for (int i = 0; i < 3; i++) c.DealDamage(u, target, c.Magic(u, S(u, 80, 120, 180)), DamageType.Magic, false, false);
+                    for (int i = 0; i < N(u, "hits"); i++) c.DealDamage(u, target, Mag(c, u, "damage"), DamageType.Magic, false, false);
                     break;
                 case "shadow_drake":
                 {
                     var t = c.FarthestEnemy(u);
                     if (t == null) break;
                     c.LeapNextTo(u, t);
-                    c.DealDamage(u, t, Phys(u, S(u, 250, 280, 330)), DamageType.Physical, false, false);
+                    c.DealDamage(u, t, Phys(u, "damage"), DamageType.Physical, false, false);
                     break;
                 }
                 case "elder_dragon":
                     foreach (var a in c.Allies(u.Side))
                     {
-                        c.Heal(u, a, c.Magic(u, S(u, 150, 225, 600)));
-                        c.Buff(a, BuffKind.MagicResist, 40, 4000);
+                        c.Heal(u, a, Mag(c, u, "heal"));
+                        c.Buff(a, BuffKind.MagicResist, N(u, "magic_resist"), N(u, "duration_ms"));
                     }
                     break;
 
                 // ---------- Thú Nhân ----------
                 case "panther":
                     if (target == null) break;
-                    c.DealDamage(u, target, Phys(u, S(u, 130, 150, 180)), DamageType.Physical, false, false);
+                    c.DealDamage(u, target, Phys(u, "damage"), DamageType.Physical, false, false);
                     u.NextAttackCrit = true;
                     break;
                 case "werewolf":
-                    c.Buff(u, BuffKind.AttackSpeedPct, S(u, 60, 75, 100), 4000, StatusKind.AttackSpeed);
-                    c.Buff(u, BuffKind.LifestealPct, 25, 4000);
+                    c.Buff(u, BuffKind.AttackSpeedPct, N(u, "attack_speed"), N(u, "duration_ms"), StatusKind.AttackSpeed);
+                    c.Buff(u, BuffKind.LifestealPct, N(u, "lifesteal"), N(u, "duration_ms"));
                     break;
                 case "fox_archer":
                     if (target == null) break;
-                    foreach (var e in c.EnemiesWithin(u.Side, target.Cell, 1)) c.DealDamage(u, e, Phys(u, S(u, 120, 140, 170)), DamageType.Physical, false, false);
+                    foreach (var e in c.EnemiesWithin(u.Side, target.Cell, N(u, "radius"))) c.DealDamage(u, e, Phys(u, "damage"), DamageType.Physical, false, false);
                     break;
                 case "shaman":
-                    foreach (var a in c.AlliesWithin(u.Side, u.Cell, 2)) c.Buff(a, BuffKind.AttackSpeedPct, S(u, 50, 65, 90), 4000, StatusKind.AttackSpeed);
+                    foreach (var a in c.AlliesWithin(u.Side, u.Cell, N(u, "radius"))) c.Buff(a, BuffKind.AttackSpeedPct, N(u, "attack_speed"), N(u, "duration_ms"), StatusKind.AttackSpeed);
                     break;
                 case "lion_king":
-                    foreach (var e in c.EnemiesWithin(u.Side, u.Cell, 2))
+                    foreach (var e in c.EnemiesWithin(u.Side, u.Cell, N(u, "radius")))
                     {
-                        c.DealDamage(u, e, c.Magic(u, S(u, 100, 150, 400)), DamageType.Magic, false, false);
-                        c.Stun(e, S(u, 1250, 1750, 3000));
+                        c.DealDamage(u, e, Mag(c, u, "damage"), DamageType.Magic, false, false);
+                        c.Stun(e, N(u, "stun_ms"));
                     }
-                    foreach (var a in c.Allies(u.Side)) c.Buff(a, BuffKind.Armor, 20, 4000);
+                    foreach (var a in c.Allies(u.Side)) c.Buff(a, BuffKind.Armor, N(u, "armor"), N(u, "duration_ms"));
                     break;
 
                 // ---------- Người Lùn ----------
                 case "dwarf_guard":
-                    c.Buff(u, BuffKind.DamageReductionPct, 50, S(u, 2000, 2500, 3000), StatusKind.DamageReduction);
+                    c.Buff(u, BuffKind.DamageReductionPct, N(u, "reduction"), N(u, "duration_ms"), StatusKind.DamageReduction);
                     break;
                 case "saboteur":
                 {
                     var t = c.FarthestEnemy(u);
                     if (t == null) break;
-                    foreach (var e in c.EnemiesWithin(u.Side, t.Cell, 1)) c.DealDamage(u, e, c.Magic(u, S(u, 200, 300, 450)), DamageType.Magic, false, false);
+                    foreach (var e in c.EnemiesWithin(u.Side, t.Cell, N(u, "radius"))) c.DealDamage(u, e, Mag(c, u, "damage"), DamageType.Magic, false, false);
                     break;
                 }
                 case "rune_priest":
-                    foreach (var a in c.LowestAllies(u, 2)) c.AddShield(a, c.Magic(u, S(u, 200, 300, 450)), 4000);
+                    foreach (var a in c.LowestAllies(u, N(u, "targets"))) c.AddShield(a, Mag(c, u, "shield"), N(u, "shield_ms"));
                     break;
                 case "runesmith":
                     if (target == null) break;
-                    foreach (var e in c.EnemiesInLine(u, target)) c.DealDamage(u, e, c.Magic(u, S(u, 220, 330, 700)), DamageType.Magic, false, false);
+                    foreach (var e in c.EnemiesInLine(u, target)) c.DealDamage(u, e, Mag(c, u, "damage"), DamageType.Magic, false, false);
                     break;
                 case "gunner":
                 {
                     var t = c.DensestEnemy(u);
                     if (t == null) break;
-                    foreach (var e in c.EnemiesWithin(u.Side, t.Cell, 1)) c.DealDamage(u, e, c.Magic(u, S(u, 300, 450, 1500)), DamageType.Magic, false, false);
+                    foreach (var e in c.EnemiesWithin(u.Side, t.Cell, N(u, "radius"))) c.DealDamage(u, e, Mag(c, u, "damage"), DamageType.Magic, false, false);
                     break;
                 }
             }

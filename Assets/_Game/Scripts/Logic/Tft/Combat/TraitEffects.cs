@@ -16,52 +16,50 @@ namespace Game.Logic.Tft
                 tiers[s.Trait.Id] = s.ActiveThreshold >= 4 ? 2 : s.ActiveThreshold >= 2 ? 1 : 0;
             int T(string id) => tiers.TryGetValue(id, out int t) ? t : 0;
 
+            var n = TraitNumbers.Default;
+            // Số của tộc/hệ ở bậc hiện tại: "_self" cho tướng thuộc tộc/hệ, "_team" cho tướng khác cùng phe.
+            int Tier(string id, string key) => n.Tier(id, key, T(id));
+
             foreach (var u in c.Units)
             {
                 if (u.Side != side)
                 {
-                    int shred = new[] { 0, 10, 20 }[T("undead")];
+                    int shred = Tier("undead", "shred_enemy");
                     u.ArmorBase -= shred;
                     u.MagicResistBase -= shred;
                     continue;
                 }
                 if (u.Def == null) continue;
                 bool Has(string id) => u.Def.HasTrait(id);
+                int Mine(string id, string stat) => Tier(id, Has(id) ? stat + "_self" : stat + "_team");
 
-                int hpPct = 0;
-                if (T("kingdom") == 2 || (T("kingdom") == 1 && Has("kingdom"))) hpPct += 20;
-                if (Has("brawler")) hpPct += new[] { 0, 30, 70 }[T("brawler")];
+                int hpPct = Mine("kingdom", "health");
+                if (Has("brawler")) hpPct += Tier("brawler", "health_self");
                 u.MaxHp = u.MaxHp * (100 + hpPct) / 100;
 
-                if (Has("sylvan")) u.RegenPctPerSecond += new[] { 0, 2, 3 }[T("sylvan")];
-                else if (T("sylvan") == 2) u.RegenPctPerSecond += 1;
+                u.RegenPctPerSecond += Mine("sylvan", "regen");
 
                 if (Has("dragonkin"))
                 {
-                    u.MagicResistBase += new[] { 0, 25, 60 }[T("dragonkin")];
-                    u.AbilityPower += new[] { 0, 15, 40 }[T("dragonkin")];
+                    u.MagicResistBase += Tier("dragonkin", "magic_resist_self");
+                    u.AbilityPower += Tier("dragonkin", "ability_power_self");
                 }
 
-                if (T("beastfolk") == 2) u.AttackSpeedPct += Has("beastfolk") ? 40 : 30;
-                else if (T("beastfolk") == 1 && Has("beastfolk")) u.AttackSpeedPct += 20;
-
-                if (Has("dwarf")) u.StartShield += new[] { 0, 200, 350 }[T("dwarf")];
-
-                if (Has("guardian")) u.ArmorBase += new[] { 0, 25, 45 }[T("guardian")];
-                else if (T("guardian") == 2) u.ArmorBase += 10;
-
-                if (Has("ranger")) u.RangerStepPct = new[] { 0, 10, 25 }[T("ranger")];
-                if (Has("mage")) u.AbilityPower += new[] { 0, 25, 60 }[T("mage")];
+                u.AttackSpeedPct += Mine("beastfolk", "attack_speed");
+                if (Has("dwarf")) u.StartShield += Tier("dwarf", "shield_self");
+                u.ArmorBase += Mine("guardian", "armor");
+                if (Has("ranger")) u.RangerStepPct = Tier("ranger", "attack_speed_step_self");
+                if (Has("mage")) u.AbilityPower += Tier("mage", "ability_power_self");
 
                 if (Has("assassin") && T("assassin") > 0)
                 {
                     u.LeapAtStart = true;
-                    u.CritChance += T("assassin") == 2 ? 25 : 15;
-                    if (T("assassin") == 2) u.CritDamagePct += 10;
+                    u.CritChance += Tier("assassin", "crit_chance_self");
+                    u.CritDamagePct += Tier("assassin", "crit_damage_self");
                 }
 
-                u.MagicResistBase += new[] { 0, 20, 45 }[T("mystic")];
-                if (T("mystic") == 2) u.ManaPerSecond += 5;
+                u.MagicResistBase += Tier("mystic", "magic_resist_team");
+                u.ManaPerSecond += Tier("mystic", "mana_per_second_team");
             }
         }
 
@@ -82,6 +80,8 @@ namespace Game.Logic.Tft
     /// <summary>15 hiệu ứng trang bị ghép (GAME_DESIGN_TFT.md mục 6). Chỉ số cộng dồn đã nằm ở ChampionInstance.</summary>
     internal static class ItemEffects
     {
+        private static readonly ItemNumbers N = ItemNumbers.Default;
+
         public static ItemFx FlagOf(string id)
         {
             switch (id)
@@ -106,46 +106,48 @@ namespace Game.Logic.Tft
 
         public static void ApplyStatic(CombatUnit u)
         {
-            if ((u.Items & ItemFx.Greatblade) != 0) u.DamageDealtPctBase += 20;
-            if ((u.Items & ItemFx.Spellblade) != 0) u.LifestealBase += 20;
-            if ((u.Items & ItemFx.ManaEdge) != 0) u.ManaPerAttack += 5;
-            if ((u.Items & ItemFx.WizardHat) != 0) u.AbilityPower += 20;
-            if ((u.Items & ItemFx.SteelShield) != 0) u.DamageReductionBase += 10;
+            if ((u.Items & ItemFx.Greatblade) != 0) u.DamageDealtPctBase += N.Value("greatblade", "damage_dealt");
+            if ((u.Items & ItemFx.Spellblade) != 0) u.LifestealBase += N.Value("spellblade", "lifesteal");
+            if ((u.Items & ItemFx.ManaEdge) != 0) u.ManaPerAttack += N.Value("mana_edge", "mana_per_attack");
+            if ((u.Items & ItemFx.WizardHat) != 0) u.AbilityPower += N.Value("wizard_hat", "ability_power");
+            if ((u.Items & ItemFx.SteelShield) != 0) u.DamageReductionBase += N.Value("steel_shield", "reduction");
         }
 
         public static void OnBattleStart(Combat c, CombatUnit u)
         {
             if ((u.Items & ItemFx.Amulet) == 0) return;
-            c.AddShield(u, 300, CombatSimulator.TimeLimitMs);
-            u.CcImmuneUntil = 4000;
-            c.Status(u, StatusKind.CcImmune, 4000);
+            c.AddShield(u, N.Value("amulet", "shield"), CombatSimulator.TimeLimitMs);
+            u.CcImmuneUntil = N.Value("amulet", "cc_immune_ms");
+            c.Status(u, StatusKind.CcImmune, u.CcImmuneUntil);
         }
 
         public static void OnAttackHit(Combat c, CombatUnit u, CombatUnit t, int dmg)
         {
-            if ((u.Items & ItemFx.ArcaneCrossbow) != 0) c.DealDamage(u, t, 30, DamageType.Magic, false, false);
+            if ((u.Items & ItemFx.ArcaneCrossbow) != 0) c.DealDamage(u, t, N.Value("arcane_crossbow", "magic_on_hit"), DamageType.Magic, false, false);
             if ((u.Items & ItemFx.Stormbow) != 0)
             {
                 var next = c.NearestEnemyTo(u.Side, t.Cell, t);
-                if (next != null && Cell.Distance(t.Cell, next.Cell) <= 2) c.DealDamage(u, next, dmg / 2, DamageType.Physical, false, false);
+                if (next != null && Cell.Distance(t.Cell, next.Cell) <= N.Value("stormbow", "radius"))
+                    c.DealDamage(u, next, dmg * N.Value("stormbow", "splash") / 100, DamageType.Physical, false, false);
             }
         }
 
         public static void OnDamaged(Combat c, CombatUnit t, CombatUnit src, bool isAttack)
         {
             if (isAttack && src != null && src.IsAlive && (t.Items & ItemFx.ThornMail) != 0)
-                c.DealDamage(t, src, 20, DamageType.Magic, false, false);
-            if ((t.Items & ItemFx.GuardianSword) != 0 && !t.GuardianSwordUsed && t.IsAlive && t.Hp * 100 < t.MaxHp * 40)
+                c.DealDamage(t, src, N.Value("thorn_mail", "reflect"), DamageType.Magic, false, false);
+            if ((t.Items & ItemFx.GuardianSword) != 0 && !t.GuardianSwordUsed && t.IsAlive && t.Hp * 100 < t.MaxHp * N.Value("guardian_sword", "threshold"))
             {
                 t.GuardianSwordUsed = true;
-                c.AddShield(t, t.MaxHp / 4, 5000);
+                c.AddShield(t, t.MaxHp * N.Value("guardian_sword", "shield_max_hp") / 100, N.Value("guardian_sword", "shield_ms"));
             }
         }
 
         public static void OnCast(Combat c, CombatUnit u)
         {
-            if ((u.Items & ItemFx.Scepter) != 0) c.AddMana(u, 15);
-            if ((u.Items & ItemFx.SwiftCharm) != 0) c.Buff(u, BuffKind.AttackSpeedPct, 30, 3000, StatusKind.AttackSpeed);
+            if ((u.Items & ItemFx.Scepter) != 0) c.AddMana(u, N.Value("scepter", "mana_on_cast"));
+            if ((u.Items & ItemFx.SwiftCharm) != 0)
+                c.Buff(u, BuffKind.AttackSpeedPct, N.Value("swift_charm", "attack_speed"), N.Value("swift_charm", "duration_ms"), StatusKind.AttackSpeed);
         }
     }
 }

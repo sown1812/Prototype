@@ -60,7 +60,7 @@ Số liệu dưới đây là mặc định để bắt đầu; làn LOGIC đư�
 
 ## 4. Tộc/hệ (12) – mỗi tộc/hệ đúng 5 tướng, mốc 2 / 4
 
-Số đã chỉnh theo mô phỏng 5000 ván ngày 2026-10-26 (`Tools/Balance/reports/tft-balance-v1.md`).
+Số đã chỉnh theo mô phỏng 5000 ván ngày 2026-10-26 (`Tools/Balance/reports/tft-balance-v1.md`). Số trong code (kỹ năng, tộc/hệ, hiệu ứng trang bị) chỉ nằm ở `Logic/Tft/EffectNumbers.cs`; đổi số ở đó rồi cập nhật bảng này.
 
 | Loại | Id | Tên VI / EN | Mốc 2 | Mốc 4 |
 |---|---|---|---|---|

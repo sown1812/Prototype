@@ -1,5 +1,12 @@
 # HANDOFF
 
+## 2026-10-26 — Số kỹ năng / tộc-hệ / trang bị cho mô tả UI (LOGIC → VIEW)
+- File mới `Logic/Tft/EffectNumbers.cs`: `AbilityNumbers.Default`, `TraitNumbers.Default`, `ItemNumbers.Default` – **nguồn số duy nhất**, engine giao tranh đọc từ đây (đã kiểm: kết quả mô phỏng cùng seed giống hệt trước khi tách). View dùng để viết mô tả có số kiểu TFT thay vì chép số.
+- `For(id)` → danh sách `EffectValue { Key, Kind, Values }` theo thứ tự khai báo; `Find(id, key)`; `At(level)`: kỹ năng level = sao 1..3, tộc/hệ level = bậc 1 (mốc 2) / 2 (mốc 4), trang bị 1 bậc. `TraitNumbers.Tier(id, key, tier)` trả 0 khi bậc 0.
+- `Kind`: `Magic` (nhân AP/100 – dùng `Effective(star, champion.AbilityPower, champion.Attack)` để ra số thật), `AttackPct` (% Công → `Effective` ra sát thương), `DurationMs`, `Percent`, `Flat`.
+- Gợi ý mẫu mô tả: khoá Localization `ability.<id>.desc` với chỗ trống theo `Key`, vd court_mage: "Cầu phép nổ gây {damage} sát thương phép lên mục tiêu và các ô trong bán kính {radius}". Hiện số cả 3 sao "210/315/500" và tô đậm sao hiện tại (như TFT). Khoá tộc/hệ: hậu tố `_self` = tướng thuộc tộc/hệ, `_team` = cả đội, `_enemy` = đội địch – vd bảng tộc/hệ "(2) +25 giáp · (4) +45 giáp, cả đội +10".
+- Danh sách khoá đầy đủ đọc thẳng trong file (30 kỹ năng, 12 tộc/hệ, 14 trang bị ghép); test `EffectNumbers_CoverCatalog_AndScaleWithStatsForUi` bảo đảm đủ cho cả danh mục.
+
 ## 2026-10-26 — C9.3 màn chuẩn bị (VIEW)
 - `TftPrepController` có bảng kinh tế sát shop: vàng/lãi 5 mốc, cấp + EXP bar và tỉ lệ ra tướng theo giá; nút reroll/EXP mờ theo `Check*`, khóa đổi màu thanh shop.
 - Thẻ shop hiện tộc/hệ, mờ khi thiếu vàng và đánh dấu ★ nếu `WouldStarUp`; bảng tộc/hệ hiện toàn bộ mốc + nền đồng/bạc/vàng, bấm để highlight tướng cùng trait.

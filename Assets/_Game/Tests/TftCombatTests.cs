@@ -26,6 +26,20 @@ namespace Game.Logic.Tests
         private static string Log(CombatResult r) => string.Join("|", r.Events.Select(e => e.ToString()));
 
         [Test]
+        public void EffectNumbers_CoverCatalog_AndScaleWithStatsForUi()
+        {
+            foreach (var c in _cat.Champions) Assert.IsNotEmpty(AbilityNumbers.Default.For(c.AbilityId), c.Id);
+            foreach (var t in _cat.Traits) Assert.IsNotEmpty(TraitNumbers.Default.For(t.Id), t.Id);
+            foreach (var i in _cat.Items)
+                if (!i.IsComponent && i.Id != "origin_gem") Assert.IsNotEmpty(ItemNumbers.Default.For(i.Id), i.Id);
+
+            var dmg = AbilityNumbers.Default.Find("court_mage", "damage");
+            Assert.AreEqual(315, dmg.At(2));
+            Assert.AreEqual(472, dmg.Effective(2, abilityPower: 150, attack: 0)); // phép × AP/100
+            Assert.AreEqual(0, TraitNumbers.Default.Tier("undead", "shred_enemy", 0)); // chưa kích hoạt
+        }
+
+        [Test]
         public void SameSeed_GivesIdenticalLog()
         {
             var a = Team(1, Mixed);
