@@ -10,6 +10,7 @@ namespace Game.View.Tft
         private SpriteRenderer _outline;
         private SpriteRenderer _body;
         private Transform _stars;
+        private Transform _items;
         private Vector3 _baseScale;
         public ChampionInstance Champion { get; private set; }
         public Location Location { get; private set; }
@@ -29,6 +30,7 @@ namespace Game.View.Tft
             _outline.transform.localScale = Vector3.one * 1.12f;
             _outline.enabled = false;
             DrawStars(champion.Star);
+            DrawItems(champion, data);
         }
 
         public void SetSelected(bool selected) => _outline.enabled = selected;
@@ -51,6 +53,25 @@ namespace Game.View.Tft
             _stars = new GameObject("Stars").transform;
             _stars.SetParent(transform, false);
             _stars.localPosition = new Vector3(0, -0.49f, 0);
+            _items = new GameObject("Items").transform;
+            _items.SetParent(transform, false);
+            _items.localPosition = new Vector3(0, 0.92f, 0);
+        }
+
+        private void DrawItems(ChampionInstance champion, ChampionData unused)
+        {
+            for (int i = _items.childCount - 1; i >= 0; i--) Destroy(_items.GetChild(i).gameObject);
+            for (int i = 0; i < champion.Items.Count; i++)
+            {
+                var item = new GameObject("Item_" + champion.Items[i].Id, typeof(SpriteRenderer));
+                item.transform.SetParent(_items, false);
+                item.transform.localPosition = new Vector3((i - 1) * 0.26f, 0, 0);
+                item.transform.localScale = Vector3.one * 0.22f;
+                var renderer = item.GetComponent<SpriteRenderer>();
+                renderer.sprite = FallbackSprite();
+                renderer.color = new Color(0.45f, 0.82f, 1f);
+                renderer.sortingOrder = 13;
+            }
         }
 
         private void DrawStars(int count)

@@ -99,9 +99,9 @@ Làn LOGIC sẽ làm đúng các tên dưới đây; thay đổi nào cũng ghi 
 - [x] Chạm giữ (mobile) hoặc rê chuột (PC) lên tướng → `SelectionBubble` sẵn có hiện tên, chỉ số, kỹ năng.
 
 ### C3 – Tộc/hệ và trang bị (sau LOGIC M3)
-- [ ] Bảng tộc/hệ cột trái: icon, tên, `Count/mốc kế tiếp`, sáng khi kích hoạt, mờ khi chưa; lấy từ `TraitCounter.Count`.
-- [ ] Hàng trang bị (10 ô) cạnh hàng chờ; kéo trang bị lên tướng → `TftShop.Equip`; tướng hiện tối đa 3 icon trang bị nhỏ dưới chân; `CombinedItem` → hiệu ứng ghép đồ.
-- [ ] Bảng thông tin tộc/hệ và trang bị khi chạm giữ (mô tả từ Localization).
+- [x] Bảng tộc/hệ cột trái: icon, tên, `Count/mốc kế tiếp`, sáng khi kích hoạt, mờ khi chưa; lấy từ `TraitCounter.Count`.
+- [x] Hàng trang bị (10 ô) cạnh hàng chờ; kéo trang bị lên tướng → `TftShop.Equip`; tướng hiện tối đa 3 icon trang bị nhỏ dưới chân; `CombinedItem` → hiệu ứng ghép đồ.
+- [x] Bảng thông tin tộc/hệ và trang bị khi chạm giữ (mô tả từ Localization).
 
 ### C4 – Phát lại giao tranh (sau LOGIC M4)
 - [ ] `CombatPlayer`: chạy `CombatResult.Events` theo `TimeMs`, tốc độ ×1/×2, nút bỏ qua; không tự tính gì ngoài nội suy hiển thị.

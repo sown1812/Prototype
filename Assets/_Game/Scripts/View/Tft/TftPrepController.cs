@@ -20,6 +20,8 @@ namespace Game.View.Tft
         private TftShop _shop;
         private RectTransform _hud;
         private RectTransform _shopBar;
+        private RectTransform _traitPanel;
+        private RectTransform _itemBench;
         private Text _gold;
         private Text _level;
         private Text _boardLimit;
@@ -31,6 +33,7 @@ namespace Game.View.Tft
         private ChampionView _selected;
         private Location? _hoverLocation;
         private float _hoverSince;
+        private int _dragItemSlot = -1;
 
         private void Awake()
         {
@@ -88,6 +91,8 @@ namespace Game.View.Tft
             _shop = new TftShop(_player, new ChampionPool(TftCatalog.Default), new Game.Logic.SeededRandom(7),
                 TftCatalog.Default, new UidSource());
             _shop.StartRound(0);
+            foreach (var id in new[] { "sword", "bow", "rod", "flask", "vest" })
+                _shop.StashItem(TftCatalog.Default.FindItem(id));
         }
 
         private void BuildUi()
@@ -109,14 +114,35 @@ namespace Game.View.Tft
             _toast = Ui.Text("Toast", _hud, "", 24, Ui.Bad);
             _toast.rectTransform.Place(0.5f, 0f, new Vector2(-120, 234), new Vector2(720, 42));
 
+            _traitPanel = Ui.Rect("TraitPanel", _hud);
+            _traitPanel.Place(0f, 0.5f, new Vector2(18, 20), new Vector2(250, 620));
+            PixelUi.Panel("Background", _traitPanel).rectTransform.Stretch();
+            _itemBench = Ui.Rect("ItemBench", _hud);
+            _itemBench.Place(0.5f, 0f, new Vector2(-120, 240), new Vector2(620, 58));
+            PixelUi.Panel("Background", _itemBench).rectTransform.Stretch();
+
             MakeAction("Reroll", Localization.Get("tft.reroll") + " · 2", new Vector2(-650, 0), () => Handle(_shop.Reroll()));
             MakeAction("BuyXp", Localization.Get("tft.buy_xp") + " · 4", new Vector2(530, 0), () => Handle(_shop.BuyXp()));
             _lockButton = MakeAction("Lock", Localization.Get("tft.lock"), new Vector2(650, 0), () => Handle(_shop.ToggleLock()));
 
             for (int i = 0; i < TftRules.ShopSize; i++) CreateShopCard(i);
+            for (int i = 0; i < TftRules.ItemBenchSize; i++) CreateItemSlot(i);
             _bubbleAnchor = Ui.Rect("WorldSelectionAnchor", _hud);
             _bubbleAnchor.sizeDelta = new Vector2(80, 80);
             _bubble = SelectionBubble.Create(_hud, _shopBar, 100, null);
+        }
+
+        private void CreateItemSlot(int slot)
+        {
+            var image = Ui.Image("Item_" + slot, _itemBench, new Color(1, 1, 1, 0.1f));
+            image.rectTransform.Place(0f, 0.5f, new Vector2(8 + slot * 60, 0), new Vector2(52, 52));
+            image.preserveAspect = true;
+            var drag = image.gameObject.AddComponent<TftItemDragSource>();
+            drag.Slot = slot;
+            drag.Controller = this;
+            var button = image.gameObject.AddComponent<Button>();
+            int captured = slot;
+            button.onClick.AddListener(() => ShowItemInfo(captured));
         }
 
         private Button MakeAction(string name, string label, Vector2 position, UnityEngine.Events.UnityAction action)
@@ -158,6 +184,71 @@ namespace Game.View.Tft
             _boardLimit.color = _player.BoardCount > _player.BoardLimit ? Ui.Bad : Color.white;
             _lockButton.SetLabel(Localization.Get("tft.lock") + (_player.ShopLocked ? " ✓" : ""));
             for (int i = 0; i < TftRules.ShopSize; i++) RefreshShopCard(i);
+            RefreshTraits();
+            RefreshItems();
+        }
+
+        private void RefreshTraits()
+        {
+            for (int i = _traitPanel.childCount - 1; i >= 0; i--)
+                if (_traitPanel.GetChild(i).name != "Background") Destroy(_traitPanel.GetChild(i).gameObject);
+            var statuses = TraitCounter.Count(_player);
+            for (int i = 0; i < statuses.Count; i++)
+            {
+                TraitStatus status = statuses[i];
+                var row = Ui.Rect("Trait_" + status.Trait.Id, _traitPanel);
+                row.Place(0f, 1f, new Vector2(10, -12 - i * 47), new Vector2(230, 42));
+                var icon = PixelUi.Icon("Icon", row, database != null ? database.TraitIcon(status.Trait.Id) : null);
+                icon.rectTransform.Place(0f, 0.5f, new Vector2(4, 0), new Vector2(32, 32));
+                int threshold = status.NextThreshold > 0 ? status.NextThreshold : status.ActiveThreshold;
+                var label = Ui.Text("Label", row, $"{Localization.Get("trait." + status.Trait.Id)}  {status.Count}/{threshold}",
+                    18, status.IsActive ? Ui.Gold : new Color(0.7f, 0.72f, 0.76f), TextAnchor.MiddleLeft);
+                label.rectTransform.Place(0f, 0.5f, new Vector2(44, 0), new Vector2(180, 38));
+                var button = row.gameObject.AddComponent<Button>();
+                string id = status.Trait.Id;
+                button.onClick.AddListener(() => ShowTraitInfo(id));
+            }
+        }
+
+        private void RefreshItems()
+        {
+            for (int i = 0; i < TftRules.ItemBenchSize; i++)
+            {
+                var image = _itemBench.Find("Item_" + i).GetComponent<Image>();
+                ItemDef item = _player.ItemBench[i];
+                image.sprite = item != null && database != null ? database.ItemIcon(item.Id) : null;
+                image.color = image.sprite != null ? Color.white : new Color(1, 1, 1, item == null ? 0.1f : 0.35f);
+            }
+        }
+
+        public void BeginItemDrag(int slot)
+        {
+            _dragItemSlot = slot;
+            SetDropHighlights(true);
+        }
+
+        public void EndItemDrag(int slot, Vector2 screenPosition)
+        {
+            _dragItemSlot = -1;
+            SetDropHighlights(false);
+            if (TryScreenLocation(screenPosition, out Location target) && _player.At(target) != null)
+                Handle(_shop.Equip(slot, target));
+        }
+
+        private void ShowItemInfo(int slot)
+        {
+            ItemDef item = slot >= 0 && slot < _player.ItemBench.Length ? _player.ItemBench[slot] : null;
+            if (item == null) { _bubble.Hide(); return; }
+            _bubbleAnchor.anchoredPosition = _itemBench.anchoredPosition + new Vector2((slot - 4.5f) * 60, 15);
+            _bubble.Show(_bubbleAnchor, Localization.Get("item." + item.Id), item.IsComponent ? "Component" : "Combined",
+                Localization.Get("item." + item.Id + ".description"));
+        }
+
+        private void ShowTraitInfo(string id)
+        {
+            _bubbleAnchor.anchoredPosition = _traitPanel.anchoredPosition + new Vector2(150, 0);
+            _bubble.Show(_bubbleAnchor, Localization.Get("trait." + id), Localization.Get("tft.traits"),
+                Localization.Get("trait." + id + ".description"));
         }
 
         private void CreateChampion(ChampionInstance champion, Location location, Vector3 position)
@@ -194,6 +285,8 @@ namespace Game.View.Tft
             _toast.text = result.Ok ? "" : ErrorText(result.Error);
             Refresh();
             if (!result.Ok) return;
+            if (result.CombinedItem != null)
+                _toast.text = Localization.Get("tft.combined") + ": " + Localization.Get("item." + result.CombinedItem.Id);
             foreach (var starUp in result.StarUps)
                 foreach (var view in _views.Values)
                     if (view.Champion.Uid == starUp.Uid) view.PlayStarUp();

@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-26 — Codex C3 tộc/hệ và trang bị (VIEW)
+- `TftPrepController` có bảng trait từ `TraitCounter.Count`, 10 ô item bench và kéo item lên tướng qua `TftShop.Equip`; demo stash 5 thành phần để thử ngay.
+- `ChampionView` vẽ tối đa 3 item marker; `CombinedItem` hiện toast. Bubble item/trait đọc các chuỗi hiệu ứng VI/EN mới trong `Localization`.
+- VIEW không tính mốc, ghép hay hiệu ứng chiến đấu. Kiểm tra Unity đang chờ M5 song song sửa enum trong `TftMatchTests`; C2 đã compile sạch trước khi lỗi Logic xuất hiện.
+
 ## 2026-10-26 — Codex C2 màn chuẩn bị TFT (VIEW)
 - `TftPrepController` dựng demo trực tiếp từ `TftShop`: board/bench, shop 5 thẻ, vàng–cấp–EXP, reroll/xp/lock, mua, kéo đổi vị trí và bán; mọi mutation đi qua Logic.
 - `ChampionView` dùng SpriteRenderer, màu giá/sao/flipX, chọn và pulse `StarUps`; `SelectionBubble` hiển thị trait + chỉ số đã nhân sao/trang bị.
