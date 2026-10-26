@@ -85,10 +85,10 @@ Làn LOGIC sẽ làm đúng các tên dưới đây; thay đổi nào cũng ghi 
 - Xong khi: mở `Tft.unity`, Play thấy bàn 7×8 + hàng chờ 9 ô sắc nét (pixel không nhoè) ở 1920×1080 và 2400×1080; bấm chuột vào ô thì log đúng `Cell`.
 
 ### C1 – Dữ liệu (sau LOGIC M1)
-- [ ] **Số liệu không nằm trong asset.** Nguồn duy nhất là `Game.Logic.Tft.TftCatalog.Default` (Logic, đã có từ M1) để client, server và BalanceSim luôn khớp. ScriptableObject chỉ giữ `id` + hình: `ChampionData` (`id`, `Sprite idle`, `Sprite attack`, `ChampionDef Def => TftCatalog.Default.FindChampion(id)`), `TraitData` (`id`, `Sprite icon`), `ItemData` (`id`, `Sprite icon`), `CreepData` (`id`, `idle`, `attack`). `TftDatabase` (một asset) chứa 4 danh sách + `ChampionSprite(id)`, `AttackSprite(id)`, `TraitIcon(id)`, `ItemIcon(id)`, `CreepSprite(id)`.
-- [ ] Menu `Game ▸ TFT ▸ Tạo asset từ Catalog`: sinh asset trong `Data/Tft/Champions|Traits|Items|Creeps/` cho mọi id trong `TftCatalog.Default` (30 / 12 / 20 / 3), bỏ qua asset đã có.
-- [ ] `ArtAutoImporter` tự gán sprite theo tên file: `champions/<id>.png` → `idle`, `<id>_atk.png` → `attack`; `traits/trait_<id>.png`; `items/item_<id>.png`; `creeps/<id>.png`.
-- [ ] Menu `Game ▸ TFT ▸ Kiểm tra dữ liệu`: báo id trùng, thiếu sprite, tộc/hệ không đủ 5 tướng.
+- [x] **Số liệu không nằm trong asset.** Nguồn duy nhất là `Game.Logic.Tft.TftCatalog.Default` (Logic, đã có từ M1) để client, server và BalanceSim luôn khớp. ScriptableObject chỉ giữ `id` + hình: `ChampionData` (`id`, `Sprite idle`, `Sprite attack`, `ChampionDef Def => TftCatalog.Default.FindChampion(id)`), `TraitData` (`id`, `Sprite icon`), `ItemData` (`id`, `Sprite icon`), `CreepData` (`id`, `idle`, `attack`). `TftDatabase` (một asset) chứa 4 danh sách + `ChampionSprite(id)`, `AttackSprite(id)`, `TraitIcon(id)`, `ItemIcon(id)`, `CreepSprite(id)`.
+- [x] Menu `Game ▸ TFT ▸ Tạo asset từ Catalog`: sinh asset trong `Data/Tft/Champions|Traits|Items|Creeps/` cho mọi id trong `TftCatalog.Default` (30 / 12 / 20 / 3), bỏ qua asset đã có.
+- [x] `ArtAutoImporter` tự gán sprite theo tên file: `champions/<id>.png` → `idle`, `<id>_atk.png` → `attack`; `traits/trait_<id>.png`; `items/item_<id>.png`; `creeps/<id>.png`.
+- [x] Menu `Game ▸ TFT ▸ Kiểm tra dữ liệu`: báo id trùng, thiếu sprite, tộc/hệ không đủ 5 tướng.
 
 ### C2 – Màn chuẩn bị (sau LOGIC M2)
 - [ ] `ChampionView` (SpriteRenderer): sprite `idle`, sao 1–3 (icon_star dưới chân), viền màu theo giá khi đang chọn; tướng địch lật ngang (`flipX`).

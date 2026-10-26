@@ -1,6 +1,8 @@
 using Game.View.Tft;
 using Game.Logic.Tft;
+using Game.Data;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace Game.View.Tests
@@ -59,6 +61,21 @@ namespace Game.View.Tests
             Assert.That(Localization.Get("champ.shield_knight"), Is.EqualTo("Shield Knight"));
             Assert.That(Localization.Get("tft.buy_xp"), Is.EqualTo("Buy XP"));
             Localization.SetLanguage(GameLanguage.Vietnamese, false);
+        }
+
+        [Test]
+        public void TftDatabase_MirrorsCatalogAndResolvesDefinitions()
+        {
+            var db = AssetDatabase.LoadAssetAtPath<TftDatabase>("Assets/_Game/Data/Tft/TftDatabase.asset");
+            Assert.That(db, Is.Not.Null);
+            Assert.That(db.champions, Has.Count.EqualTo(30));
+            Assert.That(db.traits, Has.Count.EqualTo(12));
+            Assert.That(db.items, Has.Count.EqualTo(20));
+            Assert.That(db.creeps, Has.Count.EqualTo(3));
+            Assert.That(db.FindChampion("shield_knight").Def, Is.SameAs(TftCatalog.Default.FindChampion("shield_knight")));
+            Assert.That(db.FindTrait("mystic").Def, Is.SameAs(TftCatalog.Default.FindTrait("mystic")));
+            Assert.That(db.FindItem("steel_shield").Def, Is.SameAs(TftCatalog.Default.FindItem("steel_shield")));
+            Assert.That(db.FindCreep("stone_golem").Def, Is.SameAs(TftCatalog.Default.FindCreep("stone_golem")));
         }
     }
 }

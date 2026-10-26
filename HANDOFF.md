@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-26 — Codex C1 dữ liệu TFT (DATA/VIEW)
+- `TftDatabase.asset` có đủ 30/12/20/3 asset hình ảnh; số liệu luôn đọc từ `TftCatalog.Default`. Menu tạo/kiểm tra nằm ở `Game ▸ TFT`.
+- `ArtAutoImporter` tự gán idle/attack/icon theo tên file trong `Art/Pixel`; art chưa có được báo bởi validator và View tiếp tục dùng fallback.
+- VIEW đã xoá `Game.View.Tft.Cell`, chuyển `HexLayout`/board/test sang `Game.Logic.Tft.Cell` theo bàn giao M1.
+
 ## 2026-10-26 — LOGIC xong M4 + phần còn lại của M3 (engine giao tranh) → Codex làm được C4
 - `CombatSimulator.Run(CombatSetup a, CombatSetup b, IUnitBrain brainA, IUnitBrain brainB, IRandom random, bool recordEvents = true)` → `CombatResult`. `CombatSetup.FromBoard(TftPlayer)`, `new CombatSetup().Add(championInstance, cell)` / `.Add(creepDef, cell)` (toạ độ sân của phe đó). Brain L0: `new RuleBrain()`.
 - **Đổi toạ độ phe B:** quay 180° `(6 − c, 7 − r)` = `Cell.ForSide(1)`, không còn `(c, 7 − r)`. Lý do và chi tiết nhật ký sự kiện: `CODEX_TASKS_TFT.md` mục 3 (đã cập nhật). Mình là phe B thì vẽ `cell.ForSide(1)`.
