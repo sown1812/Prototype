@@ -77,6 +77,23 @@ def policy_layers(model) -> list[dict]:
     return layers
 
 
+def load_policy_layers(model, path: Path) -> None:
+    """Ngược với policy_layers: chép trọng số actor từ policy JSON (RlPolicy) vào model – value net giữ nguyên."""
+    import torch
+
+    layers = json.loads(path.read_text(encoding="utf-8"))["layers"]
+    p = model.policy
+    linears = [m for m in list(p.mlp_extractor.policy_net) + [p.action_net] if isinstance(m, torch.nn.Linear)]
+    if len(linears) != len(layers):
+        raise RuntimeError(f"{path}: {len(layers)} lớp, model có {len(linears)}")
+    with torch.no_grad():
+        for m, l in zip(linears, layers):
+            if (m.out_features, m.in_features) != (l["out"], l["in"]):
+                raise RuntimeError(f"{path}: lớp {l['in']}→{l['out']} không khớp {m.in_features}→{m.out_features}")
+            m.weight.copy_(torch.tensor(l["w"], dtype=torch.float32).reshape(l["out"], l["in"]))
+            m.bias.copy_(torch.tensor(l["b"], dtype=torch.float32))
+
+
 def numpy_forward(layers: list[dict], obs: np.ndarray) -> np.ndarray:
     x = obs.astype(np.float32)
     for l in layers:
@@ -155,15 +172,20 @@ def train(a) -> int:
     cur = Curriculum(a.self_play, a.seed)
     env = make_vec_env(a.envs, cur, a.seed)
     spec = env.sim_spec
+    # Giảm tuyến tính lr → lr_final (SB3 truyền phần tiến độ còn lại 1 → 0).
+    lr = a.lr if a.lr_final is None else (lambda left: a.lr_final + (a.lr - a.lr_final) * left)
     if a.resume:
-        model = MaskablePPO.load(a.resume, env=env, learning_rate=a.lr, ent_coef=a.ent, n_steps=a.n_steps,
+        model = MaskablePPO.load(a.resume, env=env, learning_rate=lr, ent_coef=a.ent, n_steps=a.n_steps,
                                  batch_size=a.batch, n_epochs=4, gamma=a.gamma)
         cur.pool = [str(p.resolve()) for p in sorted((Path(a.resume).parent / "pool").glob("ckpt_*.json"))[-6:]]
     else:
-        model = MaskablePPO("MlpPolicy", env, learning_rate=a.lr, n_steps=a.n_steps, batch_size=a.batch, n_epochs=4,
+        model = MaskablePPO("MlpPolicy", env, learning_rate=lr, n_steps=a.n_steps, batch_size=a.batch, n_epochs=4,
                             gamma=a.gamma, gae_lambda=0.95, ent_coef=a.ent, clip_range=0.2, seed=a.seed, verbose=0,
                             policy_kwargs={"net_arch": [int(x) for x in a.net.split(",")]})
-    log_f = (run_dir / "train.jsonl").open("a" if a.resume else "w", encoding="utf-8")
+    if a.init_policy:
+        load_policy_layers(model, a.init_policy)
+        print(f"Actor khởi tạo từ {a.init_policy}", file=sys.stderr)
+    log_f = (run_dir / "train.jsonl").open("a" if a.resume and not a.init_policy else "w", encoding="utf-8")
 
     class Progress(BaseCallback):
         def __init__(self):
@@ -175,6 +197,8 @@ def train(a) -> int:
 
         def _on_training_start(self) -> None:
             self.start = self.num_timesteps
+            self.next_log = self.start + a.log_every
+            self.next_pool = self.start + a.pool_every
 
         def _on_step(self) -> bool:
             cur.progress = min(1.0, a.start_progress + (1 - a.start_progress) * (self.num_timesteps - self.start) / a.steps)
@@ -199,7 +223,8 @@ def train(a) -> int:
 
     print(f"Huấn luyện combat-{a.name}: obs {spec['obsDim']}, {spec['actionCount']} hành động, {a.envs} env, "
           f"{a.steps:,} bước, mạng {a.net}", file=sys.stderr)
-    model.learn(total_timesteps=a.steps, callback=Progress(), reset_num_timesteps=not a.resume)
+    # Actor mới (--init-policy) = buổi học mới: đếm lại từ 0 để lịch lr và tên checkpoint bắt đầu đúng.
+    model.learn(total_timesteps=a.steps, callback=Progress(), reset_num_timesteps=not a.resume or a.init_policy is not None)
     env.close()
     log_f.close()
     model.save(run_dir / "model.zip")
@@ -236,6 +261,8 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--eval-pairs", type=int, default=200)
     ap.add_argument("--resume", help="model.zip để học tiếp (vd từ combat.bc)")
+    ap.add_argument("--init-policy", type=Path, help="policy JSON (vd models/combat-l2.json) chép đè actor sau --resume")
+    ap.add_argument("--lr-final", type=float, help="giảm tuyến tính learning rate tới giá trị này cuối buổi học")
     ap.add_argument("--start-progress", type=float, default=0.0, help="bắt đầu giáo trình ở mức này (0..1) – 0.25 bỏ qua 1v1/3v3")
     ap.add_argument("--eval", type=Path, help="chỉ đánh giá policy.json bằng combat-eval")
     a = ap.parse_args(argv)

@@ -31,6 +31,22 @@ có ý nghĩa thống kê) và hơn L0 rõ rệt. Forward C# (`RlPolicy`) khớp
   tốt nhất). Khả năng do pool tự đấu toàn checkpoint gần nhau và learning rate cố định – hướng tiếp: giảm dần learning rate,
   giữ L1 làm đối thủ chính, chọn checkpoint bằng combat-eval định kỳ.
 
+## Tinh chỉnh sau lượt cân bằng 1 (2026-10-26) – không thay model
+Sau khi đổi số tộc/hệ và 9 kỹ năng (`tft-balance-v1.md`), thử học tiếp L2 3M bước trên số mới: actor khởi tạo từ `combat-l2.json`,
+value net của v2, lr 1e-4 giảm tuyến tính về 2e-5, entropy 0.003, giáo trình từ 0.25 (`--init-policy`, `--lr-final`).
+Đường cong phẳng 49–52% trước đối thủ trộn (`combat-curves/v3-finetune-balance1.jsonl`).
+
+| | vs L0 | vs L1 | Bộ đề |
+|---|---|---|---|
+| L2 hiện tại | 56.3% | 53.2% | seed 1, 200 cặp (bộ chọn checkpoint) |
+| v3 @ 3M (tốt nhất trên seed 1) | 60.8% | 55.8% | seed 1, 200 cặp |
+| L2 hiện tại | 56.0% | 55.3% | **seed 3, 300 cặp (kiểm lại)** |
+| v3 @ 3M | 57.7% | 54.6% | **seed 3, 300 cặp** |
+
+Đấu trực tiếp trên seed 3: v3 51.4% (48.6–54.2%) trước L2; Elo 1065 so với 1058. Phần hơn ở seed 1 không lặp lại trên bộ độc lập
+(thiên lệch do chọn checkpoint trên chính bộ đó) → **giữ `combat-l2.json`**. Kết luận: L2 không nhạy với đợt cân bằng này; muốn mạnh
+hơn cần đổi cách học (đối thủ/thưởng/quan sát), không chỉ học thêm.
+
 ## Tái lập
 ```bash
 cd Tools/Balance/BalanceSim && dotnet build -c Release

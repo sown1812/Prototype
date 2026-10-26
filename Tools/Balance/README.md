@@ -41,6 +41,7 @@ uv run python -m combat.train --name v1 --steps 5000000 --envs 32   # PPO từ s
 uv run python -m combat.bc --name bc2 --samples 1000000 --dagger 2   # học bắt chước UtilityBrain + DAgger
 uv run python -m combat.train --name v2 --resume ../runs/combat-bc2/model.zip --lr 1e-4 --ent 0.003 --steps 5000000 --start-progress 0.25
 uv run python -m combat.train --eval ../runs/combat-v2/policy.json  # chỉ đánh giá
+uv run python -m combat.train --name v3 --resume ../runs/combat-v2/model.zip --init-policy ../models/combat-l2.json     --lr 1e-4 --lr-final 2e-5 --ent 0.003 --steps 3000000 --start-progress 0.25 --eval-pairs 0   # học tiếp từ policy JSON, lr giảm dần
 cd ../BalanceSim && dotnet run -c Release -- rl-check --policy ../runs/combat-v1/policy.json   # C# so với ONNX
 ```
 Đối thủ trong lúc học: RuleBrain, UtilityBrain và checkpoint cũ (`rl:<ckpt.json>`, 20%). Đầu ra `runs/combat-<name>/`: `train.jsonl` (đường cong học), `pool/`, `model.zip`, `policy.json` (trọng số MLP cho `RlPolicy.FromJson`), `policy.onnx`, `eval.md`; bản dùng trong game: `models/combat-l2.json` (checkpoint 2.1M bước của v2, chọn bằng combat-eval rồi kiểm lại trên bộ đề khác). `combat-eval --brains rule,utility,rl:<policy.json>` đánh giá bất kỳ checkpoint nào. Kết quả và nhận xét: `reports/combat-l2.md`.
