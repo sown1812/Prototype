@@ -29,11 +29,16 @@ MODELS = TOOL_DIR / "models"
 class Curriculum:
     """Chọn cỡ đội và đối thủ cho mỗi trận theo tiến độ huấn luyện (0..1)."""
 
-    def __init__(self, self_play: float, seed: int):
+    def __init__(self, self_play: float, seed: int, late_sizes: str | None = None, rule_share: float | None = None,
+                 max_star: int = 2):
         self.progress = 0.0
         self.pool: list[str] = []
         self.self_play = self_play
         self.rng = random.Random(seed)
+        # "8:0.4,5:0.25,…" – phân bố cỡ đội sau giai đoạn khởi động (None = mặc định 8/5/3/1 = 60/20/10/10%).
+        self.late_sizes = [(int(k), float(v)) for k, v in (x.split(":") for x in late_sizes.split(","))] if late_sizes else None
+        self.rule_share = rule_share
+        self.max_star = max_star
 
     def size(self) -> int:
         p, r = self.progress, self.rng.random()
@@ -41,6 +46,13 @@ class Curriculum:
             return 1
         if p < 0.25:
             return 1 if r < 0.3 else 3
+        if self.late_sizes:
+            acc = 0.0
+            for size, w in self.late_sizes:
+                acc += w
+                if r < acc:
+                    return size
+            return self.late_sizes[-1][0]
         return 8 if r < 0.6 else 5 if r < 0.8 else 3 if r < 0.9 else 1
 
     def opponent(self) -> str:
@@ -48,10 +60,11 @@ class Curriculum:
         if self.pool and r < self.self_play:
             return "rl:" + self.rng.choice(self.pool)
         # Đầu giáo trình đánh L0 nhiều hơn; về sau L1 là đối thủ chính.
-        return "rule" if self.rng.random() < (0.7 if self.progress < 0.25 else 0.4) else "utility"
+        late_rule = 0.4 if self.rule_share is None else self.rule_share
+        return "rule" if self.rng.random() < (0.7 if self.progress < 0.25 else late_rule) else "utility"
 
     def __call__(self) -> dict:
-        return {"size": self.size(), "opponent": self.opponent(), "maxStar": 2}
+        return {"size": self.size(), "opponent": self.opponent(), "maxStar": self.max_star}
 
 
 # =====================================================================================
@@ -169,7 +182,7 @@ def train(a) -> int:
     torch.set_num_threads(max(1, min(4, torch.get_num_threads())))
     run_dir = TOOL_DIR / "runs" / f"combat-{a.name}"
     run_dir.mkdir(parents=True, exist_ok=True)
-    cur = Curriculum(a.self_play, a.seed)
+    cur = Curriculum(a.self_play, a.seed, a.late_sizes, a.rule_share, a.max_star)
     env = make_vec_env(a.envs, cur, a.seed)
     spec = env.sim_spec
     # Giảm tuyến tính lr → lr_final (SB3 truyền phần tiến độ còn lại 1 → 0).
@@ -257,6 +270,9 @@ def main(argv=None) -> int:
     ap.add_argument("--net", default="128,128")
     ap.add_argument("--self-play", type=float, default=0.2, help="xác suất đối thủ là checkpoint cũ")
     ap.add_argument("--pool-every", type=int, default=300_000)
+    ap.add_argument("--late-sizes", help='phân bố cỡ đội sau khởi động, vd "8:0.4,5:0.25,3:0.2,2:0.15"')
+    ap.add_argument("--rule-share", type=float, help="tỉ lệ đối thủ L0 trong phần không tự đấu sau khởi động (mặc định 0.4)")
+    ap.add_argument("--max-star", type=int, default=2, help="sao tối đa mỗi đội (ngẫu nhiên 1..max)")
     ap.add_argument("--log-every", type=int, default=50_000)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--eval-pairs", type=int, default=200)
