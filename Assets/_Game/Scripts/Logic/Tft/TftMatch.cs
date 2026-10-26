@@ -5,7 +5,7 @@ namespace Game.Logic.Tft
 {
     public enum TftPhase { Prep, Combat, Ended }
 
-    /// <summary>AI điều khiển tướng trong giao tranh: L0 RuleBrain, L1 UtilityBrain, L2 RlBrain (chưa có – tạm dùng UtilityBrain).</summary>
+    /// <summary>AI điều khiển tướng trong giao tranh: L0 RuleBrain, L1 UtilityBrain, L2 RlBrain (cần <see cref="TftMatchSettings.RlPolicy"/>).</summary>
     public enum BrainKind { Rule, Utility, Rl }
 
     /// <summary>Người chơi do máy điều khiển trong pha chuẩn bị (bot). Chỉ được thao tác qua <see cref="TftShop"/>.</summary>
@@ -22,8 +22,13 @@ namespace Game.Logic.Tft
         public BrainKind BrainForPlayer = BrainKind.Rule;
         public BrainKind BrainForBots = BrainKind.Rule;
         public TftCatalog Catalog;
+        /// <summary>Chính sách L2 (<c>RlPolicy.FromJson(textAsset.text)</c>); null thì Rl lùi về UtilityBrain.</summary>
+        public RlPolicy RlPolicy;
 
-        public static IUnitBrain CreateBrain(BrainKind kind) => kind == BrainKind.Rule ? new RuleBrain() : (IUnitBrain)new UtilityBrain();
+        public IUnitBrain CreateBrain(BrainKind kind) =>
+            kind == BrainKind.Rule ? new RuleBrain()
+            : kind == BrainKind.Rl && RlPolicy != null ? new RlBrain(RlPolicy)
+            : (IUnitBrain)new UtilityBrain();
     }
 
     /// <summary>
@@ -174,7 +179,7 @@ namespace Game.Logic.Tft
         {
             foreach (var p in _players)
             {
-                _brains[p.Id] = TftMatchSettings.CreateBrain(p.IsBot ? settings.BrainForBots : settings.BrainForPlayer);
+                _brains[p.Id] = settings.CreateBrain(p.IsBot ? settings.BrainForBots : settings.BrainForPlayer);
                 if (p.IsBot) SetAgent(p.Id, new TftBot(settings.BotDifficulty, new SeededRandom(seed * 31 + p.Id)));
             }
         }

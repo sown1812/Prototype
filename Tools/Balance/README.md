@@ -23,6 +23,20 @@ dotnet run -c Release -- combat-eval --brains rule,utility --pairs 200 --seed 1
 ```
 `report.md`: Elo (Bradley–Terry, brain đầu neo 1000), µs mỗi quyết định, điểm từng cặp + Wilson CI 95%, tỉ lệ hoà, độ dài trận. Bản đã chạy: `reports/combat-eval-rule-utility.md`. Thử trọng số: `CombatEval.Evaluate(new Func<IUnitBrain>[] { … }, CombatEval.MakeSet(300, seed), seed)` với `new UtilityBrain(role => …) { HoldMs = … }`.
 
+## Bản TFT (M7) – AI giao tranh L2: `combat-serve` + `py/combat/`
+Môi trường RL dùng đúng engine giao tranh: mỗi env chạy trận trên một luồng, phe học dùng brain proxy dừng ở mỗi quyết định; một bước RL = một quyết định của một tướng, mọi tướng chung một chính sách. Quan sát (218 số: bản thân + 4 đồng minh + 4 địch gần nhất, toạ độ quay theo phe, chỉ số máu/công/tốc đánh/giáp/AP), mask và 20 hành động nằm trong Logic (`Combat/CombatObs.cs`) để `RlBrain` trong game dùng đúng mã hoá lúc huấn luyện. Thưởng: ½ × Δ(phần máu địch mất − phần máu mình mất) mỗi bước, cuối trận +1 thắng / −1 thua / −0.5 hoà.
+
+```bash
+cd Tools/Balance/BalanceSim && dotnet build -c Release          # py gọi thẳng bin/Release/.../BalanceSim.exe
+cd ../py
+uv run python -m combat.train --name v1 --steps 5000000 --envs 32   # PPO từ số 0 (~10.000 bước/giây) – kẹt dưới L0
+uv run python -m combat.bc --name bc2 --samples 1000000 --dagger 2   # học bắt chước UtilityBrain + DAgger
+uv run python -m combat.train --name v2 --resume ../runs/combat-bc2/model.zip --lr 1e-4 --ent 0.003 --steps 5000000 --start-progress 0.25
+uv run python -m combat.train --eval ../runs/combat-v2/policy.json  # chỉ đánh giá
+cd ../BalanceSim && dotnet run -c Release -- rl-check --policy ../runs/combat-v1/policy.json   # C# so với ONNX
+```
+Đối thủ trong lúc học: RuleBrain, UtilityBrain và checkpoint cũ (`rl:<ckpt.json>`, 20%). Đầu ra `runs/combat-<name>/`: `train.jsonl` (đường cong học), `pool/`, `model.zip`, `policy.json` (trọng số MLP cho `RlPolicy.FromJson`), `policy.onnx`, `eval.md`; bản dùng trong game: `models/combat-l2.json` (checkpoint 2.1M bước của v2, chọn bằng combat-eval rồi kiểm lại trên bộ đề khác). `combat-eval --brains rule,utility,rl:<policy.json>` đánh giá bất kỳ checkpoint nào. Kết quả và nhận xét: `reports/combat-l2.md`.
+
 Chỉnh tham số bot (`BotProfile`) để thử: tạo `new TftBot(diff, rng, profile)` – cách đo đã dùng ở M5 là 4 ghế gốc vs 4 ghế biến thể, 600 ván.
 
 **Đóng băng (bản kiểu Super Auto Pets cũ):** các mục dưới đây (`run-legacy`, `autobalance`, `compare`, `validate`, `serve`, phân tích LightGBM/LLM/CMA-ES) không còn trong quy trình TFT; giữ để tham khảo và cho báo cáo.

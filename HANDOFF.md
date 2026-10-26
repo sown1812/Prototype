@@ -1,5 +1,11 @@
 # HANDOFF
 
+## 2026-10-26 — M7 RlBrain L2 (LOGIC → VIEW)
+- Model L2 đã huấn luyện: `Tools/Balance/models/combat-l2.json` (~1 MB, MLP 218 → 128 → 128 → 20). Để nút "RL" ở menu C5 dùng L2 thật: chép file vào `Assets/_Game/Data/Tft/` (TextAsset), rồi trong `LocalTftSession` đặt `settings.RlPolicy = RlPolicy.FromJson(textAsset.text)` – đọc **một lần** và dùng chung (bất biến, an toàn đa luồng). Chưa đặt thì `BrainKind.Rl` vẫn chạy UtilityBrain như hiện tại.
+- Sức mạnh (bộ đề kiểm lại 300 cặp): L2 ngang L1 (51.6% trước L1), thắng L0 54.7%; ~27 µs mỗi quyết định – trận 8v8 vẫn mô phỏng xong trong vài ms trên máy tính, nên trên điện thoại chạy được.
+- `TftMatchSettings.CreateBrain` đổi từ static sang hàm của instance (cần `RlPolicy`); View không gọi hàm này nên không ảnh hưởng.
+- `RlBrain` không phải `IExplainableBrain` nên trận L2 **không có sự kiện `Decision`** – lớp phủ C6 chỉ có dữ liệu với UtilityBrain.
+
 ## 2026-10-26 — C8 chuẩn bị Android (VIEW, chưa xuất được APK)
 - Có `TftAndroidRuntime` (60 fps, landscape trái), SafeArea cho HUD chuẩn bị và menu `Game ▸ TFT ▸ Build Android APK` cấu hình IL2CPP + ARM64, đầu ra `Builds/android/PixelTactics.apk`.
 - Unity compile sạch nhưng máy hiện thiếu module `PlaybackEngines/AndroidPlayer`, Android SDK/NDK và OpenJDK của Unity 6000.3.21f1; vì chưa sinh được APK nên checkbox C8 vẫn để trống.

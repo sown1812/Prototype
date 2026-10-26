@@ -8,6 +8,8 @@ using Game.Logic;
 //       → ván TFT 8 bot (TftMatch + TftBot): top-4 theo tướng/tộc/hệ, độ dài ván, tỉ lệ hoà (TftRun.cs)
 //   combat-eval [--brains rule,utility] [--pairs 200] [--size 8] [--star 2] [--seed 1] [--out runs/combat-eval-<brains>]
 //       → brain giao tranh đấu đối xứng trên bộ đề cố định: tỉ lệ thắng + Wilson CI, Elo, µs/quyết định (CombatEval.cs)
+//   combat-serve [--envs 16]   (môi trường RL giao tranh qua stdin/stdout JSON-lines – Rl/CombatServer.cs, py/combat/)
+//   rl-check --policy runs/combat-<name>/policy.json [--samples 1000]   (RlPolicy C# so với ONNX)
 //   Các lệnh dưới đây là của bản cũ (Match 4 người kiểu Super Auto Pets) – đóng băng, chỉ để tham khảo:
 //   export-config [--out configs/base.json]
 //   run-legacy --config configs/base.json [--games 2000] [--seed 1] [--agents heuristic] [--out runs/<version>] [--battles]
@@ -37,6 +39,10 @@ switch (opts.Command)
         return TftRun.Main(opts, toolDir);
     case "combat-eval":
         return CombatEval.Main(opts, toolDir);
+    case "rl-check":
+        return Game.Balance.Rl.RlCheck.Run(opts.Get("policy", null), int.Parse(opts.Get("samples", "1000")));
+    case "combat-serve":
+        return Game.Balance.Rl.CombatServer.Run(int.Parse(opts.Get("envs", "16")));
     case "run-legacy":
     {
         var cfg = opts.Has("config") ? BalanceConfig.Load(opts.Get("config", null)) : BalanceConfig.FromProject(unitsDir);
@@ -140,7 +146,7 @@ switch (opts.Command)
         return 0;
     }
     default:
-        Console.WriteLine("Lệnh: run (TFT) | combat-eval | run-legacy | export-config | autobalance | compare | validate | serve (xem đầu Program.cs)");
+        Console.WriteLine("Lệnh: run (TFT) | combat-eval | combat-serve | run-legacy | export-config | autobalance | compare | validate | serve (xem đầu Program.cs)");
         return 1;
 }
 

@@ -32,7 +32,7 @@ namespace Game.Balance
         {
             "rule" => new RuleBrain(),
             "utility" => new UtilityBrain(),
-            _ => throw new ArgumentException("brain không rõ: " + name + " (rule | utility)"),
+            _ => Rl.CombatRlEnv.MakeBrain(name), // rl:<policy.json>
         };
 
         /// <summary>Đội ngẫu nhiên: <paramref name="size"/> tướng khác nhau, cùng sao, 0–1 đồ ghép mỗi tướng, xếp theo vai trò.</summary>
@@ -78,6 +78,8 @@ namespace Game.Balance
             int durN = r.DurN;
 
             var elo = Elo(score, games, n);
+            // rl:<…/combat-v1/policy.json> → rl:combat-v1, rl:<…/pool/ckpt_300000.json> → rl:pool/ckpt_300000 cho bảng gọn.
+            names = names.Select(ShortName).ToArray();
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             var sb = new StringBuilder();
             sb.AppendLine($"# Combat eval – {string.Join(" vs ", names)}");
@@ -183,6 +185,14 @@ namespace Game.Balance
                 }
 
             return res;
+        }
+
+        private static string ShortName(string name)
+        {
+            if (!name.StartsWith("rl:")) return name;
+            string full = Path.GetFullPath(name[3..]);
+            string dir = new DirectoryInfo(Path.GetDirectoryName(full)!).Name, stem = Path.GetFileNameWithoutExtension(full);
+            return "rl:" + (stem == "policy" ? dir : dir + "/" + stem);
         }
 
         public static (double Lo, double Hi) Wilson(double p, int n, double z = 1.96)
