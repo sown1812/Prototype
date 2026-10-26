@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Game.Logic.Tft;
 using UnityEngine;
 
@@ -8,6 +9,7 @@ namespace Game.View.Tft
     public sealed class CombatUnitView : MonoBehaviour
     {
         private SpriteRenderer _body;
+        private SpriteRenderer _outline;
         private Sprite _idle;
         private Sprite _attack;
         private Transform _bars;
@@ -17,6 +19,7 @@ namespace Game.View.Tft
         private SpriteRenderer _status;
         private float _maxHp = 1f;
         private float _maxMana = 1f;
+        private float _hpRatio;
         private Vector3 _rest;
         private int _animationToken;
 
@@ -24,7 +27,8 @@ namespace Game.View.Tft
         public bool IsEnemy { get; private set; }
         public Vector3 RestPosition => _rest;
 
-        public void Initialize(int uid, bool enemy, Sprite idle, Sprite attack, Sprite fallback, int maxHp, int maxMana, Vector3 position)
+        public void Initialize(int uid, bool enemy, Sprite idle, Sprite attack, Sprite fallback, int maxHp, int maxMana, Vector3 position,
+            int star = 1, IReadOnlyList<ItemDef> items = null)
         {
             Uid = uid;
             IsEnemy = enemy;
@@ -35,6 +39,8 @@ namespace Game.View.Tft
             _rest = position;
             transform.position = position;
 
+            _outline = new GameObject("TeamOutline",typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+            _outline.transform.SetParent(transform,false); _outline.sprite=_idle; _outline.color=enemy ? new Color(1f,.18f,.2f,.9f) : new Color(.15f,.7f,1f,.9f); _outline.sortingOrder=19; _outline.transform.localScale=Vector3.one*1.13f; _outline.flipX=enemy;
             _body = gameObject.AddComponent<SpriteRenderer>();
             _body.sprite = _idle;
             _body.color = idle != null ? Color.white : (enemy ? new Color(0.85f, 0.28f, 0.3f) : new Color(0.25f, 0.75f, 0.55f));
@@ -47,9 +53,19 @@ namespace Game.View.Tft
             MakeBar("Hp", enemy ? new Color(0.9f, 0.22f, 0.25f) : new Color(0.2f, 0.85f, 0.3f), 0f, out _hp);
             MakeBar("Shield", Color.white, 0.045f, out _shield);
             MakeBar("Mana", new Color(0.15f, 0.5f, 1f), -0.09f, out _mana);
+            int segments=Mathf.FloorToInt((_maxHp-1)/300f);
+            for(int i=1;i<=segments;i++)
+            {
+                var tick=MakeRenderer("HpTick",fallback,new Color(.03f,.05f,.05f,.9f),27); tick.transform.SetParent(_bars,false);
+                tick.transform.localPosition=new Vector3(-.42f+.84f*(i*300f/_maxHp),0,-.01f); tick.transform.localScale=new Vector3(.012f,.065f,1);
+            }
             _status = MakeRenderer("Status", fallback, new Color(1f, 0.8f, 0.15f, 0f), 24);
             _status.transform.localPosition = new Vector3(0f, 0.92f, 0f);
             _status.transform.localScale = Vector3.one * 0.18f;
+            var stars=new GameObject("Stars").transform; stars.SetParent(transform,false); stars.localPosition=new Vector3(0,-.52f,0);
+            for(int i=0;i<star;i++){var s=MakeRenderer("Star",TftPlaceholderArt.Star(star==3),Color.white,23);s.transform.SetParent(stars,false);s.transform.localPosition=new Vector3((i-(star-1)*.5f)*.18f,0,0);s.transform.localScale=Vector3.one*.11f;}
+            var itemRoot=new GameObject("Items").transform; itemRoot.SetParent(transform,false); itemRoot.localPosition=new Vector3(0,.95f,0);
+            if(items!=null) for(int i=0;i<items.Count;i++){var icon=MakeRenderer("Item",TftPlaceholderArt.Item(items[i]),Color.white,24);icon.transform.SetParent(itemRoot,false);icon.transform.localPosition=new Vector3((i-1)*.24f,0,0);icon.transform.localScale=Vector3.one*.2f;}
         }
 
         private void MakeBar(string name, Color color, float y, out SpriteRenderer renderer)
@@ -80,6 +96,7 @@ namespace Game.View.Tft
         public void SetHp(int hp)
         {
             float ratio = Mathf.Clamp01(hp / _maxHp);
+            _hpRatio = ratio;
             _hp.transform.localScale = new Vector3(0.84f * ratio, 0.055f, 1f);
             _hp.transform.localPosition = new Vector3(0.42f * (ratio - 1f), 0f, 0f);
         }
@@ -87,8 +104,9 @@ namespace Game.View.Tft
         public void SetShield(int amount)
         {
             float ratio = Mathf.Clamp01(amount / _maxHp);
-            _shield.transform.localScale = new Vector3(0.84f * ratio, 0.035f, 1f);
-            _shield.transform.localPosition = new Vector3(0.42f * (ratio - 1f), 0.045f, 0f);
+            ratio=Mathf.Min(ratio,1f-_hpRatio);
+            _shield.transform.localScale = new Vector3(0.84f * ratio, 0.055f, 1f);
+            _shield.transform.localPosition = new Vector3(-.42f+.84f*_hpRatio+.42f*ratio, 0f, -0.01f);
         }
 
         public void SetMana(int mana)
@@ -166,16 +184,26 @@ namespace Game.View.Tft
 
         public IEnumerator ShowStatus(StatusKind kind, float seconds)
         {
-            _status.color = kind == StatusKind.Burn ? new Color(1f, 0.3f, 0.05f, 0.8f) :
-                kind == StatusKind.Stun ? new Color(1f, 0.85f, 0.15f, 0.9f) : new Color(0.4f, 0.8f, 1f, 0.75f);
+            _status.sprite=kind==StatusKind.Stun ? TftPlaceholderArt.Star(false) : CombatPlayer.WhiteSprite;
+            _status.color = kind == StatusKind.Burn ? new Color(1f, 0.3f, 0.05f, 0.85f) : kind == StatusKind.Stun ? new Color(1f, 0.85f, 0.15f, 0.95f) :
+                kind == StatusKind.Taunt ? new Color(1f,.12f,.12f,.9f) : kind == StatusKind.CcImmune ? new Color(1f,1f,1f,.95f) : new Color(0.4f, 0.8f, 1f, 0.75f);
             float elapsed = 0f;
             while (elapsed < seconds)
             {
                 elapsed += Time.unscaledDeltaTime * CombatPlayer.PlaybackSpeed;
                 _status.transform.localRotation = Quaternion.Euler(0f, 0f, elapsed * 240f);
+                if(kind==StatusKind.Burn) _body.color=Color.Lerp(Color.white,new Color(1f,.2f,.1f),Mathf.PingPong(elapsed*5,1));
                 yield return null;
             }
             _status.color = new Color(1f, 1f, 1f, 0f);
+            _body.color=Color.white;
+        }
+
+        public IEnumerator Celebrate()
+        {
+            Vector3 start=_rest; float elapsed=0;
+            while(elapsed<1.2f){elapsed+=Time.unscaledDeltaTime;float t=Mathf.Repeat(elapsed/.4f,1);transform.position=start+Vector3.up*Mathf.Sin(t*Mathf.PI)*.18f;yield return null;}
+            transform.position=start;
         }
 
         public IEnumerator Die()

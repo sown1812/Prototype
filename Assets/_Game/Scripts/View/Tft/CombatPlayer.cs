@@ -29,13 +29,20 @@ namespace Game.View.Tft
         private float _clockMs;
         private AiDecisionOverlay _aiOverlay;
         private RectTransform _controls, _banner;
+        private RectTransform _details;
         private Text _opponent, _bannerText;
+        private Text _detailsText;
         private Button _aiButton;
         private bool _showAiButton;
         private string _reward;
+        private readonly Dictionary<int,int> _damageDone=new Dictionary<int,int>();
+        private readonly Dictionary<int,int> _damageTaken=new Dictionary<int,int>();
+        private readonly Dictionary<int,int> _healing=new Dictionary<int,int>();
+        private readonly Dictionary<int,DamageBurst> _damageBursts=new Dictionary<int,DamageBurst>();
         private static Sprite _whiteSprite;
+        private sealed class DamageBurst { public CombatUnitView Unit; public int Amount; public bool Crit; public DamageType Type; }
 
-        private struct UnitArt { public Sprite Idle; public Sprite Attack; public bool Enemy; public Color TraitColor; public int ManaMax; }
+        private struct UnitArt { public Sprite Idle; public Sprite Attack; public bool Enemy; public Color TraitColor; public int ManaMax; public int Star; public IReadOnlyList<ItemDef> Items; public string Name; }
 
         public static float PlaybackSpeed { get; private set; } = 1f;
         public static Sprite WhiteSprite
@@ -74,6 +81,12 @@ namespace Game.View.Tft
             _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.5f,.5f,new Vector2(-100,0),new Vector2(640,130));
             Ui.Surface("Banner", _banner, new Color(.08f,.35f,.29f,.97f)).rectTransform.Stretch();
             _bannerText=Ui.Text("Label",_banner,"",34,Color.white); _bannerText.rectTransform.Stretch(); Ui.Emphasize(_bannerText);
+            var detailButton=Ui.Button("Details",_banner,Localization.Language==GameLanguage.Vietnamese?"Chi tiết":"Details",Ui.Secondary,ToggleDetails);
+            detailButton.GetComponent<RectTransform>().anchorMin=new Vector2(.78f,.08f);detailButton.GetComponent<RectTransform>().anchorMax=new Vector2(.98f,.4f);detailButton.GetComponent<RectTransform>().offsetMin=detailButton.GetComponent<RectTransform>().offsetMax=Vector2.zero;
+            _details=Ui.Rect("CombatDetails",safe);_details.Place(.5f,.5f,new Vector2(-100,0),new Vector2(820,640));Ui.ParchmentPanel("Panel",_details).rectTransform.Stretch();
+            _detailsText=Ui.Text("Text",_details,"",20,Ui.Dark,TextAnchor.UpperLeft);_detailsText.rectTransform.Stretch();_detailsText.rectTransform.offsetMin=new Vector2(34,30);_detailsText.rectTransform.offsetMax=new Vector2(-34,-30);
+            Ui.Button("Close",_details,"×",Ui.Secondary,()=>_details.gameObject.SetActive(false)).GetComponent<RectTransform>().Place(1,1,new Vector2(-18,-18),new Vector2(58,58));
+            _details.gameObject.SetActive(false);
             _controls.gameObject.SetActive(false); _opponent.gameObject.SetActive(false); _banner.gameObject.SetActive(false);
         }
 
@@ -113,6 +126,8 @@ namespace Game.View.Tft
             _units.Clear();
             _effects.Clear();
             _art.Clear();
+            _damageDone.Clear(); _damageTaken.Clear(); _healing.Clear();
+            _damageBursts.Clear();
             if (_aiOverlay != null) _aiOverlay.Clear();
             _result = null;
             _cursor = 0;
@@ -120,6 +135,7 @@ namespace Game.View.Tft
             if (_controls != null) _controls.gameObject.SetActive(false);
             if (_opponent != null) _opponent.gameObject.SetActive(false);
             if (_banner != null) _banner.gameObject.SetActive(false);
+            if (_details != null) _details.gameObject.SetActive(false);
         }
 
         public void SetSpeed(float speed) => PlaybackSpeed = speed >= 2f ? 2f : 1f;
@@ -145,6 +161,19 @@ namespace Game.View.Tft
             if (_opponent != null && !string.IsNullOrEmpty(_opponent.text)) label += "\n" + _opponent.text;
             if (!string.IsNullOrEmpty(_reward)) label += "\n" + (Localization.Language == GameLanguage.Vietnamese ? "Nhận: " : "Loot: ") + _reward;
             _bannerText.text=label; _banner.gameObject.SetActive(true);
+            foreach(var unit in _units.Values) if(unit!=null && unit.gameObject.activeSelf) StartCoroutine(unit.Celebrate());
+        }
+
+        private void ToggleDetails()
+        {
+            if(_details==null)return; bool show=!_details.gameObject.activeSelf; _details.gameObject.SetActive(show); if(!show)return;
+            var lines=new List<string>{Localization.Language==GameLanguage.Vietnamese?"CHI TIẾT TRẬN\n":"MATCH DETAILS\n"};
+            foreach(var pair in _art)
+            {
+                int dealt=_damageDone.TryGetValue(pair.Key,out int d)?d:0, taken=_damageTaken.TryGetValue(pair.Key,out int t)?t:0, heal=_healing.TryGetValue(pair.Key,out int h)?h:0;
+                lines.Add($"{(pair.Value.Enemy?"◆":"●")} {pair.Value.Name,-18}  DMG {dealt,5}   IN {taken,5}   HEAL {heal,5}");
+            }
+            _detailsText.text=string.Join("\n",lines);
         }
 
         private void IndexSetup(CombatSetup setup, bool enemy)
@@ -162,7 +191,10 @@ namespace Game.View.Tft
                     Idle = idle,
                     Attack = attack != null ? attack : idle,
                     TraitColor = TraitColor(entry.Champion?.Def.TraitIds),
-                    ManaMax = entry.Champion != null ? entry.Champion.Def.ManaMax : 1
+                    ManaMax = entry.Champion != null ? entry.Champion.Def.ManaMax : 1,
+                    Star = entry.Champion != null ? entry.Champion.Star : 1,
+                    Items = entry.Champion?.Items,
+                    Name = entry.Champion != null ? Localization.Get("champ."+entry.Champion.Def.Id) : Localization.Get("creep."+entry.Creep.Id)
                 };
             }
         }
@@ -216,12 +248,13 @@ namespace Game.View.Tft
                 case CombatEventType.Damage:
                     if (target != null)
                     {
+                        AddStat(_damageDone,e.Source,e.Amount); AddStat(_damageTaken,e.Target,e.Amount);
                         target.SetHp(e.Hp);
-                        if (!instant) { StartCoroutine(target.FlashDamage()); FloatNumber(target, e); }
+                        if (!instant) { StartCoroutine(target.FlashDamage()); QueueDamage(target, e); }
                     }
                     break;
                 case CombatEventType.Heal:
-                    if (target != null) { target.SetHp(e.Hp); if (!instant) FloatText(target, "+" + e.Amount, new Color(0.25f, 1f, 0.4f), false); }
+                    if (target != null) { AddStat(_healing,e.Source,e.Amount); target.SetHp(e.Hp); if (!instant) FloatText(target, "+" + e.Amount, new Color(0.25f, 1f, 0.4f), false); }
                     break;
                 case CombatEventType.Shield:
                     if (target != null) target.SetShield(e.Amount);
@@ -259,7 +292,7 @@ namespace Game.View.Tft
             var go = new GameObject("Combat Unit " + uid);
             go.transform.SetParent(transform, false);
             var unit = go.AddComponent<CombatUnitView>();
-            unit.Initialize(uid, art.Enemy, art.Idle, art.Attack, WhiteSprite, maxHp, art.ManaMax, layout.CellToWorld(DisplayCell(cell)));
+            unit.Initialize(uid, art.Enemy, art.Idle, art.Attack, WhiteSprite, maxHp, art.ManaMax, layout.CellToWorld(DisplayCell(cell)),art.Star,art.Items);
             unit.SetHp(hp);
             _units.Add(uid, unit);
         }
@@ -293,19 +326,18 @@ namespace Game.View.Tft
             var ring = new GameObject("Cast " + abilityId);
             _effects.Add(ring);
             var renderer = ring.AddComponent<SpriteRenderer>();
-            bool heals = abilityId == "sprite" || abilityId == "treant" || abilityId == "rune_priest" ||
-                         abilityId == "high_priestess" || abilityId == "archdruid";
-            renderer.sprite = heals ? healSprite : slashSprite;
+            TftAbilityFx.Profile profile=TftAbilityFx.For(abilityId);
+            renderer.sprite = profile.Heal ? healSprite : slashSprite;
             if (renderer.sprite == null) renderer.sprite = WhiteSprite;
-            renderer.color = heals
-                ? new Color(0.2f, 1f, 0.45f, 0.65f) : new Color(0.75f, 0.35f, 1f, 0.65f);
+            renderer.color = profile.Color;
             renderer.sortingOrder = 15;
             ring.transform.position = source.transform.position;
+            FloatText(source,abilityId.Replace('_',' '),new Color(.9f,.75f,1f),false);
             float elapsed = 0f;
             while (elapsed < 0.25f)
             {
                 elapsed += Time.unscaledDeltaTime * PlaybackSpeed;
-                ring.transform.localScale = Vector3.one * (0.3f + elapsed * 3f);
+                ring.transform.localScale = Vector3.one * (0.3f + elapsed * 3f) * profile.Scale;
                 renderer.color = new Color(renderer.color.r, renderer.color.g, renderer.color.b, 0.65f * (1f - elapsed / 0.25f));
                 yield return null;
             }
@@ -320,6 +352,22 @@ namespace Game.View.Tft
             FloatText(unit, e.Amount + (e.IsCrit ? "!" : ""), color, e.IsCrit);
         }
 
+        private void QueueDamage(CombatUnitView unit,CombatEvent e)
+        {
+            if(_damageBursts.TryGetValue(unit.Uid,out DamageBurst burst))
+            { burst.Amount+=e.Amount; burst.Crit|=e.IsCrit; if(e.DamageType==DamageType.True)burst.Type=DamageType.True; return; }
+            burst=new DamageBurst{Unit=unit,Amount=e.Amount,Crit=e.IsCrit,Type=e.DamageType};_damageBursts[unit.Uid]=burst;StartCoroutine(FlushDamage(unit.Uid,burst));
+        }
+
+        private IEnumerator FlushDamage(int uid,DamageBurst burst)
+        {
+            float elapsed=0;while(elapsed<.05f){elapsed+=Time.unscaledDeltaTime*PlaybackSpeed;yield return null;}
+            if(_damageBursts.TryGetValue(uid,out DamageBurst current)&&ReferenceEquals(current,burst))
+            {
+                _damageBursts.Remove(uid);var e=new CombatEvent{Amount=burst.Amount,IsCrit=burst.Crit,DamageType=burst.Type};if(burst.Unit!=null)FloatNumber(burst.Unit,e);
+            }
+        }
+
         private void FloatText(CombatUnitView unit, string value, Color color, bool large)
         {
             var go = new GameObject("Float " + value);
@@ -331,9 +379,12 @@ namespace Game.View.Tft
             text.anchor = TextAnchor.MiddleCenter;
             text.color = color;
             text.GetComponent<MeshRenderer>().sortingOrder = 60;
-            go.transform.position = unit.transform.position + Vector3.up * 0.9f;
+            go.transform.position = unit.transform.position + Vector3.up * 0.9f + Vector3.right*((unit.Uid%3)-1)*.13f;
             StartCoroutine(FloatAndDestroy(go));
         }
+
+        private static void AddStat(Dictionary<int,int> map,int uid,int amount)
+        { if(uid==0)return; map[uid]=(map.TryGetValue(uid,out int old)?old:0)+Mathf.Max(0,amount); }
 
         private IEnumerator FloatAndDestroy(GameObject go)
         {
@@ -348,5 +399,24 @@ namespace Game.View.Tft
             Destroy(go);
         }
 
+    }
+
+    /// <summary>Presentation-only ability palette; real sprites can replace these profiles without touching rules.</summary>
+    public static class TftAbilityFx
+    {
+        public readonly struct Profile
+        {
+            public readonly Color Color; public readonly float Scale; public readonly bool Heal;
+            public Profile(Color color,float scale,bool heal=false){Color=color;Scale=scale;Heal=heal;}
+        }
+        public static Profile For(string id)
+        {
+            id=id??"";
+            if(id.Contains("priest")||id.Contains("druid")||id.Contains("sprite")||id.Contains("treant")) return new Profile(new Color(.2f,1f,.45f,.72f),1.15f,true);
+            if(id.Contains("dragon")||id.Contains("mage")||id.Contains("lich")) return new Profile(new Color(.72f,.28f,1f,.72f),1.45f);
+            if(id.Contains("archer")||id.Contains("ranger")||id.Contains("gunner")) return new Profile(new Color(.2f,.8f,1f,.72f),1.1f);
+            if(id.Contains("knight")||id.Contains("guard")||id.Contains("gladiator")) return new Profile(new Color(1f,.72f,.18f,.72f),1.3f);
+            return new Profile(new Color(1f,.32f,.2f,.7f),1.2f);
+        }
     }
 }

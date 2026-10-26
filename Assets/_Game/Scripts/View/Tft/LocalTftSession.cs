@@ -135,7 +135,7 @@ namespace Game.View.Tft
             if (_roundCombats == null) return;
             foreach (CombatRecord c in _roundCombats) { AddHpPreview(c.PlayerA,c.DamageToA); if (c.PlayerB>=0) AddHpPreview(c.PlayerB,c.DamageToB); }
         }
-        private void AddHpPreview(int id,int damage) { TftPlayer p=_match.PlayerById(id); if (p==null)return; _previewHpFrom[id]=Mathf.Max(0,p.Hp); _previewHpTo[id]=Mathf.Max(0,p.Hp-damage); }
+        private void AddHpPreview(int id,int damage) { TftPlayer p=_match.PlayerById(id); if (p==null)return; _previewHpFrom[id]=Mathf.Max(0,p.Hp); _previewHpTo[id]=Mathf.Max(0,p.Hp-damage); _hud?.ShowDamage(id,damage); }
         private int DisplayHp(TftPlayer p) => _previewHpFrom.TryGetValue(p.Id,out int from) && _previewHpTo.TryGetValue(p.Id,out int to) ? Mathf.RoundToInt(Mathf.Lerp(from,to,_hpPreview)) : Mathf.Max(0,p.Hp);
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Logic.Tft;
@@ -94,6 +95,20 @@ namespace Game.View.Tft
 
         public static string DisplayName(int id) { id = Mathf.Clamp(id, 0, 7); return Localization.Language == GameLanguage.Vietnamese ? NamesVi[id] : NamesEn[id]; }
         public static string AvatarId(int id) => AvatarIds[Mathf.Clamp(id,0,7)];
+
+        public void ShowDamage(int playerId,int damage)
+        {
+            if(damage<=0||playerId<0||playerId>=_rows.Count)return;
+            PlayerRow row=_rows[playerId]; var text=Ui.Text("Damage",row.Panel.transform,"-"+damage,25,Ui.Bad);
+            text.rectTransform.Place(.75f,.5f,Vector2.zero,new Vector2(100,42)); Ui.Stroke(text); StartCoroutine(FloatDamage(text));
+        }
+
+        private static IEnumerator FloatDamage(Text text)
+        {
+            float elapsed=0; Vector2 start=text.rectTransform.anchoredPosition;
+            while(elapsed<1.1f&&text!=null){elapsed+=Time.unscaledDeltaTime;text.rectTransform.anchoredPosition=start+Vector2.up*elapsed*42;Color c=text.color;c.a=1-Mathf.Clamp01(elapsed/1.1f);text.color=c;yield return null;}
+            if(text!=null) Destroy(text.gameObject);
+        }
 
         private void CreateRow(Transform parent, int id)
         {

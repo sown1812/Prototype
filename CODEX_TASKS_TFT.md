@@ -184,12 +184,12 @@ Mục tiêu: chưa có ảnh vẫn nhận ra **từng tướng, từng trang b�
 - [x] **Gộp sao**: hiệu ứng nảy + loé (đã có) + toast "Hiệp Sĩ Khiên ★★"; khi 2 bản bị gộp, chúng bay về con giữ lại (dùng `StarUp.Location` + vị trí cũ trước thao tác).
 
 #### C9.4 – Giao tranh
-- [ ] Thanh máu có vạch mỗi 300 máu (giống TFT) để thấy tank/carry; khiên trắng nối đuôi; năng lượng xanh dương; đội mình viền xanh, địch viền đỏ; sao dưới chân và icon đồ trên đầu cả trong giao tranh (đọc từ `CombatSetup.Entries`).
-- [ ] Số sát thương: không chồng nhau (lệch x nhỏ theo `Uid` + thời gian), chí mạng to hơn + "!", gom các số nhỏ trong cùng 50 ms của một mục tiêu.
-- [ ] Kỹ năng: ánh xạ `AbilityId` → hiệu ứng theo bảng mục J `ART_PROMPTS_PIXEL.md` (một bảng `TftAbilityFx` trong View), tạm vẽ bằng màu/ hình đơn giản (vòng, sóng, tia) khi chưa có ảnh; tên kỹ năng hiện 0.6 s trên đầu tướng khi `Cast`.
-- [ ] Trạng thái: choáng (sao quay trên đầu), thiêu đốt (nhấp đỏ), khiêu khích (viền đỏ hướng về kẻ khiêu khích), miễn khống chế (viền trắng).
-- [ ] Kết thúc trận: đơn vị còn sống nhảy mừng, băng-rôn (C9.2), số máu bị trừ bay lên ô người thua trong danh sách.
-- [ ] Bảng **Chi tiết trận** (nút trên băng-rôn): sát thương gây ra / nhận / hồi theo từng tướng hai phe, cộng thẳng từ sự kiện `Damage`/`Heal` (chỉ cộng số, không luật) – cần cho video demo và báo cáo so sánh AI.
+- [x] Thanh máu có vạch mỗi 300 máu (giống TFT) để thấy tank/carry; khiên trắng nối đuôi; năng lượng xanh dương; đội mình viền xanh, địch viền đỏ; sao dưới chân và icon đồ trên đầu cả trong giao tranh (đọc từ `CombatSetup.Entries`).
+- [x] Số sát thương: không chồng nhau (lệch x nhỏ theo `Uid` + thời gian), chí mạng to hơn + "!", gom các số nhỏ trong cùng 50 ms của một mục tiêu.
+- [x] Kỹ năng: ánh xạ `AbilityId` → hiệu ứng theo bảng mục J `ART_PROMPTS_PIXEL.md` (một bảng `TftAbilityFx` trong View), tạm vẽ bằng màu/ hình đơn giản (vòng, sóng, tia) khi chưa có ảnh; tên kỹ năng hiện 0.6 s trên đầu tướng khi `Cast`.
+- [x] Trạng thái: choáng (sao quay trên đầu), thiêu đốt (nhấp đỏ), khiêu khích (viền đỏ hướng về kẻ khiêu khích), miễn khống chế (viền trắng).
+- [x] Kết thúc trận: đơn vị còn sống nhảy mừng, băng-rôn (C9.2), số máu bị trừ bay lên ô người thua trong danh sách.
+- [x] Bảng **Chi tiết trận** (nút trên băng-rôn): sát thương gây ra / nhận / hồi theo từng tướng hai phe, cộng thẳng từ sự kiện `Damage`/`Heal` (chỉ cộng số, không luật) – cần cho video demo và báo cáo so sánh AI.
 
 #### C9.5 – Phản hồi và âm thanh (nếu kịp)
 - [ ] Âm thanh mua / bán / đổi tướng / lên cấp / gộp sao / bắt đầu giao tranh / thắng / thua qua hệ âm thanh và `Feel` sẵn có; tắt được trong Cài đặt.

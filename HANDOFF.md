@@ -1,5 +1,10 @@
 # HANDOFF
 
+## 2026-10-26 — C9.4 giao tranh (VIEW)
+- `CombatUnitView`: HP chia vạch/300, khiên trắng nối đuôi HP, mana xanh, viền phe, sao + tối đa 3 icon đồ; stun/burn/taunt/CC immune có tín hiệu riêng.
+- `CombatPlayer`: damage cùng mục tiêu trong 50 ms được gom, crit lớn + `!`, vị trí số lệch theo UID; `TftAbilityFx` ánh xạ nhóm ability sang màu/quy mô và hiện tên kỹ năng 0.6 s.
+- Kết trận: đơn vị sống nhảy mừng; số máu trừ bay trên hàng người chơi; nút Chi tiết mở bảng damage gây ra/nhận/hồi theo UID từ event log.
+
 ## 2026-10-26 — Số kỹ năng / tộc-hệ / trang bị cho mô tả UI (LOGIC → VIEW)
 - File mới `Logic/Tft/EffectNumbers.cs`: `AbilityNumbers.Default`, `TraitNumbers.Default`, `ItemNumbers.Default` – **nguồn số duy nhất**, engine giao tranh đọc từ đây (đã kiểm: kết quả mô phỏng cùng seed giống hệt trước khi tách). View dùng để viết mô tả có số kiểu TFT thay vì chép số.
 - `For(id)` → danh sách `EffectValue { Key, Kind, Values }` theo thứ tự khai báo; `Find(id, key)`; `At(level)`: kỹ năng level = sao 1..3, tộc/hệ level = bậc 1 (mốc 2) / 2 (mốc 4), trang bị 1 bậc. `TraitNumbers.Tier(id, key, tier)` trả 0 khi bậc 0.
