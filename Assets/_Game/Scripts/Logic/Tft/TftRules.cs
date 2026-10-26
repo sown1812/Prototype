@@ -1,0 +1,73 @@
+namespace Game.Logic.Tft
+{
+    /// <summary>Hằng số luật bản TFT. Số liệu và lý do: GAME_DESIGN_TFT.md.</summary>
+    public static class TftRules
+    {
+        public const int BoardCols = 7;
+        public const int HalfRows = 4;
+        public const int CombatRows = HalfRows * 2;
+        public const int CombatCells = BoardCols * CombatRows;
+        public const int BenchSize = 9;
+        public const int ItemBenchSize = 10;
+        public const int ShopSize = 5;
+        public const int MaxItemsPerChampion = 3;
+        public const int MaxStar = 3;
+
+        public const int MaxPlayers = 8;
+        public const int StartHp = 100;
+        public const int MaxLevel = 9;
+
+        public const int BaseIncome = 5;
+        public const int InterestPer = 10;
+        public const int MaxInterest = 5;
+        public const int RerollCost = 2;
+        public const int XpBuyCost = 4;
+        public const int XpBuyAmount = 4;
+        public const int XpPerRound = 2;
+
+        /// <summary>EXP cần để lên cấp kế tiếp, chỉ số = cấp hiện tại − 1 (cấp 1→2 cần 2).</summary>
+        private static readonly int[] XpTable = { 2, 2, 6, 10, 20, 36, 56, 80 };
+
+        /// <summary>Số bản mỗi tướng trong kho chung, chỉ số = giá.</summary>
+        private static readonly int[] PoolByCost = { 0, 29, 22, 18, 12, 10 };
+
+        /// <summary>Tỉ lệ ra tướng giá 1..5 (%) theo cấp, chỉ số = cấp − 1.</summary>
+        private static readonly int[][] ShopOddsTable =
+        {
+            new[] { 100, 0, 0, 0, 0 },
+            new[] { 100, 0, 0, 0, 0 },
+            new[] { 75, 25, 0, 0, 0 },
+            new[] { 55, 30, 15, 0, 0 },
+            new[] { 45, 33, 20, 2, 0 },
+            new[] { 30, 40, 25, 5, 0 },
+            new[] { 19, 30, 35, 15, 1 },
+            new[] { 18, 25, 32, 22, 3 },
+            new[] { 10, 20, 25, 35, 10 },
+        };
+
+        /// <summary>Máu và Công nhân theo sao (%): 1★ 100, 2★ 180, 3★ 324.</summary>
+        private static readonly int[] StarStatPctTable = { 100, 180, 324 };
+
+        /// <summary>0 khi đã ở cấp tối đa.</summary>
+        public static int XpToNext(int level) => level >= 1 && level < MaxLevel ? XpTable[level - 1] : 0;
+
+        public static int PoolSize(int cost) => cost >= 1 && cost <= 5 ? PoolByCost[cost] : 0;
+
+        /// <summary>Tỉ lệ (%) ra tướng giá <paramref name="cost"/> ở <paramref name="level"/>.</summary>
+        public static int ShopOdds(int level, int cost)
+        {
+            if (cost < 1 || cost > 5) return 0;
+            int l = level < 1 ? 1 : level > MaxLevel ? MaxLevel : level;
+            return ShopOddsTable[l - 1][cost - 1];
+        }
+
+        public static int StarStatPct(int star) => StarStatPctTable[(star < 1 ? 1 : star > MaxStar ? MaxStar : star) - 1];
+
+        public static bool InHalf(Cell c) => c.Col >= 0 && c.Col < BoardCols && c.Row >= 0 && c.Row < HalfRows;
+        public static bool InCombatBoard(Cell c) => c.Col >= 0 && c.Col < BoardCols && c.Row >= 0 && c.Row < CombatRows;
+
+        /// <summary>Chỉ số phẳng 0..55 của ô giao tranh (dùng cho mảng thay vì Dictionary).</summary>
+        public static int CombatIndex(Cell c) => c.Row * BoardCols + c.Col;
+        public static Cell CombatCell(int index) => new Cell(index % BoardCols, index / BoardCols);
+    }
+}

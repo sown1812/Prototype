@@ -174,3 +174,4 @@ Heuristic, không học máy: chọn đội hình mục tiêu theo tộc/hệ t�
 
 ## Nhật ký thay đổi số liệu
 - 2026-10-25: bản đầu.
+- 2026-10-26: chỉ số gốc theo hệ (giá 1) ở `TftCatalog.ClassBase` – Hộ Vệ 650 máu/50 công/0.60 tốc/45 giáp; Đấu Sĩ 750/55/0.65/30; Xạ Thủ 500/55/0.75/20, tầm 4; Pháp Sư 480/35/0.65/20, tầm 4; Sát Thủ 550/60/0.75/25; Trợ Thủ 520/35/0.65/25, tầm 3. Máu và công +15% mỗi bậc giá.

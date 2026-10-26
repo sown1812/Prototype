@@ -26,12 +26,12 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] Sửa `AGENTS.md`: lộ trình trỏ sang file này; làn LOGIC được sửa `Tools/Art/`; test chỉ cho luật lõi và AI.
 
 ## M1 – Lưới lục giác và mô hình dữ liệu (tuần 6)
-- [ ] [LOGIC] `Hex` (toạ độ axial), đổi sang/từ ô offset hàng lẻ, 6 láng giềng, khoảng cách, ô trong bán kính, đường thẳng giữa hai ô.
-- [ ] [LOGIC] `HexPathfinder.NextStep(from, goalCells, occupied)` – A* trên bàn 7×8, hoà điểm phá theo thứ tự cố định.
-- [ ] [LOGIC] `ChampionDef` (id, giá, 2 tộc/hệ, chỉ số, tầm, năng lượng, abilityId, vai trò), `ChampionInstance` (sao, trang bị), `TraitDef` (mốc, hiệu ứng), `ItemDef` (thành phần/ghép, chỉ số, công thức, hiệu ứng).
-- [ ] [LOGIC] `Cell` (ô offset odd-r, dùng ở API công khai), `TftRules`, `TftPlayer`: máu 100, vàng, cấp, EXP, sân (Cell → tướng), hàng chờ 9, hàng chờ trang bị 10, chuỗi thắng/thua. Tên và trường theo hợp đồng ở `CODEX_TASKS_TFT.md` mục 3.
-- [ ] [DATA] `ChampionData` (ScriptableObject, `ToDef()`), `TraitData`, `ItemData` + database; tạo 30 tướng, 12 tộc/hệ, 20 trang bị, 3 quái theo `GAME_DESIGN_TFT.md`. Sprite tạm = ô vuông màu theo tộc.
-- [ ] [LOGIC] Test: khoảng cách/láng giềng/A* (có vật cản, không có đường).
+- [x] [LOGIC] `Cell` (offset odd-r + axial `Q`): 6 láng giềng theo thứ tự cố định, khoảng cách, `ForSide` đổi toạ độ phe B. Ô trong bán kính / đường thẳng để M4 làm khi cần.
+- [x] [LOGIC] `HexPathfinder.TryNextStep(from, isGoal, isBlocked, out step)` – BFS (mọi bước cùng chi phí) trên bàn 7×8, tất định.
+- [x] [LOGIC] `ChampionDef`, `TraitDef`, `ItemDef`, `CreepDef`, `ChampionInstance` (sao, trang bị, chỉ số hiển thị); `TftCatalog.Default` là nguồn số liệu duy nhất cho 30 tướng / 12 tộc/hệ / 20 trang bị / 3 quái + `Combine` ghép đồ.
+- [x] [LOGIC] `TftRules` (hằng số, bảng EXP, kho, tỉ lệ shop, hệ số sao), `TftPlayer`, `Location`.
+- [ ] [DATA] `ChampionData`/`TraitData`/`ItemData`/`CreepData` (id + sprite, số liệu đọc từ `TftCatalog`) + database – task C1 của Codex.
+- [x] [LOGIC] Test: toạ độ/láng giềng/khoảng cách, tìm đường (vòng tường, không có đường), danh mục (30 tướng 8/7/6/5/4, mỗi tộc/hệ 5 tướng, 15 công thức ghép), tỉ lệ shop. 10/10 pass trong Unity 6000.3.21f1.
 
 ## M2 – Cửa hàng, kinh tế, nâng sao (tuần 6–7)
 - [ ] [LOGIC] `ChampionPool` dùng chung phòng (29/22/18/12/10 bản), bảng tỉ lệ theo cấp, cửa hàng 5 ô, đổi tướng, khoá.

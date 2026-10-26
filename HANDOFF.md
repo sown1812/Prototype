@@ -1,5 +1,13 @@
 # HANDOFF
 
+## 2026-10-26 — LOGIC xong M1 (lưới lục giác + mô hình dữ liệu)
+- Thư mục `Scripts/Logic/Tft/`, namespace `Game.Logic.Tft`. Có: `Cell`, `TftRules`, `HexPathfinder`, `ChampionDef`/`TraitDef`/`ItemDef`/`CreepDef` + `Role`/`TraitKind`, `TftCatalog`, `ChampionInstance`, `Location`, `TftPlayer`.
+- `Cell` giống hệt kiểu tạm C0 (`Col`, `Row`, `==`, `ToString` = `Cell(c, r)`) + `Q` (axial), `Distance`, `Neighbor(dir)`, `ForSide(side)`. **VIEW: xoá `Game.View.Tft.Cell`, dùng bản Logic.** `TftRules.InHalf/InCombatBoard/CombatIndex/CombatCell` thay cho kiểm tra biên tự viết.
+- **Đổi so với hợp đồng mục 3 (C1):** số liệu tướng/tộc/hệ/trang bị/quái chỉ nằm ở `TftCatalog.Default` (`Champions`, `Traits`, `Items`, `Creeps`, `FindChampion/FindTrait/FindItem/FindCreep`, `Combine(a, b)`). ScriptableObject phía Data chỉ giữ id + sprite – mô tả mới ở `CODEX_TASKS_TFT.md` C1.
+- Tooltip đọc `ChampionInstance.MaxHp/Attack/AbilityPower/AttackSpeed/Armor/MagicResist/ManaStart` (đã nhân sao + cộng trang bị; thưởng tộc/hệ chỉ áp trong giao tranh). Tốc đánh là đòn/giây × 100 → hiện `AttackSpeed / 100f`.
+- `TftPlayer`: `Board` (IReadOnlyDictionary<Cell, ChampionInstance>, toạ độ sân mình), `Bench[9]`, `ItemBench[10]`, `Shop[5]`, `At(Location)`, `AllChampions()`. `Put(...)` là thao tác thô cho test/bot – View đừng gọi, chờ `TftShop` (M2).
+- Kiểm chứng: Unity 6000.3.21f1 batch `-testFilter Game.Logic.Tests.Tft` **10/10 pass**; BalanceSim và GameServer build sạch.
+
 ## 2026-10-26 — Codex C0 nền móng TFT (VIEW)
 - Có `Tft.unity`, `Game.View.Tft.HexLayout`, `TftBoardView` và `PixelUi`; Play dựng bàn odd-r 7×8 + hàng chờ 9, click log `Cell(col,row)`.
 - `Game.View.Tft.Cell` là kiểu tạm C0. Khi M1 thêm `Game.Logic.Tft.Cell`, VIEW cần đổi `HexLayout`/test sang kiểu Logic nhưng giữ nguyên quy ước odd-r và row 0–3 là sân mình.

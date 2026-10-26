@@ -84,8 +84,8 @@ Làn LOGIC sẽ làm đúng các tên dưới đây; thay đổi nào cũng ghi 
 - Xong khi: mở `Tft.unity`, Play thấy bàn 7×8 + hàng chờ 9 ô sắc nét (pixel không nhoè) ở 1920×1080 và 2400×1080; bấm chuột vào ô thì log đúng `Cell`.
 
 ### C1 – Dữ liệu (sau LOGIC M1)
-- [ ] `ChampionData` (ScriptableObject, `Scripts/Data`): các trường như `ChampionDef` + `Sprite idle`, `Sprite attack`; `ToDef()`. Tương tự `TraitData` (+ `Sprite icon`), `ItemData` (+ `Sprite icon`), `CreepData` (+ `idle/attack`). `TftDatabase` (một asset) chứa 4 danh sách + `FindChampion(id)`, `FindTrait(id)`, `FindItem(id)`, `FindCreep(id)`.
-- [ ] Tạo asset trong `Data/Tft/Champions|Traits|Items|Creeps/` cho đủ 30 / 12 / 20 / 3 theo `GAME_DESIGN_TFT.md` (chỉ số cụ thể lấy từ bảng số LOGIC ghi trong `HANDOFF.md` khi xong M1).
+- [ ] **Số liệu không nằm trong asset.** Nguồn duy nhất là `Game.Logic.Tft.TftCatalog.Default` (Logic, đã có từ M1) để client, server và BalanceSim luôn khớp. ScriptableObject chỉ giữ `id` + hình: `ChampionData` (`id`, `Sprite idle`, `Sprite attack`, `ChampionDef Def => TftCatalog.Default.FindChampion(id)`), `TraitData` (`id`, `Sprite icon`), `ItemData` (`id`, `Sprite icon`), `CreepData` (`id`, `idle`, `attack`). `TftDatabase` (một asset) chứa 4 danh sách + `ChampionSprite(id)`, `AttackSprite(id)`, `TraitIcon(id)`, `ItemIcon(id)`, `CreepSprite(id)`.
+- [ ] Menu `Game ▸ TFT ▸ Tạo asset từ Catalog`: sinh asset trong `Data/Tft/Champions|Traits|Items|Creeps/` cho mọi id trong `TftCatalog.Default` (30 / 12 / 20 / 3), bỏ qua asset đã có.
 - [ ] `ArtAutoImporter` tự gán sprite theo tên file: `champions/<id>.png` → `idle`, `<id>_atk.png` → `attack`; `traits/trait_<id>.png`; `items/item_<id>.png`; `creeps/<id>.png`.
 - [ ] Menu `Game ▸ TFT ▸ Kiểm tra dữ liệu`: báo id trùng, thiếu sprite, tộc/hệ không đủ 5 tướng.
 
