@@ -68,6 +68,7 @@ namespace Game.View.Tft
 
         private void EnterPrep()
         {
+            Feel.PrepMusic();
             _screen = ScreenState.Prep; _opponentId = -1;
             _prepDeadline = _prepSeconds > 0 ? Time.unscaledTime + _prepSeconds : float.PositiveInfinity;
             _match.PrepEndsAtMs = _prepSeconds > 0 ? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + _prepSeconds * 1000L : 0;
@@ -89,6 +90,7 @@ namespace Game.View.Tft
         private void BeginCombat()
         {
             if (_match == null || _match.Phase != TftPhase.Prep) return;
+            Feel.Ready(); Feel.BattleMusic();
             var records = _match.EndPrep(); _roundCombats = records;
             var own = records == null ? null : records.FirstOrDefault(x => x.SideOf(0) >= 0);
             if (own == null) { FinishCombat(); return; }
@@ -114,12 +116,12 @@ namespace Game.View.Tft
         private void FinishCombat()
         {
             if (_match == null || _match.Phase != TftPhase.Combat) return;
-            if (_roundRoutine != null) StopCoroutine(_roundRoutine); _roundRoutine=null; _combat.Skip(); _match.FinishRound(); _previewHpFrom.Clear(); _previewHpTo.Clear();
+            if (_roundRoutine != null) StopCoroutine(_roundRoutine); _roundRoutine=null; _combat.Skip(); TftRoundReport report=_match.FinishRound(); _previewHpFrom.Clear(); _previewHpTo.Clear();
             if (!_match.PlayerById(0).IsAlive && _match.Phase != TftPhase.Ended)
             { _match.RecordAllEvents=false; while (_match.Phase != TftPhase.Ended) { _match.EndPrep(); _match.FinishRound(); } }
             if (_match.Phase == TftPhase.Ended)
-            { TftOfflineSave.Clear(); _save=null; _screen=ScreenState.Result; _combat.Stop(); _prep.SetVisible(false); _board.SetVisible(false); _hud?.ShowResult(_match); }
-            else { TftOfflineSave.Append(_save, new TftSavedCommand("round")); _viewPlayerId=0; EnterPrep(); }
+            { TftOfflineSave.Clear(); _save=null; _screen=ScreenState.Result; _combat.Stop(); Feel.StopMusic(); Feel.GameOver(_match.PlayerById(0).Placement==1); _prep.SetVisible(false); _board.SetVisible(false); _hud?.ShowResult(_match); }
+            else { TftOfflineSave.Append(_save, new TftSavedCommand("round")); _viewPlayerId=0; EnterPrep(); if(report!=null) _prep.PlayLoot(report.Loot.Count(x=>x.PlayerId==0&&x.Stashed)); }
         }
 
         private void ViewPlayer(int id)

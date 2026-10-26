@@ -35,6 +35,7 @@ namespace Game.View.Tft
         private Button _aiButton;
         private bool _showAiButton;
         private string _reward;
+        private bool _bannerShown;
         private readonly Dictionary<int,int> _damageDone=new Dictionary<int,int>();
         private readonly Dictionary<int,int> _damageTaken=new Dictionary<int,int>();
         private readonly Dictionary<int,int> _healing=new Dictionary<int,int>();
@@ -132,6 +133,7 @@ namespace Game.View.Tft
             _result = null;
             _cursor = 0;
             _clockMs = 0f;
+            _bannerShown=false;
             if (_controls != null) _controls.gameObject.SetActive(false);
             if (_opponent != null) _opponent.gameObject.SetActive(false);
             if (_banner != null) _banner.gameObject.SetActive(false);
@@ -154,13 +156,17 @@ namespace Game.View.Tft
 
         private void ShowBanner()
         {
-            if (_banner == null || _result == null) return;
+            if (_banner == null || _result == null || _bannerShown) return;
+            _bannerShown=true;
             int selfSide = _selfIsA ? 0 : 1;
             string label = Localization.Get(_result.Winner < 0 ? "tft.draw" : _result.Winner == selfSide ? "tft.win" : "tft.lose");
             if (_damageToLoser > 0) label += "  ·  -" + _damageToLoser + " HP";
             if (_opponent != null && !string.IsNullOrEmpty(_opponent.text)) label += "\n" + _opponent.text;
             if (!string.IsNullOrEmpty(_reward)) label += "\n" + (Localization.Language == GameLanguage.Vietnamese ? "Nhận: " : "Loot: ") + _reward;
             _bannerText.text=label; _banner.gameObject.SetActive(true);
+            string outcome=_result.Winner<0?"draw":_result.Winner==selfSide?"win":"loss";
+            Feel.Result(_banner.parent as RectTransform,outcome);
+            if(!string.IsNullOrEmpty(_reward)) Feel.Buff(_banner.parent as RectTransform,_banner.anchoredPosition);
             foreach(var unit in _units.Values) if(unit!=null && unit.gameObject.activeSelf) StartCoroutine(unit.Celebrate());
         }
 
@@ -240,10 +246,10 @@ namespace Game.View.Tft
                     }
                     break;
                 case CombatEventType.Attack:
-                    if (!instant && source != null && target != null) StartCoroutine(source.Attack(target.transform.position));
+                    if (!instant && source != null && target != null) { Feel.Attack(); StartCoroutine(source.Attack(target.transform.position)); }
                     break;
                 case CombatEventType.Projectile:
-                    if (!instant && source != null && target != null) StartCoroutine(Projectile(source, target, e));
+                    if (!instant && source != null && target != null) { Feel.Projectile(); StartCoroutine(Projectile(source, target, e)); }
                     break;
                 case CombatEventType.Damage:
                     if (target != null)

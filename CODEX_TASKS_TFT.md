@@ -192,8 +192,8 @@ Mục tiêu: chưa có ảnh vẫn nhận ra **từng tướng, từng trang b�
 - [x] Bảng **Chi tiết trận** (nút trên băng-rôn): sát thương gây ra / nhận / hồi theo từng tướng hai phe, cộng thẳng từ sự kiện `Damage`/`Heal` (chỉ cộng số, không luật) – cần cho video demo và báo cáo so sánh AI.
 
 #### C9.5 – Phản hồi và âm thanh (nếu kịp)
-- [ ] Âm thanh mua / bán / đổi tướng / lên cấp / gộp sao / bắt đầu giao tranh / thắng / thua qua hệ âm thanh và `Feel` sẵn có; tắt được trong Cài đặt.
-- [ ] Hiệu ứng lên cấp (`fx/fx_levelup`, tạm: vòng sáng ở thanh EXP), nhận đồ PvE (`fx/fx_loot_orb` bay vào hàng trang bị).
+- [x] Âm thanh mua / bán / đổi tướng / lên cấp / gộp sao / bắt đầu giao tranh / thắng / thua qua hệ âm thanh và `Feel` sẵn có; tắt được trong Cài đặt.
+- [x] Hiệu ứng lên cấp (`fx/fx_levelup`, tạm: vòng sáng ở thanh EXP), nhận đồ PvE (`fx/fx_loot_orb` bay vào hàng trang bị).
 
 #### C9.6 – Nghiệm thu
 - [ ] Test render **Explicit** `TftPreviewTests` (theo khuôn `VisualPreviewTests`): chụp vào `.utmp/tft-screens/` các trạng thái: menu; cài đặt; prep bàn trống vòng 1-1; prep giữa ván (6 tướng có đồ, hàng chờ đầy, bảng tộc/hệ nhiều dòng); đang kéo tướng (ô xanh/vàng/đỏ + vùng bán); đang kéo trang bị (xem trước đồ ghép); bubble tướng / tộc / đồ; xem bàn người khác; giao tranh giữa trận (có số sát thương, choáng, kỹ năng); băng-rôn thắng PvP, thua PvP, PvE có đồ; màn kết quả. Mỗi trạng thái ở **1920×1080, 2400×1080 (có SafeArea tai thỏ), 1280×720**, cả **VI và EN**. Dựng trạng thái bằng `TftMatch` + seed cố định, không bằng dữ liệu giả.

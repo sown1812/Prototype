@@ -1,5 +1,9 @@
 # HANDOFF
 
+## 2026-10-26 — C9.5 âm thanh và phản hồi (VIEW)
+- TFT đã nối `Feel` cho mua/bán/reroll/khóa/mua EXP/lên cấp/gộp sao/trang bị, Ready, nhạc Prep–Battle, đòn đánh/projectile và thắng/thua; dùng chung volume setting hiện có.
+- Lên cấp/gộp sao dùng shockwave + stars; loot PvE được biểu diễn bằng orb bay từ giữa bàn về hàng trang bị rồi phát hiệu ứng nhận đồ.
+
 ## 2026-10-26 — C9.4 giao tranh (VIEW)
 - `CombatUnitView`: HP chia vạch/300, khiên trắng nối đuôi HP, mana xanh, viền phe, sao + tối đa 3 icon đồ; stun/burn/taunt/CC immune có tín hiệu riêng.
 - `CombatPlayer`: damage cùng mục tiêu trong 50 ms được gom, crit lớn + `!`, vị trí số lệch theo UID; `TftAbilityFx` ánh xạ nhóm ability sang màu/quy mô và hiện tên kỹ năng 0.6 s.

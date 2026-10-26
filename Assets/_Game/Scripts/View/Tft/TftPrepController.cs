@@ -170,6 +170,20 @@ namespace Game.View.Tft
             if (_shopBar != null) _shopBar.gameObject.SetActive(!spectating);
         }
 
+        public void PlayLoot(int count)
+        {
+            for(int i=0;i<count;i++) StartCoroutine(LootOrb(i*.09f));
+        }
+
+        private IEnumerator LootOrb(float delay)
+        {
+            while(delay>0){delay-=Time.unscaledDeltaTime;yield return null;}
+            var orb=Ui.Ellipse("LootOrb",_hud,new Color(.35f,.9f,1f,.95f));orb.rectTransform.sizeDelta=new Vector2(34,34);
+            Vector2 start=new Vector2(0,80),end=_itemBench.anchoredPosition;float elapsed=0;
+            while(elapsed<.55f&&orb!=null){elapsed+=Time.unscaledDeltaTime;float t=Mathf.Clamp01(elapsed/.55f);orb.rectTransform.anchoredPosition=Vector2.Lerp(start,end,t)+Vector2.up*Mathf.Sin(t*Mathf.PI)*120;yield return null;}
+            if(orb!=null)Destroy(orb.gameObject); Feel.AbilityShop(_hud,end);
+        }
+
         private void CreateDemoShop()
         {
             _player = new TftPlayer(0, "Player") { Gold = 50 };
@@ -464,6 +478,7 @@ namespace Game.View.Tft
                     {
                         view.PlayStarUp();
                         SetToast(Localization.Get("champ."+view.Champion.Def.Id) + " " + new string('★',starUp.NewStar));
+                        Feel.Merge(_hud,WorldToHud(view.transform.position));
                     }
         }
 
@@ -512,10 +527,23 @@ namespace Game.View.Tft
 
         private void Execute(TftSavedCommand command, Func<ShopResult> action)
         {
+            int levelBefore=_player.Level;
             ShopResult result = action();
             Handle(result);
-            if (result != null && result.Ok) CommandSucceeded?.Invoke(command);
+            if (result != null && result.Ok)
+            {
+                Vector2 center=_shopBar.anchoredPosition;
+                if(command.kind=="buy") Feel.Buy(_hud,center);
+                else if(command.kind=="reroll") Feel.Reroll(_hud,center);
+                else if(command.kind=="xp") { if(_player.Level>levelBefore) Feel.LevelUp(_hud,center); else Feel.Click(); }
+                else if(command.kind=="lock") Feel.Freeze(_hud,center,_player.ShopLocked);
+                else if(command.kind=="equip") Feel.AbilityShop(_hud,center);
+                CommandSucceeded?.Invoke(command);
+            }
         }
+
+        private Vector2 WorldToHud(Vector3 world)
+        { Vector2 screen=Camera.main.WorldToScreenPoint(world);RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud,screen,null,out Vector2 local);return local; }
 
         private static TftSavedCommand EquipCommand(int slot, Location target)
         {
@@ -623,6 +651,8 @@ namespace Game.View.Tft
                         int[] to = TftOfflineSave.LocationArgs(destination);
                         CommandSucceeded?.Invoke(new TftSavedCommand("move", from[0],from[1],from[2],to[0],to[1],to[2]));
                     }
+                    if(overSell) Feel.Sell(_hud,WorldToHud(LocationWorld(origin)),Vfx.PosIn(_hud,_gold.rectTransform));
+                    else Feel.Click();
                 }
             }
             else
