@@ -1,5 +1,9 @@
 # HANDOFF
 
+## 2026-10-27 ? M?t ?? pixel HD ?2 (VIEW ? LOGIC/ART)
+- Y?u c?u ng??i d?ng: t?ng s? pixel v? chi ti?t th?t c?a art. Chu?n ?? xu?t: champions/creeps 48?48 ? 96?96, traits/UI icons 24?24 ? 48?48, items/avatars 32?32 ? 64?64, arena/menu 960?540 ? 1920?1080. V? l?i ???ng n?t, v?t li?u, gi?p/v? kh? v? n?n ? m?t ?? m?i, kh?ng ch? resize nearest-neighbor.
+- VIEW ?? b? sung `TftPixelDensity`: importer nh?n m?t ?? nguy?n ?2/?3/?4 t? k?ch th??c ngu?n, t? t?ng PPU v? nine-slice border ?? gi? nguy?n k?ch th??c world/UI, pivot, v? tr? bench v? GUID. Code Editor compile s?ch. PNG hi?n t?i ch?a ???c thay; c?n l?n LOGIC n?ng `Tools/Art/gen_pixel_art.py` / `pixelgen` v? xu?t l?i art chi ti?t theo chu?n tr?n.
+
 ## 2026-10-26 — L2 v7 (LOGIC → VIEW)
 - `Assets/_Game/Data/Tft/combat-l2.json` đã được cập nhật từ `Tools/Balance/models/combat-l2.json` lên **L2 v7**, SHA-256 hai file trùng `aeb1ab87…cf6e0f4`; `.meta`/GUID `2e1d5e4b986a4b239e97f8f72e96e1da` và tham chiếu scene được giữ nguyên.
 - Lỗi rà soát mục 1 đã sửa: save format v2 ghi `TftRules.RulesVersion` và SHA-256 nội dung policy khi dùng RL. `TryLoad` thử cả file chính/bản sao, rồi xoá save nếu version/luật/model không tương thích; save Rule/Utility không phụ thuộc hash model.

@@ -67,6 +67,8 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [LOGIC] Ghi `HANDOFF.md`: API `TftMatch`, `TftShop`, sự kiện giao tranh cho làn VIEW. Test: 4 test ván đấu, dotnet 134/134 pass.
 
 ## M6 – Giao diện pixel 2D (tuần 8–11)
+- [x] [VIEW] Hỗ trợ import art mật độ cao nguyên ×2/×3/×4: tự tăng PPU và nine-slice theo kích thước ảnh nguồn, giữ nguyên kích thước hiển thị.
+- [ ] [ART/LOGIC] Vẽ lại art chi tiết HD ×2 theo yêu cầu 27/10: tướng 96px, icon 48–64px, nền 1920×1080; nâng bộ sinh `Tools/Art/pixelgen` theo hợp đồng HANDOFF.
 - [x] [VIEW] Scene mới `Tft.unity`, màn ngang, Pixel Perfect Camera tham chiếu 960×540; import art pixel (Point, không nén, PPU 48), sửa `ArtAutoImporter` cho thư mục `Art/Pixel/`.
 - [x] [VIEW] Vẽ bàn lục giác 7×8 + hàng chờ 9; tướng địch ở nửa trên, lật ngang.
 - [x] [VIEW] Kéo thả (chuột + chạm): hàng chờ ↔ sân, kéo lên cửa hàng để bán, kéo trang bị lên tướng.

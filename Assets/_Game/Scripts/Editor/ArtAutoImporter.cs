@@ -92,7 +92,7 @@ namespace Game.EditorTools
                 ti.mipmapEnabled = false;
                 ti.filterMode = FilterMode.Point;
                 ti.textureCompression = TextureImporterCompression.Uncompressed;
-                ti.spritePixelsPerUnit = PixelPpu(assetPath);
+                ti.spritePixelsPerUnit = PixelPpu(assetPath) * TftPixelDensity.Scale(ti);
                 ti.spritePivot = IsPixelCharacter(assetPath) ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f);
                 ti.maxTextureSize = 2048;
                 return;
@@ -158,6 +158,7 @@ namespace Game.EditorTools
                 }
 
                 var pixelImporter = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (pixelImporter != null) border *= TftPixelDensity.Scale(pixelImporter);
                 if (pixelImporter == null || pixelImporter.spriteBorder == border) return;
                 pixelImporter.spriteBorder = border;
                 pixelImporter.SaveAndReimport();
