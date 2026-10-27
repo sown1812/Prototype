@@ -1,13 +1,62 @@
 # HANDOFF
 
-## 2026-10-27 ? Scenery component (VIEW/ART)
-- `TftScenery` thay n?n nguy?n kh?i trong `TftBoardView`/`TftMenuScreen` b?ng tile c?, s?n ??, vi?n v? props ??c l?p; s?n neo `HexLayout`, c? ph? theo camera. Asset ? `Art/Pixel/Resources/TftScenery`, t?i qua Resources ?? kh?ng ph? thu?c c?p nh?t database.
-- `python Tools/Art/gen_scenery_components.py` xu?t 12 sprite 128px; ?? ki?m tra metadata/PPU v? compile VIEW/Editor s?ch. H??ng d?n Hierarchy ? `SCENERY_COMPONENTS.md`; ch?a duy?t Play Mode l??t n?y. Commit `b419fce`, `f80cfc3`.
+## 2026-10-27 — Scenery component (VIEW/ART)
+- `TftScenery` thay nền nguyên khối trong `TftBoardView`/`TftMenuScreen` bằng tile cỏ, sàn đá, viền và props độc lập; sàn neo `HexLayout`, cỏ phủ theo camera. Asset ở `Art/Pixel/Resources/TftScenery`, tải qua Resources để không phụ thuộc cập nhật database.
+- `python Tools/Art/gen_scenery_components.py` xuất 12 sprite 128px; đã kiểm tra metadata/PPU và compile VIEW/Editor sạch. Hướng dẫn Hierarchy ở `SCENERY_COMPONENTS.md`; chưa duyệt Play Mode lượt này. Commit `b419fce`, `f80cfc3`.
 
-## 2026-10-27 ? M?t ?? pixel HD ?2 (VIEW ? LOGIC/ART)
-- Y?u c?u ng??i d?ng: t?ng s? pixel v? chi ti?t th?t c?a art. Chu?n ?? xu?t: champions/creeps 48?48 ? 96?96, traits/UI icons 24?24 ? 48?48, items/avatars 32?32 ? 64?64, arena/menu 960?540 ? 1920?1080. V? l?i ???ng n?t, v?t li?u, gi?p/v? kh? v? n?n ? m?t ?? m?i, kh?ng ch? resize nearest-neighbor.
-- ?? xu?t 184 PNG HD ?2 sau khi ng??i d?ng cho ph?p s?a b? sinh `Tools/Art/`. `gen_pixel_art.py` m?c ??nh `--density 2`, `--density 1` gi? b?n g?c; `--out` h? tr? duy?t ? th? m?c ri?ng. `pixelgen/detail.py` tinh ch?nh contour, m?t, ???ng gh?p gi?p, n?p ?o v? v?t li?u. Mask ch?c n?ng ??n gi?n gi? h?nh d?ng c?.
-- `TftPixelDensity` + metadata t? t?ng PPU (world 48?96, UI 100?200) v? nine-slice ?2, gi? k?ch th??c hi?n th?. ?? ki?m tra 184 ?nh ??ng k?ch th??c ?2, alpha gi? nguy?n, k?t qu? l?p l?i kh?p byte; Editor compile s?ch. ?nh duy?t: `ArtRaw/hd-review/_preview.png`, b?n g?c ??i chi?u `ArtRaw/hd-baseline/` (kh?ng commit). Ch?a ki?m th? tr?c quan trong Play Mode l??t n?y.
+## 2026-10-27 — Mật độ pixel HD ×2 (VIEW → LOGIC/ART)
+- Yêu cầu người dùng: tăng số pixel và chi tiết thật của art. Chuẩn đề xuất: champions/creeps 48×48 → 96×96, traits/UI icons 24×24 → 48×48, items/avatars 32×32 → 64×64, arena/menu 960×540 → 1920×1080. Vẽ lại đường nét, vật liệu, giáp/vũ khí và nền ở mật độ mới, không chỉ resize nearest-neighbor.
+- Đã xuất 184 PNG HD ×2 sau khi người dùng cho phép sửa bộ sinh `Tools/Art/`. `gen_pixel_art.py` mặc định `--density 2`, `--density 1` giữ bản gốc; `--out` hỗ trợ duyệt ở thư mục riêng. `pixelgen/detail.py` tinh chỉnh contour, mắt, đường ghép giáp, nếp áo và vật liệu. Mask chức năng đơn giản giữ hình dạng cũ.
+- `TftPixelDensity` + metadata tự tăng PPU (world 48→96, UI 100→200) và nine-slice ×2, giữ kích thước hiển thị. Đã kiểm tra 184 ảnh đúng kích thước ×2, alpha giữ nguyên, kết quả lặp lại khớp byte; Editor compile sạch. Ảnh duyệt: `ArtRaw/hd-review/_preview.png`, bản gốc đối chiếu `ArtRaw/hd-baseline/` (không commit). Chưa kiểm thử trực quan trong Play Mode lượt này.
+
+## 2026-10-27 — Phân vai mới: UI do VIEW (Codex) thiết kế, LOGIC (Claude) chỉ vẽ khung
+- Người dùng chốt: bố cục/màu/code UI là của Codex. Claude chỉ làm ảnh khung (`Art/Pixel/ui/ui_*.png`) và art khác qua `Tools/Art/gen_pixel_art.py`, không sửa View vì lý do thẩm mỹ nữa.
+- Phần code View/Data/Editor Claude đã sửa ở mục dưới (chưa commit: `Ui.cs` SetSkin, `TftArt.cs`, `TftDatabase.ui`, `ArtAutoImporter`, `TftBoardView`, `TftMatchHud`, `TftMenuScreen`, `TftPrepController`, `TftPlaceholderArt`, `LocalTftSession`) giao lại cho VIEW toàn quyền giữ/sửa/bỏ. Lưu ý các commit `ebea682`…`79bd69a` đã gọi `TftArt` và `Ui.SetSkin` – hai thứ này đang chỉ có trong working tree, cần commit cùng nếu giữ.
+- Muốn khung khác (kích thước, viền, màu nền, số lớp viền, rivet…) thì ghi yêu cầu vào đây, Claude vẽ lại đúng tên file.
+
+### Bàn cờ (2026-10-27, LOGIC/art)
+- Lỗi bàn cờ to gấp đôi/chồng ô: ảnh đã ở mật độ 2x (ô 96×112, nền 1920×1080) nhưng 184 `.meta` trong working tree bị Unity import lại bằng importer cũ về PPU 1x. Đã sửa riêng dòng `spritePixelsToUnits`/`spriteBorder` cho khớp HEAD (ô/nền PPU 96, UI/icon 200). Nếu tái diễn: để Unity compile xong rồi Reimport thư mục `Art/Pixel`.
+- Gốc lỗi tái diễn: `PlayModeRecompileGuard` (hoãn compile tới khi thoát Play) làm Unity **nhập ảnh** khi đang Play bằng `Game.Editor.dll` cũ (chưa có `TftPixelDensity`). Đã thêm `ArtAutoImporter.RepairPixelDensityAfterReload` ([InitializeOnLoadMethod]): sau mỗi lần nạp script, ngoài Play mode, `SaveAndReimport` mọi ảnh `Art/Pixel` có PPU lệch mật độ.
+- **Nền lệch lưới ô:** camera giờ được `TftPrepController` dời để bàn cờ nằm trên thanh shop, còn nền cũ chạy theo camera → lệch đúng bằng độ dời. Đã đổi `TftBoardView`: `arena_bg` neo ở gốc thế giới (0,0), scale 1, `_followCamera = false`. Ảnh nền giờ 1200×720 (mật độ 1, PPU 48 = 25×15 đơn vị), chừa 120/90 px mỗi phía quanh khung 960×540 nên camera dời tới ±2.5/±1.875 đơn vị vẫn phủ kín. `TftPixelDensity` cập nhật kích thước gốc `arena_bg` = 1200×720. Bước tự sửa sau compile giờ kiểm tra cả viền 9-slice (`EnsureNineSlice`).
+- **Cảnh báo đỏ Pixel Perfect Camera** (màn < 960×540 hoặc cạnh lẻ, hiện cả edit mode và development build): `Tft.unity` tắt component PixelPerfectCamera (`m_Enabled: 0`, `TftSceneBuilder` cũng tắt). `View/Tft/TftCameraFit.cs` (tự gắn vào Main Camera khi scene có `TftPrepController`) đặt `orthographicSize = max(5.625, 10/aspect)` mỗi Update → luôn thấy trọn vùng 20×11.25 đơn vị; 1080p vẫn 1:1 với art 2x. `FitCameraToHud` (LateUpdate) vẫn dời trục dọc như cũ. Màn 4:3 lộ thêm trên/dưới gần sát mép `arena_bg`.
+- Ô tách rời (`TILE_GAP = 3` px art mỗi phía trong `pixelgen/ui.py`): lục giác thu vào trong khung 48×56, có viền + bóng 2 px; `hex_highlight` thu cùng cỡ; `bench_slot` thu vào 4 px.
+- Vẽ lại kiểu auto-battler: `hex_tile`/`hex_tile_dark`/`bench_slot` giờ **bán trong suốt** (lòng alpha ~55–60, viền sáng mảnh) để sàn trong `arena_bg` lộ ra; `arena_bg` có sàn liền khối nửa ấm/nửa lạnh, vạch vàng hàng 3/4, viền đá + nẹp vàng, gờ gỗ cho hàng chờ. View không cần đổi gì; nếu có tô màu ô (highlight kéo thả) thì nhân vào sprite bán trong suốt này.
+
+### Hợp đồng khung hiện có (PPU 100, 1 px art = 2 px canvas)
+| File | Kích thước | Viền 9-slice L/B/R/T | Ghi chú |
+|---|---|---|---|
+| `ui_panel` | 48×48 | 12 | nền navy + viền vàng/gỗ, rivet bạc |
+| `ui_frame` | 48×48 | 12 | như panel nhưng rỗng ruột, đặt chồng lên nền khác |
+| `ui_button` | 48×24 | 8 | gỗ + viền vàng, không nên tô màu |
+| `ui_button_plain` | 24×16 | 6/5/6/5 | xám trung tính, tô bằng `Image.color` |
+| `ui_surface` | 16×16 | 4 | trắng vát góc, tô màu được (thanh, hàng, nền nhỏ) |
+| `ui_card_frame` | 48×64 | 8 | viền kim loại xám rỗng ruột, tô theo giá |
+| `ui_item_slot` | 32×32 | 6 | ô lõm viền đồng |
+| `ui_trait_badge` | 32×32 | – | lục giác xám, tô đồng/bạc/vàng |
+| `ui_banner` | 96×32 | 16/8/16/8 | ruy băng trắng, tô màu |
+| `ui_bar` | 12×8 | 3 | rãnh thanh máu/EXP |
+
+## 2026-10-27 — Bộ pixel art sinh bằng code + skin pixel cho toàn bộ UI TFT (theo yêu cầu trực tiếp, chạm làn VIEW/DATA/EDITOR)
+- `python Tools/Art/gen_pixel_art.py [nhóm…]` sinh 182 ảnh đúng tên/kích thước `ART_PROMPTS_PIXEL.md` vào `Art/Pixel/{champions,creeps,traits,items,ui,board,fx,avatars}` (chưa có nhóm L store, M abilities). Ảnh vẽ tay/ChatGPT qua `pixelize.py` ghi đè cùng tên là thay được.
+- Ảnh mới cho skin: `ui_surface` (16×16, viền 4), `ui_button_plain` (24×16, viền 6/5), `ui_frame` (khung panel rỗng ruột, viền 12), `ui_bar`; đều xám trung tính để tô bằng `Image.color`.
+- `TftDatabase.ui` (List<Sprite>) + `Ui(name)`: importer tự thêm mọi sprite trong `Pixel/ui|board|fx|avatars`; thêm viền 9-slice cho các khung mới; `avatars/` PPU 100.
+- View: `TftArt` (tra database, tự tìm trên `TftPrepController.Database`); `Ui.SetSkin/ClearSkin` – khi bật, `Ui.Surface/Button/ParchmentPanel` dùng sprite pixel 9-slice (1 px art = 2 px canvas); `PixelUi.ApplySkin()` gọi ở Awake của `TftPrepController` và `LocalTftSession` (huỷ ở OnDestroy). `PixelUi.Panel/Button/CardFrame` tự lấy `ui_panel/ui_button/ui_card_frame`, thêm `PixelUi.Slot`, icon trong nút.
+- Lần nhập đầu chạy importer cũ nên đã sửa tay: viền 9-slice trong `.meta` của `ui_surface/ui_button_plain/ui_frame/ui_item_slot/ui_banner/ui_bar`, `avatars/*.meta` PPU 100, và điền sẵn 86 sprite vào `TftDatabase.ui`.
+- `arena_bg` vẽ khớp bàn cờ (camera gốc, origin -4.85/-2.2): sàn đá nâng x 196–610, y 30–462 px, vạch vàng giữa hàng 3/4, đuốc 4 góc; khoảng giữa bàn và danh sách người chơi có cây/cờ/thùng. Đổi `HexLayout.origin` thì chỉnh `BOARD_BOX` trong `Tools/Art/pixelgen/ui.py` rồi chạy lại `gen_pixel_art.py board`.
+- **Lưu ý cho VIEW (ebea682):** `PixelUi.StyleButton` tô `NavyRaised` lên `ui_button` (gỗ nâu) → nút gần như đen. Nếu muốn nút navy thì để `PixelUi.Button` dùng `ui_button_plain` (xám trung tính, sinh ra để tô màu), giữ `ui_button` cho nút gỗ không tô.
+- Nền: `arena_bg` cho backdrop bàn cờ (phủ theo camera), `menu_bg` cho menu; ô bàn lấy `hex_tile*`/`bench_slot` khi field serialize trống. Danh sách người chơi hiện `avatar_<AvatarId>`. `TftPlaceholderArt.Champion/Creep/Item/Trait` trả ảnh thật trước nếu có.
+
+## 2026-10-27 — Tướng đứng sai chỗ / đè lên HUD (theo yêu cầu trực tiếp, chạm làn VIEW)
+- Nguyên nhân: hàng ghế dự bị (world) nằm đúng chỗ khay trang bị + mép trên shop (canvas). Canvas Screen Space-Camera order 0 che ô ghế, còn sprite tướng order 9–13 lại vẽ đè canvas → tướng "lơ lửng" trên UI, đè cả bảng Tạm dừng. Pixel Perfect Camera đổi zoom theo độ phân giải nên không thể sửa bằng một origin cố định.
+- `TftPrepController.LateUpdate → FitCameraToHud()`: dời camera theo trục Y để đáy hàng ghế nằm ngay trên mép thanh shop (tính trên toạ độ canvas gốc, mọi zoom/tỉ lệ). Nền `arena_bg` đi theo camera (`TftBoardView.LateUpdate`). Hàng địch trên cùng có thể bị TopHud che mép ~30 px ở 16:9.
+- Khay trang bị: lưới dọc 2×5 bên phải hàng ghế (`Place(0.5,0,(392,240),(126,308))`); bubble/loot orb tính theo vị trí thật của ô. Toast dời lên y=336.
+- `TftPauseScreen`: canvas con `overrideSorting`, order 100 + GraphicRaycaster để nằm trên sprite.
+- `ChampionView.MoveTo/PlayStarUp`: không StartCoroutine khi object inactive (lỗi "Coroutine couldn't be started … Champion_N is inactive").
+
+## 2026-10-27 — Sửa NRE `TftPrepController.Update` (theo yêu cầu trực tiếp, chạm làn VIEW)
+- Nguyên nhân: recompile script giữa lúc Play → domain reload xoá `_player`/`TftMatch` (C# thuần, không serialize), `Awake` không chạy lại → NRE mỗi frame ở dòng 84.
+- `Editor/PlayModeRecompileGuard.cs` (mới): đặt EditorPrefs `ScriptCompilationDuringPlay` = Recompile After Finished Playing (chỉ khi đang để mặc định "Recompile And Continue Playing").
+- `TftPrepController.Update` thêm guard `_player == null` để không spam lỗi.
 
 ## 2026-10-26 — L2 v7 (LOGIC → VIEW)
 - `Assets/_Game/Data/Tft/combat-l2.json` đã được cập nhật từ `Tools/Balance/models/combat-l2.json` lên **L2 v7**, SHA-256 hai file trùng `aeb1ab87…cf6e0f4`; `.meta`/GUID `2e1d5e4b986a4b239e97f8f72e96e1da` và tham chiếu scene được giữ nguyên.
