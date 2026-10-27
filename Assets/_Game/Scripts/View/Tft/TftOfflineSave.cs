@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using Game.Logic.Tft;
 using UnityEngine;
 
@@ -17,7 +19,9 @@ namespace Game.View.Tft
     [Serializable]
     public sealed class TftOfflineSaveData
     {
-        public int version = 1;
+        public int version = 2;
+        public string rules;
+        public string model;
         public int seed;
         public int difficulty;
         public int brain;
@@ -37,9 +41,10 @@ namespace Game.View.Tft
         private static string BackupName => PathName + ".bak";
         public static bool Exists => File.Exists(PathName) || File.Exists(BackupName);
 
-        public static TftOfflineSaveData Create(int seed, BotDifficulty difficulty, BrainKind brain, int prepSeconds, string avatar)
+        public static TftOfflineSaveData Create(int seed, BotDifficulty difficulty, BrainKind brain, int prepSeconds, string avatar, string modelHash = null)
         {
-            var data = new TftOfflineSaveData { seed=seed, difficulty=(int)difficulty, brain=(int)brain, prepSeconds=prepSeconds, avatar=avatar ?? "knight" };
+            var data = new TftOfflineSaveData { rules=TftRules.RulesVersion, model=brain == BrainKind.Rl ? modelHash ?? "" : "",
+                seed=seed, difficulty=(int)difficulty, brain=(int)brain, prepSeconds=prepSeconds, avatar=avatar ?? "knight" };
             Write(data); return data;
         }
 
@@ -49,10 +54,33 @@ namespace Game.View.Tft
             data.commands.Add(command); Write(data);
         }
 
-        public static bool TryLoad(out TftOfflineSaveData data)
+        public static bool TryLoad(out TftOfflineSaveData data, string modelHash = null)
         {
-            data = Read(PathName) ?? Read(BackupName);
-            return data != null && data.version == 1 && data.seed != 0 && data.commands != null;
+            data = Read(PathName);
+            if (Compatible(data, modelHash)) return true;
+            data = Read(BackupName);
+            if (Compatible(data, modelHash)) return true;
+            data = null;
+            if (Exists) Clear();
+            return false;
+        }
+
+        public static string PolicyHash(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return "";
+            using (SHA256 sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(Encoding.UTF8.GetBytes(json));
+                var text = new StringBuilder(hash.Length * 2);
+                foreach (byte value in hash) text.Append(value.ToString("x2"));
+                return text.ToString();
+            }
+        }
+
+        private static bool Compatible(TftOfflineSaveData data, string modelHash)
+        {
+            if (data == null || data.version != 2 || data.seed == 0 || data.commands == null || data.rules != TftRules.RulesVersion) return false;
+            return (BrainKind)data.brain != BrainKind.Rl || (!string.IsNullOrEmpty(modelHash) && data.model == modelHash);
         }
 
         public static void Clear()

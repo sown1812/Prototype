@@ -86,6 +86,13 @@ namespace Game.View.Tests
             Assert.That(offenders, Is.Empty, "Replace legacy OnGUI in: " + string.Join(", ", offenders));
         }
 
+        [Test]
+        public void OfflineSavePolicyHashIsStableSha256()
+        {
+            Assert.That(TftOfflineSave.PolicyHash("abc"), Is.EqualTo("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+            Assert.That(TftOfflineSave.PolicyHash(""), Is.Empty);
+        }
+
         private void BuildViewport(Vector2 size)
         {
             ScreenLayout.PortraitOverride=false; ScreenLayout.Override=size.x<=1600;

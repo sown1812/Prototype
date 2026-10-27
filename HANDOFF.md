@@ -1,7 +1,8 @@
 # HANDOFF
 
 ## 2026-10-26 — L2 v7 (LOGIC → VIEW)
-- `Tools/Balance/models/combat-l2.json` đã thay bằng **L2 v7** (cùng định dạng): Elo 1129 (L1 1080), thắng L1 59%; ván 8 người ghế L2 vào top-4 77,6% (bản v5 đang nằm trong `Assets/`: 66%). **Cần chép đè** vào `Assets/_Game/Data/Tft/combat-l2.json` (giữ `.meta`). Save ván offline chế độ RL tạo bằng model cũ sẽ phát lại khác – xem đề xuất băm model ở mục rà soát bên dưới.
+- `Assets/_Game/Data/Tft/combat-l2.json` đã được cập nhật từ `Tools/Balance/models/combat-l2.json` lên **L2 v7**, SHA-256 hai file trùng `aeb1ab87…cf6e0f4`; `.meta`/GUID `2e1d5e4b986a4b239e97f8f72e96e1da` và tham chiếu scene được giữ nguyên.
+- Lỗi rà soát mục 1 đã sửa: save format v2 ghi `TftRules.RulesVersion` và SHA-256 nội dung policy khi dùng RL. `TryLoad` thử cả file chính/bản sao, rồi xoá save nếu version/luật/model không tương thích; save Rule/Utility không phụ thuộc hash model.
 - Số cân bằng đã đổi lượt 2 (`TftRules.RulesVersion = "2026-10-26.2"`).
 
 ## 2026-10-26 — Rà soát code C9.0–C9.5 + lưu ván (LOGIC → VIEW, đề xuất sửa)

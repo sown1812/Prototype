@@ -16,6 +16,7 @@ namespace Game.View.Tft
         private TftPrepController _prep; private CombatPlayer _combat; private TftBoardView _board;
         private TftMatch _match; private TftMenuScreen _menu; private TftMatchHud _hud; private TftPauseScreen _pause;
         private TftOfflineSaveData _save;
+        private string _rlModelHash;
         private ScreenState _screen = ScreenState.Menu;
         private BotDifficulty _difficulty = BotDifficulty.Normal; private BrainKind _brain = BrainKind.Rule;
         private float _prepDeadline, _hpPreview, _pauseStarted; private int _prepSeconds = -1, _viewPlayerId, _opponentId = -1;
@@ -27,12 +28,13 @@ namespace Game.View.Tft
         private void Awake()
         {
             _prep = GetComponent<TftPrepController>(); _combat = GetComponent<CombatPlayer>(); _board = GetComponent<TftBoardView>();
+            _rlModelHash = TftOfflineSave.PolicyHash(rlPolicyJson != null ? rlPolicyJson.text : null);
             _prep.SetVisible(false); _board.SetVisible(false); _prep.CommandSucceeded += SaveCommand;
             Canvas canvas = FindFirstObjectByType<Canvas>(); if (canvas == null) return;
             Transform safe = canvas.transform.Find("TftSafeArea");
             if (safe == null) { var area = SafeArea.Create(canvas.transform); area.name = "TftSafeArea"; safe = area; }
             _menu = gameObject.AddComponent<TftMenuScreen>(); _menu.Build(safe, StartMatch, ContinueMatch);
-            _menu.SetContinueAvailable(TftOfflineSave.TryLoad(out _));
+            _menu.SetContinueAvailable(TftOfflineSave.TryLoad(out _, _rlModelHash));
             _hud = gameObject.AddComponent<TftMatchHud>(); _hud.Build(safe, BeginCombat, ViewPlayer, () => ViewPlayer(0), StartMatch, BackToMenu, Pause);
             _pause = gameObject.AddComponent<TftPauseScreen>(); _pause.Build(safe, Resume, LeaveToMenu);
         }
@@ -45,7 +47,7 @@ namespace Game.View.Tft
             int seed = Environment.TickCount == 0 ? 1 : Environment.TickCount;
             TftOfflineSave.Clear();
             _match = CreateMatch(seed, _difficulty, _brain, _menu != null ? _menu.PlayerAvatar : "knight");
-            _save = TftOfflineSave.Create(seed, _difficulty, _brain, _prepSeconds, _menu != null ? _menu.PlayerAvatar : "knight");
+            _save = TftOfflineSave.Create(seed, _difficulty, _brain, _prepSeconds, _menu != null ? _menu.PlayerAvatar : "knight", _rlModelHash);
             _viewPlayerId = 0; _menu?.SetVisible(false); EnterPrep();
         }
 
@@ -58,7 +60,7 @@ namespace Game.View.Tft
 
         private void ContinueMatch()
         {
-            if (!TftOfflineSave.TryLoad(out TftOfflineSaveData data)) { TftOfflineSave.Clear(); _menu?.SetContinueAvailable(false); return; }
+            if (!TftOfflineSave.TryLoad(out TftOfflineSaveData data, _rlModelHash)) { TftOfflineSave.Clear(); _menu?.SetContinueAvailable(false); return; }
             var difficulty = (BotDifficulty)data.difficulty; var brain = (BrainKind)data.brain;
             TftMatch restored = CreateMatch(data.seed, difficulty, brain, data.avatar);
             if (!TftOfflineSave.Replay(restored, data)) { TftOfflineSave.Clear(); _menu?.SetContinueAvailable(false); return; }
@@ -133,7 +135,7 @@ namespace Game.View.Tft
             _viewPlayerId=id; _prep.Bind(_match.PlayerById(id), _match.ShopFor(id), id != 0); _prep.SetSpectating(id != 0);
         }
         private void BackToMenu()
-        { Resume(); _combat.Stop(); _prep.SetVisible(false); _board.SetVisible(false); _match=null; _screen=ScreenState.Menu; _hud?.SetMode(false,false,false); _menu?.SetVisible(true); _menu?.SetContinueAvailable(TftOfflineSave.TryLoad(out _)); }
+        { Resume(); _combat.Stop(); _prep.SetVisible(false); _board.SetVisible(false); _match=null; _screen=ScreenState.Menu; _hud?.SetMode(false,false,false); _menu?.SetVisible(true); _menu?.SetContinueAvailable(TftOfflineSave.TryLoad(out _, _rlModelHash)); }
         private void Pause()
         {
             if (_screen != ScreenState.Prep && _screen != ScreenState.Combat) return;
