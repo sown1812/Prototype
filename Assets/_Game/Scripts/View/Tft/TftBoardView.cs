@@ -16,7 +16,7 @@ namespace Game.View.Tft
 
         private HexLayout _layout;
         private bool _visible;
-        private SpriteRenderer _background;
+        private TftScenery _scenery;
 
         private void Awake()
         {
@@ -32,20 +32,13 @@ namespace Game.View.Tft
             Transform bench = transform.Find("Bench");
             if (tiles != null) tiles.gameObject.SetActive(visible);
             if (bench != null) bench.gameObject.SetActive(visible);
-            if (_background != null) _background.enabled = visible;
+            if (_scenery != null) _scenery.gameObject.SetActive(visible);
         }
 
         private void BuildBoard()
         {
             if (transform.Find("Tiles") != null) return;
-            var backdrop = new GameObject("BoardBackdrop", typeof(SpriteRenderer));
-            backdrop.transform.SetParent(transform, false);
-            backdrop.transform.position = new Vector3(-1.6f, 0.9f, 0.5f);
-            backdrop.transform.localScale = new Vector3(9f, 8f, 1f);
-            _background = backdrop.GetComponent<SpriteRenderer>();
-            _background.sprite = TftPlaceholderArt.BoardBackground();
-            _background.color = Color.white;
-            _background.sortingOrder = -2;
+            _scenery = TftScenery.Create(transform, _layout);
             var tileRoot = new GameObject("Tiles").transform;
             tileRoot.SetParent(transform, false);
             for (int row = 0; row < HexLayout.Rows; row++)
@@ -53,14 +46,16 @@ namespace Game.View.Tft
             {
                 bool playerHalf = row < 4;
                 CreateTile(tileRoot, $"Cell_{col}_{row}", _layout.CellToWorld(new Cell(col, row)),
-                    playerHalf ? playerTile : enemyTile, playerHalf ? playerFallback : enemyFallback, true);
+                    playerHalf ? Pick(playerTile, "hex_tile") : Pick(enemyTile, "hex_tile_dark"), playerHalf ? playerFallback : enemyFallback, true);
             }
 
             var benchRoot = new GameObject("Bench").transform;
             benchRoot.SetParent(transform, false);
             for (int i = 0; i < BenchSize; i++)
-                CreateTile(benchRoot, $"Bench_{i}", _layout.BenchToWorld(i), benchSlot, benchFallback, false);
+                CreateTile(benchRoot, $"Bench_{i}", _layout.BenchToWorld(i), Pick(benchSlot, "bench_slot"), benchFallback, false);
         }
+
+        private static Sprite Pick(Sprite serialized, string pixelName) => serialized != null ? serialized : TftArt.Ui(pixelName);
 
         private void CreateTile(Transform parent, string name, Vector3 position, Sprite sprite, Color fallback, bool hex)
         {

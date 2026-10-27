@@ -40,7 +40,8 @@ namespace Game.EditorTools
             if (!UiSizes.TryGetValue(key, out baseline))
             {
                 int side;
-                if (path.Contains("/champions/") || path.Contains("/creeps/")) side=48;
+                if (path.Contains("/tftscenery/")) side=64;
+                else if (path.Contains("/champions/") || path.Contains("/creeps/")) side=48;
                 else if (path.Contains("/items/") || path.Contains("/avatars/")) side=32;
                 else if (path.Contains("/traits/") || path.Contains("/abilities/") || path.Contains("/ui/")) side=24;
                 else return 1f;

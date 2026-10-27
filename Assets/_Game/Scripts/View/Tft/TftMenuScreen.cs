@@ -50,12 +50,7 @@ namespace Game.View.Tft
 
             _root = Ui.Rect("TftMenuScreen", parent);
             _root.Stretch();
-            Sprite menuArt = TftArt.Ui("menu_bg");
-            var bg = menuArt != null ? Ui.Background("MenuBackground", _root, menuArt, Color.black) : Ui.Image("MenuBackground", _root, new Color(0.035f, 0.09f, 0.11f));
-            bg.rectTransform.Stretch();
-            var glow = Ui.Image("ArenaGlow", bg.transform, new Color(0.08f, 0.35f, 0.31f, menuArt != null ? 0f : 0.55f));
-            glow.rectTransform.anchorMin = new Vector2(.43f, 0); glow.rectTransform.anchorMax = Vector2.one;
-            glow.rectTransform.offsetMin = glow.rectTransform.offsetMax = Vector2.zero;
+            TftScenery.BuildMenu(_root);
 
             _panel = PixelUi.FramedPanel("MenuPanel", _root).rectTransform;
             var layout = _panel.gameObject.AddComponent<VerticalLayoutGroup>();
