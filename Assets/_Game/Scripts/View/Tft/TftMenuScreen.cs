@@ -50,18 +50,20 @@ namespace Game.View.Tft
 
             _root = Ui.Rect("TftMenuScreen", parent);
             _root.Stretch();
-            var bg = Ui.Image("MenuBackground", _root, new Color(0.035f, 0.09f, 0.11f));
+            Sprite menuArt = TftArt.Ui("menu_bg");
+            var bg = menuArt != null ? Ui.Background("MenuBackground", _root, menuArt, Color.black) : Ui.Image("MenuBackground", _root, new Color(0.035f, 0.09f, 0.11f));
             bg.rectTransform.Stretch();
-            var glow = Ui.Image("ArenaGlow", bg.transform, new Color(0.08f, 0.35f, 0.31f, 0.55f));
+            var glow = Ui.Image("ArenaGlow", bg.transform, new Color(0.08f, 0.35f, 0.31f, menuArt != null ? 0f : 0.55f));
             glow.rectTransform.anchorMin = new Vector2(.43f, 0); glow.rectTransform.anchorMax = Vector2.one;
             glow.rectTransform.offsetMin = glow.rectTransform.offsetMax = Vector2.zero;
 
-            _panel = Ui.ParchmentPanel("MenuPanel", _root).rectTransform;
+            _panel = PixelUi.FramedPanel("MenuPanel", _root).rectTransform;
             var layout = _panel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(36, 36, 28, 28); layout.spacing = 12;
             layout.childControlHeight = true; layout.childForceExpandHeight = false;
 
             _titleLabel=Label(_panel, "", 36, 70, true);
+            _titleLabel.color=PixelUi.GoldBright;_titleLabel.alignment=TextAnchor.MiddleCenter;PixelUi.PixelShadow(_titleLabel);
             _continueButton = Ui.Button("ContinueOffline", _panel, L("TIẾP TỤC VÁN", "CONTINUE MATCH"), new Color(.55f,.38f,.12f), () => _continue?.Invoke());
             Height(_continueButton.gameObject, 64);
             _difficultyLabel=Label(_panel, "", 23, 34, true);
@@ -70,6 +72,7 @@ namespace Game.View.Tft
             _difficulty[1] = Choice(difficultyRow, L("Thường", "Normal"), () => SelectDifficulty(BotDifficulty.Normal));
             _difficulty[2] = Choice(difficultyRow, L("Khó", "Hard"), () => SelectDifficulty(BotDifficulty.Hard));
             _difficultyHint = Label(_panel, "", 18, 42, false);
+            _difficultyHint.color=PixelUi.MutedInk;
 
             _brainLabel=Label(_panel, "", 23, 34, true);
             var brainRow = Row(_panel, 74);
@@ -77,8 +80,10 @@ namespace Game.View.Tft
             _brain[1] = Choice(brainRow, "◆  Utility", () => SelectBrain(BrainKind.Utility));
             _brain[2] = Choice(brainRow, "✦  RL", () => SelectBrain(BrainKind.Rl));
             _brainHint = Label(_panel, "", 18, 42, false);
+            _brainHint.color=PixelUi.MutedInk;
 
             _playButton = Ui.Button("PlayBots", _panel, "", Ui.Accent, () => _play?.Invoke());
+            PixelUi.StyleButton(_playButton,true);
             Height(_playButton.gameObject, 72);
             var lower = Row(_panel, 58);
             _guideButton=Ui.Button("Guide", lower, "", Ui.Secondary, () => _guide.Show());
@@ -104,11 +109,12 @@ namespace Game.View.Tft
             _settings = Ui.Rect("TftSettings", _root);
             _settings.Stretch();
             Ui.Image("Scrim", _settings, new Color(0, 0, 0, .72f)).rectTransform.Stretch();
-            _settingsPanel = Ui.ParchmentPanel("SettingsPanel", _settings).rectTransform;
+            _settingsPanel = PixelUi.FramedPanel("SettingsPanel", _settings).rectTransform;
             var layout = _settingsPanel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(42, 42, 34, 34); layout.spacing = 14;
             layout.childControlHeight = true; layout.childForceExpandHeight = false;
             _settingsTitle=Label(_settingsPanel, "", 34, 62, true);
+            _settingsTitle.color=PixelUi.GoldBright;_settingsTitle.alignment=TextAnchor.MiddleCenter;PixelUi.PixelShadow(_settingsTitle);
             _avatarButton = Ui.Button("Avatar", _settingsPanel, "", Ui.Secondary, CycleAvatar); Height(_avatarButton.gameObject, 58);
             _volumeLabel=Label(_settingsPanel, "", 22, 34, true);
             var sliderGo = Ui.Rect("Volume", _settingsPanel).gameObject; Height(sliderGo, 44);
@@ -126,6 +132,7 @@ namespace Game.View.Tft
             var overlay = Ui.Button("AiOverlay", _settingsPanel, "", Ui.Secondary, () => { AiOverlay = !AiOverlay; PlayerPrefs.SetInt(OverlayKey, AiOverlay ? 1 : 0); Refresh(); });
             Height(overlay.gameObject, 58);
             _settingsClose = Ui.Button("Close", _settingsPanel, "", Ui.Accent, () => _settings.gameObject.SetActive(false)); Height(_settingsClose.gameObject, 62);
+            PixelUi.StyleButton(_settingsClose,true);
             _settings.gameObject.SetActive(false);
         }
 
@@ -181,7 +188,7 @@ namespace Game.View.Tft
         private static Button Choice(Transform parent, string text, Action action) { var b = Ui.Button(text, parent, text, Ui.Secondary, action); return b; }
         private static Text Label(Transform parent, string value, int size, float height, bool bold)
         {
-            var text = Ui.Text(value, parent, value, size, Ui.Dark, TextAnchor.MiddleLeft); Height(text.gameObject, height); if (bold) Ui.Emphasize(text); return text;
+            var text = Ui.Text(value, parent, value, size, PixelUi.Ink, TextAnchor.MiddleLeft); Height(text.gameObject, height); if (bold) Ui.Emphasize(text); return text;
         }
         private static void Height(GameObject go, float value) { var e = go.AddComponent<LayoutElement>(); e.preferredHeight = value; e.minHeight = value; }
         private static string L(string vi, string en) => Localization.Language == GameLanguage.Vietnamese ? vi : en;

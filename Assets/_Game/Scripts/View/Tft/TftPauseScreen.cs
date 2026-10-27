@@ -17,13 +17,13 @@ namespace Game.View.Tft
             _resume = resume; _quit = quit;
             _root = Ui.Rect("TftPause", parent); _root.Stretch();
             Ui.Image("Scrim", _root, new Color(0,0,0,.8f)).rectTransform.Stretch();
-            _panel = Ui.ParchmentPanel("PausePanel", _root).rectTransform;
+            _panel = PixelUi.FramedPanel("PausePanel", _root).rectTransform;
             var layout = _panel.gameObject.AddComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(40,40,34,34); layout.spacing = 16; layout.childControlHeight = true; layout.childForceExpandHeight = false;
             _pauseTitle=AddLabel(_panel, "", 36, 72); _saveHint=AddLabel(_panel, "", 19, 48);
             _resumeButton=AddButton(_panel, "Resume", "", Ui.Accent, () => _resume?.Invoke());
             _quitButton=AddButton(_panel, "Quit", "", Ui.Secondary, () => _confirm.gameObject.SetActive(true));
 
-            _confirm = Ui.ParchmentPanel("Confirm", _root).rectTransform;
+            _confirm = PixelUi.FramedPanel("Confirm", _root).rectTransform;
             var confirmLayout = _confirm.gameObject.AddComponent<VerticalLayoutGroup>(); confirmLayout.padding = new RectOffset(34,34,30,30); confirmLayout.spacing = 14; confirmLayout.childControlHeight = true; confirmLayout.childForceExpandHeight = false;
             _confirmTitle=AddLabel(_confirm, "", 30, 62); _confirmHint=AddLabel(_confirm, "", 18, 62);
             _confirmButton=AddButton(_confirm, "Confirm", "", Ui.Bad, () => _quit?.Invoke());
@@ -55,7 +55,7 @@ namespace Game.View.Tft
         }
         private static void Anchor(RectTransform rect, Vector2 min, Vector2 max) { rect.anchorMin=min; rect.anchorMax=max; rect.offsetMin=rect.offsetMax=Vector2.zero; }
         private static Button AddButton(Transform parent, string name, string label, Color color, Action action) { var b=Ui.Button(name,parent,label,color,action); var e=b.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=64; return b; }
-        private static Text AddLabel(Transform parent, string label, int size, float height) { var t=Ui.Text("Label",parent,label,size,Ui.Dark); var e=t.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=height; return t; }
+        private static Text AddLabel(Transform parent, string label, int size, float height) { var t=Ui.Text("Label",parent,label,size,PixelUi.Ink); var e=t.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=height; return t; }
         private static string L(string vi, string en) => Localization.Language == GameLanguage.Vietnamese ? vi : en;
     }
 }

@@ -18,9 +18,9 @@ namespace Game.View.Tft
         {
             _root = Ui.Rect("TftGuide", parent); _root.Stretch();
             Ui.Image("Scrim", _root, new Color(0, 0, 0, .78f)).rectTransform.Stretch();
-            _panel = Ui.ParchmentPanel("GuidePanel", _root).rectTransform;
+            _panel = PixelUi.FramedPanel("GuidePanel", _root).rectTransform;
 
-            _title = Ui.Text("Title", _panel, "", 34, Ui.Dark, TextAnchor.MiddleLeft);
+            _title = Ui.Text("Title", _panel, "", 34, PixelUi.GoldBright, TextAnchor.MiddleLeft);
             _title.rectTransform.anchorMin = new Vector2(.04f, .88f); _title.rectTransform.anchorMax = new Vector2(.72f, .98f);
             _title.rectTransform.offsetMin = _title.rectTransform.offsetMax = Vector2.zero; Ui.Emphasize(_title);
             var close = Ui.Button("Close", _panel, "×", Ui.Secondary, Hide);
@@ -31,7 +31,7 @@ namespace Game.View.Tft
             AddTab(tabs, 0); AddTab(tabs, 1); AddTab(tabs, 2); AddTab(tabs, 3);
 
             var viewport = Ui.Rect("Viewport", _panel); viewport.anchorMin = new Vector2(.04f, .05f); viewport.anchorMax = new Vector2(.96f, .76f); viewport.offsetMin = viewport.offsetMax = Vector2.zero;
-            viewport.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, .035f); viewport.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var viewportImage=viewport.gameObject.AddComponent<Image>(); viewportImage.sprite=TftArt.Ui("ui_panel");viewportImage.type=Image.Type.Sliced;viewportImage.color=PixelUi.Navy; viewport.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             _content = Ui.Rect("Content", viewport); _content.anchorMin = new Vector2(0, 1); _content.anchorMax = new Vector2(1, 1); _content.pivot = new Vector2(.5f, 1); _content.sizeDelta = Vector2.zero;
             var vertical = _content.gameObject.AddComponent<VerticalLayoutGroup>(); vertical.padding = new RectOffset(16, 16, 14, 14); vertical.spacing = 8; vertical.childControlHeight = true; vertical.childForceExpandHeight = false;
             var fitter = _content.gameObject.AddComponent<ContentSizeFitter>(); fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -88,11 +88,11 @@ namespace Game.View.Tft
         private void AddSection(string heading, string body) => AddCard(heading, body, null, 104);
         private void AddCard(string heading, string body, Sprite icon, float height = 84)
         {
-            var card = Ui.Surface("Entry", _content, new Color(.13f, .10f, .06f, .09f)); var le = card.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = height;
+            var card = PixelUi.Panel("Entry", _content);card.color=PixelUi.NavyRaised; var le = card.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = height;
             float left = icon == null ? 18 : 82;
             if (icon != null) { var image = Ui.Image("Icon", card.transform, Color.white); image.sprite = icon; image.preserveAspect = true; image.rectTransform.anchorMin = new Vector2(0, 0); image.rectTransform.anchorMax = new Vector2(0, 1); image.rectTransform.offsetMin = new Vector2(12, 10); image.rectTransform.offsetMax = new Vector2(70, -10); }
-            var name = Ui.Text("Name", card.transform, heading, 21, Ui.Dark, TextAnchor.UpperLeft); name.rectTransform.anchorMin = Vector2.zero; name.rectTransform.anchorMax = Vector2.one; name.rectTransform.offsetMin = new Vector2(left, 34); name.rectTransform.offsetMax = new Vector2(-12, -8); Ui.Emphasize(name);
-            var info = Ui.Text("Info", card.transform, body, 17, Ui.Dark, TextAnchor.LowerLeft); info.rectTransform.anchorMin = Vector2.zero; info.rectTransform.anchorMax = Vector2.one; info.rectTransform.offsetMin = new Vector2(left, 7); info.rectTransform.offsetMax = new Vector2(-12, -32);
+            var name = Ui.Text("Name", card.transform, heading, 21, PixelUi.GoldBright, TextAnchor.UpperLeft); name.rectTransform.anchorMin = Vector2.zero; name.rectTransform.anchorMax = Vector2.one; name.rectTransform.offsetMin = new Vector2(left, 34); name.rectTransform.offsetMax = new Vector2(-12, -8); Ui.Emphasize(name);
+            var info = Ui.Text("Info", card.transform, body, 17, PixelUi.MutedInk, TextAnchor.LowerLeft); info.rectTransform.anchorMin = Vector2.zero; info.rectTransform.anchorMax = Vector2.one; info.rectTransform.offsetMin = new Vector2(left, 7); info.rectTransform.offsetMax = new Vector2(-12, -32);
         }
 
         private void ApplyLayout()
