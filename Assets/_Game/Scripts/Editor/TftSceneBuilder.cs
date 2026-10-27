@@ -35,6 +35,8 @@ namespace Game.EditorTools
             pixelPerfect.refResolutionY = 540;
             pixelPerfect.gridSnapping = PixelPerfectCamera.GridSnapping.PixelSnapping;
             pixelPerfect.cropFrame = PixelPerfectCamera.CropFrame.None;
+            // TftCameraFit canh khung nhìn ở runtime; để bật thì Editor in cảnh báo đỏ khi Game view nhỏ hơn 960×540.
+            pixelPerfect.enabled = false;
 
             var boardObject = new GameObject("TFT Board", typeof(HexLayout), typeof(TftBoardView), typeof(TftPrepController), typeof(CombatPlayer), typeof(LocalTftSession));
             var board = boardObject.GetComponent<TftBoardView>();

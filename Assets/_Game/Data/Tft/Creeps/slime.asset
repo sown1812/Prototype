@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: slime
   m_EditorClassIdentifier: Game.Data::Game.Data.CreepData
   id: slime
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: 16b8ecee0add0604d8c790e4cbd9470a, type: 3}
+  attack: {fileID: 21300000, guid: b46008877612787468c8d09629e80b0c, type: 3}

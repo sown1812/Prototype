@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: runesmith
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: runesmith
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: e1d7b9187232234418bf7525eb398b89, type: 3}
+  attack: {fileID: 21300000, guid: 379ebc8182d9fcb409f470195f89a5be, type: 3}

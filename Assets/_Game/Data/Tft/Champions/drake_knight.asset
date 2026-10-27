@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: drake_knight
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: drake_knight
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: b6e005b3abb52db4e81f6162af7b10a3, type: 3}
+  attack: {fileID: 21300000, guid: df8754dd55aaed04185e847d586fb56f, type: 3}

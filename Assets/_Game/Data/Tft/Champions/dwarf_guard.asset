@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: dwarf_guard
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: dwarf_guard
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: 87922cdd0d6d1014d94eca4ce2c4d2f2, type: 3}
+  attack: {fileID: 21300000, guid: 4e5cd63efa449494a97a4d3f1a853243, type: 3}

@@ -74,7 +74,7 @@ namespace Game.EditorTools
         {
             string normalized = path.Replace('\\', '/').ToLowerInvariant();
             return normalized.Contains("/pixel/ui/") || normalized.Contains("/pixel/traits/") ||
-                   normalized.Contains("/pixel/items/") ? 100f : 48f;
+                   normalized.Contains("/pixel/items/") || normalized.Contains("/pixel/avatars/") ? 100f : 48f;
         }
 
         private void OnPreprocessTexture()
@@ -121,6 +121,27 @@ namespace Game.EditorTools
             EditorApplication.delayCall += ProcessPending;
         }
 
+        /// <summary>
+        /// Ảnh nhập trong lúc Play (compile bị hoãn) dùng importer cũ nên PPU/viền có thể sai mật độ.
+        /// Sau mỗi lần nạp script, nhập lại ảnh Art/Pixel nào lệch để ô bàn cờ không phình gấp đôi.
+        /// </summary>
+        [InitializeOnLoadMethod]
+        private static void RepairPixelDensityAfterReload()
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+                foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { PixelRoot.TrimEnd('/') }))
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    if (!(AssetImporter.GetAtPath(path) is TextureImporter ti)) continue;
+                    float ppu = PixelPpu(path) * TftPixelDensity.Scale(ti);
+                    if (Mathf.Abs(ti.spritePixelsPerUnit - ppu) > 0.01f) ti.SaveAndReimport();
+                    EnsureNineSlice(path);
+                }
+            };
+        }
+
         private static void ProcessPending()
         {
             var paths = new List<string>(Pending);
@@ -151,9 +172,15 @@ namespace Game.EditorTools
                 Vector4 border;
                 switch (Key(path))
                 {
-                    case "ui_panel": border = new Vector4(12, 12, 12, 12); break;
+                    case "ui_panel":
+                    case "ui_frame": border = new Vector4(12, 12, 12, 12); break;
                     case "ui_button":
                     case "ui_card_frame": border = new Vector4(8, 8, 8, 8); break;
+                    case "ui_button_plain": border = new Vector4(6, 5, 6, 5); break;
+                    case "ui_surface": border = new Vector4(4, 4, 4, 4); break;
+                    case "ui_item_slot": border = new Vector4(6, 6, 6, 6); break;
+                    case "ui_banner": border = new Vector4(16, 8, 16, 8); break;
+                    case "ui_bar": border = new Vector4(3, 3, 3, 3); break;
                     default: return;
                 }
 
@@ -284,6 +311,18 @@ namespace Game.EditorTools
                 Undo.RecordObject(data, "Assign TFT item icon");
                 data.icon = sprite;
                 EditorUtility.SetDirty(data);
+                return 1;
+            }
+
+            if (normalized.Contains("/pixel/ui/") || normalized.Contains("/pixel/board/") ||
+                normalized.Contains("/pixel/fx/") || normalized.Contains("/pixel/avatars/"))
+            {
+                int existing = db.ui.FindIndex(s => s != null && s.name == sprite.name);
+                if (existing >= 0 && (db.ui[existing] == sprite || !overwrite)) return 0;
+                Undo.RecordObject(db, "Assign TFT UI sprite");
+                db.ui.RemoveAll(s => s == null);
+                if (existing >= 0) db.ui[db.ui.FindIndex(s => s.name == sprite.name)] = sprite; else db.ui.Add(sprite);
+                EditorUtility.SetDirty(db);
                 return 1;
             }
 

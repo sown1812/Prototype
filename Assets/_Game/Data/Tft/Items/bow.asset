@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: bow
   m_EditorClassIdentifier: Game.Data::Game.Data.ItemData
   id: bow
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: b3e553cc696fe5a42930943ac9027cba, type: 3}

@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: vest
   m_EditorClassIdentifier: Game.Data::Game.Data.ItemData
   id: vest
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 0828f7b43f9142b4e8a38f4ee48dc193, type: 3}

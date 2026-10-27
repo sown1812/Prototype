@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: gunner
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: gunner
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: c61b1b95a916cac41b1b0df022ea01d3, type: 3}
+  attack: {fileID: 21300000, guid: e8029cf1d2d72594a9cbbcf5ee859668, type: 3}

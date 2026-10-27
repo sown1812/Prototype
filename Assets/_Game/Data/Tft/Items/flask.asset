@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: flask
   m_EditorClassIdentifier: Game.Data::Game.Data.ItemData
   id: flask
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e5f344926de17644390643972d359702, type: 3}

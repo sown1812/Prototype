@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: shaman
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: shaman
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: 45b5d07f63f2ab24bb9c47f18d9c5954, type: 3}
+  attack: {fileID: 21300000, guid: b0876ed0b18583b4fbe4978e2a59614e, type: 3}

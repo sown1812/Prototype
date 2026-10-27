@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: whelp
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: whelp
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: 266dd3f3c4ad9b14183306f758c1c244, type: 3}
+  attack: {fileID: 21300000, guid: 6a94610aa16412145ba9eefab54dbe0d, type: 3}

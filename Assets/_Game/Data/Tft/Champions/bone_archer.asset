@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: bone_archer
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: bone_archer
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: 52dc3ac88e8816f4d8c8701513a7da0e, type: 3}
+  attack: {fileID: 21300000, guid: cc34b2d0fc3a553429ff3698415bbfaf, type: 3}

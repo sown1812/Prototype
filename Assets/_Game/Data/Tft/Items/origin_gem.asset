@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: origin_gem
   m_EditorClassIdentifier: Game.Data::Game.Data.ItemData
   id: origin_gem
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 6ed2c05a208b6d7409d2e2a870648193, type: 3}

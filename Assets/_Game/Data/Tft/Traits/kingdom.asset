@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: kingdom
   m_EditorClassIdentifier: Game.Data::Game.Data.TraitData
   id: kingdom
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: de18e4f0e24b42743a81e5b3369aab5c, type: 3}

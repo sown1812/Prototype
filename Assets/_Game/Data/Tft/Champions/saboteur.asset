@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: saboteur
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: saboteur
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: 496efc9124e11dd458c721c4508c61a8, type: 3}
+  attack: {fileID: 21300000, guid: 7c8739bf48712fb4ebbcb48eb3de25a6, type: 3}

@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: fox_archer
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: fox_archer
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: 4f394d9b5994a634b92505ea78a5c83b, type: 3}
+  attack: {fileID: 21300000, guid: 470332ca210a9b946ae72d4d2bfc8d5b, type: 3}

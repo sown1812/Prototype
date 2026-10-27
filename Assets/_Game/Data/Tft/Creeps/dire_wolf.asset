@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: dire_wolf
   m_EditorClassIdentifier: Game.Data::Game.Data.CreepData
   id: dire_wolf
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: 1ac15a9d5e099cd4da0fda211887c2b7, type: 3}
+  attack: {fileID: 21300000, guid: 25e7014971e1626478d779b880ff3169, type: 3}

@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: steel_shield
   m_EditorClassIdentifier: Game.Data::Game.Data.ItemData
   id: steel_shield
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 2df3caa682ed18849bcd29d252f344b2, type: 3}

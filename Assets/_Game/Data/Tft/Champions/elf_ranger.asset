@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: elf_ranger
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: elf_ranger
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: f75f225a02a091e40b7289384ed94aff, type: 3}
+  attack: {fileID: 21300000, guid: 40f21d64bca39ab44bb60efb856c76c0, type: 3}

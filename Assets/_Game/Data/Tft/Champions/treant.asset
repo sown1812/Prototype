@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: treant
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: treant
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: ac92a5d22c860444a95faa6dfaebd95f, type: 3}
+  attack: {fileID: 21300000, guid: 374a1d96fecf16e4fa10a814c8f05aad, type: 3}

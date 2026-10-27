@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: assassin
   m_EditorClassIdentifier: Game.Data::Game.Data.TraitData
   id: assassin
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: dd03674e08e3c244d95f7289f8c0711b, type: 3}

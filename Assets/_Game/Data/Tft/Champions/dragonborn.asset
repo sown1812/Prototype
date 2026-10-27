@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: dragonborn
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: dragonborn
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: 629b51126c8898744b9a9a4e369ad7aa, type: 3}
+  attack: {fileID: 21300000, guid: 75c64f7d955529741bcd26b34dd6d182, type: 3}

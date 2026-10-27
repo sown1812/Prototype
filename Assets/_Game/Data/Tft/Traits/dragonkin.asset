@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: dragonkin
   m_EditorClassIdentifier: Game.Data::Game.Data.TraitData
   id: dragonkin
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 911d0c085a27d4245a43889ae3bf3f64, type: 3}

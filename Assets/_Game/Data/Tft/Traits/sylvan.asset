@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: sylvan
   m_EditorClassIdentifier: Game.Data::Game.Data.TraitData
   id: sylvan
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 1a67a28a03d10b0459ca2e75802c0546, type: 3}

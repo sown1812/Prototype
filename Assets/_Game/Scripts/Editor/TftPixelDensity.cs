@@ -15,7 +15,7 @@ namespace Game.EditorTools
             { "ui_surface", new Vector2Int(16,16) }, { "ui_card_frame", new Vector2Int(48,64) },
             { "ui_item_slot", new Vector2Int(32,32) }, { "ui_trait_badge", new Vector2Int(32,32) },
             { "ui_banner", new Vector2Int(96,32) }, { "ui_bar", new Vector2Int(12,8) },
-            { "arena_bg", new Vector2Int(960,540) }, { "menu_bg", new Vector2Int(960,540) },
+            { "arena_bg", new Vector2Int(1200,720) }, { "menu_bg", new Vector2Int(960,540) },
             { "hex_tile", new Vector2Int(48,56) }, { "hex_tile_dark", new Vector2Int(48,56) },
             { "hex_highlight", new Vector2Int(48,56) }, { "bench_slot", new Vector2Int(48,48) },
             { "fx_arrow", new Vector2Int(16,8) }, { "fx_bolt", new Vector2Int(16,16) },

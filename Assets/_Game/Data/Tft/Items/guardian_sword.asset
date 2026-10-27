@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: guardian_sword
   m_EditorClassIdentifier: Game.Data::Game.Data.ItemData
   id: guardian_sword
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e6373f17fdd63a643a37e0281a98645e, type: 3}

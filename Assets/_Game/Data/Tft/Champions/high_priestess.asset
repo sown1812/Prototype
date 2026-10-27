@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: high_priestess
   m_EditorClassIdentifier: Game.Data::Game.Data.ChampionData
   id: high_priestess
-  idle: {fileID: 0}
-  attack: {fileID: 0}
+  idle: {fileID: 21300000, guid: 9dc0bd2bf12cc2440835d38a420a28c6, type: 3}
+  attack: {fileID: 21300000, guid: f02e119c5f8b9ff4492bca8561cf1694, type: 3}

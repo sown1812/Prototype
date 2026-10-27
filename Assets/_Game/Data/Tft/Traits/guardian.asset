@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: guardian
   m_EditorClassIdentifier: Game.Data::Game.Data.TraitData
   id: guardian
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 19f8f02c3b089be49a6738a5d4906ee0, type: 3}

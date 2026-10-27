@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: amulet
   m_EditorClassIdentifier: Game.Data::Game.Data.ItemData
   id: amulet
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 2df1d8fb754bed548a8365d24e4f2f92, type: 3}

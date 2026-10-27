@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: mana_edge
   m_EditorClassIdentifier: Game.Data::Game.Data.ItemData
   id: mana_edge
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 29296c3b860422341ba6807581b6082c, type: 3}

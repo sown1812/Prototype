@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: mystic
   m_EditorClassIdentifier: Game.Data::Game.Data.TraitData
   id: mystic
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e878eb6ad6cbac54b8e3abe3fb060d48, type: 3}

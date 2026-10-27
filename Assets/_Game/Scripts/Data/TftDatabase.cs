@@ -10,6 +10,23 @@ namespace Game.Data
         public List<TraitData> traits = new List<TraitData>();
         public List<ItemData> items = new List<ItemData>();
         public List<CreepData> creeps = new List<CreepData>();
+        [Tooltip("Sprite trong Art/Pixel/ui, board, fx, avatars – tra theo tên file (ArtAutoImporter tự gán).")]
+        public List<Sprite> ui = new List<Sprite>();
+        private Dictionary<string, Sprite> _uiByName;
+
+        /// <summary>Sprite giao diện theo tên file không đuôi (vd "ui_panel", "icon_gold", "avatar_knight"); null nếu chưa có.</summary>
+        public Sprite Ui(string name)
+        {
+            if (_uiByName == null || _uiByName.Count != ui.Count)
+            {
+                _uiByName = new Dictionary<string, Sprite>();
+                foreach (Sprite sprite in ui)
+                    if (sprite != null) _uiByName[sprite.name] = sprite;
+            }
+            return name != null && _uiByName.TryGetValue(name, out Sprite found) ? found : null;
+        }
+
+        private void OnValidate() => _uiByName = null;
 
         public ChampionData FindChampion(string id) => Find(champions, id);
         public TraitData FindTrait(string id) => Find(traits, id);
