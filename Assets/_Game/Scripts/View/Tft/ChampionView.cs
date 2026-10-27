@@ -26,6 +26,12 @@ namespace Game.View.Tft
             _body.flipX = enemy;
             _outline.sprite = _body.sprite;
             _outline.flipX = enemy;
+            // Location coordinates represent the spot under a champion's feet. Imported art may use
+            // either a centered or bottom pivot, so normalize visually without changing drag/hit logic.
+            float footOffset = _body.sprite != null ? Mathf.Max(0f, -_body.sprite.bounds.min.y) : 0f;
+            Vector3 anchored = Vector3.up * footOffset;
+            _body.transform.localPosition = anchored;
+            _outline.transform.localPosition = anchored;
             _outline.color = PixelUi.CostColor(champion.Def.Cost);
             _outline.transform.localScale = Vector3.one * 1.12f;
             _outline.enabled = false;
