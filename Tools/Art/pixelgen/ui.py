@@ -1,0 +1,445 @@
+"""Khung UI 9-slice, ô bàn cờ, nền 960x540 và avatar 32x32."""
+import random
+from PIL import Image, ImageDraw
+from .core import *
+from .characters import humanoid, STEEL, IRON, DIRON, GOLD, BRONZE, WOOD, WOOD_DK, BONE, GHOST, LEATHER, CLOTH_W
+
+PANEL_IN = hx('232a45')
+GOLD_DK = hx('b5752a')
+
+
+def frame(w, h, layers, fill, corner=2):
+    """layers: danh sách màu từ ngoài vào trong (mỗi màu 1 px); góc vát `corner` px."""
+    cv = Canvas(w, h)
+    def inset(i):
+        return rrect(i, i, w - 1 - i, h - 1 - i, max(0, corner - i))
+    for i, c in enumerate(layers):
+        cv.flat(inset(i), c)
+    if fill is not None:
+        cv.flat(inset(len(layers)), fill)
+    else:
+        cv.erase(inset(len(layers)))
+    return cv
+
+
+def bevel(cv, x0, y0, x1, y1, hi, lo):
+    cv.flat(rect(x0, y0, x1, y0) | rect(x0, y0, x0, y1), hi)
+    cv.flat(rect(x0, y1, x1, y1) | rect(x1, y0, x1, y1), lo)
+
+
+def rivets(cv, pts, c=GOLD):
+    for x, y in pts:
+        cv.put(x, y, c)
+        cv.put(x + 1, y, light(c, 0.4))
+        cv.put(x, y + 1, dark(c, 0.3))
+        cv.put(x + 1, y + 1, dark(c, 0.15))
+
+
+def ui_panel():
+    cv = frame(48, 48, [E['navy'], GOLD, GOLD_DK, WOOD_DK, E['navy']], PANEL_IN, 3)
+    bevel(cv, 5, 5, 42, 42, hx('2f3858'), hx('1b2036'))
+    bevel(cv, 1, 1, 46, 46, E['yellow'], hx('8a5220'))
+    rivets(cv, [(3, 3), (43, 3), (3, 43), (43, 43)], E['grey_lt'])
+    return cv
+
+
+def ui_frame():
+    # Khung vàng-gỗ rỗng ruột, đặt chồng lên panel giấy (ParchmentPanel).
+    cv = ui_panel()
+    cv.erase(rrect(6, 6, 41, 41, 0))
+    return cv
+
+
+def ui_button():
+    cv = frame(48, 24, [E['navy'], GOLD, GOLD_DK], WOOD, 2)
+    cv.flat(rect(3, 3, 44, 4), light(WOOD, 0.3))
+    cv.flat(rect(3, 18, 44, 20), WOOD_DK)
+    for x in (16, 32):
+        cv.flat(rect(x, 6, x, 16), dark(WOOD, 0.25))
+    bevel(cv, 1, 1, 46, 22, E['yellow'], hx('8a5220'))
+    return cv
+
+
+def ui_button_plain():
+    # Nút trung tính để tô màu bằng code (Image.color nhân vào): sáng trên, tối dưới, viền đậm.
+    cv = frame(24, 16, [hx('1a1a26')], hx('d8d8d8'), 2)
+    cv.flat(rect(2, 1, 21, 2), E['white'])
+    cv.flat(rect(1, 2, 1, 12), hx('f0f0f0'))
+    cv.flat(rect(1, 11, 22, 14) & rrect(1, 1, 22, 14, 1), hx('8c8c8c'))
+    cv.flat(rect(22, 2, 22, 11), hx('a8a8a8'))
+    return cv
+
+
+def ui_surface():
+    cv = frame(16, 16, [hx('ffffff', 255)], hx('f2f2f2'), 2)
+    cv.flat(rect(2, 1, 13, 1), E['white'])
+    cv.flat(rect(1, 14, 14, 14) & rrect(0, 0, 15, 15, 2), hx('c4c4c4'))
+    cv.flat(rect(14, 2, 14, 13), hx('d6d6d6'))
+    return cv
+
+
+def ui_card_frame():
+    cv = frame(48, 64, [E['navy'], hx('d0d6e0'), hx('9aa2b4'), hx('5a6280'), E['navy']], None, 3)
+    for x, y in ((2, 2), (44, 2), (2, 60), (44, 60)):
+        cv.flat(rect(x, y, x + 1, y + 1), E['white'])
+    cv.flat(rect(20, 0, 27, 1), E['white'])
+    return cv
+
+
+def ui_item_slot():
+    cv = frame(32, 32, [E['navy'], BRONZE, dark(BRONZE, 0.4)], hx('1d1f30'), 2)
+    bevel(cv, 3, 3, 28, 28, hx('141522'), hx('2c2f45'))
+    rivets(cv, [(1, 1), (29, 1), (1, 29), (29, 29)], GOLD)
+    return cv
+
+
+def hex_mask(w, h, inset=0):
+    t = h / 4.0
+    pts = [(w / 2 - 0.5, inset), (w - 1 - inset, t + inset * 0.5), (w - 1 - inset, h - 1 - t - inset * 0.5),
+           (w / 2 - 0.5, h - 1 - inset), (inset, h - 1 - t - inset * 0.5), (inset, t + inset * 0.5)]
+    return poly(pts)
+
+
+def ui_trait_badge():
+    cv = Canvas(32, 32)
+    cv.flat(hex_mask(32, 32), E['navy'])
+    cv.flat(hex_mask(32, 32, 1), hx('8c8c94'))
+    cv.paint(hex_mask(32, 32, 3), hx('d8d8dc'), hi=E['white'], lo=hx('a8a8b0'), rim=False)
+    return cv
+
+
+def ui_banner():
+    cv = Canvas(96, 32)
+    body = rect(10, 4, 85, 25)
+    tails = poly([(0, 8), (12, 8), (12, 29), (0, 29), (5, 18)]) | poly([(95, 8), (83, 8), (83, 29), (95, 29), (90, 18)])
+    cv.flat(tails, hx('a0a0a0'))
+    cv.flat(body, hx('f4f4f4'))
+    cv.flat(rect(10, 4, 85, 5), E['white'])
+    cv.flat(rect(10, 23, 85, 25), hx('c8c8c8'))
+    cv.outline()
+    return cv
+
+
+def ui_bar():
+    # Thanh máu/EXP: rãnh tối viền đậm, 9-slice 3px.
+    return frame(12, 8, [E['navy']], hx('3a3a3a'), 1)
+
+
+# ---------------- bàn cờ ----------------
+
+def hex_tile(base, accent, seed):
+    rnd = random.Random(seed)
+    w, h = 48, 56
+    cv = Canvas(w, h)
+    outer = hex_mask(w, h)
+    cv.flat(outer, dark(base, 0.55))
+    inner = hex_mask(w, h, 2)
+    cv.flat(inner, base)
+    hi, lo = light(base, 0.18), dark(base, 0.22)
+    for x, y in inner:
+        if (x - 1, y) not in inner or (x, y - 1) not in inner or (x - 1, y - 1) not in inner:
+            cv.put(x, y, hi)
+        elif (x + 1, y) not in inner or (x, y + 1) not in inner or (x + 1, y + 1) not in inner:
+            cv.put(x, y, lo)
+    core = hex_mask(w, h, 6)
+    for _ in range(26):
+        x, y = rnd.choice(sorted(core))
+        cv.put(x, y, mix(base, accent, rnd.uniform(0.25, 0.6)))
+    for _ in range(2):
+        x, y = rnd.choice(sorted(hex_mask(w, h, 10)))
+        for _ in range(rnd.randint(3, 6)):
+            cv.put(x, y, dark(base, 0.35))
+            x += rnd.choice((-1, 0, 1))
+            y += 1
+    return cv
+
+
+def hex_highlight():
+    cv = Canvas(48, 56)
+    cv.flat(hex_mask(48, 56) - hex_mask(48, 56, 2), E['white'])
+    return cv
+
+
+def bench_slot():
+    cv = Canvas(48, 48)
+    cv.flat(rrect(1, 1, 46, 46, 2), E['navy'])
+    for i, y in enumerate(range(2, 46, 11)):
+        c = hx('8a5a3c') if i % 2 == 0 else hx('7a4e34')
+        cv.flat(rect(2, y, 45, min(45, y + 9)), c)
+        cv.flat(rect(2, y, 45, y), light(c, 0.2))
+        cv.flat(rect(2, min(45, y + 10), 45, min(45, y + 10)), WOOD_DK)
+    for x, y in ((2, 2), (39, 2), (2, 39), (39, 39)):
+        cv.flat(rect(x, y, x + 6, y + 6) - rect(x + 2 if x < 20 else x, y + 2 if y < 20 else y, x + 4 if x > 20 else x + 6, y + 4 if y > 20 else y + 6), IRON)
+    return cv
+
+
+# ---------------- nền (PIL, 960x540) ----------------
+
+def _bands(d, w, h, stops):
+    for y in range(h):
+        t = y / (h - 1)
+        for i in range(len(stops) - 1):
+            if stops[i][0] <= t <= stops[i + 1][0]:
+                a, b = stops[i], stops[i + 1]
+                k = (t - a[0]) / (b[0] - a[0] + 1e-9)
+                k = round(k * 5) / 5  # dải màu bậc thang kiểu pixel, không gradient mượt
+                d.line([(0, y), (w, y)], fill=mix(a[1], b[1], k))
+                break
+
+
+def _tree(d, x, y, s, leaf=E['green_dkr'], trunk=WOOD_DK):
+    d.rectangle([x - 2 * s, y - 8 * s, x + 2 * s, y], fill=trunk)
+    for dx, dy, r in ((0, -18, 10), (-7, -12, 8), (7, -12, 8), (0, -26, 7)):
+        d.ellipse([x + (dx - r) * s, y + (dy - r) * s, x + (dx + r) * s, y + (dy + r) * s], fill=leaf, outline=E['navy'])
+    d.ellipse([x - 5 * s, y - 28 * s, x - 1 * s, y - 24 * s], fill=light(leaf, 0.2))
+
+
+def _torch(d, x, y):
+    d.rectangle([x - 2, y - 22, x + 2, y], fill=WOOD_DK, outline=E['navy'])
+    d.ellipse([x - 6, y - 34, x + 6, y - 20], fill=E['orange'])
+    d.ellipse([x - 3, y - 30, x + 3, y - 22], fill=E['yellow'])
+
+
+def _ruin(d, x, y, w, h):
+    d.rectangle([x, y - h, x + w, y], fill=hx('5d6178'), outline=E['navy'])
+    for yy in range(y - h + 8, y, 10):
+        d.line([(x + 1, yy), (x + w - 1, yy)], fill=hx('474a5e'))
+    d.rectangle([x, y - h, x + w, y - h + 3], fill=hx('7a7f96'))
+    for xx in range(x + 2, x + w - 3, 9):
+        d.rectangle([xx, y - h - 6, xx + 5, y - h], fill=hx('5d6178'), outline=E['navy'])
+
+
+def _banner(d, x, y, col):
+    d.line([(x, y), (x, y - 70)], fill=WOOD_DK, width=3)
+    d.polygon([(x + 2, y - 68), (x + 26, y - 68), (x + 26, y - 30), (x + 14, y - 38), (x + 2, y - 30)], fill=col, outline=E['navy'])
+    d.rectangle([x + 2, y - 68, x + 26, y - 64], fill=GOLD)
+
+
+# Toạ độ màn 960x540 (camera ở gốc, 48 px/đơn vị): bàn cờ x 223-583, y 53-403; hàng chờ x 187-619, y 403-451.
+BOARD_BOX = (196, 30, 610, 462)
+
+
+def _grass(img, rnd, box, base, shades):
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = box
+    d.rectangle(box, fill=base)
+    for _ in range((x1 - x0) * (y1 - y0) // 26):
+        x, y = rnd.randrange(x0, x1), rnd.randrange(y0, y1)
+        w = rnd.choice((1, 2, 2, 3))
+        d.rectangle([x, y, x + w, y], fill=rnd.choice(shades))
+    for _ in range((x1 - x0) * (y1 - y0) // 900):
+        x, y = rnd.randrange(x0, x1), rnd.randrange(y0, y1)
+        d.point([(x, y), (x - 1, y + 1), (x + 1, y + 1), (x, y - 1)], fill=shades[-1])
+
+
+def _stone_floor(d, rnd, box, base, mortar, rows=12):
+    x0, y0, x1, y1 = box
+    d.rectangle(box, fill=mortar)
+    y, r = y0 + 2, 0
+    while y < y1 - 2:
+        h = rows
+        x = x0 + 2 + (r % 2) * rows
+        if r % 2:
+            d.rectangle([x0 + 2, y, x - 2, min(y1 - 2, y + h - 2)], fill=mix(base, mortar, rnd.uniform(0, 0.25)))
+        while x < x1 - 2:
+            w = rnd.choice((18, 22, 26, 30))
+            c = mix(base, (255, 240, 210, 255), rnd.uniform(-0.05, 0.12)) if rnd.random() < 0.85 else mix(base, mortar, 0.3)
+            bx1, by1 = min(x1 - 2, x + w - 2), min(y1 - 2, y + h - 2)
+            d.rectangle([x, y, bx1, by1], fill=c)
+            d.line([(x, y), (bx1, y)], fill=light(c, 0.18))
+            d.line([(x, by1), (bx1, by1)], fill=dark(c, 0.2))
+            if rnd.random() < 0.12:
+                cx = rnd.randrange(x, max(x + 1, bx1))
+                d.line([(cx, y + 2), (cx + 2, by1 - 1)], fill=dark(c, 0.35))
+            x += w
+        y += h
+        r += 1
+
+
+def _pixel_tree(d, x, y, s=1, leaf=hx('2f6b3a')):
+    lo, hi = dark(leaf, 0.3), light(leaf, 0.25)
+    d.ellipse([x - 13 * s, y - 4 * s, x + 13 * s, y + 4 * s], fill=(10, 20, 15, 255))
+    d.rectangle([x - 3 * s, y - 14 * s, x + 2 * s, y], fill=WOOD_DK, outline=E['navy'])
+    d.ellipse([x - 15 * s, y - 40 * s, x + 15 * s, y - 8 * s], fill=E['navy'])
+    for dx, dy, r, c in ((0, -24, 14, lo), (-9, -18, 9, lo), (9, -18, 9, lo), (0, -27, 12, leaf), (-6, -31, 7, leaf), (5, -21, 8, leaf)):
+        d.ellipse([x + (dx - r) * s, y + (dy - r) * s, x + (dx + r) * s, y + (dy + r) * s], fill=c)
+    for dx, dy in ((-5, -33), (-2, -35), (3, -31), (-8, -27)):
+        d.rectangle([x + dx * s, y + dy * s, x + dx * s + 2 * s, y + dy * s + 1 * s], fill=hi)
+
+
+def _bush(d, x, y, c=hx('3a7a40')):
+    for dx, r in ((-6, 6), (5, 6), (0, 8)):
+        d.ellipse([x + dx - r, y - r - 4, x + dx + r, y + r - 4], fill=c, outline=E['navy'])
+    d.point([(x - 2, y - 10), (x + 4, y - 8)], fill=E['pink'])
+
+
+def _rock(d, x, y, r):
+    d.polygon([(x - r, y), (x - r + 2, y - r + 1), (x + r - 2, y - r), (x + r, y - 1), (x + r - 1, y + 2), (x - r + 1, y + 2)],
+              fill=hx('7a7f96'), outline=E['navy'])
+    d.line([(x - r + 3, y - r + 2), (x + r - 4, y - r + 1)], fill=hx('a8adc2'))
+
+
+def _crate(d, x, y):
+    d.rectangle([x, y - 16, x + 16, y], fill=WOOD, outline=E['navy'])
+    d.rectangle([x + 2, y - 14, x + 14, y - 2], outline=WOOD_DK)
+    d.line([(x + 2, y - 14), (x + 14, y - 2)], fill=WOOD_DK)
+
+
+def _barrel(d, x, y):
+    d.ellipse([x, y - 20, x + 14, y], fill=hx('8a5a3a'), outline=E['navy'])
+    d.line([(x + 1, y - 14), (x + 13, y - 14)], fill=IRON)
+    d.line([(x + 1, y - 6), (x + 13, y - 6)], fill=IRON)
+    d.ellipse([x + 2, y - 21, x + 12, y - 16], fill=hx('a0704a'), outline=E['navy'])
+
+
+def _pillar_torch(d, x, y):
+    d.rectangle([x - 6, y - 30, x + 6, y], fill=hx('6b6f86'), outline=E['navy'])
+    d.rectangle([x - 8, y - 34, x + 8, y - 30], fill=hx('8a8fa6'), outline=E['navy'])
+    d.line([(x - 5, y - 20), (x + 5, y - 20)], fill=hx('4f536a'))
+    d.polygon([(x - 5, y - 35), (x, y - 50), (x + 5, y - 35)], fill=E['orange'])
+    d.polygon([(x - 2, y - 35), (x, y - 44), (x + 2, y - 35)], fill=E['yellow'])
+
+
+def arena_bg():
+    w, h = 960, 540
+    rnd = random.Random(3)
+    img = Image.new('RGBA', (w, h))
+    _grass(img, rnd, (0, 0, w - 1, h - 1), hx('2e5a34'), [hx('346a3a'), hx('285030'), hx('3d7843'), hx('4f8a4a')])
+    d = ImageDraw.Draw(img)
+    dirt = hx('7a5a3e')
+    d.polygon([(610, 250), (960, 205), (960, 270), (610, 300)], fill=dirt)
+    d.polygon([(380, 462), (430, 462), (470, 540), (330, 540)], fill=dirt)
+    for _ in range(4000):
+        x, y = rnd.randrange(w), rnd.randrange(h)
+        if img.getpixel((x, y)) == dirt:
+            d.point((x, y), fill=hx('8f6c4a') if rnd.random() < .5 else hx('664a32'))
+    d.ellipse([20, 20, 170, 110], fill=hx('2a4e6a'), outline=E['navy'])
+    d.ellipse([34, 30, 156, 98], fill=hx('3a6a8a'))
+    for x, y in ((60, 50), (110, 70), (90, 40)):
+        d.line([(x, y), (x + 10, y)], fill=hx('8ac0d8'))
+    x0, y0, x1, y1 = BOARD_BOX
+    d.rectangle([x0 + 6, y0 + 10, x1 + 8, y1 + 10], fill=(12, 24, 16, 255))
+    d.rectangle([x0 - 4, y0 - 4, x1 + 4, y1 + 4], fill=E['navy'])
+    _stone_floor(d, rnd, (x0 - 3, y0 - 3, x1 + 3, y1 + 3), hx('8a8478'), hx('4a463e'), rows=14)
+    _stone_floor(d, rnd, (x0 + 10, y0 + 10, x1 - 10, y1 - 10), hx('5a5a66'), hx('2e2e38'), rows=12)
+    d.rectangle([x0 + 9, y0 + 9, x1 - 9, y1 - 9], outline=E['navy'])
+    mid = int((5.625 - (-2.2 + 3.5 * 0.875)) * 48)
+    d.rectangle([x0 + 10, mid - 2, x1 - 10, mid + 1], fill=hx('c9a25a'))
+    d.line([(x0 + 10, mid - 2), (x1 - 10, mid - 2)], fill=hx('f0d08a'))
+    d.rectangle([x0 + 150, y1 + 4, x1 - 150, y1 + 14], fill=hx('8a8478'), outline=E['navy'])
+    for x, y in ((x0 - 2, y0 + 30), (x1 + 2, y0 + 30), (x0 - 2, y1), (x1 + 2, y1)):
+        _pillar_torch(d, x, y)
+    for x, y, s in ((700, 120, 2), (760, 470, 2), (640, 520, 1), (150, 520, 2), (60, 300, 2), (920, 150, 1)):
+        _pixel_tree(d, x, y, s, leaf=rnd.choice((hx('2f6b3a'), hx('3a7a3a'), hx('2a5e44'))))
+    for x, y in ((660, 360), (730, 320), (120, 180), (170, 430), (780, 400)):
+        _bush(d, x, y)
+    for x, y in ((640, 180), (690, 410), (95, 395), (160, 150), (770, 230), (40, 470)):
+        _rock(d, x, y, rnd.randint(4, 8))
+    _crate(d, 640, 445)
+    _crate(d, 656, 430)
+    _barrel(d, 676, 446)
+    for x, col in ((640, E['blue_dk']), (720, E['red_dk'])):
+        _banner(d, x, 300, col)
+    for _ in range(60):
+        x, y = rnd.randrange(w), rnd.randrange(h)
+        if x0 - 10 < x < x1 + 10 and y0 - 10 < y < y1 + 20:
+            continue
+        d.point((x, y), fill=rnd.choice((E['yellow'], E['white'], E['pink'])))
+    vign = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    vd = ImageDraw.Draw(vign)
+    for i in range(6):
+        vd.rectangle([i * 6, i * 6, w - 1 - i * 6, h - 1 - i * 6], outline=(8, 10, 20, 22 * (6 - i)), width=6)
+    img.alpha_composite(vign)
+    return img
+
+
+def menu_bg():
+    w, h = 960, 540
+    img = Image.new('RGBA', (w, h))
+    d = ImageDraw.Draw(img)
+    _bands(d, w, h, [(0, hx('241838')), (0.3, hx('5a2a52')), (0.5, hx('c45a4a')), (0.58, hx('f0a050')), (1, hx('f0a050'))])
+    rnd = random.Random(9)
+    for _ in range(70):
+        x, y = rnd.randrange(w), rnd.randrange(int(h * 0.3))
+        d.point((x, y), fill=E['white'] if rnd.random() < 0.4 else hx('c0b0e0'))
+    d.ellipse([700, 190, 780, 270], fill=hx('ffd27a'))
+    # núi xa
+    pts = [(0, 330)] + [(x, 300 - 60 * abs(math.sin(x / 120.0)) - 20 * abs(math.sin(x / 37.0))) for x in range(0, w + 1, 12)] + [(w, 330)]
+    d.polygon(pts + [(w, h), (0, h)], fill=hx('5a3a62'))
+    pts = [(x, 345 - 30 * abs(math.sin(x / 90.0 + 1))) for x in range(0, w + 1, 10)]
+    d.polygon(pts + [(w, h), (0, h)], fill=hx('3e2e55'))
+    # đồi + lâu đài phải
+    d.ellipse([560, 300, 1060, 520], fill=hx('2c4a3c'))
+    cx, cy = 790, 300
+    col, edge = hx('4a4d6a'), E['navy']
+    d.rectangle([cx - 60, cy - 40, cx + 60, cy + 20], fill=col, outline=edge)
+    for tx, th in ((-70, 90), (-20, 120), (40, 100), (75, 80)):
+        d.rectangle([cx + tx, cy - th + 20, cx + tx + 22, cy + 20], fill=col, outline=edge)
+        d.polygon([(cx + tx - 3, cy - th + 20), (cx + tx + 11, cy - th - 8), (cx + tx + 25, cy - th + 20)], fill=E['blue_dk'], outline=edge)
+        for wy in range(cy - th + 34, cy + 10, 18):
+            d.rectangle([cx + tx + 8, wy, cx + tx + 13, wy + 6], fill=E['yellow'])
+    # cỏ trước + đường đất
+    d.rectangle([0, 400, w, h], fill=hx('2f5a3a'))
+    d.polygon([(560, 400), (640, 400), (520, h), (300, h)], fill=hx('8a6a48'))
+    for _ in range(900):
+        x, y = rnd.randrange(w), rnd.randrange(400, h)
+        d.point((x, y), fill=hx('3f7a48') if rnd.random() < 0.6 else hx('244a30'))
+    for i, c in enumerate((E['blue_dk'], E['green_dk'], E['purple'], E['rust'], WOOD, E['grey_dk'])):
+        _banner(d, 470 + i * 70, 420 + (i % 2) * 6, c)
+    # ô lục giác đá ở tiền cảnh phải
+    for k, (x, y) in enumerate(((560, 500), (640, 520), (720, 495), (820, 515), (900, 490))):
+        tile = hex_tile(hx('9a8f7a'), hx('6b624f'), k).image().resize((72, 84), Image.NEAREST)
+        tile = tile.resize((72, 42), Image.NEAREST)
+        img.alpha_composite(tile, (x - 36, y - 21))
+    for x, y, s in ((940, 420, 2), (20, 430, 1)):
+        _tree(d, x, y, s)
+    return img
+
+
+# ---------------- avatar 32x32 ----------------
+
+AVATARS = {
+    'knight': (dict(H=44, hat='helm_open', plume=GOLD, top=E['blue_dk'], hair=None), E['blue']),
+    'elf': (dict(H=60, head='elf', hair=E['yellow'], hat='circlet', top=E['green_dk']), E['green_dk']),
+    'necro': (dict(H=60, hat='hood', hoodc=E['purple'], shadowface=True, eye=GHOST, top=E['purple']), E['purple']),
+    'dragon': (dict(H=60, skin=E['red'], head='dragon', ears='horns', hornc=GOLD, muzzle=E['tan'], top=E['red_dk']), E['rust']),
+    'beast': (dict(H=60, skin=E['orange'], head='beast', muzzle=E['white'], paint=E['white'], top=LEATHER), E['orange_dk']),
+    'dwarf': (dict(H=60, head='dwarf', headw=2, beard=E['white'], beardlen=6, hat='crown', crownc=IRON, top=IRON, hair=E['white']), E['grey_dk']),
+    'witch': (dict(H=60, hat='wizard', hatc=E['pink_dk'], hair=E['purple'], top=E['pink_dk'], blush=True), E['pink']),
+    'captain': (dict(H=60, hat='cap', capc=WOOD_DK, feather=GOLD, hair=E['navy'], beard=E['brown_dk'], beardlen=2, top=LEATHER), hx('8a6a30')),
+}
+
+
+def avatar(key):
+    spec, bg = AVATARS[key]
+    spec = dict(spec, H=44)
+    big = humanoid_canvas(spec)
+    hw = round(44 * 0.40) + 1 + spec.get('headw', 0)
+    head_cx = 21 - hw // 2 + 1 + hw / 2
+    top = 76 - 44 + 1
+    ox, oy = int(round(head_cx - 16)), top - 7
+    cv = frame(32, 32, [E['navy'], GOLD], bg, 3)
+    inner = rrect(2, 2, 29, 29, 1)
+    for (x, y), c in big.p.items():
+        q = (x - ox, y - oy)
+        if q in inner:
+            cv.p[q] = c
+    return cv
+
+
+def humanoid_canvas(spec):
+    """Vẽ chân dung lớn trên canvas 80x80 (đẩy nhân vật xuống để chỉ lấy đầu + vai)."""
+    from . import characters
+    orig = characters.Canvas
+
+    class Big(orig):
+        def __init__(self, w, h):
+            super().__init__(80, 80)
+    characters.Canvas = Big
+    try:
+        s = dict(spec)
+        s['float'] = -30
+        cv = humanoid(s, False)
+    finally:
+        characters.Canvas = orig
+    return cv
