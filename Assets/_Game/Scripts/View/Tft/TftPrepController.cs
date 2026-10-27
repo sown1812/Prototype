@@ -134,6 +134,31 @@ namespace Game.View.Tft
             }
         }
 
+        private void LateUpdate() => FitCameraToHud();
+
+        /// <summary>
+        /// Dời camera theo trục dọc để đáy hàng ghế dự bị nằm ngay trên mép thanh shop.
+        /// Pixel Perfect Camera đổi zoom theo độ phân giải còn CanvasScaler co HUD theo kiểu khác,
+        /// nên vị trí bàn cờ cố định trong world sẽ bị HUD che ở nhiều kích thước màn hình.
+        /// </summary>
+        private void FitCameraToHud()
+        {
+            Camera cam = Camera.main;
+            if (cam == null || !cam.orthographic || _shopBar == null || _layout == null) return;
+            Canvas canvas = _shopBar.GetComponentInParent<Canvas>();
+            if (canvas == null) return;
+            canvas = canvas.rootCanvas;
+            var corners = new Vector3[4];
+            _shopBar.GetWorldCorners(corners);
+            // Toạ độ local của canvas gốc tính từ tâm màn hình, không phụ thuộc vị trí camera.
+            float shopTop = canvas.transform.InverseTransformPoint(corners[1]).y * canvas.scaleFactor + cam.pixelHeight * 0.5f;
+            float unitsPerPixel = cam.orthographicSize * 2f / cam.pixelHeight;
+            float benchBottom = _layout.BenchToWorld(0).y - 0.5f - 0.04f;
+            Vector3 position = cam.transform.position;
+            position.y = benchBottom - (shopTop - cam.pixelHeight * 0.5f) * unitsPerPixel;
+            cam.transform.position = position;
+        }
+
         public void SetDatabase(TftDatabase value) => database = value;
         public TftDatabase Database => database;
 
@@ -183,7 +208,7 @@ namespace Game.View.Tft
         {
             while(delay>0){delay-=Time.unscaledDeltaTime;yield return null;}
             var orb=Ui.Ellipse("LootOrb",_hud,new Color(.35f,.9f,1f,.95f));orb.rectTransform.sizeDelta=new Vector2(34,34);
-            Vector2 start=new Vector2(0,80),end=_itemBench.anchoredPosition;float elapsed=0;
+            Vector2 start=new Vector2(0,80),end=_hud.InverseTransformPoint(_itemBench.TransformPoint(_itemBench.rect.center));float elapsed=0;
             while(elapsed<.55f&&orb!=null){elapsed+=Time.unscaledDeltaTime;float t=Mathf.Clamp01(elapsed/.55f);orb.rectTransform.anchoredPosition=Vector2.Lerp(start,end,t)+Vector2.up*Mathf.Sin(t*Mathf.PI)*120;yield return null;}
             if(orb!=null)Destroy(orb.gameObject); Feel.AbilityShop(_hud,end);
         }
@@ -242,7 +267,7 @@ namespace Game.View.Tft
             _boardLimit = Ui.Text("BoardLimit", _hud, "", 26, Color.white);
             _boardLimit.rectTransform.Place(0.5f, 1f, new Vector2(-150, -58), new Vector2(240, 42));
             _toast = Ui.Text("Toast", _hud, "", 24, Ui.Bad);
-            _toast.rectTransform.Place(0.5f, 0f, new Vector2(-120, 234), new Vector2(720, 42));
+            _toast.rectTransform.Place(0.5f, 0f, new Vector2(-120, 336), new Vector2(720, 42));
             _dragHint = Ui.Text("DragHint", _hud, "", 20, Ui.Bad, TextAnchor.MiddleLeft);
             _dragHint.rectTransform.sizeDelta = new Vector2(340, 40);
             _dragHint.gameObject.SetActive(false);
@@ -251,7 +276,8 @@ namespace Game.View.Tft
             _traitPanel.Place(0f, 0.5f, new Vector2(18, 20), new Vector2(250, 620));
             PixelUi.Panel("Background", _traitPanel).rectTransform.Stretch();
             _itemBench = Ui.Rect("ItemBench", _hud);
-            _itemBench.Place(0.5f, 0f, new Vector2(-120, 240), new Vector2(620, 58));
+            // Lưới 2×5 bên phải hàng ghế dự bị; dải ngang cũ nằm đè lên hàng ghế.
+            _itemBench.Place(0.5f, 0f, new Vector2(392, 240), new Vector2(126, 308));
             PixelUi.Panel("Background", _itemBench).rectTransform.Stretch();
 
             _rerollButton = MakeAction("Reroll", Localization.Get("tft.reroll") + " · 2", new Vector2(-650, 0), "icon_reroll", () => { if (!_readOnly) Execute(new TftSavedCommand("reroll"), _shop.Reroll); });
@@ -269,9 +295,10 @@ namespace Game.View.Tft
 
         private void CreateItemSlot(int slot)
         {
-            PixelUi.Slot("SlotFrame_" + slot, _itemBench).rectTransform.Place(0f, 0.5f, new Vector2(8 + slot * 60, 0), new Vector2(52, 52));
+            var frame = new Vector2(8 + slot % 2 * 58, -8 - slot / 2 * 60);
+            PixelUi.Slot("SlotFrame_" + slot, _itemBench).rectTransform.Place(0f, 1f, frame, new Vector2(52, 52));
             var image = Ui.Image("Item_" + slot, _itemBench, new Color(1, 1, 1, 0.1f));
-            image.rectTransform.Place(0f, 0.5f, new Vector2(12 + slot * 60, 0), new Vector2(44, 44));
+            image.rectTransform.Place(0f, 1f, frame + new Vector2(4, -4), new Vector2(44, 44));
             image.preserveAspect = true;
             var drag = image.gameObject.AddComponent<TftItemDragSource>();
             drag.Slot = slot;
@@ -421,7 +448,8 @@ namespace Game.View.Tft
         {
             ItemDef item = slot >= 0 && slot < _player.ItemBench.Length ? _player.ItemBench[slot] : null;
             if (item == null) { _bubble.Hide(); return; }
-            _bubbleAnchor.anchoredPosition = _itemBench.anchoredPosition + new Vector2((slot - 4.5f) * 60, 15);
+            var slotRect = (RectTransform)_itemBench.Find("Item_" + slot);
+            _bubbleAnchor.position = slotRect.TransformPoint(slotRect.rect.center);
             string recipe = item.IsComponent ? "" : $"\n{Localization.Get("item."+item.RecipeA)} + {Localization.Get("item."+item.RecipeB)}";
             _bubble.Show(_bubbleAnchor, Localization.Get("item." + item.Id), Localization.Get(item.IsComponent ? "tft.component" : "tft.combined_item"),
                 Localization.Get("item." + item.Id + ".description") + recipe);

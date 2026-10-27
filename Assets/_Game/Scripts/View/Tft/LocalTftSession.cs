@@ -30,6 +30,7 @@ namespace Game.View.Tft
             _prep = GetComponent<TftPrepController>(); _combat = GetComponent<CombatPlayer>(); _board = GetComponent<TftBoardView>();
             _rlModelHash = TftOfflineSave.PolicyHash(rlPolicyJson != null ? rlPolicyJson.text : null);
             _prep.SetVisible(false); _board.SetVisible(false); _prep.CommandSucceeded += SaveCommand;
+            PixelUi.ApplySkin();
             Canvas canvas = FindFirstObjectByType<Canvas>(); if (canvas == null) return;
             Transform safe = canvas.transform.Find("TftSafeArea");
             if (safe == null) { var area = SafeArea.Create(canvas.transform); area.name = "TftSafeArea"; safe = area; }
@@ -38,6 +39,8 @@ namespace Game.View.Tft
             _hud = gameObject.AddComponent<TftMatchHud>(); _hud.Build(safe, BeginCombat, ViewPlayer, () => ViewPlayer(0), StartMatch, BackToMenu, Pause);
             _pause = gameObject.AddComponent<TftPauseScreen>(); _pause.Build(safe, Resume, LeaveToMenu);
         }
+
+        private void OnDestroy() => Ui.ClearSkin();
 
         private void Start() { if (_screen == ScreenState.Menu) { _prep.SetVisible(false); _board.SetVisible(false); _hud?.SetMode(false,false,false); _menu?.SetVisible(true); } }
 

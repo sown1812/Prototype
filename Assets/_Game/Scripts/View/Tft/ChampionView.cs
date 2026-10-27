@@ -64,14 +64,15 @@ namespace Game.View.Tft
         public void MoveTo(Vector3 destination, bool animate)
         {
             StopCoroutine(nameof(SlideTo));
-            if (animate) StartCoroutine(SlideTo(destination));
+            // View có thể đang ẩn (vd lúc giao tranh) – coroutine không chạy được trên object inactive.
+            if (animate && isActiveAndEnabled) StartCoroutine(SlideTo(destination));
             else transform.position = destination;
         }
 
         public void PlayStarUp()
         {
             StopAllCoroutines();
-            StartCoroutine(StarPulse());
+            if (isActiveAndEnabled) StartCoroutine(StarPulse());
         }
 
         private void Build()

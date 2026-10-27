@@ -16,6 +16,12 @@ namespace Game.View.Tft
         {
             _resume = resume; _quit = quit;
             _root = Ui.Rect("TftPause", parent); _root.Stretch();
+            if (parent.GetComponentInParent<Canvas>() != null)
+            {
+                // Canvas chính có sortingOrder 0 nên sprite tướng (order 9–13) vẽ đè lên; bảng tạm dừng phải nằm trên tất cả.
+                var overlay = _root.gameObject.AddComponent<Canvas>(); overlay.overrideSorting = true; overlay.sortingOrder = 100;
+                _root.gameObject.AddComponent<GraphicRaycaster>();
+            }
             Ui.Image("Scrim", _root, new Color(0,0,0,.8f)).rectTransform.Stretch();
             _panel = PixelUi.FramedPanel("PausePanel", _root).rectTransform;
             var layout = _panel.gameObject.AddComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(40,40,34,34); layout.spacing = 16; layout.childControlHeight = true; layout.childForceExpandHeight = false;

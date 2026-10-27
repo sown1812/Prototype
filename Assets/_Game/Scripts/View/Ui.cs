@@ -91,8 +91,36 @@ namespace Game.View
             text.fontStyle = _boldFont != null ? FontStyle.Normal : FontStyle.Bold;
         }
 
+        private static Sprite _skinSurface, _skinButton, _skinFrame;
+        private static float _skinScale = 1f;
+
+        /// <summary>
+        /// Skin pixel (màn TFT): Surface/Button/ParchmentPanel dùng sprite 9-slice trung tính (tô màu bằng Image.color)
+        /// thay hình bo góc mượt. Truyền null để trả về kiểu cũ.
+        /// </summary>
+        public static void SetSkin(Sprite surface, Sprite button, Sprite frame, float pixelScale)
+        {
+            _skinSurface = surface;
+            _skinButton = button;
+            _skinFrame = frame;
+            _skinScale = Mathf.Max(1f, pixelScale);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        public static void ClearSkin() => SetSkin(null, null, null, 1f);
+
+        private static Image SkinImage(string name, Transform parent, Color color, Sprite sprite)
+        {
+            var image = Image(name, parent, color, sprite);
+            image.type = UnityEngine.UI.Image.Type.Sliced;
+            image.preserveAspect = false;
+            image.pixelsPerUnitMultiplier = 1f / _skinScale;
+            return image;
+        }
+
         public static Image Surface(string name, Transform parent, Color color)
         {
+            if (_skinSurface != null) return SkinImage(name, parent, color, _skinSurface);
             if (_rounded == null)
             {
                 const int size = 64;
@@ -126,6 +154,15 @@ namespace Game.View
         public static Image ParchmentPanel(string name, Transform parent)
         {
             var panel = Surface(name, parent, Paper);
+            if (_skinFrame != null)
+            {
+                var pixelFrame = SkinImage("WoodFrame", panel.transform, Color.white, _skinFrame);
+                pixelFrame.raycastTarget = false;
+                pixelFrame.rectTransform.Stretch();
+                pixelFrame.rectTransform.offsetMin = new Vector2(-12, -12);
+                pixelFrame.rectTransform.offsetMax = new Vector2(12, 12);
+                return panel;
+            }
             if (_ring == null)
             {
                 const int size = 64;
@@ -277,7 +314,9 @@ namespace Game.View
 
         public static Button Button(string name, Transform parent, string label, Color color, Action onClick, Sprite sprite = null)
         {
-            var img = sprite != null ? Image(name, parent, color, sprite) : Surface(name, parent, color);
+            bool pixel = sprite == null && _skinButton != null;
+            var img = pixel ? SkinImage(name, parent, color, _skinButton)
+                : sprite != null ? Image(name, parent, color, sprite) : Surface(name, parent, color);
             // Scale the source borders to fit short controls without stretching the artwork.
             if (sprite != null && sprite.border.sqrMagnitude > 0) img.pixelsPerUnitMultiplier = 4f;
             img.preserveAspect = false;
@@ -295,6 +334,12 @@ namespace Game.View
             t.resizeTextMinSize = 22;
             t.resizeTextMaxSize = 28;
             Emphasize(t);
+            if (pixel)
+            {
+                var hard = t.gameObject.AddComponent<Shadow>();
+                hard.effectColor = new Color(0.07f, 0.05f, 0.12f, 0.85f);
+                hard.effectDistance = new Vector2(2, -2);
+            }
             var colors = btn.colors;
             colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f);
             colors.pressedColor = new Color(0.76f, 0.76f, 0.76f);

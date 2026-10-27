@@ -51,8 +51,16 @@ namespace Game.View.Tft
             Cache.Clear();
         }
 
+        private static Sprite Real(Func<Game.Data.TftDatabase, Sprite> pick)
+        {
+            Game.Data.TftDatabase db = TftArt.Database;
+            return db != null ? pick(db) : null;
+        }
+
         public static Sprite Champion(ChampionDef def)
         {
+            Sprite real = def != null ? Real(db => db.ChampionSprite(def.Id)) : null;
+            if (real != null) return real;
             if (def == null) return Solid("champion.unknown", 48, 48, Color.gray, true, "??");
             string key = "champion." + def.Id + "." + Localization.Language;
             if (Cache.TryGetValue(key, out Sprite cached)) return cached;
@@ -71,6 +79,8 @@ namespace Game.View.Tft
         public static Sprite Creep(CreepDef def)
         {
             string id = def?.Id ?? "creep";
+            Sprite real = Real(db => db.CreepSprite(id));
+            if (real != null) return real;
             string key = "creep." + id + "." + Localization.Language;
             if (Cache.TryGetValue(key, out Sprite cached)) return cached;
             int size = id.Contains("golem") ? 56 : 48;
@@ -84,6 +94,8 @@ namespace Game.View.Tft
         public static Sprite Item(ItemDef item)
         {
             if (item == null) return Solid("item.empty", 24, 24, new Color(0, 0, 0, 0), false, "");
+            Sprite real = Real(db => db.ItemIcon(item.Id));
+            if (real != null) return real;
             string key = "item." + item.Id;
             if (Cache.TryGetValue(key, out Sprite cached)) return cached;
             Color a = ItemColor(string.IsNullOrEmpty(item.RecipeA) ? item.Id : item.RecipeA);
@@ -99,6 +111,8 @@ namespace Game.View.Tft
         public static Sprite Trait(TraitDef trait, int activeTier = 0)
         {
             string id = trait?.Id ?? "trait";
+            Sprite real = Real(db => db.TraitIcon(id));
+            if (real != null) return real;
             string key = "trait." + id + "." + activeTier + "." + Localization.Language;
             if (Cache.TryGetValue(key, out Sprite cached)) return cached;
             Color medal = activeTier >= 3 ? new Color(1f, 0.76f, 0.12f) : activeTier == 2 ? new Color(0.75f, 0.82f, 0.9f) :
