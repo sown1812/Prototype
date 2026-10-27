@@ -7,38 +7,122 @@ namespace Game.View.Tft
     /// <summary>Small uGUI factory for the TFT pixel skin, with readable flat-color fallbacks.</summary>
     public static class PixelUi
     {
+        /// <summary>Một pixel art = 2 đơn vị canvas (canvas 1920×1080 = thế giới 960×540 ×2).</summary>
+        public const float Scale = 2f;
+
         public static readonly Color[] CostColors =
         {
             Color.clear,
             Parse("#8b9bb4"), Parse("#63c74d"), Parse("#0099db"), Parse("#b55088"), Parse("#feae34")
         };
 
-        public static Image Panel(string name, Transform parent, Sprite uiPanel = null)
-            => Sliced(name, parent, uiPanel, new Color(0.11f, 0.16f, 0.24f, 0.96f));
+        public static readonly Color Ink = Parse("#e8edf3");
+        public static readonly Color MutedInk = Parse("#9aa9bd");
+        public static readonly Color Navy = Parse("#111827");
+        public static readonly Color NavyRaised = Parse("#1b2940");
+        public static readonly Color Gold = Parse("#d8a938");
+        public static readonly Color GoldBright = Parse("#ffe08a");
+        public static readonly Color Cyan = Parse("#38b8c7");
 
-        public static Button Button(string name, Transform parent, string label, Action onClick, Sprite uiButton = null)
+        /// <summary>Bật skin pixel cho mọi Ui.Surface/Ui.Button/Ui.ParchmentPanel của các màn TFT.</summary>
+        public static void ApplySkin() => Ui.SetSkin(TftArt.Ui("ui_surface"), TftArt.Ui("ui_button_plain"), TftArt.Ui("ui_frame"), Scale);
+
+        public static Image Panel(string name, Transform parent, Sprite uiPanel = null)
+            => Sliced(name, parent, uiPanel != null ? uiPanel : TftArt.Ui("ui_panel"), new Color(0.11f, 0.16f, 0.24f, 0.96f));
+
+        /// <summary>Dark TFT window with a separate gold pixel rim and inset body.</summary>
+        public static Image FramedPanel(string name, Transform parent)
         {
-            var image = Sliced(name, parent, uiButton, new Color(0.36f, 0.23f, 0.12f, 1f));
+            var frame = Sliced(name, parent, TftArt.Ui("ui_frame"), Gold);
+            var body = Sliced("Body", frame.transform, TftArt.Ui("ui_panel"), Navy);
+            body.raycastTarget = false; body.rectTransform.Stretch();
+            body.rectTransform.offsetMin = new Vector2(10,10); body.rectTransform.offsetMax = new Vector2(-10,-10);
+            return frame;
+        }
+
+        public static Text Header(string name, Transform parent, string label, int size = 28)
+        {
+            var bar = Sliced(name, parent, TftArt.Ui("ui_bar"), NavyRaised);
+            var shine=Ui.Image("GoldLine",bar.transform,Gold); shine.raycastTarget=false;
+            shine.rectTransform.anchorMin=new Vector2(0,0);shine.rectTransform.anchorMax=new Vector2(1,0);shine.rectTransform.offsetMin=new Vector2(8,2);shine.rectTransform.offsetMax=new Vector2(-8,5);
+            var text=Ui.Text("Label",bar.transform,label,size,Ink);text.rectTransform.Stretch();text.rectTransform.offsetMin=new Vector2(16,5);text.rectTransform.offsetMax=new Vector2(-16,-7);Ui.Emphasize(text);PixelShadow(text);
+            return text;
+        }
+
+        public static Image Divider(string name, Transform parent, Color? color = null)
+        {
+            var line=Ui.Image(name,parent,color ?? new Color(Gold.r,Gold.g,Gold.b,.55f));line.raycastTarget=false;return line;
+        }
+
+        public static void StyleButton(Button button, bool primary = false)
+        {
+            if(button==null)return; var image=button.targetGraphic as Image;if(image!=null)image.color=primary?new Color(.12f,.48f,.53f,1f):NavyRaised;
+            var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=primary?GoldBright:new Color(1.18f,1.18f,1.18f);colors.pressedColor=new Color(.68f,.76f,.8f);colors.selectedColor=GoldBright;colors.disabledColor=new Color(.35f,.38f,.43f,.62f);colors.fadeDuration=.04f;button.colors=colors;
+        }
+
+        public static Button Button(string name, Transform parent, string label, Action onClick, Sprite uiButton = null, Sprite icon = null)
+        {
+            var image = Sliced(name, parent, uiButton != null ? uiButton : TftArt.Ui("ui_button"), new Color(0.36f, 0.23f, 0.12f, 1f));
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             if (onClick != null) button.onClick.AddListener(() => onClick());
+            StyleButton(button);
             var text = Ui.Text("Label", image.transform, label, 26, Color.white);
             text.rectTransform.Stretch();
-            text.rectTransform.offsetMin = new Vector2(12, 5);
+            text.rectTransform.offsetMin = new Vector2(icon != null ? 52 : 12, 5);
             text.rectTransform.offsetMax = new Vector2(-12, -5);
+            text.resizeTextForBestFit = true;
+            text.resizeTextMinSize = 16;
+            text.resizeTextMaxSize = 26;
             Ui.Emphasize(text);
+            PixelShadow(text);
+            if (icon != null)
+            {
+                var iconImage = Icon("Icon", image.transform, icon);
+                iconImage.rectTransform.Place(0f, 0.5f, new Vector2(10, 2), new Vector2(40, 40));
+            }
             return button;
         }
 
+        /// <summary>Khung thẻ cửa hàng: viền kim loại tô theo giá (Image.color), nền tối bên trong.</summary>
         public static Image CardFrame(string name, Transform parent, int cost, Sprite uiCardFrame = null)
-            => Sliced(name, parent, uiCardFrame, CostColor(cost));
+        {
+            Sprite sprite = uiCardFrame != null ? uiCardFrame : TftArt.Ui("ui_card_frame");
+            var frame = Sliced(name, parent, sprite, CostColor(cost));
+            if (sprite != null)
+            {
+                var back = Ui.Image("Back", frame.transform, new Color(0.09f, 0.10f, 0.17f, 0.97f));
+                back.raycastTarget = false;
+                back.rectTransform.Stretch();
+                back.rectTransform.offsetMin = new Vector2(8, 8);
+                back.rectTransform.offsetMax = new Vector2(-8, -8);
+            }
+            return frame;
+        }
+
+        /// <summary>Ô chứa trang bị lõm viền đồng (null sprite → ô mờ phẳng).</summary>
+        public static Image Slot(string name, Transform parent)
+        {
+            var image = Sliced(name, parent, TftArt.Ui("ui_item_slot"), new Color(1f, 1f, 1f, 0.1f));
+            image.raycastTarget = false;
+            return image;
+        }
 
         public static Image Icon(string name, Transform parent, Sprite sprite)
         {
             var image = Ui.Image(name, parent, sprite != null ? Color.white : new Color(1f, 1f, 1f, 0.18f), sprite);
             image.rectTransform.sizeDelta = new Vector2(24, 24);
             image.preserveAspect = true;
+            image.raycastTarget = false;
             return image;
+        }
+
+        /// <summary>Bóng chữ đổ cứng 2 px kiểu game pixel, đọc được trên khung gỗ/đá.</summary>
+        public static void PixelShadow(Text text)
+        {
+            var shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.07f, 0.05f, 0.12f, 0.9f);
+            shadow.effectDistance = new Vector2(2, -2);
         }
 
         public static Color CostColor(int cost) => CostColors[Mathf.Clamp(cost, 1, 5)];
@@ -47,6 +131,7 @@ namespace Game.View.Tft
         {
             var image = Ui.Image(name, parent, sprite != null ? Color.white : fallback, sprite);
             image.type = sprite != null ? Image.Type.Sliced : Image.Type.Simple;
+            image.pixelsPerUnitMultiplier = 1f / Scale;
             image.preserveAspect = false;
             return image;
         }
