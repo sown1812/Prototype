@@ -23,13 +23,13 @@ PREVIEW = os.path.join(ROOT, 'ArtRaw', '_generated_preview.png')
 DENSITY = 2
 
 
-def save(group, name, img):
+def save(group, name, img, density=None):
     folder = os.path.join(OUT, group)
     os.makedirs(folder, exist_ok=True)
     features = getattr(img, 'features', None)
     if hasattr(img, 'image'):
         img = img.image()
-    img = detail.render(img, group, name, DENSITY, features)
+    img = detail.render(img, group, name, DENSITY if density is None else density, features)
     img.save(os.path.join(folder, name + '.png'))
     return img
 
@@ -68,12 +68,13 @@ def gen_ui():
 
 def gen_board():
     out = [
-        save('board', 'hex_tile', ui.hex_tile(ui.hx('8f8a74'), ui.hx('6e8a50'), 1)),
-        save('board', 'hex_tile_dark', ui.hex_tile(ui.hx('4f5a7a'), ui.hx('3a4466'), 2)),
+        save('board', 'hex_tile', ui.hex_tile(ui.hx('f0dca8'), ui.hx('fff2c8'), ui.hx('2a2030'), 78)),
+        save('board', 'hex_tile_dark', ui.hex_tile(ui.hx('98b0e0'), ui.hx('c8d8ff'), ui.hx('1a1a30'), 70)),
         save('board', 'hex_highlight', ui.hex_highlight()),
         save('board', 'bench_slot', ui.bench_slot()),
     ]
-    save('board', 'arena_bg', ui.arena_bg())
+    # Nền 1200x720 neo gốc thế giới: giữ mật độ 1 cho vừa giới hạn texture 2048 và nhẹ bộ nhớ.
+    save('board', 'arena_bg', ui.arena_bg(), density=1)
     save('board', 'menu_bg', ui.menu_bg())
     return out
 

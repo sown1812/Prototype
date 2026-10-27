@@ -127,49 +127,45 @@ def ui_bar():
 
 # ---------------- bàn cờ ----------------
 
-def hex_tile(base, accent, seed):
-    rnd = random.Random(seed)
-    w, h = 48, 56
+TILE_GAP = 3  # px art mỗi phía: các ô tách rời, giữa hai ô kề nhau lộ khe sàn ~6 px
+
+
+def hex_tile(fill, rim_hi, rim_lo, alpha=64):
+    """Ô rời kiểu auto-battler: lòng bán trong suốt, viền sáng trên-trái/tối dưới-phải, bóng 1 px phía dưới."""
+    w, h, g = 48, 56, TILE_GAP
     cv = Canvas(w, h)
-    outer = hex_mask(w, h)
-    cv.flat(outer, dark(base, 0.55))
-    inner = hex_mask(w, h, 2)
-    cv.flat(inner, base)
-    hi, lo = light(base, 0.18), dark(base, 0.22)
-    for x, y in inner:
-        if (x - 1, y) not in inner or (x, y - 1) not in inner or (x - 1, y - 1) not in inner:
-            cv.put(x, y, hi)
-        elif (x + 1, y) not in inner or (x, y + 1) not in inner or (x + 1, y + 1) not in inner:
-            cv.put(x, y, lo)
-    core = hex_mask(w, h, 6)
-    for _ in range(26):
-        x, y = rnd.choice(sorted(core))
-        cv.put(x, y, mix(base, accent, rnd.uniform(0.25, 0.6)))
-    for _ in range(2):
-        x, y = rnd.choice(sorted(hex_mask(w, h, 10)))
-        for _ in range(rnd.randint(3, 6)):
-            cv.put(x, y, dark(base, 0.35))
-            x += rnd.choice((-1, 0, 1))
-            y += 1
+    outer = hex_mask(w, h, g)
+    ring = hex_mask(w, h, g + 1)
+    inner = hex_mask(w, h, g + 2)
+    glow = inner - hex_mask(w, h, g + 4)
+    cx, cy = w / 2, h / 2
+    cv.flat(shift(outer, 0, 2) - outer, (10, 8, 20, 110))
+    cv.flat(outer - ring, (*rim_lo[:3], 225))
+    for x, y in ring - inner:
+        lit = (x - cx) + (y - cy) * 0.8 < 0
+        cv.put(x, y, (*rim_hi[:3], 240) if lit else (*mix(rim_hi, rim_lo, 0.45)[:3], 210))
+    cv.flat(inner, (*fill[:3], alpha))
+    for x, y in glow:
+        lit = (x - cx) + (y - cy) * 0.8 < 0
+        cv.put(x, y, (*fill[:3], min(255, alpha + (46 if lit else 18))))
     return cv
 
 
 def hex_highlight():
     cv = Canvas(48, 56)
-    cv.flat(hex_mask(48, 56) - hex_mask(48, 56, 2), E['white'])
+    cv.flat(hex_mask(48, 56, TILE_GAP) - hex_mask(48, 56, TILE_GAP + 2), E['white'])
     return cv
 
 
 def bench_slot():
     cv = Canvas(48, 48)
-    cv.flat(rrect(1, 1, 46, 46, 2), E['navy'])
-    for i, y in enumerate(range(2, 46, 11)):
-        c = hx('8a5a3c') if i % 2 == 0 else hx('7a4e34')
-        cv.flat(rect(2, y, 45, min(45, y + 9)), c)
-        cv.flat(rect(2, y, 45, y), light(c, 0.2))
-        cv.flat(rect(2, min(45, y + 10), 45, min(45, y + 10)), WOOD_DK)
-    for x, y in ((2, 2), (39, 2), (2, 39), (39, 39)):
-        cv.flat(rect(x, y, x + 6, y + 6) - rect(x + 2 if x < 20 else x, y + 2 if y < 20 else y, x + 4 if x > 20 else x + 6, y + 4 if y > 20 else y + 6), IRON)
+    fill, hi, lo = hx('e8d8b0'), hx('fff0c8'), hx('2a2030')
+    cv.flat(rrect(4, 6, 43, 45, 3) - rrect(4, 4, 43, 43, 3), (10, 8, 20, 110))
+    cv.flat(rrect(4, 4, 43, 43, 3) - rrect(5, 5, 42, 42, 2), (*lo[:3], 225))
+    for x, y in rrect(5, 5, 42, 42, 2) - rrect(6, 6, 41, 41, 1):
+        cv.put(x, y, (*hi[:3], 240) if x + y < 47 else (*mix(hi, lo, 0.45)[:3], 210))
+    cv.flat(rrect(6, 6, 41, 41, 1), (*fill[:3], 70))
+    cv.flat(rrect(6, 6, 41, 41, 1) - rrect(8, 8, 39, 39, 1), (*fill[:3], 104))
     return cv
 
 
@@ -300,56 +296,145 @@ def _pillar_torch(d, x, y):
     d.polygon([(x - 2, y - 35), (x, y - 44), (x + 2, y - 35)], fill=E['yellow'])
 
 
+def _flagstones(d, rnd, box, base, var):
+    """Đá lát lớn tương phản thấp: lưới ô lục giác vẽ đè lên vẫn là thứ nổi nhất."""
+    x0, y0, x1, y1 = box
+    mortar = dark(base, 0.28)
+    d.rectangle(box, fill=mortar)
+    y = y0
+    while y <= y1:
+        hgt = rnd.choice((24, 28, 32))
+        x = x0 - rnd.randrange(0, 30)
+        while x <= x1:
+            wdt = rnd.choice((34, 42, 50, 58))
+            c = mix(base, (255, 245, 220, 255), rnd.uniform(-var, var)) if rnd.random() < 0.5 else mix(base, (20, 20, 40, 255), rnd.uniform(0, var))
+            ax0, ay0, ax1, ay1 = max(x0, x + 1), max(y0, y + 1), min(x1, x + wdt - 1), min(y1, y + hgt - 1)
+            if ax1 > ax0 and ay1 > ay0:
+                d.rectangle([ax0, ay0, ax1, ay1], fill=c)
+                d.line([(ax0, ay0), (ax1, ay0)], fill=light(c, 0.08))
+                if rnd.random() < 0.25:
+                    px, py = rnd.randrange(ax0, ax1 + 1), rnd.randrange(ay0, ay1 + 1)
+                    d.point([(px, py), (px + 1, py)], fill=dark(c, 0.12))
+            x += wdt
+        y += hgt
+
+
+def _stone_rim(d, rnd, box, thick, base):
+    """Viền đá khối có vát quanh sân: sáng mép trên-trái, tối mép dưới-phải."""
+    x0, y0, x1, y1 = box
+    d.rectangle(box, fill=dark(base, 0.35))
+    for side in range(4):
+        pos = x0 if side < 2 else y0
+        end = x1 if side < 2 else y1
+        while pos < end:
+            ln = rnd.choice((18, 24, 30))
+            c = mix(base, (255, 245, 220, 255), rnd.uniform(-0.06, 0.08))
+            a, b = pos + 1, min(end, pos + ln) - 1
+            if side == 0:
+                r = [a, y0 + 1, b, y0 + thick - 1]
+            elif side == 1:
+                r = [a, y1 - thick + 1, b, y1 - 1]
+            elif side == 2:
+                r = [x0 + 1, a, x0 + thick - 1, b]
+            else:
+                r = [x1 - thick + 1, a, x1 - 1, b]
+            d.rectangle(r, fill=c)
+            d.line([(r[0], r[1]), (r[2], r[1])], fill=light(c, 0.2))
+            d.line([(r[0], r[3]), (r[2], r[3])], fill=dark(c, 0.25))
+            pos += ln
+
+
+# Nền neo vào gốc thế giới (0,0), không theo camera. Toạ độ vẽ vẫn tính theo khung 960x540 quanh gốc
+# (48 px/đơn vị); ảnh thật rộng hơn ARENA_PAD mỗi phía để camera dời (canh HUD, màn rộng) không lộ mép.
+ARENA_PAD = (120, 90)
+ARENA_SIZE = (960 + 2 * ARENA_PAD[0], 540 + 2 * ARENA_PAD[1])
+
+
+class _Shifted:
+    """Bọc ImageDraw, cộng offset vào mọi toạ độ để code vẽ giữ hệ toạ độ 960x540 cũ."""
+
+    def __init__(self, draw, ox, oy):
+        self._d, self._o = draw, (ox, oy)
+
+    def _xy(self, xy):
+        ox, oy = self._o
+        if xy and isinstance(xy[0], (tuple, list)):
+            return [(p[0] + ox, p[1] + oy) for p in xy]
+        if isinstance(xy, tuple) and len(xy) == 2:
+            return (xy[0] + ox, xy[1] + oy)
+        return [v + (ox if i % 2 == 0 else oy) for i, v in enumerate(xy)]
+
+    def __getattr__(self, name):
+        fn = getattr(self._d, name)
+        return lambda xy, *a, **k: fn(self._xy(xy), *a, **k)
+
+
 def arena_bg():
-    w, h = 960, 540
+    W, H = ARENA_SIZE
+    OX, OY = ARENA_PAD
     rnd = random.Random(3)
-    img = Image.new('RGBA', (w, h))
-    _grass(img, rnd, (0, 0, w - 1, h - 1), hx('2e5a34'), [hx('346a3a'), hx('285030'), hx('3d7843'), hx('4f8a4a')])
-    d = ImageDraw.Draw(img)
+    img = Image.new('RGBA', (W, H))
+    _grass(img, rnd, (0, 0, W - 1, H - 1), hx('2e5a34'), [hx('346a3a'), hx('285030'), hx('3d7843'), hx('4f8a4a')])
+    raw = ImageDraw.Draw(img)
+    d = _Shifted(raw, OX, OY)
     dirt = hx('7a5a3e')
-    d.polygon([(610, 250), (960, 205), (960, 270), (610, 300)], fill=dirt)
-    d.polygon([(380, 462), (430, 462), (470, 540), (330, 540)], fill=dirt)
-    for _ in range(4000):
-        x, y = rnd.randrange(w), rnd.randrange(h)
+    d.polygon([(610, 250), (960 + OX, 195), (960 + OX, 262), (610, 300)], fill=dirt)
+    d.polygon([(380, 462), (430, 462), (490, 540 + OY), (310, 540 + OY)], fill=dirt)
+    for _ in range(6000):
+        x, y = rnd.randrange(W), rnd.randrange(H)
         if img.getpixel((x, y)) == dirt:
-            d.point((x, y), fill=hx('8f6c4a') if rnd.random() < .5 else hx('664a32'))
-    d.ellipse([20, 20, 170, 110], fill=hx('2a4e6a'), outline=E['navy'])
-    d.ellipse([34, 30, 156, 98], fill=hx('3a6a8a'))
+            raw.point((x, y), fill=hx('8f6c4a') if rnd.random() < .5 else hx('664a32'))
+    d.ellipse([10, 10, 170, 110], fill=hx('2a4e6a'), outline=E['navy'])
+    d.ellipse([24, 20, 156, 98], fill=hx('3a6a8a'))
     for x, y in ((60, 50), (110, 70), (90, 40)):
         d.line([(x, y), (x + 10, y)], fill=hx('8ac0d8'))
-    x0, y0, x1, y1 = BOARD_BOX
-    d.rectangle([x0 + 6, y0 + 10, x1 + 8, y1 + 10], fill=(12, 24, 16, 255))
-    d.rectangle([x0 - 4, y0 - 4, x1 + 4, y1 + 4], fill=E['navy'])
-    _stone_floor(d, rnd, (x0 - 3, y0 - 3, x1 + 3, y1 + 3), hx('8a8478'), hx('4a463e'), rows=14)
-    _stone_floor(d, rnd, (x0 + 10, y0 + 10, x1 - 10, y1 - 10), hx('5a5a66'), hx('2e2e38'), rows=12)
-    d.rectangle([x0 + 9, y0 + 9, x1 - 9, y1 - 9], outline=E['navy'])
-    mid = int((5.625 - (-2.2 + 3.5 * 0.875)) * 48)
-    d.rectangle([x0 + 10, mid - 2, x1 - 10, mid + 1], fill=hx('c9a25a'))
-    d.line([(x0 + 10, mid - 2), (x1 - 10, mid - 2)], fill=hx('f0d08a'))
-    d.rectangle([x0 + 150, y1 + 4, x1 - 150, y1 + 14], fill=hx('8a8478'), outline=E['navy'])
-    for x, y in ((x0 - 2, y0 + 30), (x1 + 2, y0 + 30), (x0 - 2, y1), (x1 + 2, y1)):
+    # ---- sân đấu: sàn liền khối dưới lưới lục giác (ô bán trong suốt phủ lên) ----
+    sx0, sy0, sx1, sy1 = 206, 38, 600, 410          # lòng sân, bao trọn ô x 223-583, y 53-403
+    mid = int((5.625 - (-2.2 + 3.5 * 0.875)) * 48)   # ranh giới hàng 3/4
+    d.rectangle([sx0 - 6, sy0 + 2, sx1 + 18, sy1 + 22], fill=(10, 18, 14, 255))
+    d.rectangle([sx0 - 14, sy0 - 14, sx1 + 14, sy1 + 14], fill=E['navy'])
+    _stone_rim(d, rnd, (sx0 - 13, sy0 - 13, sx1 + 13, sy1 + 13), 11, hx('9a9284'))
+    _flagstones(d, rnd, (sx0, sy0, sx1, mid - 1), hx('4c5672'), 0.06)
+    _flagstones(d, rnd, (sx0, mid, sx1, sy1), hx('8c8068'), 0.06)
+    d.rectangle([sx0 - 2, sy0 - 2, sx1 + 2, sy1 + 2], outline=hx('c9a25a'), width=2)
+    d.rectangle([sx0, sy0, sx1, sy1], outline=E['navy'])
+    d.rectangle([sx0, mid - 2, sx1, mid + 1], fill=hx('c9a25a'))
+    d.line([(sx0, mid - 1), (sx1, mid - 1)], fill=hx('fff0b0'))
+    for x, y in ((sx0 - 8, sy0 - 8), (sx1 + 8, sy0 - 8), (sx0 - 8, sy1 + 8), (sx1 + 8, sy1 + 8), (sx0 - 8, mid), (sx1 + 8, mid)):
+        d.polygon([(x, y - 5), (x + 5, y), (x, y + 5), (x - 5, y)], fill=GOLD, outline=E['navy'])
+        d.point([(x - 1, y - 2)], fill=E['yellow'])
+    # gờ hàng chờ phía trước sân
+    bx0, by0, bx1, by1 = 178, 398, 628, 458
+    d.rectangle([bx0 + 4, by0 + 6, bx1 + 8, by1 + 8], fill=(10, 18, 14, 255))
+    d.rectangle([bx0, by0, bx1, by1], fill=E['navy'])
+    _stone_rim(d, rnd, (bx0 + 1, by0 + 1, bx1 - 1, by1 - 1), 6, hx('9a9284'))
+    d.rectangle([bx0 + 7, by0 + 7, bx1 - 7, by1 - 7], fill=hx('5e4634'))
+    for x in range(bx0 + 7, bx1 - 7, 16):
+        d.line([(x, by0 + 7), (x, by1 - 7)], fill=hx('4e3a2c'))
+    d.line([(bx0 + 7, by0 + 7), (bx1 - 7, by0 + 7)], fill=hx('7a5c44'))
+    d.rectangle([bx0 + 6, by0 + 6, bx1 - 6, by1 - 6], outline=hx('c9a25a'))
+    x0, y0, x1, y1 = sx0 - 14, sy0 - 14, sx1 + 14, by1
+    for x, y in ((x0 - 4, sy0 + 20), (x1 + 4, sy0 + 20), (bx0 - 6, by1), (bx1 + 6, by1)):
         _pillar_torch(d, x, y)
-    for x, y, s in ((700, 120, 2), (760, 470, 2), (640, 520, 1), (150, 520, 2), (60, 300, 2), (920, 150, 1)):
+    trees = ((700, 120, 2), (760, 470, 2), (640, 540, 1), (130, 540, 2), (60, 300, 2), (920, 150, 1),
+             (-60, 90, 2), (-80, 420, 2), (1010, 60, 2), (1030, 380, 2), (880, 600, 2), (-30, 610, 1),
+             (300, -40, 1), (520, 620, 1), (1050, 600, 1), (850, -30, 1))
+    for x, y, s in trees:
         _pixel_tree(d, x, y, s, leaf=rnd.choice((hx('2f6b3a'), hx('3a7a3a'), hx('2a5e44'))))
-    for x, y in ((660, 360), (730, 320), (120, 180), (170, 430), (780, 400)):
+    for x, y in ((660, 360), (730, 320), (120, 180), (170, 430), (780, 400), (-40, 230), (990, 470), (60, 590), (700, 600)):
         _bush(d, x, y)
-    for x, y in ((640, 180), (690, 410), (95, 395), (160, 150), (770, 230), (40, 470)):
+    for x, y in ((640, 180), (690, 410), (95, 395), (160, 150), (770, 230), (40, 470), (-70, 520), (1000, 260), (240, 600)):
         _rock(d, x, y, rnd.randint(4, 8))
     _crate(d, 640, 445)
     _crate(d, 656, 430)
     _barrel(d, 676, 446)
     for x, col in ((640, E['blue_dk']), (720, E['red_dk'])):
         _banner(d, x, 300, col)
-    for _ in range(60):
-        x, y = rnd.randrange(w), rnd.randrange(h)
+    for _ in range(110):
+        x, y = rnd.randrange(-OX, 960 + OX), rnd.randrange(-OY, 540 + OY)
         if x0 - 10 < x < x1 + 10 and y0 - 10 < y < y1 + 20:
             continue
-        d.point((x, y), fill=rnd.choice((E['yellow'], E['white'], E['pink'])))
-    vign = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-    vd = ImageDraw.Draw(vign)
-    for i in range(6):
-        vd.rectangle([i * 6, i * 6, w - 1 - i * 6, h - 1 - i * 6], outline=(8, 10, 20, 22 * (6 - i)), width=6)
-    img.alpha_composite(vign)
+        d.point([(x, y)], fill=rnd.choice((E['yellow'], E['white'], E['pink'])))
     return img
 
 
@@ -388,7 +473,7 @@ def menu_bg():
         _banner(d, 470 + i * 70, 420 + (i % 2) * 6, c)
     # ô lục giác đá ở tiền cảnh phải
     for k, (x, y) in enumerate(((560, 500), (640, 520), (720, 495), (820, 515), (900, 490))):
-        tile = hex_tile(hx('9a8f7a'), hx('6b624f'), k).image().resize((72, 84), Image.NEAREST)
+        tile = hex_tile(hx('c8b890'), hx('fff0c8'), hx('2a2030'), 255).image().resize((72, 84), Image.NEAREST)
         tile = tile.resize((72, 42), Image.NEAREST)
         img.alpha_composite(tile, (x - 36, y - 21))
     for x, y, s in ((940, 420, 2), (20, 430, 1)):
