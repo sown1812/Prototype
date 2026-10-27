@@ -20,12 +20,14 @@ namespace Game.View.Tft
             _panel = PixelUi.FramedPanel("PausePanel", _root).rectTransform;
             var layout = _panel.gameObject.AddComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(40,40,34,34); layout.spacing = 16; layout.childControlHeight = true; layout.childForceExpandHeight = false;
             _pauseTitle=AddLabel(_panel, "", 36, 72); _saveHint=AddLabel(_panel, "", 19, 48);
+            _pauseTitle.color=PixelUi.GoldBright;_saveHint.color=PixelUi.MutedInk;PixelUi.PixelShadow(_pauseTitle);
             _resumeButton=AddButton(_panel, "Resume", "", Ui.Accent, () => _resume?.Invoke());
             _quitButton=AddButton(_panel, "Quit", "", Ui.Secondary, () => _confirm.gameObject.SetActive(true));
 
             _confirm = PixelUi.FramedPanel("Confirm", _root).rectTransform;
             var confirmLayout = _confirm.gameObject.AddComponent<VerticalLayoutGroup>(); confirmLayout.padding = new RectOffset(34,34,30,30); confirmLayout.spacing = 14; confirmLayout.childControlHeight = true; confirmLayout.childForceExpandHeight = false;
             _confirmTitle=AddLabel(_confirm, "", 30, 62); _confirmHint=AddLabel(_confirm, "", 18, 62);
+            _confirmTitle.color=PixelUi.GoldBright;_confirmHint.color=PixelUi.MutedInk;
             _confirmButton=AddButton(_confirm, "Confirm", "", Ui.Bad, () => _quit?.Invoke());
             _cancelButton=AddButton(_confirm, "Cancel", "", Ui.Secondary, () => _confirm.gameObject.SetActive(false));
             Localization.Changed += RefreshLanguage; RefreshLanguage();

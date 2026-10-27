@@ -79,7 +79,7 @@ namespace Game.View.Tft
             Canvas canvas = FindFirstObjectByType<Canvas>(); if (canvas == null) return;
             Transform safe = canvas.transform.Find("TftSafeArea") ?? canvas.transform;
             _controls = Ui.Rect("TftCombatControls", safe); _controls.Place(.5f, 1f, new Vector2(-100,-102), new Vector2(610,64));
-            Ui.WoodSurface("Panel", _controls).rectTransform.Stretch();
+            PixelUi.Panel("Panel", _controls).rectTransform.Stretch();
             var layoutGroup = _controls.gameObject.AddComponent<HorizontalLayoutGroup>(); layoutGroup.padding=new RectOffset(8,8,7,7); layoutGroup.spacing=7; layoutGroup.childControlWidth=true; layoutGroup.childForceExpandWidth=true;
             Ui.Button("Speed1", _controls, "×1", Ui.Secondary, () => SetSpeed(1));
             Ui.Button("Speed2", _controls, "×2", Ui.Secondary, () => SetSpeed(2));
@@ -87,12 +87,12 @@ namespace Game.View.Tft
             _aiButton = Ui.Button("Ai", _controls, "AI", Ui.Accent, () => { if (_aiOverlay != null) { _aiOverlay.Toggle(); RefreshAiLabel(); } });
             _opponent = Ui.Text("Opponent", safe, "", 24, Color.white); _opponent.rectTransform.Place(.5f,1f,new Vector2(-100,-174),new Vector2(560,44)); Ui.Stroke(_opponent);
             _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.5f,.5f,new Vector2(-100,0),new Vector2(640,130));
-            Ui.Surface("Banner", _banner, new Color(.08f,.35f,.29f,.97f)).rectTransform.Stretch();
+            var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?Color.white:new Color(.08f,.35f,.29f,.97f);banner.rectTransform.Stretch();
             _bannerText=Ui.Text("Label",_banner,"",34,Color.white); _bannerText.rectTransform.Stretch(); Ui.Emphasize(_bannerText);
             _detailButton=Ui.Button("Details",_banner,"",Ui.Secondary,ToggleDetails);
             _detailButton.GetComponent<RectTransform>().anchorMin=new Vector2(.78f,.08f);_detailButton.GetComponent<RectTransform>().anchorMax=new Vector2(.98f,.4f);_detailButton.GetComponent<RectTransform>().offsetMin=_detailButton.GetComponent<RectTransform>().offsetMax=Vector2.zero;
-            _details=Ui.Rect("CombatDetails",safe);_details.Place(.5f,.5f,new Vector2(-100,0),new Vector2(820,640));Ui.ParchmentPanel("Panel",_details).rectTransform.Stretch();
-            _detailsText=Ui.Text("Text",_details,"",20,Ui.Dark,TextAnchor.UpperLeft);_detailsText.rectTransform.Stretch();_detailsText.rectTransform.offsetMin=new Vector2(34,30);_detailsText.rectTransform.offsetMax=new Vector2(-34,-30);
+            _details=Ui.Rect("CombatDetails",safe);_details.Place(.5f,.5f,new Vector2(-100,0),new Vector2(820,640));PixelUi.FramedPanel("Panel",_details).rectTransform.Stretch();
+            _detailsText=Ui.Text("Text",_details,"",20,PixelUi.Ink,TextAnchor.UpperLeft);_detailsText.rectTransform.Stretch();_detailsText.rectTransform.offsetMin=new Vector2(34,30);_detailsText.rectTransform.offsetMax=new Vector2(-34,-30);
             Ui.Button("Close",_details,"×",Ui.Secondary,()=>_details.gameObject.SetActive(false)).GetComponent<RectTransform>().Place(1,1,new Vector2(-18,-18),new Vector2(58,58));
             _details.gameObject.SetActive(false);
             _controls.gameObject.SetActive(false); _opponent.gameObject.SetActive(false); _banner.gameObject.SetActive(false);
