@@ -67,6 +67,7 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [x] [LOGIC] Ghi `HANDOFF.md`: API `TftMatch`, `TftShop`, sự kiện giao tranh cho làn VIEW. Test: 4 test ván đấu, dotnet 134/134 pass.
 
 ## M6 – Giao diện pixel 2D (tuần 8–11)
+- [x] [VIEW/ART] Tách scenery thành component: 12 sprite 128px độc lập; sân và menu ghép tile/props qua `TftScenery`, không dùng nền nguyên khối. Chi tiết `SCENERY_COMPONENTS.md`; chờ duyệt Play Mode.
 - [x] [VIEW] Hỗ trợ import art mật độ cao nguyên ×2/×3/×4: tự tăng PPU và nine-slice theo kích thước ảnh nguồn, giữ nguyên kích thước hiển thị.
 - [x] [ART/LOGIC] Xuất art HD ×2 theo yêu cầu 27/10: 184 ảnh, tướng 96px, icon 48–64px, nền 1920×1080; thêm tinh chỉnh contour, mắt, đường ghép giáp, nếp áo và vật liệu trong `Tools/Art/pixelgen/detail.py`; PPU/nine-slice giữ kích thước hiển thị.
 - [x] [VIEW] Scene mới `Tft.unity`, màn ngang, Pixel Perfect Camera tham chiếu 960×540; import art pixel (Point, không nén, PPU 48), sửa `ArtAutoImporter` cho thư mục `Art/Pixel/`.
