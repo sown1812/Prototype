@@ -419,3 +419,7 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 # 2026-10-26 — Đồng bộ tiếng Việt / English cho TFT (Codex, VIEW)
 - `TftMenuScreen`, `TftGuideScreen`, `TftPauseScreen`, `TftMatchHud` và điều khiển `CombatPlayer` lắng nghe `Localization.Changed`, nên đổi ngôn ngữ cập nhật ngay cả các object uGUI đã dựng từ lúc mở scene.
 - Cẩm nang không còn hiện ID nội bộ: tên tướng/trang bị/tộc-hệ và mô tả lấy từ `Localization`; vai trò và nhãn chỉ số có bản Việt/Anh phù hợp.
+
+# 2026-10-27 — C9.6 responsive/localization regression tests (Codex, VIEW)
+- Thêm `TftResponsiveTests`: kiểm tra menu/cài đặt/cẩm nang/tạm dừng/HUD/danh sách người chơi nằm trong Safe Area ở 1920×1080, 2400×1080 và 1280×720 cho cả VI/EN; kiểm tra 30 tướng, 12 tộc-hệ (+ mô tả), 20 trang bị (+ mô tả), 3 quái có đủ hai ngôn ngữ; cấm `OnGUI` trong namespace `Game.View.Tft`.
+- Sửa object name ổn định `Guide`/`Settings` cho hai nút menu để test automation truy cập được. Assembly `Game.View` và `Game.View.Tests` compile sạch bằng rsp. Phiên Unity riêng trong `.utmp/tft-validation` bị kẹt ở `AssetDatabase Initial Refresh`, đã dừng đúng process; **chưa đánh dấu test runtime pass hoặc C9.6 hoàn tất**.

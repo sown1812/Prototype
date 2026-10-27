@@ -81,8 +81,8 @@ namespace Game.View.Tft
             _playButton = Ui.Button("PlayBots", _panel, "", Ui.Accent, () => _play?.Invoke());
             Height(_playButton.gameObject, 72);
             var lower = Row(_panel, 58);
-            _guideButton=Choice(lower, "", () => _guide.Show());
-            _settingsButton=Choice(lower, "", () => _settings.gameObject.SetActive(true));
+            _guideButton=Ui.Button("Guide", lower, "", Ui.Secondary, () => _guide.Show());
+            _settingsButton=Ui.Button("Settings", lower, "", Ui.Secondary, () => _settings.gameObject.SetActive(true));
             _languageButton = Ui.Button("Language", _panel, "", Ui.Secondary, ToggleLanguage);
             Height(_languageButton.gameObject, 52);
 
