@@ -413,7 +413,24 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
 - [ ] **Tiêu đề giao tranh xuống 2 dòng đè dòng phụ:** do `_top` bị thu từ `.2f–.82f`
   xuống `.32f–.68f` — cùng nguyên nhân với lỗi nút `SẴN SÀNG`. Sửa ở đó, không phải ở
   thanh điều khiển.
-- [ ] Ẩn hàng chờ/cửa hàng trong giao tranh.
+- [x] Ẩn hàng chờ trong giao tranh (`TftBoardView.SetVisible(visible, showBench)`).
+- [x] Bong bóng thông tin không bị ẩn cùng màn chuẩn bị (không nằm dưới `_hud`) →
+  `SetVisible(false)` nay gọi `_bubble.Hide()`. Vệ sinh đúng, nhưng **không phải** thủ phạm
+  của nhãn trôi dưới đây.
+- [ ] **Nhãn tên tướng trôi ở đỉnh màn giao tranh, đè tiêu đề vòng đấu** (ảnh 1920 VI:
+  "Cung Thủ Hoàng Gia" mờ nằm chồng lên "Vòng 2-5 · PvP · Giao tranh"). Đã loại trừ:
+  thẻ cửa hàng của `TftPrepController` (test đã gọi `prep.SetVisible(false)`),
+  bong bóng `SelectionBubble` (đã ẩn, nhãn vẫn còn), và `CombatPlayer._opponent`
+  (nhãn đó là "vs Người Lùn", hiện ở chỗ khác). Còn nghi: một dòng phụ trong
+  `TftMatchHud` hoặc `_watchText`. Cần truy tiếp bằng cách đặt tên object rồi
+  tìm trong cây canvas lúc chụp.
+- [ ] **Còn lại sau lượt sửa 2026-11-01** (xác nhận trên ảnh render mới):
+  - Số sát thương vẫn chồng nhau ở cụm đánh nhau (`236!` `148!`, `210/169!`, `37`).
+  - Nhãn chế độ AI (`Giao chiến` / `Hỗ trợ`) cỡ ~10 px, đè lên thân quân.
+  - Đường lớp phủ AI (đỏ) vẫn kéo xuyên cả bàn thay vì nối ngắn tới mục tiêu.
+  - Thanh máu/năng lượng là mấy vạch mảnh chồng nhau trên đầu quân, khó đọc.
+  - Quân to gần bằng ô hex nên tràn sang ô bên cạnh; cần thu còn ~0.8 ô hoặc giãn lưới.
+  - `vs Người Lùn` nằm giữa bàn, nên dời lên mép nửa sân địch.
 - [ ] Thanh máu có vạch, năng lượng, sao, icon đồ, viền theo phe.
 - [ ] Nhãn AI + lớp phủ gọn lại.
 - [ ] Băng-rôn kết quả + S9 Chi tiết trận.

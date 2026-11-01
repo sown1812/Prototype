@@ -196,6 +196,9 @@ namespace Game.View.Tft
             }
             if (_hud != null) _hud.gameObject.SetActive(visible);
             foreach (var view in _views.Values) if (view != null) view.gameObject.SetActive(visible);
+            // Bong bóng thông tin không nằm dưới _hud nên trước đây vẫn hiện sau khi ẩn màn
+            // chuẩn bị: tên tướng đang chọn trôi lại trên màn giao tranh, đè tiêu đề vòng đấu.
+            if (!visible && _bubble != null) _bubble.Hide();
         }
 
         /// <summary>Spectators inspect the board and bench without seeing or operating the shop.</summary>
