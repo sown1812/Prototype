@@ -467,9 +467,14 @@ namespace Game.View.Tft
             int slot = 0;
             if (!_floatSlots.TryGetValue(unit.Uid, out slot)) slot = 0;
             _floatSlots[unit.Uid] = (slot + 1) % slots;
-            go.transform.position = unit.transform.position
+            var at = unit.transform.position
                 + Vector3.up * (0.85f + lift + slot * 0.17f)
                 + Vector3.right * (((unit.Uid % 3) - 1) * .15f + (slot - (slots - 1) * .5f) * .24f);
+            // Quân ở hàng trên cùng mà bay chữ lên thì chữ vượt khỏi mép bàn và đè vào thanh HUD
+            // (nhãn khi dùng kỹ năng từng hiện đè lên tiêu đề vòng đấu). Kẹp lại trong sân.
+            float ceiling = layout.CellToWorld(new Cell(0, HexLayout.Rows - 1)).y + 0.30f;
+            if (at.y > ceiling) at.y = ceiling;
+            go.transform.position = at;
             StartCoroutine(FloatAndDestroy(go));
         }
 

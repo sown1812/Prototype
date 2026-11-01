@@ -372,7 +372,17 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
 - [ ] S11 rà lại.
 
 ### U3 — Chuẩn bị
-- [ ] Bố cục mới (kinh tế nhập thanh dưới, trang bị cạnh hàng chờ, `6/6` không bị che).
+- [x] Bảng kinh tế không còn đè bảng tộc/hệ; dòng tỉ lệ cửa hàng hiện đủ; `6/6` đọc được;
+  hàng trang bị đã về góc trái dưới (không còn trôi giữa khoảng đen).
+- [ ] **Dải hàng chờ bị bảng kinh tế che một phần.** Đây không phải việc dời vài pixel là xong:
+  vị trí bảng kinh tế bị ràng buộc ba phía — bảng tộc/hệ chiếm cột trái suốt chiều cao,
+  thanh cửa hàng chiếm `x 360–1620` ở đáy, hàng trang bị chiếm `y 226–358` bên trái —
+  nên không còn khoảng trống rộng 380 nào khác. Đã thử dời sang góc trái dưới với bề rộng 340:
+  bố cục bên trong được canh cho đúng 380 nên dòng tỉ lệ cửa hàng bị đẩy đè lên dòng cấp
+  (`PrepRegionsStayInsideAndDoNotOverlap` bắt được). **Cách đúng:** tính lại chiều cao bàn cờ
+  (`TftCameraFit` / `HexLayout`) để bàn + hàng chờ kết thúc phía trên thanh cửa hàng, rồi mới
+  đặt lại bảng kinh tế — làm cùng lúc, không vá rời.
+- [ ] Bố cục còn lại (trang bị cạnh hàng chờ).
 - [ ] Ô lục giác + cảnh nền.
 - [ ] Thẻ cửa hàng theo `ChampionCard`; viền vàng khi sẽ gộp sao; mờ khi không đủ vàng.
 - [ ] Bảng tộc/hệ dạng `TraitRow`, bấm làm sáng tướng cùng tộc.

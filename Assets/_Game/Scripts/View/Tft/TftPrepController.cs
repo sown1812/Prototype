@@ -257,6 +257,12 @@ namespace Game.View.Tft
             _sellZone.gameObject.SetActive(false);
 
             var economy = PixelUi.FramedPanel("Economy", _hud).rectTransform;
+            // Vị trí này bị ràng buộc ba phía: bảng tộc/hệ chiếm cột trái suốt chiều cao, thanh cửa
+            // hàng chiếm x 360–1620 ở đáy, hàng trang bị chiếm y 226–358 bên trái. Không còn chỗ
+            // rộng 380 nào khác, nên bảng phải nằm giữa-dưới và chấp nhận đè lên hai hàng hex cuối.
+            // (Đã thử dời sang góc trái dưới với bề rộng 340: dòng tỉ lệ cửa hàng bị đẩy đè lên dòng
+            // cấp — bố cục bên trong được canh cho đúng bề rộng 380.) Muốn giải quyết hẳn thì phải
+            // tính lại kích thước bàn cờ, xem UI_ROADMAP mục U3.
             economy.Place(0.5f, 0f, new Vector2(30, 238), new Vector2(380, 56));
             Sprite goldIcon = TftArt.Ui("icon_gold");
             _economyIcon = goldIcon != null;

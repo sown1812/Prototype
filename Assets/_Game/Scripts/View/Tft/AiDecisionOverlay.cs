@@ -37,14 +37,14 @@ namespace Game.View.Tft
             line.sortingOrder = 70;
             line.useWorldSpace = true;
             line.material = new Material(Shader.Find("Sprites/Default"));
-            line.startColor = line.endColor = source.IsEnemy ? new Color(1f, 0.28f, 0.25f, 0.85f) : new Color(0.2f, 0.75f, 1f, 0.85f);
+            line.startColor = line.endColor = source.IsEnemy ? new Color(1f, 0.28f, 0.25f, 0.6f) : new Color(0.2f, 0.75f, 1f, 0.6f);
 
             var labelObject = new GameObject("Mode");
             labelObject.transform.SetParent(lineObject.transform, false);
             var label = labelObject.AddComponent<TextMesh>();
             label.text = ModeLabel(mode);
             label.fontSize = 32;
-            label.characterSize = 0.035f;
+            label.characterSize = 0.052f;
             label.anchor = TextAnchor.LowerCenter;
             label.color = Color.white;
             label.GetComponent<MeshRenderer>().sortingOrder = 71;
@@ -75,14 +75,22 @@ namespace Game.View.Tft
             foreach (var marker in _markers.Values) Position(marker);
         }
 
+        /// <summary>Độ dài đoạn chỉ hướng; đủ thấy nhắm ai mà không kéo ngang bàn.</summary>
+        private const float StubLength = 1.05f;
+
         private static void Position(Marker marker)
         {
             if (marker.Source == null || marker.Target == null) return;
             Vector3 from = marker.Source.transform.position + Vector3.up * 0.15f;
-            Vector3 to = marker.Target.transform.position + Vector3.up * 0.15f;
+            Vector3 full = marker.Target.transform.position + Vector3.up * 0.15f;
+            // Đường nối trọn vẹn tới mục tiêu kéo xuyên cả bàn, rối mắt và che quân. Chỉ vẽ một
+            // đoạn ngắn chỉ hướng; nhãn chế độ đặt ngay trên đầu quân của chính nó thay vì ở điểm
+            // giữa (điểm giữa làm các nhãn dồn vào nhau giữa sân).
+            Vector3 delta = full - from;
+            Vector3 to = delta.magnitude > StubLength ? from + delta.normalized * StubLength : full;
             marker.Line.SetPosition(0, from);
             marker.Line.SetPosition(1, to);
-            marker.Label.transform.position = Vector3.Lerp(from, to, 0.5f) + Vector3.up * 0.08f;
+            marker.Label.transform.position = from + Vector3.up * 0.58f;
         }
 
         private static string ModeLabel(int mode)
