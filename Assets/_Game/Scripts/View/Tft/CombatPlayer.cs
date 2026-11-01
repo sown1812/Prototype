@@ -322,8 +322,24 @@ namespace Game.View.Tft
 
         private void Spawn(int uid, Cell cell, int maxHp, int hp)
         {
-            if (_units.ContainsKey(uid)) return;
-            _art.TryGetValue(uid, out var art);
+            if (_units.ContainsKey(uid))
+            {
+                // Trước đây return lặng lẽ: quân thứ hai cùng uid biến mất không dấu vết.
+                Debug.LogWarning($"[CombatPlayer] Spawn trùng uid {uid} – bỏ qua lần sau. Nhật ký trận có hai Spawn cho cùng một quân?");
+                return;
+            }
+            if (!_art.TryGetValue(uid, out var art) || art.Idle == null)
+            {
+                // IndexSetup luôn đặt Idle khác null cho mọi entry, nên tới đây nghĩa là uid này
+                // không có trong CombatSetup (quân triệu hồi giữa trận, hoặc uid lệch giữa hai phe).
+                // Bản cũ để art = default → Idle null → quân vẫn đánh và vẫn bay số sát thương
+                // nhưng KHÔNG được vẽ. Vẽ bằng hình tạm còn hơn vô hình, và báo để truy nguyên nhân.
+                Debug.LogWarning($"[CombatPlayer] uid {uid} không có art trong CombatSetup – dùng hình tạm để quân không bị vô hình.");
+                art.Idle = WhiteSprite;
+                art.Attack = WhiteSprite;
+                if (art.ManaMax <= 0) art.ManaMax = 1;
+                if (art.Star <= 0) art.Star = 1;
+            }
             var go = new GameObject("Combat Unit " + uid);
             go.transform.SetParent(transform, false);
             var unit = go.AddComponent<CombatUnitView>();

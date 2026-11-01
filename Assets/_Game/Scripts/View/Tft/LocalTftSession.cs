@@ -34,7 +34,7 @@ namespace Game.View.Tft
             Canvas canvas = FindFirstObjectByType<Canvas>(); if (canvas == null) return;
             Transform safe = canvas.transform.Find("TftSafeArea");
             if (safe == null) { var area = SafeArea.Create(canvas.transform); area.name = "TftSafeArea"; safe = area; }
-            _menu = gameObject.AddComponent<TftMenuScreen>(); _menu.Build(safe, StartMatch, ContinueMatch);
+            _menu = gameObject.AddComponent<TftMenuScreen>(); _menu.Build(safe, StartMatch, ContinueMatch); _menu.SetDatabase(_prep.Database);
             _menu.SetContinueAvailable(TftOfflineSave.TryLoad(out _, _rlModelHash));
             _hud = gameObject.AddComponent<TftMatchHud>(); _hud.Build(safe, BeginCombat, ViewPlayer, () => ViewPlayer(0), StartMatch, BackToMenu, Pause);
             _pause = gameObject.AddComponent<TftPauseScreen>(); _pause.Build(safe, Resume, LeaveToMenu);

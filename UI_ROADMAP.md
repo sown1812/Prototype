@@ -379,8 +379,22 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
 - [ ] Kéo thả: bóng bám con trỏ, 3 màu ô, vùng bán.
 
 ### U4 — Giao tranh
-- [ ] **Sửa lỗi tướng không hiện** (ưu tiên cao nhất của giai đoạn).
-- [ ] Dời thanh điều khiển xuống dưới; ẩn hàng chờ/cửa hàng.
+- [x] **Sửa lỗi tướng không hiện.** Nguyên nhân: `CombatPlayer.Spawn` gọi
+  `_art.TryGetValue(uid …)`; `_art` nạp theo `entry.Uid` của `CombatSetup` còn `Spawn`
+  dùng `e.Source` của sự kiện. Uid nào không có trong setup (quân triệu hồi giữa trận,
+  hoặc uid lệch giữa hai phe) thì `art = default` → `Idle = null` → quân **vẫn đánh,
+  vẫn bay số sát thương, nhưng không được vẽ**. `IndexSetup` luôn đặt `Idle` khác null
+  nên lỗi chỉ có thể là thiếu hẳn key. Đã cho cả hai nhánh thôi thất bại im lặng:
+  thiếu art → hình tạm + `LogWarning` nêu uid; trùng uid → `LogWarning` thay vì `return` trần.
+- [ ] **Truy nốt gốc rễ:** đọc warning để biết uid nào lệch và vì sao (nghi quân triệu hồi).
+- [ ] Thanh điều khiển: giữ vị trí cột trái (bản cũ `Place(.5f,1f,(-100,-102),(610,64))`
+  nằm đè khung bàn và che số sát thương nên dời đi là đúng), nhưng dựng bằng grid **co theo
+  số nút đang bật** — hiện `cellSize` 103×53 cắt "Bỏ qua" thành "Bỏ", và khi nút `Ai` tắt
+  thì lưới 2×2 để trống một ô.
+- [ ] **Tiêu đề giao tranh xuống 2 dòng đè dòng phụ:** do `_top` bị thu từ `.2f–.82f`
+  xuống `.32f–.68f` — cùng nguyên nhân với lỗi nút `SẴN SÀNG`. Sửa ở đó, không phải ở
+  thanh điều khiển.
+- [ ] Ẩn hàng chờ/cửa hàng trong giao tranh.
 - [ ] Thanh máu có vạch, năng lượng, sao, icon đồ, viền theo phe.
 - [ ] Nhãn AI + lớp phủ gọn lại.
 - [ ] Băng-rôn kết quả + S9 Chi tiết trận.

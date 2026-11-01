@@ -1,4 +1,5 @@
 using System;
+using Game.Data;
 using Game.Logic.Tft;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,12 +24,21 @@ namespace Game.View.Tft
         public string PlayerAvatar { get; private set; }
 
         private RectTransform _root;
-        private RectTransform _settings, _panel, _settingsPanel;
+        private RectTransform _settings, _panel, _settingsPanel, _showcase;
+        private TftDatabase _database;
+
+        /// <summary>Tướng bày ở cột phải trang chủ – trải đủ 5 bậc giá để thấy dải màu viền.</summary>
+        private static readonly string[] ShowcaseIds = { "shield_knight", "elf_ranger", "vampire", "lich", "elder_dragon" };
+        private const float ShowcaseCell = 132f;
         private TftGuideScreen _guide;
         private Text _difficultyHint;
         private Text _brainHint;
         private readonly Button[] _difficulty = new Button[3];
         private readonly Button[] _brain = new Button[3];
+        private readonly Button[] _speedChoice = new Button[2];
+        private readonly Button[] _timerChoice = new Button[3];
+        private Button _resetButton;
+        private Text _audioGroup, _matchGroup, _displayGroup, _accountGroup;
         private Action _play;
         private Action _continue;
         private Button _continueButton;
@@ -51,6 +61,7 @@ namespace Game.View.Tft
             _root = Ui.Rect("TftMenuScreen", parent);
             _root.Stretch();
             TftScenery.BuildMenu(_root);
+            BuildShowcase();
 
             _panel = PixelUi.FramedPanel("MenuPanel", _root).rectTransform;
             var layout = _panel.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -99,6 +110,63 @@ namespace Game.View.Tft
 
         private void OnDestroy() => Localization.Changed -= Refresh;
 
+        /// <summary>
+        /// Cột phải của trang chủ (U1): hàng tướng nổi bật lấp khoảng trống ~56% màn hình mà bản
+        /// trước để đen. Dùng art thật khi có, rơi về <see cref="TftPlaceholderArt"/> khi chưa có –
+        /// nên gọi được cả trong test không gắn <see cref="TftDatabase"/>.
+        /// </summary>
+        private void BuildShowcase()
+        {
+            _showcase = Ui.Rect("Showcase", _root);
+            var strip = Ui.Rect("ShowcaseRow", _showcase);
+            strip.Stretch();
+            var row = strip.gameObject.AddComponent<HorizontalLayoutGroup>();
+            row.spacing = 18;
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.childControlWidth = false; row.childControlHeight = false;
+            row.childForceExpandWidth = false; row.childForceExpandHeight = false;
+
+            for (int i = 0; i < ShowcaseIds.Length; i++)
+            {
+                var def = TftCatalog.Default.FindChampion(ShowcaseIds[i]);
+                if (def == null) continue;
+                var cell = Ui.Rect("Champ" + i, strip);
+                cell.sizeDelta = new Vector2(ShowcaseCell, ShowcaseCell + 34);
+
+                var art = Ui.Image("Art", cell, Color.white,
+                    TftPlaceholderArt.ChampionSprite(def.Id, _database != null ? _database.ChampionSprite(def.Id) : null));
+                art.rectTransform.anchorMin = new Vector2(.5f, 1f);
+                art.rectTransform.anchorMax = new Vector2(.5f, 1f);
+                art.rectTransform.pivot = new Vector2(.5f, 1f);
+                art.rectTransform.anchoredPosition = Vector2.zero;
+                art.rectTransform.sizeDelta = new Vector2(ShowcaseCell, ShowcaseCell);
+                art.preserveAspect = true;
+                var bob = art.gameObject.AddComponent<IdleBob>();
+                bob.Height = 6f;
+                bob.Phase = i * .37f; // lệch pha để hàng tướng không nhún đồng loạt
+
+                // Viền bậc giá cho biết tướng 1–5 vàng mà không cần chữ.
+                var pip = Ui.Image("CostPip", cell, PixelUi.CostColor(def.Cost), null);
+                pip.rectTransform.anchorMin = new Vector2(.5f, 0f);
+                pip.rectTransform.anchorMax = new Vector2(.5f, 0f);
+                pip.rectTransform.pivot = new Vector2(.5f, 0f);
+                pip.rectTransform.anchoredPosition = new Vector2(0, 4);
+                pip.rectTransform.sizeDelta = new Vector2(ShowcaseCell * .62f, 6);
+            }
+        }
+
+        /// <summary>Gắn database để hàng tướng dùng art thật; gọi sau <see cref="Build"/>.</summary>
+        public void SetDatabase(TftDatabase value)
+        {
+            if (_database == value) return;
+            _database = value;
+            if (_showcase == null) return;
+            Destroy(_showcase.gameObject);
+            BuildShowcase();
+            _showcase.SetSiblingIndex(0);
+            ApplyLayout();
+        }
+
         public void SetContinueAvailable(bool available) { if (_continueButton != null) _continueButton.gameObject.SetActive(available); }
 
         public void SetVisible(bool visible) { if (_root != null) _root.gameObject.SetActive(visible); }
@@ -114,7 +182,11 @@ namespace Game.View.Tft
             layout.childControlHeight = true; layout.childForceExpandHeight = false;
             _settingsTitle=Label(_settingsPanel, "", 34, 62, true);
             _settingsTitle.color=PixelUi.GoldBright;_settingsTitle.alignment=TextAnchor.MiddleCenter;PixelUi.PixelShadow(_settingsTitle);
+
+            _accountGroup = GroupHeader(_settingsPanel);
             _avatarButton = Ui.Button("Avatar", _settingsPanel, "", Ui.Secondary, CycleAvatar); Height(_avatarButton.gameObject, 58);
+
+            _audioGroup = GroupHeader(_settingsPanel);
             _volumeLabel=Label(_settingsPanel, "", 22, 34, true);
             var sliderGo = Ui.Rect("Volume", _settingsPanel).gameObject; Height(sliderGo, 44);
             var slider = sliderGo.AddComponent<Slider>();
@@ -122,14 +194,22 @@ namespace Game.View.Tft
             var fill = Ui.Surface("Fill", baseImage.transform, Ui.Accent); fill.rectTransform.Stretch();
             slider.fillRect = fill.rectTransform; slider.targetGraphic = fill; slider.value = AudioListener.volume;
             slider.onValueChanged.AddListener(v => { AudioListener.volume = v; PlayerPrefs.SetFloat("Game.SoundVolume", v); });
+            _matchGroup = GroupHeader(_settingsPanel);
             _speedLabel=Label(_settingsPanel, "", 22, 34, true);
             var speed = Row(_settingsPanel, 58);
-            Choice(speed, "×1", () => SaveSpeed(1)); Choice(speed, "×2", () => SaveSpeed(2));
+            _speedChoice[0] = Choice(speed, "×1", () => SaveSpeed(1));
+            _speedChoice[1] = Choice(speed, "×2", () => SaveSpeed(2));
             _timerLabel=Label(_settingsPanel, "", 22, 34, true);
             var timer = Row(_settingsPanel, 58);
-            Choice(timer, "30s", () => SavePrep(30)); Choice(timer, "45s", () => SavePrep(45)); Choice(timer, "∞", () => SavePrep(-1));
+            _timerChoice[0] = Choice(timer, "30s", () => SavePrep(30));
+            _timerChoice[1] = Choice(timer, "45s", () => SavePrep(45));
+            _timerChoice[2] = Choice(timer, "∞", () => SavePrep(-1));
+
+            _displayGroup = GroupHeader(_settingsPanel);
             var overlay = Ui.Button("AiOverlay", _settingsPanel, "", Ui.Secondary, () => { AiOverlay = !AiOverlay; PlayerPrefs.SetInt(OverlayKey, AiOverlay ? 1 : 0); Refresh(); });
             Height(overlay.gameObject, 58);
+
+            _resetButton = Ui.Button("ResetDefaults", _settingsPanel, "", Ui.Secondary, RestoreDefaults); Height(_resetButton.gameObject, 54);
             _settingsClose = Ui.Button("Close", _settingsPanel, "", Ui.Accent, () => _settings.gameObject.SetActive(false)); Height(_settingsClose.gameObject, 62);
             PixelUi.StyleButton(_settingsClose,true);
             _settings.gameObject.SetActive(false);
@@ -139,6 +219,14 @@ namespace Game.View.Tft
         {
             bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
             _panel.anchorMin = compact ? new Vector2(.025f,.035f) : new Vector2(.04f,.06f); _panel.anchorMax = compact ? new Vector2(.58f,.965f) : new Vector2(.44f,.94f); _panel.offsetMin = _panel.offsetMax = Vector2.zero;
+            if (_showcase != null)
+            {
+                // Desktop: cột phải cạnh khung menu. Compact/portrait: dải ngang thấp dưới đáy,
+                // vì bề ngang còn lại quá hẹp để xếp tướng cạnh khung.
+                _showcase.anchorMin = compact ? new Vector2(.60f,.04f) : new Vector2(.47f,.30f);
+                _showcase.anchorMax = compact ? new Vector2(.975f,.30f) : new Vector2(.96f,.70f);
+                _showcase.offsetMin = _showcase.offsetMax = Vector2.zero;
+            }
             _settingsPanel.anchorMin = compact ? new Vector2(.16f,.04f) : new Vector2(.34f,.18f); _settingsPanel.anchorMax = compact ? new Vector2(.84f,.96f) : new Vector2(.66f,.82f); _settingsPanel.offsetMin = _settingsPanel.offsetMax = Vector2.zero;
         }
 
@@ -172,10 +260,44 @@ namespace Game.View.Tft
             if (_brainHint != null) _brainHint.text = Brain == BrainKind.Rule ? L("L0 – luật cố định", "L0 – fixed rules") : Brain == BrainKind.Utility ? L("L1 – chấm điểm theo vai trò", "L1 – role-based scoring") : L("L2 – học tăng cường", "L2 – reinforcement learning");
             if (_settings != null)
             {
+                if (_accountGroup != null) _accountGroup.text = L("TÀI KHOẢN", "ACCOUNT");
+                if (_audioGroup != null) _audioGroup.text = L("ÂM THANH", "AUDIO");
+                if (_matchGroup != null) _matchGroup.text = L("TRẬN ĐẤU", "MATCH");
+                if (_displayGroup != null) _displayGroup.text = L("HIỂN THỊ", "DISPLAY");
+                if (_resetButton != null) _resetButton.SetLabel(L("Khôi phục mặc định", "Restore defaults"));
+                // Trước đây hai nhóm này không hiện lựa chọn đang bật, người chơi không biết mình đang ở ×1 hay ×2.
+                for (int i = 0; i < _speedChoice.Length; i++)
+                    if (_speedChoice[i] != null) Ui.Focus(_speedChoice[i].targetGraphic, Mathf.Approximately(ReplaySpeed, i + 1));
+                int timerIndex = PrepSeconds == 30 ? 0 : PrepSeconds == 45 ? 1 : 2;
+                for (int i = 0; i < _timerChoice.Length; i++)
+                    if (_timerChoice[i] != null) Ui.Focus(_timerChoice[i].targetGraphic, i == timerIndex);
                 if (_avatarButton != null) _avatarButton.SetLabel(L("Avatar: ", "Avatar: ") + PlayerAvatar);
                 var b = _settings.Find("SettingsPanel/AiOverlay")?.GetComponent<Button>();
                 if (b != null) b.SetLabel(L("Lớp phủ AI: ", "AI overlay: ") + (AiOverlay ? L("Bật", "On") : L("Tắt", "Off")));
             }
+        }
+
+        /// <summary>Tiêu đề nhóm trong bảng Cài đặt – chia danh sách phẳng thành từng khối đọc được.</summary>
+        private static Text GroupHeader(Transform parent)
+        {
+            var text = Label(parent, "", 19, 32, true);
+            text.color = PixelUi.Gold;
+            return text;
+        }
+
+        /// <summary>Trả mọi tuỳ chọn về mặc định (không đụng ngôn ngữ – đó là lựa chọn riêng).</summary>
+        private void RestoreDefaults()
+        {
+            Difficulty = BotDifficulty.Normal; PlayerPrefs.SetInt(DifficultyKey, (int)Difficulty);
+            Brain = BrainKind.Rule; PlayerPrefs.SetInt(BrainKey, (int)Brain);
+            SavePrep(-1);
+            SaveSpeed(1);
+            AiOverlay = false; PlayerPrefs.SetInt(OverlayKey, 0);
+            PlayerAvatar = "knight"; PlayerPrefs.SetString(AvatarKey, PlayerAvatar);
+            AudioListener.volume = 1f; PlayerPrefs.SetFloat("Game.SoundVolume", 1f);
+            var slider = _settingsPanel != null ? _settingsPanel.Find("Volume")?.GetComponent<Slider>() : null;
+            if (slider != null) slider.SetValueWithoutNotify(1f);
+            Refresh();
         }
 
         private static RectTransform Row(Transform parent, float height)
