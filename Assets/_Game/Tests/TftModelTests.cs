@@ -94,6 +94,83 @@ namespace Game.Logic.Tests
             var fullRow = new HashSet<Cell>(Enumerable.Range(0, 7).Select(col => new Cell(col, 4)));
             Assert.IsFalse(HexPathfinder.TryNextStep(from, c => c.Row == 6, fullRow.Contains, out _));
         }
+
+        /// <summary>
+        /// A* tham chiếu: heuristic = khoảng cách hex, không bao giờ ước lượng quá chi phí thật nên đường tìm
+        /// được là ngắn nhất. Trả độ dài đường đi, −1 nếu không có đường.
+        /// </summary>
+        private static int AStarLength(Cell from, Cell goal, HashSet<Cell> blocked)
+        {
+            var g = new Dictionary<Cell, int> { [from] = 0 };
+            var open = new List<Cell> { from };
+            while (open.Count > 0)
+            {
+                int pick = 0;
+                for (int i = 1; i < open.Count; i++)
+                    if (g[open[i]] + Cell.Distance(open[i], goal) < g[open[pick]] + Cell.Distance(open[pick], goal))
+                        pick = i;
+                var cur = open[pick];
+                open.RemoveAt(pick);
+                if (cur == goal) return g[cur];
+
+                for (int d = 0; d < 6; d++)
+                {
+                    var n = cur.Neighbor(d);
+                    if (!TftRules.InCombatBoard(n) || blocked.Contains(n)) continue;
+                    int next = g[cur] + 1;
+                    if (g.TryGetValue(n, out int old) && old <= next) continue;
+                    g[n] = next;
+                    open.Add(n);
+                }
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Phiếu giao nhiệm vụ yêu cầu "tìm đường A* trên lưới lục giác". Mọi bước trên bàn có cùng chi phí nên
+        /// BFS của <see cref="HexPathfinder"/> là A* với heuristic 0 và cho đúng đường ngắn nhất. Test khoá tính chất
+        /// đó: bước trả về luôn nằm trên một đường ngắn nhất mà A* tham chiếu tìm được, và hai bên nhất trí về
+        /// việc có đường hay không.
+        /// </summary>
+        [Test]
+        public void Pathfinder_StepLiesOnAShortestPath_SameAsAStar()
+        {
+            var rng = new SeededRandom(7);
+            int compared = 0, unreachable = 0;
+
+            for (int t = 0; t < 400; t++)
+            {
+                var from = TftRules.CombatCell(rng.Next(TftRules.CombatCells));
+                var goal = TftRules.CombatCell(rng.Next(TftRules.CombatCells));
+                if (from == goal) continue;
+
+                var blocked = new HashSet<Cell>();
+                int walls = rng.Next(22);
+                for (int i = 0; i < walls; i++) blocked.Add(TftRules.CombatCell(rng.Next(TftRules.CombatCells)));
+                blocked.Remove(from);
+                blocked.Remove(goal);
+
+                int best = AStarLength(from, goal, blocked);
+                bool found = HexPathfinder.TryNextStep(from, c => c == goal, blocked.Contains, out var step);
+
+                if (best < 0)
+                {
+                    Assert.IsFalse(found, $"A* không có đường {from}→{goal} nhưng pathfinder lại tìm ra");
+                    unreachable++;
+                    continue;
+                }
+
+                Assert.IsTrue(found, $"A* có đường dài {best} cho {from}→{goal} nhưng pathfinder trả false");
+                Assert.AreEqual(1, Cell.Distance(from, step), "bước đầu phải sang ô kề");
+                Assert.IsFalse(blocked.Contains(step), "không được bước vào ô bị chặn");
+                Assert.AreEqual(best, 1 + AStarLength(step, goal, blocked),
+                    $"bước {step} không nằm trên đường ngắn nhất {from}→{goal} (dài {best})");
+                compared++;
+            }
+
+            Assert.Greater(compared, 100, "cần đủ trường hợp có đường");
+            Assert.Greater(unreachable, 0, "cần cả trường hợp bị chặn hẳn");
+        }
     }
 
     public class TftCatalogTests

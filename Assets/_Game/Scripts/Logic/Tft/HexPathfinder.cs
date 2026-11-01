@@ -6,6 +6,13 @@ namespace Game.Logic.Tft
     /// Tìm bước đi kế tiếp trên bàn giao tranh 7×8. Mọi bước có cùng chi phí nên BFS cho đường ngắn nhất;
     /// thứ tự hướng cố định của <see cref="Cell.Neighbor"/> làm kết quả luôn tất định.
     /// Không an toàn đa luồng (dùng bộ đệm tĩnh) – mỗi luồng mô phỏng một trận là đủ.
+    /// <para>
+    /// Quan hệ với A*: trên lưới chi phí đều, A* với heuristic 0 **chính là** BFS, và mọi heuristic chấp nhận được
+    /// (vd khoảng cách hex) cũng chỉ cho đúng độ dài đường ngắn nhất ấy – A* chỉ xét ít ô hơn. Bàn có 56 ô nên
+    /// BFS đã quét hết trong vài µs, thêm hàng đợi ưu tiên của A* chỉ làm chậm và khó giữ tất định hơn.
+    /// Tính chất "bước trả về nằm trên một đường ngắn nhất" được khoá bằng
+    /// <c>TftHexTests.Pathfinder_StepLiesOnAShortestPath_SameAsAStar</c>, so trực tiếp với một A* tham chiếu.
+    /// </para>
     /// </summary>
     public static class HexPathfinder
     {

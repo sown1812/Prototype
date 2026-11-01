@@ -50,11 +50,21 @@ namespace Game.Logic.Tft
     }
 
     /// <summary>
-    /// AI mức L1: cây hành vi nhỏ chọn chế độ (bị khiêu khích → đánh kẻ khiêu khích; đánh xa bị áp sát lúc hồi đòn → Rút lui;
-    /// trợ thủ/tank có đồng minh bị áp sát → Hỗ trợ; còn lại Giao chiến), rồi Utility AI chấm điểm mục tiêu theo vai trò
-    /// (<see cref="UtilityWeights"/>, nặng nhất là ưu tiên hạ gục: sát thương/giây ÷ máu hiệu dụng) và chọn thời điểm dùng
-    /// kỹ năng (vùng ≥ 2 địch, hồi máu khi đồng minh &lt; 60%, khiên khi bị áp sát; giữ năng lượng tối đa <see cref="HoldMs"/>).
-    /// Chỉ đọc trạng thái public của trận.
+    /// AI mức L1 = **Behavior Tree + Utility AI**.
+    /// <para>
+    /// Behavior Tree quyết định *làm gì*: mỗi vai trò có một cây riêng (<see cref="TreeFor"/>) dựng từ tập nút
+    /// <see cref="BtSelector"/> / <see cref="BtSequence"/> / <see cref="BtGuard"/> / <see cref="BtCondition"/> /
+    /// <see cref="BtAction"/>. Thứ tự nhánh: bị khiêu khích → dùng kỹ năng → đánh khi mục tiêu trong tầm
+    /// (đánh xa còn nhánh lùi một ô khi bị áp sát lúc đang hồi đòn) → tiến tới mục tiêu → dự phòng khi bị chặn đường.
+    /// Cây chạy lại từ gốc mỗi lần quyết định (reactive) nên không giữ trạng thái giữa các tick.
+    /// </para>
+    /// <para>
+    /// Utility AI quyết định *làm với ai / ở đâu*: <see cref="BestTarget"/> chấm điểm từng địch theo trọng số của vai trò
+    /// (<see cref="UtilityWeights"/>, nặng nhất là ưu tiên hạ gục = sát thương/giây ÷ máu hiệu dụng), và chọn thời điểm
+    /// dùng kỹ năng (vùng ≥ 2 địch, hồi máu khi đồng minh &lt; 60%, khiên khi bị áp sát; giữ năng lượng tối đa
+    /// <see cref="HoldMs"/>). Chế độ báo cho View (<see cref="BrainMode"/>) do nút lá đặt.
+    /// </para>
+    /// Chỉ đọc trạng thái public của trận. Bộ nhớ theo tướng là trạng thái của instance nên mỗi trận dùng một brain riêng.
     /// </summary>
     public sealed class UtilityBrain : IUnitBrain, IExplainableBrain
     {
@@ -63,6 +73,8 @@ namespace Game.Logic.Tft
         private const int KiteMinCooldownMs = 450;
 
         private readonly UtilityWeights[] _weights = new UtilityWeights[4];
+        private readonly BtNode[] _trees = new BtNode[4];
+        private readonly BtContext _context = new BtContext();
         private readonly Dictionary<int, int> _manaFullSince = new Dictionary<int, int>();
         private readonly Dictionary<int, BrainMode> _modes = new Dictionary<int, BrainMode>();
         private readonly Dictionary<int, int> _targets = new Dictionary<int, int>();
@@ -71,7 +83,11 @@ namespace Game.Logic.Tft
         public UtilityBrain(System.Func<Role, UtilityWeights> weights = null)
         {
             for (int r = 0; r < _weights.Length; r++) _weights[r] = (weights ?? UtilityWeights.For)((Role)r);
+            for (int r = 0; r < _trees.Length; r++) _trees[r] = BuildTree((Role)r, _weights[r]);
         }
+
+        /// <summary>Cây hành vi của một vai trò – để in ra báo cáo hoặc kiểm tra bằng test.</summary>
+        public BtNode TreeFor(Role role) => _trees[(int)role];
 
         public BrainMode ModeOf(int uid) => _modes.TryGetValue(uid, out var m) ? m : BrainMode.Engage;
 
@@ -92,47 +108,140 @@ namespace Game.Logic.Tft
             }
             _lastNow = state.NowMs;
 
-            if (state.NowMs < self.ForcedUntil)
+            _context.Begin(self, state, _weights[(int)self.Role]);
+            var status = _trees[(int)self.Role].Tick(_context);
+            return status == BtStatus.Failure ? UnitAction.Hold : _context.Action;
+        }
+
+        // ---------------- Cây hành vi ----------------
+
+        /// <summary>
+        /// Cây hành vi của một vai trò. Hai hình dạng: vai trò biết lùi (<see cref="UtilityWeights.Kite"/> –
+        /// đánh xa và trợ thủ) có thêm nhánh "lùi một ô" trong nhánh *trong tầm*; tank và sát thủ không có.
+        /// Phần khác nhau còn lại giữa 4 vai trò nằm ở trọng số chấm điểm, không ở hình dạng cây.
+        /// </summary>
+        private BtNode BuildTree(Role role, UtilityWeights w)
+        {
+            var inRange = new List<BtNode>
             {
-                var forced = state.Find(self.ForcedTargetUid);
-                if (forced != null && forced.IsAlive)
-                {
-                    _modes[self.Uid] = BrainMode.Engage;
-                    _targets[self.Uid] = forced.Uid;
-                    if (InRange(self, forced)) return self.CanCast ? UnitAction.Cast(forced.Uid) : UnitAction.Attack(forced.Uid);
-                    return RuleBrain.StepToward(self, state, c => Cell.Distance(c, forced.Cell) <= self.Range);
-                }
-            }
+                new BtSequence("đánh mục tiêu",
+                    new BtCondition("hồi đòn xong", c => c.State.NowMs >= c.Self.NextAttackAt),
+                    new BtAction("Đánh", DoAttackTarget)),
+            };
+            if (w.Kite)
+                inRange.Add(new BtSequence("lùi khi bị áp sát",
+                    new BtCondition("còn đủ thời gian hồi đòn", c => c.Self.NextAttackAt - c.State.NowMs >= KiteMinCooldownMs),
+                    new BtAction("LùiMộtÔ", DoKite)));
+            inRange.Add(new BtAction("ĐứngYên", DoHold));
 
-            var w = _weights[(int)self.Role];
-            var target = BestTarget(self, state, w, out bool protecting);
-            if (target == null) return UnitAction.Hold;
-            _targets[self.Uid] = target.Uid;
+            return new BtSelector($"gốc ({role})",
+                new BtSequence("bị khiêu khích",
+                    new BtCondition("đang bị khiêu khích", IsTaunted),
+                    new BtAction("ĐánhKẻKhiêuKhích", DoForcedTarget)),
+                new BtSequence("giao chiến",
+                    new BtAction("ChọnMụcTiêu", SelectTarget),
+                    new BtSelector("hành động với mục tiêu",
+                        new BtGuard("đủ năng lượng", c => c.Self.CanCast,
+                            new BtAction("DùngKỹNăng", DoCast)),
+                        new BtGuard("mục tiêu trong tầm", c => InRange(c.Self, c.Target),
+                            new BtSelector("trong tầm", inRange.ToArray())),
+                        new BtAction("TiếnTớiMụcTiêu", DoStepToTarget),
+                        new BtSequence("dự phòng khi bị chặn",
+                            new BtCondition("có địch trong tầm", HasEnemyInRange),
+                            new BtAction("ĐánhĐịchTrongTầm", DoAttackNearest)),
+                        new BtAction("TiếnTớiĐịchBấtKỳ", DoStepToAnyEnemy))));
+        }
 
-            if (self.CanCast && TryCast(self, state, target, out var cast)) return cast;
+        // ---------------- Nút lá ----------------
 
-            if (InRange(self, target))
-            {
-                if (state.NowMs >= self.NextAttackAt)
-                {
-                    _modes[self.Uid] = protecting ? BrainMode.Support : BrainMode.Engage;
-                    return UnitAction.Attack(target.Uid);
-                }
-                if (w.Kite && self.NextAttackAt - state.NowMs >= KiteMinCooldownMs && TryKite(self, state, out var back))
-                {
-                    _modes[self.Uid] = BrainMode.Retreat;
-                    return back;
-                }
-                return UnitAction.Hold;
-            }
+        /// <summary>Điều kiện: đang bị khiêu khích và kẻ khiêu khích còn sống. Ghi lại kẻ đó vào ngữ cảnh.</summary>
+        private static bool IsTaunted(BtContext c)
+        {
+            if (c.State.NowMs >= c.Self.ForcedUntil) return false;
+            var forced = c.State.Find(c.Self.ForcedTargetUid);
+            if (forced == null || !forced.IsAlive) return false;
+            c.Forced = forced;
+            return true;
+        }
 
-            _modes[self.Uid] = protecting ? BrainMode.Support : BrainMode.Engage;
-            var step = RuleBrain.StepToward(self, state, c => Cell.Distance(c, target.Cell) <= self.Range);
-            if (step.Kind != UnitActionKind.Hold) return step;
-            // Không có đường tới mục tiêu đã chọn (bị chặn): đánh ai trong tầm hoặc đi tới bất kỳ địch nào.
-            var near = RuleBrain.NearestEnemyInRange(self, state);
-            if (near != null) return state.NowMs >= self.NextAttackAt ? UnitAction.Attack(near.Uid) : UnitAction.Hold;
-            return RuleBrain.StepToward(self, state, c => RuleBrain.AnyEnemyWithin(self, state, c));
+        private BtStatus DoForcedTarget(BtContext c)
+        {
+            var self = c.Self;
+            var forced = c.Forced;
+            _modes[self.Uid] = BrainMode.Engage;
+            _targets[self.Uid] = forced.Uid;
+            c.Action = InRange(self, forced)
+                ? self.CanCast ? UnitAction.Cast(forced.Uid) : UnitAction.Attack(forced.Uid)
+                : RuleBrain.StepToward(self, c.State, cell => Cell.Distance(cell, forced.Cell) <= self.Range);
+            return BtStatus.Success;
+        }
+
+        /// <summary>Utility AI chấm điểm mục tiêu. Không còn địch sống thì thất bại → cây trả về đứng yên.</summary>
+        private BtStatus SelectTarget(BtContext c)
+        {
+            c.Target = BestTarget(c.Self, c.State, c.Weights, out bool protecting);
+            if (c.Target == null) return BtStatus.Failure;
+            c.Protecting = protecting;
+            _targets[c.Self.Uid] = c.Target.Uid;
+            return BtStatus.Success;
+        }
+
+        private BtStatus DoCast(BtContext c)
+        {
+            if (!TryCast(c.Self, c.State, c.Target, out var cast)) return BtStatus.Failure;
+            c.Action = cast;
+            return BtStatus.Success;
+        }
+
+        private BtStatus DoAttackTarget(BtContext c)
+        {
+            _modes[c.Self.Uid] = c.Protecting ? BrainMode.Support : BrainMode.Engage;
+            c.Action = UnitAction.Attack(c.Target.Uid);
+            return BtStatus.Success;
+        }
+
+        private BtStatus DoKite(BtContext c)
+        {
+            if (!TryKite(c.Self, c.State, out var back)) return BtStatus.Failure;
+            _modes[c.Self.Uid] = BrainMode.Retreat;
+            c.Action = back;
+            return BtStatus.Success;
+        }
+
+        /// <summary>Trong tầm nhưng chưa hồi đòn và không lùi được: đứng yên, giữ nguyên chế độ cũ.</summary>
+        private static BtStatus DoHold(BtContext c)
+        {
+            c.Action = UnitAction.Hold;
+            return BtStatus.Success;
+        }
+
+        private BtStatus DoStepToTarget(BtContext c)
+        {
+            var self = c.Self;
+            _modes[self.Uid] = c.Protecting ? BrainMode.Support : BrainMode.Engage;
+            var target = c.Target;
+            var step = RuleBrain.StepToward(self, c.State, cell => Cell.Distance(cell, target.Cell) <= self.Range);
+            if (step.Kind == UnitActionKind.Hold) return BtStatus.Failure;
+            c.Action = step;
+            return BtStatus.Success;
+        }
+
+        private static bool HasEnemyInRange(BtContext c)
+        {
+            c.Nearest = RuleBrain.NearestEnemyInRange(c.Self, c.State);
+            return c.Nearest != null;
+        }
+
+        private static BtStatus DoAttackNearest(BtContext c)
+        {
+            c.Action = c.State.NowMs >= c.Self.NextAttackAt ? UnitAction.Attack(c.Nearest.Uid) : UnitAction.Hold;
+            return BtStatus.Success;
+        }
+
+        private static BtStatus DoStepToAnyEnemy(BtContext c)
+        {
+            c.Action = RuleBrain.StepToward(c.Self, c.State, cell => RuleBrain.AnyEnemyWithin(c.Self, c.State, cell));
+            return BtStatus.Success;
         }
 
         // ---------------- Chọn mục tiêu ----------------
