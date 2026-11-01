@@ -12,7 +12,7 @@ namespace Game.View.Tft
         public const float CellHeight = 56f / 48f;
         public const float RowSpacing = 0.875f;
 
-        [SerializeField] private Vector3 origin = new Vector3(-4.85f, -2.2f, 0f);
+        [SerializeField] private Vector3 origin = new Vector3(-3.25f, -2.55f, 0f);
 
         public Vector3 Origin
         {

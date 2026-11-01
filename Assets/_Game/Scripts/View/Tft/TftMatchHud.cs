@@ -31,16 +31,16 @@ namespace Game.View.Tft
         {
             _readyAction = ready; _view = view; _own = own; _replay = replay; _menu = menu; _pause = pauseAction;
             _root = Ui.Rect("TftMatchHud", parent); _root.Stretch();
-            _top = Ui.Rect("TopHud", _root); _top.anchorMin = new Vector2(.2f, 1); _top.anchorMax = new Vector2(.82f, 1); _top.pivot = new Vector2(.5f, 1); _top.sizeDelta = new Vector2(0, 88);
+            _top = Ui.Rect("TopHud", _root); _top.anchorMin = new Vector2(.32f, 1); _top.anchorMax = new Vector2(.68f, 1); _top.pivot = new Vector2(.5f, 1); _top.sizeDelta = new Vector2(0, 70);
             PixelUi.Panel("TopPanel", _top).rectTransform.Stretch();
             _round = Ui.Text("Round", _top, "", 28, Color.white, TextAnchor.MiddleLeft); _round.rectTransform.anchorMin = new Vector2(0, .25f); _round.rectTransform.anchorMax = new Vector2(.45f, 1); _round.rectTransform.offsetMin = new Vector2(24, 0); _round.rectTransform.offsetMax = Vector2.zero;
             var track = Ui.Surface("TimerTrack", _top, new Color(0,0,0,.35f)); track.rectTransform.anchorMin = new Vector2(.28f,.12f); track.rectTransform.anchorMax = new Vector2(.72f,.27f); track.rectTransform.offsetMin = track.rectTransform.offsetMax = Vector2.zero;
             _timerFill = Ui.Surface("TimerFill", track.transform, Ui.Good); _timerFill.rectTransform.Stretch(); _timerFill.rectTransform.pivot = new Vector2(0,.5f);
             _timer = Ui.Text("Timer", _top, "", 22, Color.white); _timer.rectTransform.anchorMin = new Vector2(.45f,.28f); _timer.rectTransform.anchorMax = new Vector2(.64f,1); _timer.rectTransform.offsetMin = _timer.rectTransform.offsetMax = Vector2.zero;
             _ready = Ui.Button("Ready", _top, L("SẴN SÀNG", "READY"), Ui.Accent, () => _readyAction?.Invoke()); _ready.GetComponent<RectTransform>().anchorMin = new Vector2(.75f,.15f); _ready.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.85f); _ready.GetComponent<RectTransform>().offsetMin = _ready.GetComponent<RectTransform>().offsetMax = Vector2.zero;
-            _pauseButton = Ui.Button("Pause", _root, "Ⅱ", Ui.Secondary, () => _pause?.Invoke()); _pauseButton.GetComponent<RectTransform>().Place(0,1,new Vector2(40,-40),new Vector2(64,64));
+            _pauseButton = Ui.Button("Pause", _root, "Ⅱ", Ui.Secondary, () => _pause?.Invoke()); _pauseButton.GetComponent<RectTransform>().Place(0,1,new Vector2(25,-25),new Vector2(46,46));
 
-            _players = Ui.Rect("PlayerList", _root); _players.anchorMin = new Vector2(.84f,.08f); _players.anchorMax = new Vector2(.995f,.91f); _players.offsetMin = _players.offsetMax = Vector2.zero;
+            _players = Ui.Rect("PlayerList", _root); _players.anchorMin = new Vector2(.895f,.10f); _players.anchorMax = new Vector2(.995f,.90f); _players.offsetMin = _players.offsetMax = Vector2.zero;
             PixelUi.Panel("PlayersPanel", _players).rectTransform.Stretch();
             var list = Ui.Rect("Rows", _players); list.Stretch(); list.offsetMin = new Vector2(8,8); list.offsetMax = new Vector2(-8,-8);
             var vertical = list.gameObject.AddComponent<VerticalLayoutGroup>(); vertical.spacing = 5; vertical.childControlHeight = true; vertical.childForceExpandHeight = true;
@@ -68,8 +68,8 @@ namespace Game.View.Tft
         private void ApplyLayout()
         {
             bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
-            _top.anchorMin = new Vector2(compact ? .08f : .2f,1); _top.anchorMax = new Vector2(compact ? .78f : .82f,1);
-            _players.anchorMin = new Vector2(compact ? .79f : .84f,.08f); _players.anchorMax = new Vector2(.995f,.91f);
+            _top.anchorMin = new Vector2(compact ? .12f : .32f,1); _top.anchorMax = new Vector2(compact ? .88f : .68f,1);
+            _players.anchorMin = new Vector2(compact ? .85f : .895f,.10f); _players.anchorMax = new Vector2(.995f,.90f);
             _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMin = compact ? new Vector2(.05f,.035f) : new Vector2(.18f,.06f);
             _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMax = compact ? new Vector2(.95f,.965f) : new Vector2(.82f,.94f);
         }
@@ -104,15 +104,82 @@ namespace Game.View.Tft
             SetMode(false, false, true);
             int place = match.PlayerById(0).Placement;
             _resultTitle.text = place == 1 ? L("CHIẾN THẮNG", "VICTORY") : string.Format(L("BẠN VỀ HẠNG {0}", "YOU PLACED #{0}"), place);
+            BuildPodium(match);
+
             var list = _result.Find("ResultPanel/Standings");
             foreach (Transform child in list) Destroy(child.gameObject);
             foreach (TftPlayer p in match.Players.OrderBy(p => p.Placement))
             {
                 var row = PixelUi.Panel("Place" + p.Placement, list); row.color=p.Id == 0 ? new Color(.45f,.34f,.08f,1f) : PixelUi.NavyRaised;
-                var le = row.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 56;
-                string team = string.Join("  ", p.Board.Values.Take(6).Select(c => Localization.Get("champ." + c.Def.Id) + new string('★', c.Star)));
-                var text = Ui.Text("Label", row.transform, $"#{p.Placement}   {DisplayName(p.Id)}   {Mathf.Max(0,p.Hp)} HP     {team}", 20, PixelUi.Ink, TextAnchor.MiddleLeft); text.rectTransform.Stretch(); text.rectTransform.offsetMin = new Vector2(16,0);
+                var le = row.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 48;
+                var rank = Ui.Text("Rank", row.transform, "#" + p.Placement, 20, PixelUi.GoldBright, TextAnchor.MiddleLeft);
+                rank.rectTransform.anchorMin = new Vector2(0,0); rank.rectTransform.anchorMax = new Vector2(.07f,1); rank.rectTransform.offsetMin = new Vector2(16,0); rank.rectTransform.offsetMax = Vector2.zero;
+                Avatar(row.transform, p, new Vector2(.07f,.1f), new Vector2(.12f,.9f));
+                var name = Ui.Text("Name", row.transform, DisplayName(p.Id), 20, PixelUi.Ink, TextAnchor.MiddleLeft);
+                name.rectTransform.anchorMin = new Vector2(.13f,0); name.rectTransform.anchorMax = new Vector2(.33f,1); name.rectTransform.offsetMin = name.rectTransform.offsetMax = Vector2.zero;
+                var hpText = Ui.Text("Hp", row.transform, Mathf.Max(0,p.Hp) + " " + L("máu","HP"), 20, PixelUi.Ink, TextAnchor.MiddleLeft);
+                hpText.rectTransform.anchorMin = new Vector2(.33f,0); hpText.rectTransform.anchorMax = new Vector2(.45f,1); hpText.rectTransform.offsetMin = hpText.rectTransform.offsetMax = Vector2.zero;
+                // Đội hình cuối là hàng icon tướng nhỏ + số sao (C9.2); bản cũ ghép tên bằng chữ nên dòng
+                // của người hạng 1 xuống dòng và tràn sang dòng dưới.
+                var team = Ui.Rect("Team", row.transform); team.anchorMin = new Vector2(.46f,.12f); team.anchorMax = new Vector2(.99f,.88f); team.offsetMin = team.offsetMax = Vector2.zero;
+                var teamRow = team.gameObject.AddComponent<HorizontalLayoutGroup>(); teamRow.spacing = 4; teamRow.childAlignment = TextAnchor.MiddleLeft; teamRow.childControlWidth = false; teamRow.childForceExpandWidth = false;
+                foreach (var champion in p.Board.Values.OrderByDescending(c => c.Star).Take(8))
+                {
+                    var cell = Ui.Rect("Unit", team); cell.sizeDelta = new Vector2(34,34);
+                    cell.gameObject.AddComponent<LayoutElement>().preferredWidth = 34;
+                    var icon = Ui.Image("Icon", cell, Color.white, TftPlaceholderArt.ChampionSprite(champion.Def.Id, TftArt.Database?.ChampionSprite(champion.Def.Id)));
+                    icon.preserveAspect = true; icon.rectTransform.Stretch();
+                    var stars = Ui.Text("Stars", cell, new string('★', champion.Star), 12, PixelUi.GoldBright);
+                    stars.rectTransform.anchorMin = new Vector2(0,0); stars.rectTransform.anchorMax = new Vector2(1,.34f); stars.rectTransform.offsetMin = stars.rectTransform.offsetMax = Vector2.zero; Ui.Stroke(stars);
+                }
             }
+        }
+
+        /// <summary>Bục hạng 1–3: bệ cao thấp khác nhau, avatar và tên ở trên bệ.</summary>
+        private void BuildPodium(TftMatch match)
+        {
+            var podium = _result.Find("ResultPanel/Podium");
+            foreach (Transform child in podium) Destroy(child.gameObject);
+            int[] places = { 2, 1, 3 };
+            float[] steps = { .42f, .55f, .33f };
+            for (int i = 0; i < places.Length; i++)
+            {
+                TftPlayer p = match.Players.FirstOrDefault(x => x.Placement == places[i]);
+                if (p == null) continue;
+                float height = steps[i];
+                var slot = Ui.Rect("Podium" + places[i], podium);
+                slot.anchorMin = new Vector2(i / 3f + .01f, 0); slot.anchorMax = new Vector2((i + 1) / 3f - .01f, 1); slot.offsetMin = slot.offsetMax = Vector2.zero;
+
+                var block = PixelUi.Panel("Block", slot); block.color = places[i] == 1 ? new Color(.52f,.40f,.08f,1f) : PixelUi.NavyRaised;
+                block.rectTransform.anchorMin = Vector2.zero; block.rectTransform.anchorMax = new Vector2(1,height); block.rectTransform.offsetMin = block.rectTransform.offsetMax = Vector2.zero;
+                var rank = Ui.Text("Rank", block.transform, "#" + places[i], places[i] == 1 ? 34 : 28, PixelUi.GoldBright);
+                rank.rectTransform.Stretch(); Ui.Emphasize(rank); PixelUi.PixelShadow(rank);
+
+                var face = Ui.Rect("Face", slot);
+                face.anchorMin = new Vector2(.5f,height); face.anchorMax = new Vector2(.5f,height); face.pivot = new Vector2(.5f,0);
+                face.sizeDelta = new Vector2(56,56); face.anchoredPosition = new Vector2(0,6);
+                Avatar(face, p, Vector2.zero, Vector2.one);
+
+                var name = Ui.Text("Name", slot, DisplayName(p.Id), 20, Color.white);
+                name.rectTransform.anchorMin = new Vector2(0,height); name.rectTransform.anchorMax = new Vector2(1,height); name.rectTransform.pivot = new Vector2(.5f,0);
+                name.rectTransform.sizeDelta = new Vector2(0,24); name.rectTransform.anchoredPosition = new Vector2(0,68); Ui.Stroke(name);
+            }
+        }
+
+        /// <summary>Avatar art thật nếu có, không thì vòng tròn màu + chữ cái đầu – giống hàng người chơi.</summary>
+        private static void Avatar(Transform parent, TftPlayer p, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            int id = Mathf.Clamp(p.Id, 0, 7);
+            Sprite face = TftArt.Ui("avatar_" + p.AvatarId);
+            var holder = Ui.Rect("Avatar", parent);
+            holder.anchorMin = anchorMin; holder.anchorMax = anchorMax; holder.offsetMin = holder.offsetMax = Vector2.zero;
+            if (face != null)
+            {
+                var portrait = Ui.Image("Portrait", holder, Color.white, face); portrait.preserveAspect = true; portrait.rectTransform.Stretch();
+                return;
+            }
+            Ui.Ellipse("Bg", holder, AvatarColors[id]).rectTransform.Stretch();
+            Ui.Text("Initial", holder, NamesEn[id].Substring(0,1), 22, Color.white).rectTransform.Stretch();
         }
 
         public static string DisplayName(int id) { id = Mathf.Clamp(id, 0, 7); return Localization.Language == GameLanguage.Vietnamese ? NamesVi[id] : NamesEn[id]; }
@@ -168,8 +235,10 @@ namespace Game.View.Tft
             _result = Ui.Rect("ResultScreen", _root); _result.Stretch(); Ui.Image("Scrim", _result, new Color(.02f,.05f,.06f,.94f)).rectTransform.Stretch();
             var panel = PixelUi.FramedPanel("ResultPanel", _result).rectTransform; panel.anchorMin = new Vector2(.18f,.06f); panel.anchorMax = new Vector2(.82f,.94f); panel.offsetMin = panel.offsetMax = Vector2.zero;
             _resultTitle = Ui.Text("Title", panel, "", 38, PixelUi.GoldBright); _resultTitle.rectTransform.anchorMin = new Vector2(.05f,.87f); _resultTitle.rectTransform.anchorMax = new Vector2(.95f,.98f); _resultTitle.rectTransform.offsetMin = _resultTitle.rectTransform.offsetMax = Vector2.zero; Ui.Emphasize(_resultTitle);PixelUi.PixelShadow(_resultTitle);
-            var podium = Ui.Text("Podium", panel, "🥈      🥇      🥉", 42, Ui.Gold); podium.rectTransform.anchorMin = new Vector2(.1f,.76f); podium.rectTransform.anchorMax = new Vector2(.9f,.87f); podium.rectTransform.offsetMin = podium.rectTransform.offsetMax = Vector2.zero;
-            var list = Ui.Rect("Standings", panel); list.anchorMin = new Vector2(.06f,.15f); list.anchorMax = new Vector2(.94f,.75f); list.offsetMin = list.offsetMax = Vector2.zero; var v = list.gameObject.AddComponent<VerticalLayoutGroup>(); v.spacing=5; v.childControlHeight=true; v.childForceExpandHeight=true;
+            // Bục hạng 1–3 dựng bằng avatar + bệ, không dùng emoji huy chương: font Baloo 2 không có glyph
+            // 🥇🥈🥉 nên bản cũ chỉ ra một khoảng trống giữa tiêu đề và bảng xếp hạng.
+            var podium = Ui.Rect("Podium", panel); podium.anchorMin = new Vector2(.12f,.62f); podium.anchorMax = new Vector2(.88f,.86f); podium.offsetMin = podium.offsetMax = Vector2.zero;
+            var list = Ui.Rect("Standings", panel); list.anchorMin = new Vector2(.06f,.15f); list.anchorMax = new Vector2(.94f,.60f); list.offsetMin = list.offsetMax = Vector2.zero; var v = list.gameObject.AddComponent<VerticalLayoutGroup>(); v.spacing=5; v.childControlHeight=true; v.childForceExpandHeight=true;
             _replayButton = Ui.Button("Replay", panel, "", Ui.Accent, () => _replay?.Invoke()); _replayButton.GetComponent<RectTransform>().anchorMin = new Vector2(.12f,.04f); _replayButton.GetComponent<RectTransform>().anchorMax = new Vector2(.48f,.13f); _replayButton.GetComponent<RectTransform>().offsetMin = _replayButton.GetComponent<RectTransform>().offsetMax = Vector2.zero;
             PixelUi.StyleButton(_replayButton,true);
             _menuButton = Ui.Button("Menu", panel, "", Ui.Secondary, () => _menu?.Invoke()); _menuButton.GetComponent<RectTransform>().anchorMin = new Vector2(.52f,.04f); _menuButton.GetComponent<RectTransform>().anchorMax = new Vector2(.88f,.13f); _menuButton.GetComponent<RectTransform>().offsetMin = _menuButton.GetComponent<RectTransform>().offsetMax = Vector2.zero;

@@ -13,17 +13,22 @@ namespace Game.View.Tft
         {
             var root=new GameObject("ArenaComponents");root.transform.SetParent(parent,false);
             var scene=root.AddComponent<TftScenery>();
+            Sprite arenaBg = TftArt.Ui("arena_bg");
+            if (arenaBg != null)
+            {
+                scene._ground = scene.Add("Terrain/ArenaBg", "", new Vector2(1.6f, 0f), -25);
+                scene._ground.sprite = arenaBg;
+                scene._ground.drawMode = SpriteDrawMode.Simple;
+                return scene;
+            }
+
             scene._ground=scene.Add("Terrain/Grass","grass",Vector2.zero,-20);
-            scene._ground.drawMode=SpriteDrawMode.Tiled;scene._ground.size=new Vector2(40,30);
+            scene._ground.drawMode=SpriteDrawMode.Tiled; scene._ground.size=new Vector2(40,30);
             Vector3 start=layout.CellToWorld(new Game.Logic.Tft.Cell(0,0));
             float bottom=layout.BenchToWorld(0).y-.65f, top=start.y+7*HexLayout.RowSpacing+.75f;
             Vector2 center=new Vector2(start.x+3.25f,(top+bottom)*.5f);
             var floor=scene.Add("Platform/StoneTiles","stone",center,-10);
             floor.drawMode=SpriteDrawMode.Tiled;floor.size=new Vector2(9.4f,top-bottom);
-            scene.Strip("Platform/LeftRim",new Vector2(center.x-4.75f,center.y),new Vector2(.12f,top-bottom+.2f),PixelUi.Gold,-9);
-            scene.Strip("Platform/RightRim",new Vector2(center.x+4.75f,center.y),new Vector2(.12f,top-bottom+.2f),PixelUi.Gold,-9);
-            scene.Strip("Platform/TopRim",new Vector2(center.x,top+.05f),new Vector2(9.6f,.12f),PixelUi.Gold,-9);
-            scene.Strip("Platform/BottomRim",new Vector2(center.x,bottom-.05f),new Vector2(9.6f,.12f),PixelUi.Gold,-9);
             for(int side=-1;side<=1;side+=2)
             {
                 float x=center.x+side*4.9f;
@@ -43,8 +48,16 @@ namespace Game.View.Tft
         {
             Camera camera=Camera.main;
             if(camera==null||_ground==null)return;
-            _ground.transform.position=new Vector3(camera.transform.position.x,camera.transform.position.y,0);
-            _ground.size=new Vector2(camera.orthographicSize*2*camera.aspect+4,camera.orthographicSize*2+4);
+            Sprite arenaBg = TftArt.Ui("arena_bg");
+            if (arenaBg != null)
+            {
+                _ground.transform.position = new Vector3(1.6f, camera.transform.position.y, 0);
+            }
+            else
+            {
+                _ground.transform.position=new Vector3(camera.transform.position.x,camera.transform.position.y,0);
+                _ground.size=new Vector2(camera.orthographicSize*2*camera.aspect+4,camera.orthographicSize*2+4);
+            }
         }
 
         private SpriteRenderer Add(string name,string sprite,Vector2 position,int order)
@@ -69,7 +82,11 @@ namespace Game.View.Tft
         {
             var root=Ui.Rect("MenuSceneryComponents",parent);root.Stretch();
             Ui.Image("Sky",root,new Color(.12f,.15f,.25f)).rectTransform.Stretch();
-            var ground=Ui.Image("GroundTiles",root,Color.white,Piece("grass"));ground.type=Image.Type.Tiled;
+            // Thiếu sprite thì Image không sprite tô NGUYÊN Ô TRẮNG: nền menu từng ra một dải trắng dưới đáy
+            // và mấy khối trắng to ở chỗ lâu đài/mây/cây. Không có art thì dùng màu cỏ trầm, không dùng trắng.
+            Sprite grass=Piece("grass");
+            var ground=Ui.Image("GroundTiles",root,grass!=null?Color.white:new Color(.17f,.29f,.18f),grass);
+            if(grass!=null)ground.type=Image.Type.Tiled;
             ground.rectTransform.anchorMin=Vector2.zero;ground.rectTransform.anchorMax=new Vector2(1,.36f);ground.rectTransform.offsetMin=ground.rectTransform.offsetMax=Vector2.zero;
             MenuProp(root,"Castle","castle",.77f,.46f,430);
             MenuProp(root,"CloudA","cloud",.58f,.76f,240);MenuProp(root,"CloudB","cloud",.88f,.84f,180);
@@ -78,7 +95,9 @@ namespace Game.View.Tft
         }
         private static void MenuProp(Transform parent,string name,string sprite,float x,float y,float size)
         {
-            var image=Ui.Image(name,parent,Color.white,Piece(sprite));image.preserveAspect=true;image.raycastTarget=false;
+            Sprite art=Piece(sprite);
+            if(art==null)return; // thà trống còn hơn một ô trắng to bằng cả cái lâu đài
+            var image=Ui.Image(name,parent,Color.white,art);image.preserveAspect=true;image.raycastTarget=false;
             image.rectTransform.Place(x,y,Vector2.zero,new Vector2(size,size));
         }
     }

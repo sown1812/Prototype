@@ -107,7 +107,7 @@ namespace Game.View.Tft
             string opponent = _match.IsPveRound ? $"PvE {_match.Stage}-{_match.StageRound}" : (own.IsGhost ? (Localization.Language == GameLanguage.Vietnamese ? "Bóng của " : "Ghost of ") : "") + TftMatchHud.DisplayName(Mathf.Max(0,_opponentId));
             string reward = null;
             if (_match.IsPveRound && _match.LastReport != null)
-                reward = string.Join(" · ", _match.LastReport.Loot.Where(x => x.PlayerId == 0).Select(x => x.Item != null ? x.Item.Id : x.Gold + " gold"));
+                reward = string.Join(" · ", _match.LastReport.Loot.Where(x => x.PlayerId == 0).Select(x => x.Item != null ? Localization.Get("item." + x.Item.Id) : x.Gold + " " + (Localization.Language == GameLanguage.Vietnamese ? "vàng" : "gold")));
             _combat.ConfigureHud(_brain == BrainKind.Utility, _menu != null && _menu.AiOverlay, opponent, reward);
             _combat.Play(own.Result, own.SetupA, own.SetupB, side == 0, own.DamageToLoser);
             if (_roundRoutine != null) StopCoroutine(_roundRoutine); _roundRoutine = StartCoroutine(CompleteAfter(own.Result.DurationMs/1000f));
@@ -115,9 +115,10 @@ namespace Game.View.Tft
 
         private IEnumerator CompleteAfter(float seconds)
         {
-            float elapsed=0; while (elapsed<seconds) { elapsed += CombatPlayer.DeltaTime; yield return null; }
+            float elapsed=0; while (elapsed<seconds && !_combat.IsFinished) { elapsed += CombatPlayer.DeltaTime; yield return null; }
+            if (_match == null) yield break;
             _combat.Skip(); BeginHpPreview(); elapsed=0;
-            while (elapsed<2f) { elapsed += CombatPlayer.UiDeltaTime; _hpPreview=Mathf.Clamp01(elapsed/2f); yield return null; }
+            while (elapsed<2f) { if (_match == null) yield break; elapsed += CombatPlayer.UiDeltaTime; _hpPreview=Mathf.Clamp01(elapsed/2f); yield return null; }
             FinishCombat();
         }
 
@@ -138,7 +139,7 @@ namespace Game.View.Tft
             _viewPlayerId=id; _prep.Bind(_match.PlayerById(id), _match.ShopFor(id), id != 0); _prep.SetSpectating(id != 0);
         }
         private void BackToMenu()
-        { Resume(); _combat.Stop(); _prep.SetVisible(false); _board.SetVisible(false); _match=null; _screen=ScreenState.Menu; _hud?.SetMode(false,false,false); _menu?.SetVisible(true); _menu?.SetContinueAvailable(TftOfflineSave.TryLoad(out _, _rlModelHash)); }
+        { if (_roundRoutine != null) { StopCoroutine(_roundRoutine); _roundRoutine = null; } Resume(); _combat.Stop(); _prep.SetVisible(false); _board.SetVisible(false); _match=null; _screen=ScreenState.Menu; _hud?.SetMode(false,false,false); _menu?.SetVisible(true); _menu?.SetContinueAvailable(TftOfflineSave.TryLoad(out _, _rlModelHash)); }
         private void Pause()
         {
             if (_screen != ScreenState.Prep && _screen != ScreenState.Combat) return;
@@ -156,7 +157,7 @@ namespace Game.View.Tft
             if (_roundCombats == null) return;
             foreach (CombatRecord c in _roundCombats) { AddHpPreview(c.PlayerA,c.DamageToA); if (c.PlayerB>=0) AddHpPreview(c.PlayerB,c.DamageToB); }
         }
-        private void AddHpPreview(int id,int damage) { TftPlayer p=_match.PlayerById(id); if (p==null)return; _previewHpFrom[id]=Mathf.Max(0,p.Hp); _previewHpTo[id]=Mathf.Max(0,p.Hp-damage); _hud?.ShowDamage(id,damage); }
+        private void AddHpPreview(int id,int damage) { if (_match == null) return; TftPlayer p=_match.PlayerById(id); if (p==null)return; _previewHpFrom[id]=Mathf.Max(0,p.Hp); _previewHpTo[id]=Mathf.Max(0,p.Hp-damage); _hud?.ShowDamage(id,damage); }
         private int DisplayHp(TftPlayer p) => _previewHpFrom.TryGetValue(p.Id,out int from) && _previewHpTo.TryGetValue(p.Id,out int to) ? Mathf.RoundToInt(Mathf.Lerp(from,to,_hpPreview)) : Mathf.Max(0,p.Hp);
     }
 }

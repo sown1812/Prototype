@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -31,6 +32,8 @@ namespace Game.View.Tests
         private const int Seed = 20261101;
 
         private GameLanguage _language;
+        private Func<Rect> _safeSource;
+        private Func<Vector2> _safeScreen;
         private GameObject _canvasRoot;
         private GameObject _rig;
         private Camera _camera;
@@ -40,12 +43,16 @@ namespace Game.View.Tests
         {
             yield return new EnterPlayMode();
             _language = Localization.Language;
+            _safeSource = SafeArea.Source;
+            _safeScreen = SafeArea.ScreenSize;
         }
 
         [UnityTearDown]
         public IEnumerator TearDown()
         {
             Teardown();
+            SafeArea.Source = _safeSource;
+            SafeArea.ScreenSize = _safeScreen;
             ScreenLayout.Override = null;
             ScreenLayout.PortraitOverride = null;
             Localization.SetLanguage(_language, false);
@@ -58,7 +65,8 @@ namespace Game.View.Tests
         {
             // Luật chạy trước, không cần hiển thị: một ván dở (để chụp prep/giao tranh) và một ván đã xong (màn kết quả).
             TftMatch mid = BuildMatch();
-            IReadOnlyList<CombatRecord> midCombats = AdvanceTo(mid, 8);
+            var ownRecords = new List<CombatRecord>();
+            IReadOnlyList<CombatRecord> midCombats = AdvanceTo(mid, 8, ownRecords);
             TftMatch finished = BuildMatch();
             PlayToEnd(finished);
 
@@ -70,6 +78,11 @@ namespace Game.View.Tests
                 Localization.SetLanguage(language, false);
                 ScreenLayout.PortraitOverride = false;
                 ScreenLayout.Override = size.Width <= 1600;
+                // Màn 2400×1080 là màn điện thoại có tai thỏ: khoét 120 px mép trái (máy cầm ngang),
+                // đúng thứ mục nghiệm thu C9.6 đòi. SafeArea đọc hai Func này lúc Create nên phải đặt trước Build().
+                bool notch = size.Width == 2400;
+                SafeArea.ScreenSize = notch ? (Func<Vector2>)(() => new Vector2(size.Width, size.Height)) : _safeScreen;
+                SafeArea.Source = notch ? (Func<Rect>)(() => new Rect(120, 0, size.Width - 120, size.Height)) : _safeSource;
 
                 // --- Menu, Cài đặt, Cẩm nang ---
                 Build(size.Width, size.Height);
@@ -109,6 +122,25 @@ namespace Game.View.Tests
                 CombatRecord record = midCombats?.FirstOrDefault(r => r.SideOf(0) >= 0);
                 if (record != null) yield return RenderCombat(size, tag + "-combat", mid, record, written);
 
+                // --- Đang kéo tướng: ô xanh/vàng/đỏ + thanh cửa hàng thành vùng bán ---
+                yield return RenderPrep(size, tag + "-drag-champion", mid, 0, false, written, StageChampionDrag);
+
+                // --- Đang kéo trang bị: bóng icon theo con trỏ + xem trước đồ ghép ---
+                yield return RenderPrep(size, tag + "-drag-item", mid, 0, false, written, StageItemDrag);
+
+                // --- Ba bong bóng thông tin: tướng, tộc/hệ, trang bị ---
+                yield return RenderPrep(size, tag + "-bubble-champion", mid, 0, false, written, StageChampionBubble);
+                yield return RenderPrep(size, tag + "-bubble-trait", mid, 0, false, written, StageTraitBubble);
+                yield return RenderPrep(size, tag + "-bubble-item", mid, 0, false, written, StageItemBubble);
+
+                // --- Băng-rôn: thắng PvP, thua PvP, PvE có đồ rơi ---
+                CombatRecord won = ownRecords.FirstOrDefault(r => !r.IsPve && r.Result != null && r.Result.Winner == r.SideOf(0));
+                CombatRecord lost = ownRecords.FirstOrDefault(r => !r.IsPve && r.Result != null && r.Result.Winner >= 0 && r.Result.Winner != r.SideOf(0));
+                CombatRecord pve = ownRecords.FirstOrDefault(r => r.IsPve);
+                if (won != null) yield return RenderBanner(size, tag + "-banner-win", mid, won, null, written);
+                if (lost != null) yield return RenderBanner(size, tag + "-banner-lose", mid, lost, null, written);
+                if (pve != null) yield return RenderBanner(size, tag + "-banner-pve", mid, pve, PveReward(), written);
+
                 // --- Màn kết quả hạng 1–8 ---
                 yield return RenderResult(size, tag + "-result", finished, written);
             }
@@ -124,13 +156,15 @@ namespace Game.View.Tests
             Seed) { RecordAllEvents = true };
 
         /// <summary>Chơi hộ người thật bằng cách mua những gì vừa ví, rồi sang vòng sau.</summary>
-        private static IReadOnlyList<CombatRecord> AdvanceTo(TftMatch match, int round)
+        private static IReadOnlyList<CombatRecord> AdvanceTo(TftMatch match, int round, List<CombatRecord> own = null)
         {
             IReadOnlyList<CombatRecord> combats = null;
             while (match.Phase != TftPhase.Ended && match.Round < round)
             {
                 BuyWhatFits(match);
                 combats = match.EndPrep();
+                CombatRecord mine = combats?.FirstOrDefault(r => r.SideOf(0) >= 0);
+                if (mine != null) own?.Add(mine);
                 if (match.Round >= round) break;
                 match.FinishRound();
             }
@@ -158,7 +192,8 @@ namespace Game.View.Tests
         // ---------------- chụp từng màn ----------------
 
         private IEnumerator RenderPrep(
-            (string Name, int Width, int Height) size, string shot, TftMatch match, int playerId, bool spectating, List<string> written)
+            (string Name, int Width, int Height) size, string shot, TftMatch match, int playerId, bool spectating, List<string> written,
+            Func<TftPrepController, TftPlayer, HexLayout, IEnumerator> stage = null)
         {
             Build(size.Width, size.Height);
             TftPlayer player = match.PlayerById(playerId);
@@ -172,9 +207,101 @@ namespace Game.View.Tests
             prep.Bind(player, match.ShopFor(playerId), spectating);
             prep.SetSpectating(spectating);
             prep.SetVisible(true);
+            if (stage != null) yield return stage(prep, player, _rig.GetComponent<HexLayout>());
             yield return Capture(size.Name, shot, size.Width, size.Height, written);
+            TftPrepController.PointerOverride = null;
             Teardown();
         }
+
+        // ---------------- dựng các khoảnh khắc thao tác ----------------
+
+        /// <summary>Màn hình của ô bàn cờ, để đặt con trỏ ảo đúng chỗ.</summary>
+        private static Vector2 ScreenOf(HexLayout layout, Location location)
+        {
+            Vector3 world = location.Kind == LocationKind.Bench ? layout.BenchToWorld(location.Index) : layout.CellToWorld(location.Cell);
+            return Camera.main.WorldToScreenPoint(world);
+        }
+
+        private static Location? FirstBoardChampion(TftPlayer player) =>
+            player.Board.Count == 0 ? (Location?)null : Location.Board(player.Board.Keys.First());
+
+        private static Location? FirstEmptyCell(TftPlayer player)
+        {
+            for (int row = 0; row < 4; row++)
+            for (int col = 0; col < 7; col++)
+            {
+                var loc = Location.Board(new Cell(col, row));
+                if (player.At(loc) == null) return loc;
+            }
+            return null;
+        }
+
+        private static IEnumerator StageChampionDrag(TftPrepController prep, TftPlayer player, HexLayout layout)
+        {
+            Location? from = FirstBoardChampion(player), to = FirstEmptyCell(player);
+            if (from == null || to == null) yield break;
+            TftPrepController.PointerOverride = () => ScreenOf(layout, to.Value);
+            prep.BeginChampionDrag(from.Value);
+            yield return null; yield return null; // Update phải chạy để tô ô và bật vùng bán
+        }
+
+        private static IEnumerator StageItemDrag(TftPrepController prep, TftPlayer player, HexLayout layout)
+        {
+            int slot = Array.FindIndex(player.ItemBench, item => item != null);
+            Location? target = FirstBoardChampion(player);
+            if (slot < 0 || target == null) yield break;
+            TftPrepController.PointerOverride = () => ScreenOf(layout, target.Value);
+            prep.BeginItemDrag(slot);
+            yield return null; yield return null;
+        }
+
+        private static IEnumerator StageChampionBubble(TftPrepController prep, TftPlayer player, HexLayout layout)
+        {
+            Location? target = FirstBoardChampion(player);
+            if (target != null) prep.Select(target.Value);
+            yield return null;
+        }
+
+        private IEnumerator StageTraitBubble(TftPrepController prep, TftPlayer player, HexLayout layout)
+        {
+            Button row = _canvasRoot.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name.StartsWith("Trait_"));
+            if (row != null) row.onClick.Invoke();
+            yield return null;
+        }
+
+        private IEnumerator StageItemBubble(TftPrepController prep, TftPlayer player, HexLayout layout)
+        {
+            int slot = Array.FindIndex(player.ItemBench, item => item != null);
+            Button cell = slot < 0 ? null : _canvasRoot.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.name == "Item_" + slot);
+            if (cell != null) cell.onClick.Invoke();
+            yield return null;
+        }
+
+        /// <summary>Băng-rôn cuối trận: tua hết nhật ký rồi chụp.</summary>
+        private IEnumerator RenderBanner(
+            (string Name, int Width, int Height) size, string shot, TftMatch match, CombatRecord record, string reward, List<string> written)
+        {
+            Build(size.Width, size.Height);
+            var board = _rig.GetComponent<TftBoardView>();
+            var combat = _rig.GetComponent<CombatPlayer>();
+            var hud = _rig.AddComponent<TftMatchHud>();
+            hud.Build(SafeRoot(), () => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
+            hud.SetMode(true, false, false);
+            hud.Refresh(match, false, 0, record.SideOf(0) == 0 ? record.PlayerB : record.PlayerA, 0, 0, p => p.Hp);
+            board.SetVisible(true);
+            int opponentId = record.SideOf(0) == 0 ? record.PlayerB : record.PlayerA;
+            if (opponentId < 0) opponentId = record.GhostOf;
+            combat.ConfigureHud(true, true, record.IsPve ? "" : TftMatchHud.DisplayName(Mathf.Max(0, opponentId)), reward);
+            combat.Play(record.Result, record.SetupA, record.SetupB, record.SideOf(0) == 0, record.DamageToLoser);
+            combat.Skip();
+            yield return null; yield return null;
+            yield return Capture(size.Name, shot, size.Width, size.Height, written);
+            combat.Stop();
+            Teardown();
+        }
+
+        /// <summary>Phần thưởng PvE lấy từ báo cáo vòng, viết như LocalTftSession.</summary>
+        private static string PveReward() => "⚔ ×1 · 3 vàng";
 
         private IEnumerator RenderCombat(
             (string Name, int Width, int Height) size, string shot, TftMatch match, CombatRecord record, List<string> written)
@@ -188,7 +315,11 @@ namespace Game.View.Tests
             hud.Refresh(match, false, 0, record.SideOf(0) == 0 ? record.PlayerB : record.PlayerA, 0, 0, p => p.Hp);
             board.SetVisible(true);
             combat.SetSpeed(1f);
-            combat.ConfigureHud(true, true, record.OpponentName);
+            // record.OpponentName là tên thô bên Logic (tiếng Anh). Màn thật đi qua TftMatchHud.DisplayName,
+            // nếu không bản tiếng Việt sẽ hiện "vs Dwarf" trong khi danh sách bên phải ghi "Người Lùn".
+            int opponentId = record.SideOf(0) == 0 ? record.PlayerB : record.PlayerA;
+            if (opponentId < 0) opponentId = record.GhostOf;
+            combat.ConfigureHud(true, true, TftMatchHud.DisplayName(Mathf.Max(0, opponentId)));
             combat.Play(record.Result, record.SetupA, record.SetupB, record.SideOf(0) == 0, record.DamageToLoser);
             // Để trận chạy tới lúc đã có đánh nhau rồi mới chụp.
             yield return WaitReal(2.2f);

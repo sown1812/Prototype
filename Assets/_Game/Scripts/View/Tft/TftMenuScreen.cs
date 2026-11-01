@@ -67,7 +67,9 @@ namespace Game.View.Tft
             _difficulty[1] = Choice(difficultyRow, L("Thường", "Normal"), () => SelectDifficulty(BotDifficulty.Normal));
             _difficulty[2] = Choice(difficultyRow, L("Khó", "Hard"), () => SelectDifficulty(BotDifficulty.Hard));
             _difficultyHint = Label(_panel, "", 18, 42, false);
-            _difficultyHint.color=PixelUi.MutedInk;
+            // MutedInk (#9aa9bd) gần như chìm trên nền vàng của khung menu – đổi sang chữ sáng có viền
+            // để đọc được dù khung là vàng (menu) hay xanh đậm (các panel khác).
+            _difficultyHint.color=PixelUi.Ink; Ui.Stroke(_difficultyHint);
 
             _brainLabel=Label(_panel, "", 23, 34, true);
             var brainRow = Row(_panel, 74);
@@ -75,7 +77,9 @@ namespace Game.View.Tft
             _brain[1] = Choice(brainRow, "◆  Utility", () => SelectBrain(BrainKind.Utility));
             _brain[2] = Choice(brainRow, "✦  RL", () => SelectBrain(BrainKind.Rl));
             _brainHint = Label(_panel, "", 18, 42, false);
-            _brainHint.color=PixelUi.MutedInk;
+            // MutedInk (#9aa9bd) gần như chìm trên nền vàng của khung menu – đổi sang chữ sáng có viền
+            // để đọc được dù khung là vàng (menu) hay xanh đậm (các panel khác).
+            _brainHint.color=PixelUi.Ink; Ui.Stroke(_brainHint);
 
             _playButton = Ui.Button("PlayBots", _panel, "", Ui.Accent, () => _play?.Invoke());
             PixelUi.StyleButton(_playButton,true);

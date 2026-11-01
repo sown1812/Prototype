@@ -113,6 +113,7 @@ namespace Game.View.Tests
                         ("item bench", Find(screen, "ItemBench")),
                         ("top HUD", Find(screen, "TopHud")),
                         ("players", Find(screen, "PlayerList")),
+                        ("economy", Find(screen, "Economy")),
                     };
                     foreach (var region in regions)
                     {
@@ -120,9 +121,11 @@ namespace Game.View.Tests
                         AssertInsideOf(screen, region.Label + " " + where, region.Rect);
                     }
 
-                    // Chỉ các cặp tách biệt theo thiết kế: trên/dưới và cột trái/cột phải.
-                    AssertNoOverlap(screen, "top HUD", "shop bar", regions, where);
-                    AssertNoOverlap(screen, "trait panel", "players", regions, where);
+                    // Sáu vùng này rời nhau theo thiết kế ở mọi kích thước, nên duyệt ĐỦ MỌI CẶP.
+                    // Bản trước chỉ kiểm 2 cặp đã chọn sẵn nên bỏ lọt "economy" đè "trait panel" ở cả ba cỡ.
+                    for (int a = 0; a < regions.Length; a++)
+                    for (int b = a + 1; b < regions.Length; b++)
+                        AssertNoOverlap(screen, regions[a].Label, regions[b].Label, regions, where);
 
                     // Nút thao tác phải nằm trong thanh cửa hàng và không đè nhau hay đè lên thẻ tướng.
                     RectTransform bar = regions.First(r => r.Label == "shop bar").Rect;
@@ -144,10 +147,14 @@ namespace Game.View.Tests
                     AssertSeparate(card, "Name", cardName, "Cost", cardCost, where);
                     AssertSeparate(card, "Name", cardName, "TraitNames", cardTraits, where);
 
-                    // Số vàng và dòng lãi suất trong bảng kinh tế.
-                    RectTransform economy = Find(screen, "Economy");
+                    // Trong bảng kinh tế: số vàng ≠ dòng lãi suất, và dòng tỉ lệ cửa hàng không bị viền panel cắt.
+                    RectTransform economy = regions.First(r => r.Label == "economy").Rect;
                     if (economy != null)
+                    {
                         AssertSeparate(economy, "Gold", Find(economy, "Gold"), "Interest", Find(economy, "Interest"), where);
+                        AssertInsideOf(economy, "bảng kinh tế · ShopOdds " + where, Find(economy, "ShopOdds"));
+                        AssertSeparate(economy, "Level", Find(economy, "Level"), "ShopOdds", Find(economy, "ShopOdds"), where);
+                    }
 
                     Object.DestroyImmediate(rig);
                     Object.DestroyImmediate(canvasGo);
