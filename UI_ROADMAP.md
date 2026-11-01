@@ -386,7 +386,17 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
   vẫn bay số sát thương, nhưng không được vẽ**. `IndexSetup` luôn đặt `Idle` khác null
   nên lỗi chỉ có thể là thiếu hẳn key. Đã cho cả hai nhánh thôi thất bại im lặng:
   thiếu art → hình tạm + `LogWarning` nêu uid; trùng uid → `LogWarning` thay vì `return` trần.
-- [ ] **Truy nốt gốc rễ:** đọc warning để biết uid nào lệch và vì sao (nghi quân triệu hồi).
+- [ ] **Truy nốt gốc rễ — giả thuyết "thiếu art" ĐÃ BỊ BÁC.** Chạy lại `TftPreviewTests`
+  sau khi thêm cảnh báo: **0 cảnh báo thiếu art, 0 cảnh báo trùng uid**, test 1/1 pass.
+  Nên `Spawn` nhận đủ art và không bị gọi trùng. Đã loại thêm hai khả năng:
+  *thứ tự vẽ* (quân `sortingOrder` 19–20, ô bàn 0 → quân phải nằm trên) và *chụp muộn*
+  (`Time.timeScale = 1`, đồng hồ phát lại là `unscaledDeltaTime × PlaybackSpeed 1`,
+  `WaitReal(2.2f)` ⇒ đúng ~2.2 giây đầu trận, hai đội lẽ ra còn gần đủ quân).
+  Dấu hiệu phân biệt: quân nửa sân **mình** (xanh lá) không vẽ sprite nào, trong khi
+  nhãn chế độ AI và số sát thương của chúng vẫn hiện **đúng vị trí** → đối tượng tồn tại
+  và toạ độ đúng, chỉ riêng `SpriteRenderer` không ra hình.
+  Bước kế: log số lần `Spawn`, số unit còn sống lúc chụp, và `_body.enabled` /
+  `localScale` / `sprite` của từng unit để biết sprite bị tắt, bị thu nhỏ hay chưa gán.
 - [ ] Thanh điều khiển: giữ vị trí cột trái (bản cũ `Place(.5f,1f,(-100,-102),(610,64))`
   nằm đè khung bàn và che số sát thương nên dời đi là đúng), nhưng dựng bằng grid **co theo
   số nút đang bật** — hiện `cellSize` 103×53 cắt "Bỏ qua" thành "Bỏ", và khi nút `Ai` tắt
