@@ -25,13 +25,19 @@ namespace Game.View.Tft
             SetVisible(_visible);
         }
 
-        public void SetVisible(bool visible)
+        public void SetVisible(bool visible) => SetVisible(visible, visible);
+
+        /// <summary>
+        /// Trong giao tranh thì bàn hiện nhưng hàng chờ phải ẩn: lúc đó không thao tác được,
+        /// mà dải 9 ô vẫn chiếm chỗ dưới sân và lọt vào ảnh trận đấu.
+        /// </summary>
+        public void SetVisible(bool visible, bool showBench)
         {
             _visible = visible;
             Transform tiles = transform.Find("Tiles");
             Transform bench = transform.Find("Bench");
             if (tiles != null) tiles.gameObject.SetActive(visible);
-            if (bench != null) bench.gameObject.SetActive(visible);
+            if (bench != null) bench.gameObject.SetActive(visible && showBench);
             if (_scenery != null) _scenery.gameObject.SetActive(visible);
         }
 

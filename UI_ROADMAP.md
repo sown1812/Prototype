@@ -386,7 +386,16 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
   vẫn bay số sát thương, nhưng không được vẽ**. `IndexSetup` luôn đặt `Idle` khác null
   nên lỗi chỉ có thể là thiếu hẳn key. Đã cho cả hai nhánh thôi thất bại im lặng:
   thiếu art → hình tạm + `LogWarning` nêu uid; trùng uid → `LogWarning` thay vì `return` trần.
-- [ ] **Truy nốt gốc rễ — giả thuyết "thiếu art" ĐÃ BỊ BÁC.** Chạy lại `TftPreviewTests`
+- [x] **ĐÃ TÌM RA VÀ SỬA (`c6f07b6`).** `CombatUnitView.Initialize` gắn `_body` bằng
+  `gameObject.AddComponent<SpriteRenderer>()` — tức `_body.transform` **chính là** transform
+  của unit. `LateUpdate` nhún thân quân bằng `_body.transform.localPosition = (0, sin, 0)`
+  nên mỗi frame ghi đè vị trí của cả unit: **toàn bộ quân bị kéo về gốc toạ độ của
+  `CombatPlayer` và chồng lên nhau**, chỉ con trên cùng nhìn thấy được. Nhãn AI và số sát
+  thương vẫn đúng chỗ vì chúng định vị theo ô. Sửa: thân quân + viền phe xuống GameObject
+  con `"Body"`, `LateUpdate` nhún con đó. **1 quân → 9–10 quân** hiện đúng ô.
+- [x] ~~Giả thuyết "thiếu art" / "trùng uid"~~ — đã bác bằng 0 cảnh báo sau khi thêm log.
+  Hardening vẫn giữ: `Spawn` không còn thất bại im lặng.
+- [ ] *(tham khảo, đã loại trong quá trình truy)* Chạy lại `TftPreviewTests`
   sau khi thêm cảnh báo: **0 cảnh báo thiếu art, 0 cảnh báo trùng uid**, test 1/1 pass.
   Nên `Spawn` nhận đủ art và không bị gọi trùng. Đã loại thêm hai khả năng:
   *thứ tự vẽ* (quân `sortingOrder` 19–20, ô bàn 0 → quân phải nằm trên) và *chụp muộn*

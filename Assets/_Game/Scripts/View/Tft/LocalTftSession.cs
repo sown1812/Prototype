@@ -102,7 +102,7 @@ namespace Game.View.Tft
             var records = _match.EndPrep(); _roundCombats = records;
             var own = records == null ? null : records.FirstOrDefault(x => x.SideOf(0) >= 0);
             if (own == null) { FinishCombat(); return; }
-            _screen = ScreenState.Combat; _board.SetVisible(true); _prep.SetVisible(false); _hud?.SetMode(true, false, false);
+            _screen = ScreenState.Combat; _board.SetVisible(true, false); _prep.SetVisible(false); _hud?.SetMode(true, false, false);
             int side = own.SideOf(0); _opponentId = side == 0 ? (own.PlayerB >= 0 ? own.PlayerB : own.GhostOf) : own.PlayerA;
             string opponent = _match.IsPveRound ? $"PvE {_match.Stage}-{_match.StageRound}" : (own.IsGhost ? (Localization.Language == GameLanguage.Vietnamese ? "Bóng của " : "Ghost of ") : "") + TftMatchHud.DisplayName(Mathf.Max(0,_opponentId));
             string reward = null;

@@ -288,7 +288,7 @@ namespace Game.View.Tests
             hud.Build(SafeRoot(), () => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
             hud.SetMode(true, false, false);
             hud.Refresh(match, false, 0, record.SideOf(0) == 0 ? record.PlayerB : record.PlayerA, 0, 0, p => p.Hp);
-            board.SetVisible(true);
+            board.SetVisible(true, false); // giao tranh: ẩn hàng chờ
             int opponentId = record.SideOf(0) == 0 ? record.PlayerB : record.PlayerA;
             if (opponentId < 0) opponentId = record.GhostOf;
             combat.ConfigureHud(true, true, record.IsPve ? "" : TftMatchHud.DisplayName(Mathf.Max(0, opponentId)), reward);
@@ -313,7 +313,7 @@ namespace Game.View.Tests
             hud.Build(SafeRoot(), () => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
             hud.SetMode(true, false, false);
             hud.Refresh(match, false, 0, record.SideOf(0) == 0 ? record.PlayerB : record.PlayerA, 0, 0, p => p.Hp);
-            board.SetVisible(true);
+            board.SetVisible(true, false); // giao tranh: ẩn hàng chờ
             combat.SetSpeed(1f);
             // record.OpponentName là tên thô bên Logic (tiếng Anh). Màn thật đi qua TftMatchHud.DisplayName,
             // nếu không bản tiếng Việt sẽ hiện "vs Dwarf" trong khi danh sách bên phải ghi "Người Lùn".

@@ -31,9 +31,13 @@ namespace Game.View.Tft
         {
             _readyAction = ready; _view = view; _own = own; _replay = replay; _menu = menu; _pause = pauseAction;
             _root = Ui.Rect("TftMatchHud", parent); _root.Stretch();
-            _top = Ui.Rect("TopHud", _root); _top.anchorMin = new Vector2(.32f, 1); _top.anchorMax = new Vector2(.68f, 1); _top.pivot = new Vector2(.5f, 1); _top.sizeDelta = new Vector2(0, 70);
+            // .32–.68 (691 px ở 1920) quá hẹp: "Vòng 2-5 · PvP · Giao tranh" xuống 2 dòng và đè
+            // dòng tên đối thủ, còn nút Ready chỉ còn 159 px trong khi nhãn "SẴN SÀNG" rộng 160 px.
+            // Nới ra .22–.78 (1075 px) thì cả hai vừa, và đo theo nhãn tiếng Việt chứ không phải tiếng Anh.
+            _top = Ui.Rect("TopHud", _root); _top.anchorMin = new Vector2(.22f, 1); _top.anchorMax = new Vector2(.78f, 1); _top.pivot = new Vector2(.5f, 1); _top.sizeDelta = new Vector2(0, 70);
             PixelUi.Panel("TopPanel", _top).rectTransform.Stretch();
             _round = Ui.Text("Round", _top, "", 28, Color.white, TextAnchor.MiddleLeft); _round.rectTransform.anchorMin = new Vector2(0, .25f); _round.rectTransform.anchorMax = new Vector2(.45f, 1); _round.rectTransform.offsetMin = new Vector2(24, 0); _round.rectTransform.offsetMax = Vector2.zero;
+            _round.horizontalOverflow = HorizontalWrapMode.Overflow; // thà tràn còn hơn xuống dòng đè dòng dưới
             var track = Ui.Surface("TimerTrack", _top, new Color(0,0,0,.35f)); track.rectTransform.anchorMin = new Vector2(.28f,.12f); track.rectTransform.anchorMax = new Vector2(.72f,.27f); track.rectTransform.offsetMin = track.rectTransform.offsetMax = Vector2.zero;
             _timerFill = Ui.Surface("TimerFill", track.transform, Ui.Good); _timerFill.rectTransform.Stretch(); _timerFill.rectTransform.pivot = new Vector2(0,.5f);
             _timer = Ui.Text("Timer", _top, "", 22, Color.white); _timer.rectTransform.anchorMin = new Vector2(.45f,.28f); _timer.rectTransform.anchorMax = new Vector2(.64f,1); _timer.rectTransform.offsetMin = _timer.rectTransform.offsetMax = Vector2.zero;
@@ -68,7 +72,7 @@ namespace Game.View.Tft
         private void ApplyLayout()
         {
             bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
-            _top.anchorMin = new Vector2(compact ? .12f : .32f,1); _top.anchorMax = new Vector2(compact ? .88f : .68f,1);
+            _top.anchorMin = new Vector2(compact ? .08f : .22f,1); _top.anchorMax = new Vector2(compact ? .92f : .78f,1);
             _players.anchorMin = new Vector2(compact ? .85f : .895f,.10f); _players.anchorMax = new Vector2(.995f,.90f);
             _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMin = compact ? new Vector2(.05f,.035f) : new Vector2(.18f,.06f);
             _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMax = compact ? new Vector2(.95f,.965f) : new Vector2(.82f,.94f);

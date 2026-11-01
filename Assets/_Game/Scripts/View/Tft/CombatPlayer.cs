@@ -85,11 +85,18 @@ namespace Game.View.Tft
             // ở cả hai cỡ canvas logic (1920×1080 và 2147×966 của màn 2400×1080).
             _controls = Ui.Rect("TftCombatControls", safe); _controls.Place(0f, 1f, new Vector2(108,-108), new Vector2(228,124));
             PixelUi.Panel("Panel", _controls).rectTransform.Stretch();
-            var layoutGroup = _controls.gameObject.AddComponent<GridLayoutGroup>(); layoutGroup.padding=new RectOffset(7,7,7,7); layoutGroup.spacing=new Vector2(4,4); layoutGroup.cellSize=new Vector2(103,53); layoutGroup.constraint=GridLayoutGroup.Constraint.FixedColumnCount; layoutGroup.constraintCount=2;
-            Ui.Button("Speed1", _controls, "×1", Ui.Secondary, () => SetSpeed(1));
-            Ui.Button("Speed2", _controls, "×2", Ui.Secondary, () => SetSpeed(2));
-            _skipButton=Ui.Button("Skip", _controls, Localization.Get("tut_skip"), Ui.Secondary, Skip);
-            _aiButton = Ui.Button("Ai", _controls, "AI", Ui.Accent, () => { if (_aiOverlay != null) { _aiOverlay.Toggle(); RefreshAiLabel(); } });
+            // Lưới 2×2 cứng (ô 103×53) cắt nhãn tiếng Việt "Bỏ qua" thành "Bỏ" và để trống một ô
+            // khi nút AI bị ẩn. Danh sách dọc rộng hết thanh: nhãn dài vẫn vừa, và chiều cao
+            // tính theo số nút đang bật nên không còn ô rỗng.
+            var layoutGroup = _controls.gameObject.AddComponent<VerticalLayoutGroup>();
+            layoutGroup.padding = new RectOffset(ControlPad, ControlPad, ControlPad, ControlPad);
+            layoutGroup.spacing = ControlGap;
+            layoutGroup.childControlWidth = true; layoutGroup.childForceExpandWidth = true;
+            layoutGroup.childControlHeight = true; layoutGroup.childForceExpandHeight = false;
+            ControlRow(Ui.Button("Speed1", _controls, "×1", Ui.Secondary, () => SetSpeed(1)));
+            ControlRow(Ui.Button("Speed2", _controls, "×2", Ui.Secondary, () => SetSpeed(2)));
+            _skipButton=Ui.Button("Skip", _controls, Localization.Get("tut_skip"), Ui.Secondary, Skip); ControlRow(_skipButton);
+            _aiButton = Ui.Button("Ai", _controls, "AI", Ui.Accent, () => { if (_aiOverlay != null) { _aiOverlay.Toggle(); RefreshAiLabel(); } }); ControlRow(_aiButton);
             _opponent = Ui.Text("Opponent", safe, "", 24, Color.white); _opponent.rectTransform.Place(.44f,1f,new Vector2(0,-174),new Vector2(560,44)); Ui.Stroke(_opponent);
             _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.44f,.5f,new Vector2(0,0),new Vector2(640,130));
             var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?Color.white:new Color(.08f,.35f,.29f,.97f);banner.rectTransform.Stretch();
@@ -114,10 +121,28 @@ namespace Game.View.Tft
         public void ConfigureHud(bool showAi, bool overlayDefault, string opponent, string reward = null)
         {
             _showAiButton=showAi; if (_aiButton != null) _aiButton.gameObject.SetActive(showAi);
+            LayoutControls();
             _reward = reward;
             if (_aiOverlay != null) _aiOverlay.SetVisible(showAi && overlayDefault);
             if (_opponent != null) _opponent.text=string.IsNullOrEmpty(opponent) ? "" : "vs " + opponent;
             RefreshAiLabel();
+        }
+
+        private const int ControlPad = 8, ControlGap = 6, ControlRowHeight = 60, ControlWidth = 236;
+
+        private static void ControlRow(Button button)
+        {
+            var element = button.gameObject.AddComponent<LayoutElement>();
+            element.preferredHeight = ControlRowHeight; element.minHeight = ControlRowHeight;
+        }
+
+        /// <summary>Thanh điều khiển cao đúng theo số nút đang bật – ẩn nút AI thì thanh ngắn lại.</summary>
+        private void LayoutControls()
+        {
+            if (_controls == null) return;
+            int rows = 3 + (_showAiButton ? 1 : 0);
+            float height = ControlPad * 2 + rows * ControlRowHeight + (rows - 1) * ControlGap;
+            _controls.sizeDelta = new Vector2(ControlWidth, height);
         }
 
         private void RefreshAiLabel()
