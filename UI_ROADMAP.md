@@ -1,0 +1,449 @@
+# UI_ROADMAP — lộ trình giao diện từ đầu đến cuối
+
+Soạn 2026-11-01. Làn **VIEW**. Thay cho mục C9 rời rạc trong `CODEX_TASKS_TFT.md`:
+C9 đi theo kiểu "vá từng lỗi trên ảnh render", đủ để hết lỗi nhưng không tạo ra một
+giao diện nhìn được. Tài liệu này dựng lại UI một cách hệ thống: hệ thiết kế trước,
+rồi component, rồi từng màn.
+
+- Luật chơi và số liệu: `GAME_DESIGN_TFT.md` (View **không** tự tính luật).
+- Hợp đồng API Logic: `CODEX_TASKS_TFT.md` mục 3 — vẫn còn hiệu lực.
+- Lịch tổng và các làn khác: `ROADMAP_TFT.md`.
+
+> **Phạm vi:** chỉ `Assets/_Game/Scripts/View/` (+ `Data/`, `Editor/`, `Scenes/` khi
+> task ghi rõ). Không sửa Logic; cần API mới thì ghi vào `HANDOFF.md`.
+
+---
+
+## 0. Nguyên tắc
+
+1. **Đọc được trước, đẹp sau.** Mọi thông tin người chơi cần để ra quyết định (vàng,
+   máu, cấp, tộc/hệ đang bật, giá tướng) phải đọc được trong 1 giây, ở cả 3 kích thước.
+2. **Không có ô trống vô nghĩa.** Màn hình hiện tại để đen ~40% diện tích. Mỗi vùng
+   phải có nội dung hoặc bị thu lại.
+3. **Một hệ thiết kế duy nhất.** Màu/chữ/khung/khoảng cách lấy từ `PixelUi`, không
+   hardcode tại chỗ. Thêm màu mới = thêm vào `PixelUi`, không `Parse("#...")` rải rác.
+4. **Art thật luôn ưu tiên, hình tạm phải đọc được.** Thiếu ảnh không được làm vỡ bố
+   cục; `TftPlaceholderArt` là nơi duy nhất sinh hình tạm.
+5. **Đo bằng tiếng Việt.** Nhãn tiếng Việt dài hơn tiếng Anh (`SẴN SÀNG` 160 px vs
+   `READY` ~95 px). Mọi nút phải vừa nhãn **tiếng Việt**; test đo bản VI.
+6. **Không dùng emoji làm hình.** Font Baloo 2 không có glyph emoji — bục huy chương
+   `🥇🥈🥉` từng render ra khoảng trống. Icon phải là sprite hoặc vẽ bằng code.
+7. **Pixel art chỉ phóng theo số nguyên.** `PixelUi.Scale = 2` (1 px art = 2 đơn vị
+   canvas). Không để `CanvasScaler` kéo sprite theo hệ số lẻ.
+
+---
+
+## 1. Hiện trạng (đánh giá trên ảnh render thật)
+
+Ảnh ở `.utmp/tft-screens/<1920x1080|2400x1080|1280x720>/<vi|en>-<màn>.png`.
+Những mục ghi **(đã sửa ở `ad16fbb`)** là do phiên song song vá trong lúc soạn tài liệu này.
+
+### Menu
+- Nền `TftScenery.MenuProp` gọi `Resources.Load<Sprite>("TftScenery/…")` trả `null`,
+  rồi `Ui.Image(..., Color.white, null)` tô **nguyên ô trắng** → menu có 4–5 khối
+  trắng to choán 56% bên phải. **(đã vá phòng thủ ở `ad16fbb`; nguyên nhân `Load`
+  trả null vẫn CHƯA truy ra — việc U1.)**
+- Toàn bộ nội dung nhồi trong một tấm vàng ở 44% bên trái; phần còn lại trống.
+- Hai dòng mô tả dùng `MutedInk` trên nền vàng → gần như vô hình. **(đã sửa)**
+- Không có logo, không có art, không có tướng — chỉ chữ trên nền phẳng.
+
+### Chuẩn bị (prep)
+- Bảng kinh tế (góc trái dưới) **đè** lên bảng tộc/hệ ở cả 3 kích thước.
+  **(đã sửa; test `PrepRegionsStayInsideAndDoNotOverlap` nay duyệt đủ mọi cặp và PASS.)**
+- Dòng tỉ lệ cửa hàng `30% 40% 25% 5% 0%` bị viền dưới khung cắt ngang.
+- Dải hàng chờ 1–9 nằm lọt dưới thanh cửa hàng.
+- Ô lục giác là màu phẳng xanh dương / xanh lá viền trắng — trông như bảng tính,
+  không phải sân đấu. Nửa mình / nửa địch phân biệt bằng màu chứ không bằng cảnh.
+- Tướng là **ô vuông màu + 2 chữ cái** (`TM`, `CB`, `RC`). Không phân biệt được tướng
+  nào với tướng nào ngoài việc đọc chữ.
+- Hàng trang bị 2×5 trôi lơ lửng giữa khoảng đen bên phải, không gắn với gì.
+- Nút Tạm dừng nằm một mình góc trên trái, cách mọi thứ khác rất xa.
+
+### Giao tranh
+- **Chỉ 1–2 tướng hiện trên sân** trong một trận PvP vòng 2-5 lẽ ra phải có nhiều
+  quân mỗi bên. Đây là lỗi dựng hình, không phải lỗi thẩm mỹ — ưu tiên cao nhất (U4).
+- Thanh `×1 / ×2 / Bỏ qua / AI ON` **đè lên hàng trên cùng của bàn**, che cả số sát
+  thương.
+- Số sát thương chồng thành đống (`95!` `210!` `169!` cùng một điểm). **(đã sửa)**
+- Nhãn chế độ AI `Giao chiến` lặp 4–5 lần, cỡ chữ ~10 px, chồng nhau.
+- Lớp phủ AI vẽ đường xanh/đỏ dài xuyên cả bàn, không rõ nối gì với gì.
+- Dải hàng chờ 1–9 vẫn hiện trong lúc đánh.
+- `vs Dwarf` chưa dịch trong khi cột phải ghi `Người Lùn`. **(đã sửa qua `DisplayName`.)**
+- Bàn là hình chữ nhật viền vàng trôi trên nền đen, không có cảnh.
+
+### Kết quả
+- Bục hạng 1–3 từng là emoji → khoảng trống to giữa màn. **(đã sửa: bục thật.)**
+- Đội hình hạng 1 ghép bằng tên tướng nên tràn sang dòng #2. **(đã sửa: hàng icon.)**
+- `0 HP` / `10 HP` chưa dịch ở bản VI. **(đã sửa.)**
+
+### Phát sinh sau `ad16fbb` (render lại 2026-11-01 21:50, đã xác nhận trên ảnh mới)
+- Tiêu đề `Vòng 2-5 · PvP · Giao tranh` **xuống 2 dòng và đè** lên dòng phụ
+  `Cung Thủ Hoàng Gia` — trước đó 1 dòng, nay hỏng.
+- Thanh điều khiển vỡ thành **lưới 2×2 lệch sang trái** kèm một ô tối rỗng;
+  `Bỏ qua` bị cắt còn `Bỏ`.
+- Hai mục trên là **thoái lui**, không phải lỗi cũ: minh chứng cho việc vá từng lỗi
+  trên ảnh render sẽ đẻ ra lỗi mới. Phải dựng lại bố cục có ràng buộc, không vá tiếp.
+- Các mục đã sửa thì xác nhận tốt: khối trắng ở menu đã hết, mô tả đọc được,
+  `vs Người Lùn` đã dịch, bục hạng và băng-rôn dựng được.
+- **Vẫn còn nguyên:** chỉ 1 tướng hiện trên sân; số sát thương chồng (`210/169!`,
+  `37/59`, `84/236!`); nhãn `Giao chiến` lặp và chồng; đường lớp phủ AI xuyên bàn;
+  hàng chờ 1–9 hiện trong giao tranh; bàn phẳng trôi trên nền đen.
+
+### Test đang đỏ
+- `TftResponsiveTests.MenuGuidePauseAndHudStayInsideLandscapeSafeArea` **FAIL**:
+  nhãn `SẴN SÀNG` rộng 160 px trong nút chỉ còn ~131 px (vùng `_top` bị thu về
+  `.32f–.68f`). Phải sửa trong U2.
+
+### Kết luận
+Phần **luồng** đã chạy đủ (menu → prep → combat → result, lưu/tiếp tục, 2 ngôn ngữ,
+8 người chơi). Phần **hình** thì chưa: không có art, không có hệ thiết kế, bố cục
+nhiều lỗ hổng và chồng lấn. Lộ trình dưới đây giữ nguyên luồng, làm lại phần hình.
+
+---
+
+## 2. Hệ thiết kế
+
+### 2.1 Khung canvas và breakpoint
+
+| Hạng | Tham chiếu | Khi nào | Nguồn |
+| --- | --- | --- | --- |
+| Desktop | 1920 × 1080 | mặc định | `ScreenLayout.DesktopReference` |
+| Compact | 1600 × 840 | điện thoại ngang (cạnh ngắn < 3.6 inch hoặc tỉ lệ > 1.85) | `ScreenLayout.CompactReference` |
+| Portrait | 900 × 1600 | màn dọc | `ScreenLayout.PortraitReference` |
+
+Kiểm ở **1920×1080**, **2400×1080** (có tai thỏ 120 px trái), **1280×720**.
+Mọi UI nằm trong `TftSafeArea`.
+
+### 2.2 Khoảng cách
+
+Thang 4: `4 · 8 · 12 · 16 · 24 · 32 · 48`. Lề ngoài màn 24 (desktop) / 16 (compact).
+Khoảng giữa hai khối không liên quan ≥ 24. Vùng chạm ≥ **88 × 88**.
+
+### 2.3 Màu (đã có trong `PixelUi`, giữ nguyên)
+
+| Token | Mã | Dùng cho |
+| --- | --- | --- |
+| `Ink` | `#e8edf3` | chữ chính |
+| `MutedInk` | `#9aa9bd` | chữ phụ — **chỉ trên nền tối**, cấm trên nền vàng |
+| `Navy` | `#111827` | nền sâu |
+| `NavyRaised` | `#1b2940` | bề mặt nổi |
+| `Gold` | `#d8a938` | viền nhấn, khung |
+| `GoldBright` | `#ffe08a` | nhấn mạnh, lên sao |
+| `Cyan` | `#38b8c7` | hành động chính |
+| `CostColors[1..5]` | `#8b9bb4` `#63c74d` `#0099db` `#b55088` `#feae34` | bậc giá tướng |
+
+**Cần thêm (U0):** `Danger #c8402f` (bán, cảnh báo), `Success #4f9d4a`,
+`Warn #e0a22c`, `OverlayScrim #000000` @ 72% (nền mờ sau bảng nổi),
+`BoardOwn` / `BoardEnemy` (sắc độ nửa sân, thay 2 màu phẳng hiện tại).
+
+### 2.4 Chữ
+
+Font Baloo 2 (đã có, đủ dấu tiếng Việt). Không emoji.
+
+| Vai trò | Cỡ (desktop) | Compact | Kiểu |
+| --- | --- | --- | --- |
+| Tiêu đề màn | 48 | 36 | ExtraBold + stroke |
+| Tiêu đề khối | 28 | 24 | Bold |
+| Số quan trọng (vàng, máu, đồng hồ) | 32 | 28 | ExtraBold + stroke |
+| Chữ thân | 22 | 20 | Medium |
+| Chữ phụ / chú thích | 18 | 16 | Medium |
+
+Chữ nằm trên ảnh hoặc nền sáng **bắt buộc** `Ui.Stroke`. Cấm chữ < 16.
+
+### 2.5 Bề mặt và khung
+
+Ba mức, 9-slice từ `ui_panel` / `ui_button` / `ui_card_frame`:
+
+- **Panel** — bảng nổi (settings, cẩm nang, kết quả): `NavyRaised` + viền `Gold` 2 px + bóng đổ.
+- **Bar** — thanh cố định (HUD trên, thanh cửa hàng): `Navy` 92% + gờ sáng 1 px mép trên.
+- **Card** — thẻ tướng/trang bị: viền theo `CostColor`, nền `NavyRaised`.
+
+Mọi bảng nổi đi kèm `OverlayScrim` và **bắt được click nền để đóng**.
+
+### 2.6 Chuyển động (dùng `Feel` / `Fx` sẵn có)
+
+| Việc | Thời lượng | Đường cong |
+| --- | --- | --- |
+| Mở/đóng bảng nổi | 160 ms | ease-out, scale 0.96 → 1 |
+| Nút bấm | 90 ms | scale 0.94 rồi về |
+| Toast hiện/ẩn | 140 / 300 ms | trượt lên + mờ dần, tự ẩn sau 1.8 s |
+| Lên sao | 450 ms | nảy + loé `GoldBright` |
+| Máu tụt ở danh sách | 600 ms | nội suy, không nhảy số |
+
+Tất cả theo `Time.unscaledDeltaTime` để không chết khi tạm dừng.
+
+---
+
+## 3. Thư viện component (U0)
+
+Gom vào `PixelUi` + `TftWidgets` (mới). Mỗi component có test dựng được ở 3 kích thước.
+
+| Component | Mô tả |
+| --- | --- |
+| `Panel(title, size)` | bảng nổi + tiêu đề + nút đóng + scrim |
+| `PrimaryButton` / `SecondaryButton` / `DangerButton` | 3 cấp nút, cao 56 (desktop) / 48 (compact), tự co theo nhãn **VI** |
+| `SegmentedControl(options)` | nhóm chọn 1 trong n (độ khó bot, mức AI, tốc độ) |
+| `Slider(label, value)` | âm lượng |
+| `Toggle(label)` | bật/tắt |
+| `StatPill(icon, value)` | vàng / máu / cấp — icon + số, có stroke |
+| `ProgressBar(value, max, ticks)` | máu, EXP, năng lượng; `ticks` để vạch mỗi 300 máu |
+| `ChampionCard(def, cost, star)` | thẻ cửa hàng + thẻ trong bubble |
+| `ChampionToken(instance)` | tướng trên bàn: hình, sao, icon đồ, thanh máu |
+| `ItemIcon(def, size)` | ô trang bị, có viền ghép |
+| `TraitRow(status)` | icon + tên + `count ▸ mốc` + nền đồng/bạc/vàng |
+| `PlayerRow(player)` | avatar, tên, thanh máu, chuỗi, dấu đối thủ |
+| `Toast(message, kind)` | lỗi/thông báo, tự ẩn |
+| `Bubble(anchor, content)` | `SelectionBubble` sẵn có, chuẩn hoá nội dung |
+| `EmptyState(icon, text)` | thay cho vùng đen trống |
+
+---
+
+## 4. Bản đồ màn hình
+
+```
+            ┌──────────────┐
+            │  S0 Khởi động│ (logo, nạp dữ liệu)
+            └──────┬───────┘
+                   ▼
+            ┌──────────────┐   S2 Cài đặt ──┐
+            │  S1 Trang chủ│◄──S3 Cẩm nang ─┤ (bảng nổi, đóng về S1)
+            └──────┬───────┘   S8 Chọn avatar┘
+                   │ Chơi với máy / Tiếp tục ván
+                   ▼
+   ┌───────► ┌──────────────┐
+   │         │  S4 Chuẩn bị │◄── S6 Xem bàn người khác
+   │         └──────┬───────┘    S7 Bubble thông tin
+   │                │ Sẵn sàng / hết giờ
+   │                ▼
+   │         ┌──────────────┐
+   │         │  S5 Giao tranh│── S9 Chi tiết trận
+   │         └──────┬───────┘
+   │                │ hết trận
+   │                ▼
+   │         ┌──────────────┐  còn sống
+   └─────────┤ Băng-rôn kết │──────────┘
+             │    quả vòng  │ bị loại / thắng
+             └──────┬───────┘
+                    ▼
+             ┌──────────────┐
+             │ S10 Kết thúc │ → Chơi lại / Về S1
+             └──────────────┘
+
+Phủ lên mọi lúc trong ván: S11 Tạm dừng (lưu và rời)
+```
+
+---
+
+## 5. Đặc tả từng màn
+
+### S0 — Khởi động *(mới)*
+Logo giữa màn + thanh nạp. Che thời gian dựng `TftDatabase` / `TftCatalog`.
+Hiện chỉ là màn đen. Tối thiểu: nền + logo + "Đang tải…".
+
+### S1 — Trang chủ *(làm lại)*
+Bố cục 2 cột thay cho tấm vàng nhồi bên trái:
+
+```
+┌───────────────────────────────────────────────────────────┐
+│  [logo game]                                  [VI/EN] [⚙] │
+│                                                           │
+│  ┌─────────────────────┐   ┌───────────────────────────┐ │
+│  │ TIẾP TỤC VÁN        │   │                           │ │
+│  │ (chỉ khi có save)   │   │   Tướng nổi bật / art      │ │
+│  ├─────────────────────┤   │   (hàng 3–5 tướng, idle    │ │
+│  │ Độ khó bot          │   │    bob, đổi mỗi 4 s)       │ │
+│  │ [Dễ][Thường][Khó]   │   │                           │ │
+│  │ mô tả 1 dòng        │   │                           │ │
+│  ├─────────────────────┤   │                           │ │
+│  │ AI tướng            │   └───────────────────────────┘ │
+│  │ [Luật][Utility][RL] │                                 │
+│  │ mô tả 1 dòng        │   ┌───────────────────────────┐ │
+│  ├─────────────────────┤   │ Cẩm nang │ Xếp hạng (mờ)  │ │
+│  │   ▶ CHƠI VỚI MÁY    │   └───────────────────────────┘ │
+│  ├─────────────────────┤                                 │
+│  │ Tìm trận  (Sắp có)  │                                 │
+│  └─────────────────────┘                                 │
+└───────────────────────────────────────────────────────────┘
+```
+- Cột phải lấp chỗ trống hiện tại bằng **hàng tướng có art** (dùng `TftDatabase`,
+  rơi về `TftPlaceholderArt` khi thiếu). Đây là nơi art mới xuất hiện đầu tiên.
+- Mô tả dùng `Ink` + stroke, **không** `MutedInk`.
+- Compact/portrait: xếp 1 cột, hàng tướng thành dải ngang thấp.
+
+### S2 — Cài đặt *(mở rộng)*
+Bảng nổi, nhóm rõ ràng:
+- **Âm thanh** — nhạc, hiệu ứng (slider + tắt nhanh).
+- **Trận đấu** — tốc độ phát lại mặc định ×1/×2; đồng hồ chuẩn bị 30/45/∞.
+- **Hiển thị** — lớp phủ AI mặc định; hiện số sát thương; rung (mobile).
+- **Tài khoản** — tên người chơi, avatar (mở S8).
+- **Ngôn ngữ** — VI/EN.
+- Nút **Khôi phục mặc định**.
+Lưu bằng `PlayerPrefs`; đổi là áp ngay, không cần vào lại màn.
+
+### S3 — Cẩm nang *(giữ, chỉnh)*
+Tab: Cách chơi · 30 tướng · 20 trang bị · 12 tộc/hệ. Dữ liệu từ `TftCatalog`.
+Thêm ô tìm kiếm + lọc theo giá/tộc khi danh sách dài. Lưới thẻ thay danh sách chữ.
+
+### S4 — Chuẩn bị *(làm lại bố cục)*
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│ [⏸] Vòng 2-5 · PvP · Chuẩn bị      [⏱ 0:23]      [SẴN SÀNG] │ ← HUD 72
+├────────────┬────────────────────────────────┬────────────────┤
+│ Tộc/Hệ     │                                │ Người chơi (8) │
+│ (cuộn)     │        BÀN LỤC GIÁC 7×8        │                │
+│            │        + cảnh nền              │                │
+│            │                                │                │
+│            │   ── đường giữa ──             │                │
+│            │                                │                │
+│            │        nửa của mình            │                │
+│            ├────────────────────────────────┤                │
+│            │ Hàng chờ 1–9                   │                │
+├────────────┼────────────────────────────────┴────────────────┤
+│ Vàng 7 ·+0 │ [thẻ][thẻ][thẻ][thẻ][thẻ]   [Đổi ·2][EXP ·4][🔒]│
+│ Cấp 6 2/36 │ Trang bị: ▣▣▣▣▣▣▣▣▣▣                            │
+└────────────┴─────────────────────────────────────────────────┘
+```
+Sửa so với hiện tại:
+- Bảng kinh tế **nhập vào thanh dưới** (cùng hàng với cửa hàng), hết chuyện đè bảng tộc/hệ.
+- Hàng trang bị về **cạnh hàng chờ**, không trôi giữa khoảng đen.
+- `6/6` đặt trên mép bàn, nền tối, không bị HUD che; đỏ khi sân còn chỗ mà hàng chờ có quân.
+- Dòng tỉ lệ cửa hàng có đủ chiều cao, không bị viền cắt.
+- Ô lục giác: nửa mình/nửa địch khác **sắc độ + hoạ tiết**, viền mảnh; có cảnh nền sau bàn.
+- Kéo thả: bóng tướng bám con trỏ; ô xanh (thả được) / vàng (đổi chỗ) / đỏ (không được);
+  thanh cửa hàng đổi thành **vùng bán** khi đang kéo.
+
+### S5 — Giao tranh *(làm lại)*
+- **Sửa trước tiên: tướng không hiện.** Chỉ 1–2 quân render thay vì cả hai đội.
+- Thanh `×1/×2/Bỏ qua/AI` chuyển xuống **mép dưới**, không đè bàn.
+- Ẩn hàng chờ và thanh cửa hàng.
+- Tên đối thủ qua `DisplayName` (VI/EN), đặt trên mép nửa sân địch.
+- Mỗi tướng: thanh máu (vạch mỗi 300), thanh năng lượng, sao, icon đồ, viền xanh/đỏ theo phe.
+- Số sát thương lệch theo `Uid` **và thời gian**; chí mạng to hơn + `!`.
+- Nhãn chế độ AI chỉ hiện khi bật lớp phủ, mỗi tướng **một** nhãn, ≥ 16 px.
+- Lớp phủ AI: đường nối ngắn tới mục tiêu, mờ 60%, không xuyên bàn.
+- Kết trận: băng-rôn Thắng/Thua/Hoà + `−N máu` + nút **Chi tiết trận** (S9).
+
+### S6 — Xem bàn người khác
+Băng `Đang xem: X · Về bàn mình`, hiện cả hàng chờ của họ, ẩn cửa hàng, khoá thao tác.
+
+### S7 — Bubble thông tin
+Một `SelectionBubble` dùng chung cho tướng / trang bị / tộc-hệ. Nội dung chuẩn:
+tên, bậc giá, sao, chỉ số, kỹ năng + mô tả, 2 tộc/hệ. Tự tránh mép, không chặn thao tác.
+
+### S8 — Chọn avatar *(mới, nhỏ)*
+Lưới 8 avatar (`knight, elf, necro, dragon, beast, dwarf, witch, captain`), lưu `PlayerPrefs`.
+
+### S9 — Chi tiết trận *(mới)*
+Bảng: sát thương gây ra / nhận / hồi theo từng tướng hai phe, cộng từ sự kiện
+`Damage`/`Heal`. Cần cho video demo và báo cáo so sánh AI.
+
+### S10 — Kết thúc ván
+Bục hạng 1–3 (bệ + avatar + tên, **không emoji**), danh sách 8 hạng với avatar, máu
+cuối, đội cuối dạng hàng icon + sao; dòng `Bạn về hạng N` to; Chơi lại / Về menu.
+
+### S11 — Tạm dừng
+Tiếp tục · Cài đặt · Lưu và rời. Dừng đồng hồ, timeline và animation.
+
+---
+
+## 6. Lộ trình thực hiện
+
+Mỗi mục một commit `VIEW: U<x> …`. Thứ tự có chủ đích: hệ thiết kế trước để các màn
+sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào sớm.
+
+### U0 — Nền (hệ thiết kế + component)
+- [ ] Thêm token màu còn thiếu vào `PixelUi` (`Danger`, `Success`, `Warn`, `OverlayScrim`, `BoardOwn`, `BoardEnemy`).
+- [ ] Thang cỡ chữ + helper `PixelUi.Label(role)`; rà soát bỏ cỡ chữ hardcode.
+- [ ] `TftWidgets`: Panel, 3 cấp nút, SegmentedControl, Slider, Toggle, StatPill, ProgressBar, Toast, EmptyState.
+- [ ] Nút tự co theo nhãn **tiếng Việt**; test đo cả VI và EN.
+- [ ] Gom mọi hình tạm còn rải rác về `TftPlaceholderArt`.
+
+### U1 — Sửa chặn + Trang chủ
+- [ ] **Truy nguyên nhân `Resources.Load<Sprite>("TftScenery/…")` trả null** (PNG và `.meta` đều đúng). Nghi: thư mục `Resources` lồng trong `Art/Pixel/` không được Unity nhận, hoặc sai đường dẫn tương đối.
+- [ ] Dựng lại S1 theo bố cục 2 cột; hàng tướng nổi bật ở cột phải.
+- [ ] S0 màn khởi động.
+- [ ] Sửa test đỏ `MenuGuidePauseAndHudStayInsideLandscapeSafeArea` (nút Ready vừa nhãn VI).
+
+### U2 — Cài đặt, Cẩm nang, Tạm dừng, Avatar
+- [ ] S2 đầy đủ nhóm + Khôi phục mặc định.
+- [ ] S3 lưới thẻ + tìm kiếm/lọc.
+- [ ] S8 chọn avatar.
+- [ ] S11 rà lại.
+
+### U3 — Chuẩn bị
+- [ ] Bố cục mới (kinh tế nhập thanh dưới, trang bị cạnh hàng chờ, `6/6` không bị che).
+- [ ] Ô lục giác + cảnh nền.
+- [ ] Thẻ cửa hàng theo `ChampionCard`; viền vàng khi sẽ gộp sao; mờ khi không đủ vàng.
+- [ ] Bảng tộc/hệ dạng `TraitRow`, bấm làm sáng tướng cùng tộc.
+- [ ] Kéo thả: bóng bám con trỏ, 3 màu ô, vùng bán.
+
+### U4 — Giao tranh
+- [ ] **Sửa lỗi tướng không hiện** (ưu tiên cao nhất của giai đoạn).
+- [ ] Dời thanh điều khiển xuống dưới; ẩn hàng chờ/cửa hàng.
+- [ ] Thanh máu có vạch, năng lượng, sao, icon đồ, viền theo phe.
+- [ ] Nhãn AI + lớp phủ gọn lại.
+- [ ] Băng-rôn kết quả + S9 Chi tiết trận.
+
+### U5 — Kết thúc ván
+- [ ] S10 bục hạng + danh sách + đội cuối dạng icon.
+
+### U6 — Đánh bóng
+- [ ] Âm thanh: mua/bán/đổi tướng/lên cấp/gộp sao/vào trận/thắng/thua.
+- [ ] Hiệu ứng lên cấp, nhận đồ PvE.
+- [ ] Chuyển cảnh giữa các màn (fade 160 ms).
+
+### U7 — Nghiệm thu
+- [ ] `TftPreviewTests` chụp đủ các trạng thái (gồm kéo tướng, kéo trang bị, 3 bubble, 3 băng-rôn) ở 3 kích thước × VI/EN.
+- [ ] `TftResponsiveTests` xanh hoàn toàn; không vùng nào chồng/tràn; không `OnGUI`.
+- [ ] Tự chơi trọn 1 ván (Dễ/Luật) và 1 ván (Khó/RL): không lỗi Console, không tàn dư giữa các pha.
+- [ ] Soi **toàn bộ** ảnh, không chỉ mẫu đại diện.
+- [ ] Ghi `HANDOFF.md`: class mới, chỗ còn chờ art.
+
+---
+
+## 7. Tiêu chí nghiệm thu
+
+1. Ở cả 1920×1080, 2400×1080 (tai thỏ), 1280×720 và cả VI/EN: không vùng nào chồng
+   nhau, không chữ tràn nút, không phần tử ra ngoài SafeArea.
+2. Không còn mảng đen trống > 15% diện tích ở bất kỳ màn nào.
+3. Mọi chữ ≥ 16 px; số quan trọng ≥ 28 px; tương phản chữ/nền ≥ 4.5:1.
+4. Không `OnGUI` trong `Game.View.Tft`; không emoji làm hình; không id thô trên UI.
+5. Chơi trọn ván không lỗi Console và không tàn dư giữa các pha.
+6. Thiếu toàn bộ art vẫn chơi và đọc được (hình tạm), không vỡ bố cục.
+
+---
+
+## 8. Phụ thuộc art
+
+UI **không chờ** art: mọi thứ có hình tạm trong `TftPlaceholderArt`, tên sprite giữ
+đúng `ART_PROMPTS_PIXEL.md` để thả ảnh vào là tự thay.
+
+Thứ tự art có giá trị nhất cho UI:
+1. `board/hex_tile`, `hex_tile_dark`, `hex_highlight` — đổi hẳn cảm giác màn chuẩn bị.
+2. 30 `champions/<id>.png` — bỏ được ô vuông 2 chữ cái.
+3. `ui_panel` / `ui_button` / `ui_card_frame` 9-slice — bỏ được màu phẳng.
+4. `board/menu_bg` + logo — màn chủ.
+5. `traits/` + `items/` icon.
+6. `avatars/` 8 ảnh.
+
+**Lưu ý kỹ thuật (từ làn art):** `ArtAutoImporter` chưa đặt Filter Mode / Compression
+nên sprite đang ăn Bilinear — pixel art cần **Point + Compression None**. Viền 9-slice
+đã tính theo tỉ lệ nên không phải sửa. Nếu chốt chuyển sang pixel art thật thì View
+phải phóng theo **số nguyên** (`PixelUi.Scale = 2`), không để `CanvasScaler` kéo tự do.
+
+---
+
+## 9. Ghi chú môi trường (để chạy được test UI)
+
+- Editor đang mở giữ `Temp/UnityLockfile` → `Unity.exe -batchmode` trên project gốc
+  thoát ngay mã 1. Cách chạy: robocopy project sang thư mục tạm **kèm `Library`**,
+  xoá `Temp/UnityLockfile` trong bản sao rồi mới batchmode.
+- `-testResults` / `-logFile` **không** nhận đường dẫn bắt đầu bằng dấu chấm
+  (`.utmp` → thoát 0 nhưng không ghi XML). Dùng thư mục không có dấu chấm.
+- `-testFilter` không nhận danh sách ngăn bằng dấu phẩy — mỗi lớp một lần chạy.
+- `Unity.exe` tự tách tiến trình → trong PowerShell phải `Start-Process -Wait`.
+- API tiêm sẵn để dựng trạng thái trong test: `SafeArea.Source`, `SafeArea.ScreenSize`
+  (đặt **trước** khi `Build`/`Awake` chạy), `TftPrepController.PointerOverride`,
+  `TftPrepController.Select(Location)`, `TftPrepController.BeginChampionDrag(Location)`.
+  **Giữ các API này** — không có chúng thì không chụp được trạng thái kéo thả.
