@@ -428,12 +428,22 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
   `SetVisible(false)` nay gọi `_bubble.Hide()`. Vệ sinh đúng, nhưng **không phải** thủ phạm
   của nhãn trôi dưới đây.
 - [ ] **Nhãn tên tướng trôi ở đỉnh màn giao tranh, đè tiêu đề vòng đấu** (ảnh 1920 VI:
-  "Cung Thủ Hoàng Gia" mờ nằm chồng lên "Vòng 2-5 · PvP · Giao tranh"). Đã loại trừ:
-  thẻ cửa hàng của `TftPrepController` (test đã gọi `prep.SetVisible(false)`),
-  bong bóng `SelectionBubble` (đã ẩn, nhãn vẫn còn), và `CombatPlayer._opponent`
-  (nhãn đó là "vs Người Lùn", hiện ở chỗ khác). Còn nghi: một dòng phụ trong
-  `TftMatchHud` hoặc `_watchText`. Cần truy tiếp bằng cách đặt tên object rồi
-  tìm trong cây canvas lúc chụp.
+  "Cung Thủ Hoàng Gia" nằm chồng lên "Vòng 2-5 · PvP · Giao tranh"). **Đã loại trừ 4 giả thuyết:**
+  thẻ cửa hàng `TftPrepController` (test gọi `prep.SetVisible(false)`); `SelectionBubble`
+  (đã ẩn khi prep ẩn, nhãn vẫn còn); `CombatPlayer._opponent` (nhãn đó là "vs Người Lùn",
+  ở chỗ khác); và **`FloatText` khi dùng kỹ năng** — đã kẹp trần chữ bay trong mép bàn
+  (`ceiling`), nhãn vẫn nguyên chỗ cũ.
+  **Chứng cứ mới:** nhãn nằm ở y ≈ 10, tức **cao hơn cả tấm nền HUD**; trần kẹp của
+  `FloatText` chỉ đưa chữ tới y ≈ 111. Vậy nó không đi qua đường chữ bay của giao tranh.
+  Nhãn cũng đứng im một chỗ qua nhiều lần render khác nhau.
+  **Giả thuyết dẫn đầu:** đây là **rác của chính `TftPreviewTests`** — các trạng thái
+  bubble (`bubble-champion`) được chụp trước, object không bị huỷ trong `Teardown`, nên
+  còn lại trên scene khi chụp màn giao tranh. Nếu đúng thì **người chơi thật không bao giờ
+  thấy**, chỉ bẩn ảnh nghiệm thu. Kiểm bằng cách chụp màn giao tranh ở một lần chạy riêng
+  (chỉ một trạng thái) rồi so.
+- [ ] **Đường đỏ dài kéo ngang bàn KHÔNG phải lớp phủ AI.** Sau khi rút đường nối còn
+  `StubLength = 1.05`, nhãn chế độ đã về đúng đầu từng quân nhưng đường đỏ vẫn còn
+  nguyên độ dài → nguồn khác, nghi vệt đạn (`Projectile`, `sortingOrder = 40`). Truy ở đó.
 - [ ] **Còn lại sau lượt sửa 2026-11-01** (xác nhận trên ảnh render mới):
   - Số sát thương vẫn chồng nhau ở cụm đánh nhau (`236!` `148!`, `210/169!`, `37`).
   - Nhãn chế độ AI (`Giao chiến` / `Hỗ trợ`) cỡ ~10 px, đè lên thân quân.
