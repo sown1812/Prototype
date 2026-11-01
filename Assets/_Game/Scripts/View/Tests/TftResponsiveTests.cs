@@ -64,6 +64,139 @@ namespace Game.View.Tests
             }
         }
 
+        /// <summary>
+        /// C9.6: các vùng chính của màn chuẩn bị không tràn mép và không chồng lên nhau ở cả ba kích thước.
+        /// Dựng bằng <see cref="TftMatch"/> seed cố định, không dùng dữ liệu giả.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator PrepRegionsStayInsideAndDoNotOverlap()
+        {
+            // TftPrepController tự tìm Canvas gốc và dựng HUD dưới đó, nên không dùng được viewport con
+            // như các màn khác: phải cho nó một Canvas World Space đúng cỡ màn cần kiểm.
+            _root.SetActive(false);
+            try
+            {
+                foreach (Vector2 size in new[] { new Vector2(1920,1080), new Vector2(2400,1080), new Vector2(1280,720) })
+                foreach (GameLanguage language in new[] { GameLanguage.Vietnamese, GameLanguage.English })
+                {
+                    Localization.SetLanguage(language, false);
+                    ScreenLayout.PortraitOverride = false; ScreenLayout.Override = size.x <= 1600;
+
+                    var canvasGo = new GameObject("Prep canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
+                    var canvas = canvasGo.GetComponent<Canvas>();
+                    canvas.renderMode = RenderMode.WorldSpace;
+                    RectTransform screen = (RectTransform)canvasGo.transform;
+                    // Canvas thật dùng ScaleWithScreenSize (tham chiếu 1920×1080, match 0.5), nên kích thước
+                    // *logic* mới là thứ bố cục nhìn thấy: màn 16:9 luôn ra 1920×1080, màn rộng hơn thì thấp hơn.
+                    screen.sizeDelta = LogicalCanvasSize(size);
+
+                    var match = new TftMatch(new TftMatchSettings { BotCount = 7 }, 20261101);
+                    var shop = match.ShopFor(0);
+                    shop.BuyXp();
+                    for (int slot = 0; slot < TftRules.ShopSize; slot++) shop.Buy(slot);
+
+                    var rig = new GameObject("Prep rig", typeof(HexLayout), typeof(TftBoardView), typeof(TftPrepController));
+                    var hud = rig.AddComponent<TftMatchHud>();
+                    hud.Build(screen, () => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
+                    hud.SetMode(true, true, false);
+                    hud.Refresh(match, true, 0, -1, 0, 0, p => p.Hp);
+                    var prep = rig.GetComponent<TftPrepController>();
+                    prep.Bind(match.PlayerById(0), shop);
+                    prep.SetVisible(true);
+                    Canvas.ForceUpdateCanvases(); yield return null; Canvas.ForceUpdateCanvases();
+
+                    string where = $"{size.x}x{size.y} {language}";
+                    var regions = new (string Label, RectTransform Rect)[]
+                    {
+                        ("shop bar", Find(screen, "ShopBar")),
+                        ("trait panel", Find(screen, "TraitPanel")),
+                        ("item bench", Find(screen, "ItemBench")),
+                        ("top HUD", Find(screen, "TopHud")),
+                        ("players", Find(screen, "PlayerList")),
+                    };
+                    foreach (var region in regions)
+                    {
+                        Assert.That(region.Rect, Is.Not.Null, region.Label + " " + where);
+                        AssertInsideOf(screen, region.Label + " " + where, region.Rect);
+                    }
+
+                    // Chỉ các cặp tách biệt theo thiết kế: trên/dưới và cột trái/cột phải.
+                    AssertNoOverlap(screen, "top HUD", "shop bar", regions, where);
+                    AssertNoOverlap(screen, "trait panel", "players", regions, where);
+
+                    // Nút thao tác phải nằm trong thanh cửa hàng và không đè nhau hay đè lên thẻ tướng.
+                    RectTransform bar = regions.First(r => r.Label == "shop bar").Rect;
+                    foreach (string button in new[] { "Reroll", "BuyXp", "Lock" })
+                    {
+                        RectTransform rect = Find(screen, button);
+                        Assert.That(rect, Is.Not.Null, button + " " + where);
+                        AssertInsideOf(bar, button + " trong thanh cửa hàng " + where, rect);
+                        AssertSeparate(bar, button, rect, "Shop_4", Find(screen, "Shop_4"), where);
+                    }
+                    AssertSeparate(bar, "BuyXp", Find(screen, "BuyXp"), "Lock", Find(screen, "Lock"), where);
+
+                    // Trong một thẻ cửa hàng, ba dòng chữ phải nằm rời nhau và không tràn khỏi thẻ.
+                    RectTransform card = Find(screen, "Shop_0");
+                    Assert.That(card, Is.Not.Null, "Shop_0 " + where);
+                    RectTransform cardName = Find(card, "Name"), cardCost = Find(card, "Cost"), cardTraits = Find(card, "TraitNames");
+                    foreach (var part in new[] { ("Name", cardName), ("Cost", cardCost), ("TraitNames", cardTraits) })
+                        AssertInsideOf(card, "thẻ cửa hàng · " + part.Item1 + " " + where, part.Item2);
+                    AssertSeparate(card, "Name", cardName, "Cost", cardCost, where);
+                    AssertSeparate(card, "Name", cardName, "TraitNames", cardTraits, where);
+
+                    // Số vàng và dòng lãi suất trong bảng kinh tế.
+                    RectTransform economy = Find(screen, "Economy");
+                    if (economy != null)
+                        AssertSeparate(economy, "Gold", Find(economy, "Gold"), "Interest", Find(economy, "Interest"), where);
+
+                    Object.DestroyImmediate(rig);
+                    Object.DestroyImmediate(canvasGo);
+                }
+            }
+            finally { _root.SetActive(true); }
+        }
+
+        private static void AssertNoOverlap(RectTransform screen, string a, string b, (string Label, RectTransform Rect)[] regions, string where)
+        {
+            RectTransform ra = regions.First(r => r.Label == a).Rect, rb = regions.First(r => r.Label == b).Rect;
+            if (ra == null || rb == null) return;
+            Rect x = Bounds(screen, ra), y = Bounds(screen, rb);
+            bool overlap = x.xMin < y.xMax - 1 && y.xMin < x.xMax - 1 && x.yMin < y.yMax - 1 && y.yMin < x.yMax - 1;
+            Assert.That(overlap, Is.False, $"{a} chồng lên {b} ở {where}: {x} vs {y}");
+        }
+
+        private static void AssertInsideOf(RectTransform screen, string label, RectTransform rect)
+        {
+            Rect bounds = Bounds(screen, rect);
+            Assert.That(bounds.xMin, Is.GreaterThanOrEqualTo(screen.rect.xMin - 1), label + " left");
+            Assert.That(bounds.xMax, Is.LessThanOrEqualTo(screen.rect.xMax + 1), label + " right");
+            Assert.That(bounds.yMin, Is.GreaterThanOrEqualTo(screen.rect.yMin - 1), label + " bottom");
+            Assert.That(bounds.yMax, Is.LessThanOrEqualTo(screen.rect.yMax + 1), label + " top");
+        }
+
+        private static RectTransform Find(RectTransform root, string name) =>
+            root == null ? null : root.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(r => r.name == name);
+
+        /// <summary>Hai ô chữ nhật phải rời nhau (cho phép chạm mép 1 px).</summary>
+        private static void AssertSeparate(RectTransform space, string a, RectTransform ra, string b, RectTransform rb, string where)
+        {
+            Assert.That(ra, Is.Not.Null, a + " " + where);
+            Assert.That(rb, Is.Not.Null, b + " " + where);
+            Rect x = Bounds(space, ra), y = Bounds(space, rb);
+            bool overlap = x.xMin < y.xMax - 1 && y.xMin < x.xMax - 1 && x.yMin < y.yMax - 1 && y.yMin < x.yMax - 1;
+            Assert.That(overlap, Is.False, $"{a} đè lên {b} ở {where}: {x} vs {y}");
+        }
+
+        /// <summary>
+        /// Kích thước logic của canvas thật: CanvasScaler ScaleWithScreenSize, tham chiếu 1920×1080, match 0.5
+        /// → hệ số = (w/1920)^0.5 · (h/1080)^0.5, bố cục làm việc trên <c>màn / hệ số</c>.
+        /// </summary>
+        private static Vector2 LogicalCanvasSize(Vector2 screen)
+        {
+            float scale = Mathf.Pow(screen.x / 1920f, 0.5f) * Mathf.Pow(screen.y / 1080f, 0.5f);
+            return scale <= 0 ? screen : screen / scale;
+        }
+
         [Test]
         public void EveryTftCatalogEntryHasVietnameseAndEnglishText()
         {

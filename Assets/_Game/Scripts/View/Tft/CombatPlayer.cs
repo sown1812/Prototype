@@ -353,7 +353,7 @@ namespace Game.View.Tft
             renderer.color = profile.Color;
             renderer.sortingOrder = 15;
             ring.transform.position = source.transform.position;
-            FloatText(source,abilityId.Replace('_',' '),new Color(.9f,.75f,1f),false);
+            FloatText(source,Localization.AbilityName(abilityId),new Color(.9f,.75f,1f),false);
             float elapsed = 0f;
             while (elapsed < 0.25f)
             {

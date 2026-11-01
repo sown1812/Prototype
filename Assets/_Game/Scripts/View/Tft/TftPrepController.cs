@@ -253,7 +253,8 @@ namespace Game.View.Tft
             _economyIcon = goldIcon != null;
             if (goldIcon != null) PixelUi.Icon("GoldIcon", economy, goldIcon).rectTransform.Place(0f, 1f, new Vector2(16, -15), new Vector2(36, 36));
             _gold = Ui.Text("Gold", economy, "", 28, Ui.Gold, TextAnchor.MiddleLeft);
-            _gold.rectTransform.Place(0f, 1f, new Vector2(goldIcon != null ? 58 : 18, -12), new Vector2(150, 42));
+            // Rộng 150 thì số vàng (58..208) đè lên dòng lãi suất neo phải (167..342) – thu lại cho hai dòng rời nhau.
+            _gold.rectTransform.Place(0f, 1f, new Vector2(goldIcon != null ? 58 : 18, -12), new Vector2(100, 42));
             PixelUi.PixelShadow(_gold);
             _interest = Ui.Text("Interest", economy, "", 18, PixelUi.MutedInk, TextAnchor.MiddleRight);
             _interest.rectTransform.Place(1f, 1f, new Vector2(-18, -12), new Vector2(175, 42));
@@ -280,9 +281,11 @@ namespace Game.View.Tft
             _itemBench.Place(0.5f, 0f, new Vector2(392, 240), new Vector2(126, 308));
             PixelUi.Panel("Background", _itemBench).rectTransform.Stretch();
 
-            _rerollButton = MakeAction("Reroll", Localization.Get("tft.reroll") + " · 2", new Vector2(-650, 0), "icon_reroll", () => { if (!_readOnly) Execute(new TftSavedCommand("reroll"), _shop.Reroll); });
-            _xpButton = MakeAction("BuyXp", Localization.Get("tft.buy_xp") + " · 4", new Vector2(530, 0), "icon_xp", () => { if (!_readOnly) Execute(new TftSavedCommand("xp"), _shop.BuyXp); });
-            _lockButton = MakeAction("Lock", Localization.Get("tft.lock"), new Vector2(650, 0), "icon_lock", () => { if (!_readOnly) Execute(new TftSavedCommand("lock"), _shop.ToggleLock); });
+            // Thanh rộng 1420 (nửa 710) và 5 thẻ chiếm -443..443, nên nút phải nằm trong 450..710 và -710..-450.
+            // Vị trí cũ (-650 / 530 / 650, đều rộng 150) làm Mua EXP đè lên Khoá và cả Khoá lẫn Đổi tướng tràn mép thanh.
+            _rerollButton = MakeAction("Reroll", Localization.Get("tft.reroll") + " · 2", new Vector2(-598, 0), "icon_reroll", () => { if (!_readOnly) Execute(new TftSavedCommand("reroll"), _shop.Reroll); }, 148);
+            _xpButton = MakeAction("BuyXp", Localization.Get("tft.buy_xp") + " · 4", new Vector2(524, 0), "icon_xp", () => { if (!_readOnly) Execute(new TftSavedCommand("xp"), _shop.BuyXp); }, 140);
+            _lockButton = MakeAction("Lock", Localization.Get("tft.lock"), new Vector2(652, 0), "icon_lock", () => { if (!_readOnly) Execute(new TftSavedCommand("lock"), _shop.ToggleLock); }, 108);
 
             for (int i = 0; i < TftRules.ShopSize; i++) CreateShopCard(i);
             for (int i = 0; i < TftRules.ItemBenchSize; i++) CreateItemSlot(i);
@@ -308,10 +311,10 @@ namespace Game.View.Tft
             button.onClick.AddListener(() => ShowItemInfo(captured));
         }
 
-        private Button MakeAction(string name, string label, Vector2 position, string icon, UnityEngine.Events.UnityAction action)
+        private Button MakeAction(string name, string label, Vector2 position, string icon, UnityEngine.Events.UnityAction action, float width = 150)
         {
             var button = PixelUi.Button(name, _shopBar, label, () => action(), null, TftArt.Ui(icon));
-            button.GetComponent<RectTransform>().Place(0.5f, 0.5f, position, new Vector2(150, 64));
+            button.GetComponent<RectTransform>().Place(0.5f, 0.5f, position, new Vector2(width, 64));
             return button;
         }
 
@@ -324,13 +327,15 @@ namespace Game.View.Tft
             button.onClick.AddListener(() => { if (!_readOnly) Execute(new TftSavedCommand("buy", captured), () => _shop.Buy(captured)); });
             var portrait = Ui.Image("Portrait", card.transform, new Color(1, 1, 1, 0.15f));
             portrait.rectTransform.Place(0.5f, 1f, new Vector2(0, -8), new Vector2(100, 100));
-            var name = Ui.Text("Name", card.transform, "", 18, Color.white); PixelUi.PixelShadow(name);
-            name.rectTransform.Place(0.5f, 0f, new Vector2(0, 38), new Vector2(150, 44));
-            var cost = Ui.Text("Cost", card.transform, "", 19, Ui.Gold);
-            cost.rectTransform.Place(0.5f, 0f, new Vector2(0, 10), new Vector2(140, 28));
-            PixelUi.Icon("Trait0", card.transform, null).rectTransform.Place(0f, 0f, new Vector2(8, 8), new Vector2(24, 24));
-            PixelUi.Icon("Trait1", card.transform, null).rectTransform.Place(1f, 0f, new Vector2(-8, 8), new Vector2(24, 24));
-            var traits = Ui.Text("TraitNames", card.transform, "", 12, Color.white); traits.rectTransform.Place(.5f,0f,new Vector2(0,62),new Vector2(145,20));
+            // Ba dòng chữ dưới ảnh chia thành ba dải rời nhau trong khoảng 0..66 (ảnh chiếm phần trên thẻ):
+            // tộc/hệ 50..66, tên 26..50, giá 6..26. Trước đây tên cao 44 nên đè cả dòng trên lẫn dòng giá.
+            var name = Ui.Text("Name", card.transform, "", 15, Color.white); PixelUi.PixelShadow(name);
+            name.rectTransform.Place(0.5f, 0f, new Vector2(0, 26), new Vector2(150, 24));
+            var cost = Ui.Text("Cost", card.transform, "", 17, Ui.Gold);
+            cost.rectTransform.Place(0.5f, 0f, new Vector2(0, 6), new Vector2(140, 20));
+            PixelUi.Icon("Trait0", card.transform, null).rectTransform.Place(0f, 0f, new Vector2(6, 4), new Vector2(20, 20));
+            PixelUi.Icon("Trait1", card.transform, null).rectTransform.Place(1f, 0f, new Vector2(-6, 4), new Vector2(20, 20));
+            var traits = Ui.Text("TraitNames", card.transform, "", 12, Color.white); traits.rectTransform.Place(.5f,0f,new Vector2(0,50),new Vector2(145,16));
             var star = Ui.Text("StarUp", card.transform, "★", 34, Ui.Gold); star.rectTransform.Place(1f,1f,new Vector2(-8,-8),new Vector2(38,38)); star.gameObject.SetActive(false);
         }
 
@@ -607,7 +612,7 @@ namespace Game.View.Tft
             var c = _selected.Champion;
             string stats = $"{c.Star}★ · HP {c.MaxHp} · AD {c.Attack} · AP {c.AbilityPower} · AS {c.AttackSpeed / 100f:0.00}\n" +
                 $"ARM {c.Armor} · MR {c.MagicResist} · RNG {c.Def.Range} · MANA {c.ManaStart}/{c.Def.ManaMax}\n" +
-                (Localization.Language == GameLanguage.Vietnamese ? "Kỹ năng: " : "Ability: ") + c.Def.AbilityId.Replace('_',' ');
+                (Localization.Language == GameLanguage.Vietnamese ? "Kỹ năng: " : "Ability: ") + Localization.AbilityName(c.Def.AbilityId);
             string traits = Localization.Get("trait." + c.Def.TraitIds[0]) + " · " + Localization.Get("trait." + c.Def.TraitIds[1]);
             _bubble.Show(_bubbleAnchor, Localization.Get("champ." + c.Def.Id), traits, stats);
         }

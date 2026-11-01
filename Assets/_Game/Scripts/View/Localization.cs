@@ -441,6 +441,19 @@ namespace Game.View
         }
 
         public static string Get(string key) => key != null && Strings.TryGetValue(key, out var pair) ? pair[(int)_language] : key ?? "";
+
+        /// <summary>
+        /// Tên kỹ năng để hiện trên màn hình. Trong bản TFT, <c>abilityId</c> trùng id tướng, nên ưu tiên
+        /// chuỗi <c>ability.&lt;id&gt;</c> nếu có, không thì lấy tên tướng <c>champ.&lt;id&gt;</c>.
+        /// Không bao giờ trả về id thô kiểu "royal_archer".
+        /// </summary>
+        public static string AbilityName(string abilityId)
+        {
+            if (string.IsNullOrEmpty(abilityId)) return Get("no_ability");
+            if (Strings.ContainsKey("ability." + abilityId)) return Get("ability." + abilityId);
+            if (Strings.ContainsKey("champ." + abilityId)) return Get("champ." + abilityId);
+            return abilityId.Replace('_', ' ');
+        }
         public static string Format(string key, params object[] args) => string.Format(Get(key), args);
         public static string UnitName(UnitDef def) => def == null ? "" : Strings.ContainsKey("unit." + def.Id) ? Get("unit." + def.Id) : def.Name;
         /// <summary>Chuỗi kỹ năng là template: {0} = Value, {1} = Count – số theo bản cân bằng đang áp.</summary>

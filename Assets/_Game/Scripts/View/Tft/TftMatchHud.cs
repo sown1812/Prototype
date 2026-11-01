@@ -110,7 +110,7 @@ namespace Game.View.Tft
             {
                 var row = PixelUi.Panel("Place" + p.Placement, list); row.color=p.Id == 0 ? new Color(.45f,.34f,.08f,1f) : PixelUi.NavyRaised;
                 var le = row.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 56;
-                string team = string.Join("  ", p.Board.Values.Take(6).Select(c => c.Def.Id + new string('★', c.Star)));
+                string team = string.Join("  ", p.Board.Values.Take(6).Select(c => Localization.Get("champ." + c.Def.Id) + new string('★', c.Star)));
                 var text = Ui.Text("Label", row.transform, $"#{p.Placement}   {DisplayName(p.Id)}   {Mathf.Max(0,p.Hp)} HP     {team}", 20, PixelUi.Ink, TextAnchor.MiddleLeft); text.rectTransform.Stretch(); text.rectTransform.offsetMin = new Vector2(16,0);
             }
         }
