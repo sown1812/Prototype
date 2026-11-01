@@ -39,9 +39,16 @@ namespace Game.View.Tft
             _rest = position;
             transform.position = position;
 
+            // Thân quân phải nằm trên một GameObject CON. Trước đây SpriteRenderer này gắn thẳng
+            // vào gốc unit, nên LateUpdate ghi `_body.transform.localPosition` chính là ghi vào
+            // vị trí của cả unit: mọi quân bị kéo về gốc toạ độ của CombatPlayer và chồng lên
+            // nhau, chỉ còn con trên cùng nhìn thấy được – trong khi nhãn AI và số sát thương
+            // (định vị theo ô, không theo transform này) vẫn hiện đúng chỗ.
+            var bodyRoot = new GameObject("Body").transform;
+            bodyRoot.SetParent(transform, false);
             _outline = new GameObject("TeamOutline",typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
-            _outline.transform.SetParent(transform,false); _outline.sprite=_idle; _outline.color=enemy ? new Color(1f,.18f,.2f,.9f) : new Color(.15f,.7f,1f,.9f); _outline.sortingOrder=19; _outline.transform.localScale=Vector3.one*1.13f; _outline.flipX=enemy;
-            _body = gameObject.AddComponent<SpriteRenderer>();
+            _outline.transform.SetParent(bodyRoot,false); _outline.sprite=_idle; _outline.color=enemy ? new Color(1f,.18f,.2f,.9f) : new Color(.15f,.7f,1f,.9f); _outline.sortingOrder=19; _outline.transform.localScale=Vector3.one*1.13f; _outline.flipX=enemy;
+            _body = bodyRoot.gameObject.AddComponent<SpriteRenderer>();
             _body.sprite = _idle;
             _body.color = idle != null ? Color.white : (enemy ? new Color(0.85f, 0.28f, 0.3f) : new Color(0.25f, 0.75f, 0.55f));
             _body.sortingOrder = 20;
