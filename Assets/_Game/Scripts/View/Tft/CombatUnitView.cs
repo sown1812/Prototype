@@ -8,6 +8,9 @@ namespace Game.View.Tft
     /// <summary>Pure presentation state for one unit during a combat replay.</summary>
     public sealed class CombatUnitView : MonoBehaviour
     {
+        /// <summary>Tỉ lệ quân so với ô hex: viền phe (×1.13) vẫn phải lọt trong RowSpacing 0.875.</summary>
+        private const float UnitScale = 0.76f;
+
         private SpriteRenderer _body;
         private SpriteRenderer _outline;
         private Sprite _idle;
@@ -38,6 +41,11 @@ namespace Game.View.Tft
             _maxMana = Mathf.Max(1, maxMana);
             _rest = position;
             transform.position = position;
+            // Sprite quân 48×48 ở PPU 48 = 1 đơn vị thế giới, trong khi hai hàng hex chỉ cách nhau
+            // HexLayout.RowSpacing = 0.875 – lại còn viền phe nhân 1.13 nữa. Để nguyên thì quân
+            // tràn sang ô hàng trên/dưới và chồng lên nhau. Thu nhỏ cả unit (thân, viền, thanh máu,
+            // sao, icon đồ cùng tỉ lệ) để nằm gọn trong ô.
+            transform.localScale = Vector3.one * UnitScale;
 
             // Thân quân phải nằm trên một GameObject CON. Trước đây SpriteRenderer này gắn thẳng
             // vào gốc unit, nên LateUpdate ghi `_body.transform.localPosition` chính là ghi vào

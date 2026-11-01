@@ -97,7 +97,10 @@ namespace Game.View.Tft
             ControlRow(Ui.Button("Speed2", _controls, "×2", Ui.Secondary, () => SetSpeed(2)));
             _skipButton=Ui.Button("Skip", _controls, Localization.Get("tut_skip"), Ui.Secondary, Skip); ControlRow(_skipButton);
             _aiButton = Ui.Button("Ai", _controls, "AI", Ui.Accent, () => { if (_aiOverlay != null) { _aiOverlay.Toggle(); RefreshAiLabel(); } }); ControlRow(_aiButton);
-            _opponent = Ui.Text("Opponent", safe, "", 24, Color.white); _opponent.rectTransform.Place(.44f,1f,new Vector2(0,-174),new Vector2(560,44)); Ui.Stroke(_opponent);
+            // -174 rơi đúng vào hàng hex trên cùng và đè lên quân. Dời sát dưới thanh HUD.
+            // (Đã thử bọc trong một viên nền tối: nền hiện ra nhưng chữ không lên, và khi tên
+            // đối thủ rỗng thì còn trơ lại một thanh đen — không đáng, nên giữ chữ có viền.)
+            _opponent = Ui.Text("Opponent", safe, "", 24, Color.white); _opponent.rectTransform.Place(.44f,1f,new Vector2(0,-96),new Vector2(560,44)); Ui.Stroke(_opponent);
             _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.44f,.5f,new Vector2(0,0),new Vector2(640,130));
             var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?Color.white:new Color(.08f,.35f,.29f,.97f);banner.rectTransform.Stretch();
             _bannerText=Ui.Text("Label",_banner,"",34,Color.white); _bannerText.rectTransform.Stretch(); Ui.Emphasize(_bannerText);
@@ -457,12 +460,16 @@ namespace Game.View.Tft
             text.GetComponent<MeshRenderer>().sortingOrder = 60;
             // Lệch theo Uid tách số của các tướng khác nhau, nhưng các đòn liên tiếp lên CÙNG một tướng
             // vẫn rơi đúng một chỗ và chồng thành đống. Thêm vế "theo thời gian": mỗi lần một ô khác.
+            // 4 ô quá ít và quá sát: một cụm đánh nhau vẫn ra đống số chồng lên nhau.
+            // 6 ô, giãn rộng hơn theo cả hai trục, cộng với việc quân nay nhỏ hơn ô hex (UnitScale)
+            // thì các số tách ra đọc được.
+            const int slots = 6;
             int slot = 0;
             if (!_floatSlots.TryGetValue(unit.Uid, out slot)) slot = 0;
-            _floatSlots[unit.Uid] = (slot + 1) % 4;
+            _floatSlots[unit.Uid] = (slot + 1) % slots;
             go.transform.position = unit.transform.position
-                + Vector3.up * (0.9f + lift + slot * 0.13f)
-                + Vector3.right * (((unit.Uid % 3) - 1) * .13f + (slot - 1.5f) * .21f);
+                + Vector3.up * (0.85f + lift + slot * 0.17f)
+                + Vector3.right * (((unit.Uid % 3) - 1) * .15f + (slot - (slots - 1) * .5f) * .24f);
             StartCoroutine(FloatAndDestroy(go));
         }
 
