@@ -1,5 +1,23 @@
 # HANDOFF
 
+## 2026-11-01 — Tái thiết kế bố cục chuẩn TFT Riot Games (Pixel 2D)
+- **Căn giữa bàn cờ & ghế dự bị (HexLayout):** Đặt origin = (-3.25, -2.1, 0) giúp bàn cờ 7×8 và 9 ô ghế dự bị nằm chính giữa màn hình (trục X = 0), không còn bị lệch sang trái.
+- **Thanh cửa hàng chuẩn TFT (TftPrepController):** Căn giữa đáy màn hình; chuyển nút Đổi tướng (Reroll 2 vàng) và Mua EXP (Buy XP 4 vàng) về cụm bên trái; 5 thẻ tướng ở trung tâm; nút Khoá (Lock) ở góc phải.
+- **Huy hiệu Vàng & Lãi suất nhô lên giữa shop:** Loại bỏ bảng Economy màu cam to đùng đè lên bàn cờ; thay bằng huy hiệu Vàng + 5 chấm lãi suất nhô lên ở chính giữa mép trên thanh cửa hàng đúng chuẩn TFT.
+- **Khay trang bị dời về bên trái ngoài sân đấu:** Đặt ở góc trái dưới bên cạnh hàng ghế dự bị (lưới 5×2 gọn gàng), hoàn toàn không che bàn cờ, không đè shop.
+- **Bảng Tộc/Hệ gọn gàng ở cột trái:** Chiều rộng ~200px, nằm sát mép trái, loại bỏ khung viền vàng khổng lồ bao quanh sân đấu.
+- **Top HUD & Danh sách người chơi tinh chỉnh:** Top HUD căn giữa trên cùng (Vòng đấu, đếm ngược, số tướng 5/6); danh sách người chơi thu gọn về cột phải thanh mảnh; nút Tạm dừng đặt nhỏ gọn ở góc trên bên trái.
+
+## 2026-11-01 — Sửa lỗi căn chỉnh UI combat (VIEW)
+- **`_opponent` text lệch trái 100px:** Đặt lại anchor từ `.5f→.44f` (trung tâm sân đấu sau khi trừ TraitPanel bên trái + PlayerList bên phải), bỏ offset X=-100 di sản từ phiên bản layout cũ. Cả `_banner` và `_details` cũng được sửa tương tự.
+- **Nguyên nhân gốc:** Offset -100 được thêm hồi PlayerList chiếm 16% bên phải; sau khi PlayerList thu về 10.5% (`anchorMin.x=0.895`) sân đấu đã được căn giữa, offset này làm lệch sang trái.
+
+## 2026-11-01 — Hoàn thiện UI & Khắc phục lỗi tương tác (VIEW)
+- **Sửa NRE thoát ván (LocalTftSession):** Dừng _roundRoutine khi BackToMenu(), bổ sung kiểm tra _match == null trong AddHpPreview và coroutine CompleteAfter để triệt tiêu lỗi khi người chơi tạm dừng rồi rời ván về menu giữa lúc giao tranh.
+- **Nút "Bỏ qua" giao tranh mượt mà:** Thêm thuộc tính CombatPlayer.IsFinished giúp CompleteAfter nhận biết ngay khi trận đã tua xong, chuyển pha chuẩn bị ngay lập tức mà không phải chờ hết DurationMs (30–40s).
+- **Chuẩn hoá hiển thị Băng rôn & Thưởng PvE:** Băng rôn thắng hiển thị rõ "Gây N sát thương" (thay vì "-N HP" dễ gây hiểu nhầm), dòng phần thưởng PvE hiển thị tên tiếng Việt/Anh chuẩn hoá qua Localization thay vì id thô.
+- **Tối ưu hiển thị responsive & Layout (C9.6):** Bục vinh quang (Podium) Top 1–3 dựng bằng avatar + bệ bậc thang thay cho emoji glyph thiếu trong font; đội hình cuối dùng danh sách icon tướng nhỏ + sao tránh tràn dòng; thanh điều khiển combat dồn về cột trái không che hàng hex trên cùng và số sát thương; bảng tộc/hệ co giãn bước dòng (pitch) theo chiều cao màn hình để không tràn ở tỉ lệ dài (2400×1080); Scenery loại bỏ lỗi ô vuông trắng khi sprite null.
+
 ## 2026-10-27 — Scenery component (VIEW/ART)
 - `TftScenery` thay nền nguyên khối trong `TftBoardView`/`TftMenuScreen` bằng tile cỏ, sàn đá, viền và props độc lập; sàn neo `HexLayout`, cỏ phủ theo camera. Asset ở `Art/Pixel/Resources/TftScenery`, tải qua Resources để không phụ thuộc cập nhật database.
 - `python Tools/Art/gen_scenery_components.py` xuất 12 sprite 128px; đã kiểm tra metadata/PPU và compile VIEW/Editor sạch. Hướng dẫn Hierarchy ở `SCENERY_COMPONENTS.md`; chưa duyệt Play Mode lượt này. Commit `b419fce`, `f80cfc3`.

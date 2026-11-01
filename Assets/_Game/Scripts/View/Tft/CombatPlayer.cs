@@ -40,6 +40,8 @@ namespace Game.View.Tft
         private readonly Dictionary<int,int> _damageTaken=new Dictionary<int,int>();
         private readonly Dictionary<int,int> _healing=new Dictionary<int,int>();
         private readonly Dictionary<int,DamageBurst> _damageBursts=new Dictionary<int,DamageBurst>();
+        /// <summary>Ô hiện tại của số bay trên mỗi tướng, để đòn liên tiếp không rơi chồng một chỗ.</summary>
+        private readonly Dictionary<int,int> _floatSlots=new Dictionary<int,int>();
         private static Sprite _whiteSprite;
         private sealed class DamageBurst { public CombatUnitView Unit; public int Amount; public bool Crit; public DamageType Type; }
 
@@ -78,20 +80,23 @@ namespace Game.View.Tft
         {
             Canvas canvas = FindFirstObjectByType<Canvas>(); if (canvas == null) return;
             Transform safe = canvas.transform.Find("TftSafeArea") ?? canvas.transform;
-            _controls = Ui.Rect("TftCombatControls", safe); _controls.Place(.5f, 1f, new Vector2(-100,-102), new Vector2(610,64));
+            // Thanh ngang 610 neo giữa-trên nằm lọt vào trong khung bàn cờ: nó che hàng hex trên cùng và cả
+            // số sát thương bay lên ở nửa sân địch. Dồn về cột trái (dưới nút Tạm dừng), chỗ duy nhất trống
+            // ở cả hai cỡ canvas logic (1920×1080 và 2147×966 của màn 2400×1080).
+            _controls = Ui.Rect("TftCombatControls", safe); _controls.Place(0f, 1f, new Vector2(108,-108), new Vector2(228,124));
             PixelUi.Panel("Panel", _controls).rectTransform.Stretch();
-            var layoutGroup = _controls.gameObject.AddComponent<HorizontalLayoutGroup>(); layoutGroup.padding=new RectOffset(8,8,7,7); layoutGroup.spacing=7; layoutGroup.childControlWidth=true; layoutGroup.childForceExpandWidth=true;
+            var layoutGroup = _controls.gameObject.AddComponent<GridLayoutGroup>(); layoutGroup.padding=new RectOffset(7,7,7,7); layoutGroup.spacing=new Vector2(4,4); layoutGroup.cellSize=new Vector2(103,53); layoutGroup.constraint=GridLayoutGroup.Constraint.FixedColumnCount; layoutGroup.constraintCount=2;
             Ui.Button("Speed1", _controls, "×1", Ui.Secondary, () => SetSpeed(1));
             Ui.Button("Speed2", _controls, "×2", Ui.Secondary, () => SetSpeed(2));
             _skipButton=Ui.Button("Skip", _controls, Localization.Get("tut_skip"), Ui.Secondary, Skip);
             _aiButton = Ui.Button("Ai", _controls, "AI", Ui.Accent, () => { if (_aiOverlay != null) { _aiOverlay.Toggle(); RefreshAiLabel(); } });
-            _opponent = Ui.Text("Opponent", safe, "", 24, Color.white); _opponent.rectTransform.Place(.5f,1f,new Vector2(-100,-174),new Vector2(560,44)); Ui.Stroke(_opponent);
-            _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.5f,.5f,new Vector2(-100,0),new Vector2(640,130));
+            _opponent = Ui.Text("Opponent", safe, "", 24, Color.white); _opponent.rectTransform.Place(.44f,1f,new Vector2(0,-174),new Vector2(560,44)); Ui.Stroke(_opponent);
+            _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.44f,.5f,new Vector2(0,0),new Vector2(640,130));
             var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?Color.white:new Color(.08f,.35f,.29f,.97f);banner.rectTransform.Stretch();
             _bannerText=Ui.Text("Label",_banner,"",34,Color.white); _bannerText.rectTransform.Stretch(); Ui.Emphasize(_bannerText);
             _detailButton=Ui.Button("Details",_banner,"",Ui.Secondary,ToggleDetails);
             _detailButton.GetComponent<RectTransform>().anchorMin=new Vector2(.78f,.08f);_detailButton.GetComponent<RectTransform>().anchorMax=new Vector2(.98f,.4f);_detailButton.GetComponent<RectTransform>().offsetMin=_detailButton.GetComponent<RectTransform>().offsetMax=Vector2.zero;
-            _details=Ui.Rect("CombatDetails",safe);_details.Place(.5f,.5f,new Vector2(-100,0),new Vector2(820,640));PixelUi.FramedPanel("Panel",_details).rectTransform.Stretch();
+            _details=Ui.Rect("CombatDetails",safe);_details.Place(.44f,.5f,new Vector2(0,0),new Vector2(820,640));PixelUi.FramedPanel("Panel",_details).rectTransform.Stretch();
             _detailsText=Ui.Text("Text",_details,"",20,PixelUi.Ink,TextAnchor.UpperLeft);_detailsText.rectTransform.Stretch();_detailsText.rectTransform.offsetMin=new Vector2(34,30);_detailsText.rectTransform.offsetMax=new Vector2(-34,-30);
             Ui.Button("Close",_details,"×",Ui.Secondary,()=>_details.gameObject.SetActive(false)).GetComponent<RectTransform>().Place(1,1,new Vector2(-18,-18),new Vector2(58,58));
             _details.gameObject.SetActive(false);
@@ -144,6 +149,7 @@ namespace Game.View.Tft
             _art.Clear();
             _damageDone.Clear(); _damageTaken.Clear(); _healing.Clear();
             _damageBursts.Clear();
+            _floatSlots.Clear();
             if (_aiOverlay != null) _aiOverlay.Clear();
             _result = null;
             _cursor = 0;
@@ -154,6 +160,8 @@ namespace Game.View.Tft
             if (_banner != null) _banner.gameObject.SetActive(false);
             if (_details != null) _details.gameObject.SetActive(false);
         }
+
+        public bool IsFinished => _bannerShown;
 
         public void SetSpeed(float speed) => PlaybackSpeed = speed >= 2f ? 2f : 1f;
 
@@ -175,7 +183,13 @@ namespace Game.View.Tft
             _bannerShown=true;
             int selfSide = _selfIsA ? 0 : 1;
             string label = Localization.Get(_result.Winner < 0 ? "tft.draw" : _result.Winner == selfSide ? "tft.win" : "tft.lose");
-            if (_damageToLoser > 0) label += "  ·  -" + _damageToLoser + " HP";
+            if (_damageToLoser > 0)
+            {
+                if (_result.Winner == selfSide)
+                    label += "  ·  " + (Localization.Language == GameLanguage.Vietnamese ? "Gây " : "Dealt ") + _damageToLoser + " HP";
+                else
+                    label += "  ·  -" + _damageToLoser + " HP";
+            }
             if (_opponent != null && !string.IsNullOrEmpty(_opponent.text)) label += "\n" + _opponent.text;
             if (!string.IsNullOrEmpty(_reward)) label += "\n" + (Localization.Language == GameLanguage.Vietnamese ? "Nhận: " : "Loot: ") + _reward;
             _bannerText.text=label; _banner.gameObject.SetActive(true);
@@ -353,7 +367,7 @@ namespace Game.View.Tft
             renderer.color = profile.Color;
             renderer.sortingOrder = 15;
             ring.transform.position = source.transform.position;
-            FloatText(source,Localization.AbilityName(abilityId),new Color(.9f,.75f,1f),false);
+            FloatText(source,Localization.AbilityName(abilityId),new Color(.9f,.75f,1f),false,.55f);
             float elapsed = 0f;
             while (elapsed < 0.25f)
             {
@@ -389,7 +403,7 @@ namespace Game.View.Tft
             }
         }
 
-        private void FloatText(CombatUnitView unit, string value, Color color, bool large)
+        private void FloatText(CombatUnitView unit, string value, Color color, bool large, float lift = 0f)
         {
             var go = new GameObject("Float " + value);
             _effects.Add(go);
@@ -400,7 +414,14 @@ namespace Game.View.Tft
             text.anchor = TextAnchor.MiddleCenter;
             text.color = color;
             text.GetComponent<MeshRenderer>().sortingOrder = 60;
-            go.transform.position = unit.transform.position + Vector3.up * 0.9f + Vector3.right*((unit.Uid%3)-1)*.13f;
+            // Lệch theo Uid tách số của các tướng khác nhau, nhưng các đòn liên tiếp lên CÙNG một tướng
+            // vẫn rơi đúng một chỗ và chồng thành đống. Thêm vế "theo thời gian": mỗi lần một ô khác.
+            int slot = 0;
+            if (!_floatSlots.TryGetValue(unit.Uid, out slot)) slot = 0;
+            _floatSlots[unit.Uid] = (slot + 1) % 4;
+            go.transform.position = unit.transform.position
+                + Vector3.up * (0.9f + lift + slot * 0.13f)
+                + Vector3.right * (((unit.Uid % 3) - 1) * .13f + (slot - 1.5f) * .21f);
             StartCoroutine(FloatAndDestroy(go));
         }
 
