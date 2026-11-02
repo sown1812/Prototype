@@ -127,33 +127,40 @@ def ui_bar():
 
 # ---------------- bàn cờ ----------------
 
-TILE_GAP = 3  # px art mỗi phía: các ô tách rời, giữa hai ô kề nhau lộ khe sàn ~6 px
+# Phải là 0: hex lấp kín canvas 48x56 thì mới khít lưới. Lưới cần ô cao 4/3 bước hàng
+# (ROW_SPACING 0.875 đơn vị = 56 px art), nên mỗi px thụt vào theo trục y phá vỡ độ khít
+# gấp 4/3 lần và lưới 7x8 hiện ra các lỗ hình thoi (trông như vảy cá). Tách ô bằng viền
+# 1 px sáng/tối của chính ô, không bằng khoảng hở.
+TILE_GAP = 0
 
 
 def hex_tile(fill, rim_hi, rim_lo, alpha=64):
-    """Ô rời kiểu auto-battler: lòng bán trong suốt, viền sáng trên-trái/tối dưới-phải, bóng 1 px phía dưới."""
+    """Ô rời kiểu auto-battler: lòng mờ đục vừa phải, viền sáng trên-trái / tối dưới-phải.
+
+    Cố ý KHÔNG vẽ bóng đổ ra ngoài `outer`: hàng trên và hàng dưới xen kẽ nửa ô nên
+    bóng tràn sẽ nằm đè lên ô bên cạnh, cả lưới trông như vảy cá thay vì tổ ong.
+    Bóng tiếp đất vẽ hẳn bên trong lòng ô ở cạnh dưới.
+    """
     w, h, g = 48, 56, TILE_GAP
     cv = Canvas(w, h)
     outer = hex_mask(w, h, g)
-    ring = hex_mask(w, h, g + 1)
-    inner = hex_mask(w, h, g + 2)
-    glow = inner - hex_mask(w, h, g + 4)
-    cx, cy = w / 2, h / 2
-    cv.flat(shift(outer, 0, 2) - outer, (10, 8, 20, 110))
-    cv.flat(outer - ring, (*rim_lo[:3], 225))
-    for x, y in ring - inner:
-        lit = (x - cx) + (y - cy) * 0.8 < 0
-        cv.put(x, y, (*rim_hi[:3], 240) if lit else (*mix(rim_hi, rim_lo, 0.45)[:3], 210))
+    inner = hex_mask(w, h, g + 1)
     cv.flat(inner, (*fill[:3], alpha))
-    for x, y in glow:
+    # Viền 1 px: sáng ở nửa trên-trái, đậm ở nửa dưới-phải. Chỉ một vành, cố ý không
+    # vát nhiều lớp – thêm vành đồng tâm thì 7x8 ô cạnh nhau đọc thành vảy cá.
+    cx, cy = w / 2, h / 2
+    for x, y in outer - inner:
         lit = (x - cx) + (y - cy) * 0.8 < 0
-        cv.put(x, y, (*fill[:3], min(255, alpha + (46 if lit else 18))))
+        cv.put(x, y, (*rim_hi[:3], 235) if lit else (*rim_lo[:3], 215))
     return cv
 
 
 def hex_highlight():
+    """Ô đang nhắm: lòng sáng mờ + viền trắng 1 px, nhiều ô sáng cạnh nhau vẫn tách bạch."""
     cv = Canvas(48, 56)
-    cv.flat(hex_mask(48, 56, TILE_GAP) - hex_mask(48, 56, TILE_GAP + 2), E['white'])
+    g = TILE_GAP
+    cv.flat(hex_mask(48, 56, g + 1), (*E['white'][:3], 64))
+    cv.flat(hex_mask(48, 56, g) - hex_mask(48, 56, g + 1), (*E['white'][:3], 255))
     return cv
 
 
@@ -211,8 +218,48 @@ def _banner(d, x, y, col):
     d.rectangle([x + 2, y - 68, x + 26, y - 64], fill=GOLD)
 
 
-# Toạ độ màn 960x540 (camera ở gốc, 48 px/đơn vị): bàn cờ x 223-583, y 53-403; hàng chờ x 187-619, y 403-451.
-BOARD_BOX = (196, 30, 610, 462)
+# Toạ độ vẽ nền: khung 960x540 quanh gốc thế giới, camera ở gốc, 48 px/đơn vị, y hướng xuống.
+# Các hằng dưới đây phải khớp Assets/_Game/Scripts/View/Tft/HexLayout.cs và TftRules;
+# đổi ở đó thì đổi đây rồi chạy lại `python Tools/Art/gen_pixel_art.py board`.
+PPU_BG = 48.0
+HEX_ORIGIN = (-3.25, -2.55)        # HexLayout.origin
+CELL_W = 1.0                       # HexLayout.CellWidth
+CELL_H = 56.0 / 48.0               # HexLayout.CellHeight
+ROW_SPACING = 0.875                # HexLayout.RowSpacing
+BOARD_COLS, COMBAT_ROWS = 7, 8     # TftRules.BoardCols / CombatRows
+BENCH_SIZE, BENCH_Y_GAP = 9, 1.05  # TftRules.BenchSize / HexLayout.benchYGap
+
+
+def _world_to_px(x, y):
+    """Toạ độ thế giới → pixel trong khung vẽ 960x540."""
+    return (480.0 + x * PPU_BG, 270.0 - y * PPU_BG)
+
+
+def _board_px_box():
+    """(x0, y0, x1, y1) bao trọn lưới 7x8 ô, kể cả nửa ô lệch của hàng lẻ."""
+    ox, oy = HEX_ORIGIN
+    x0, y1 = _world_to_px(ox - CELL_W / 2, oy - CELL_H / 2)
+    x1, y0 = _world_to_px(ox + (BOARD_COLS - 1 + 0.5) * CELL_W + CELL_W / 2,
+                          oy + (COMBAT_ROWS - 1) * ROW_SPACING + CELL_H / 2)
+    return (round(x0), round(y0), round(x1), round(y1))
+
+
+def _bench_px_box():
+    """(x0, y0, x1, y1) bao trọn 9 ô hàng chờ (ô vuông 1x1 đơn vị)."""
+    ox, oy = HEX_ORIGIN
+    cx = ox + (BOARD_COLS - 1) / 2.0 * CELL_W + 0.25   # HexLayout.boardCenterX
+    x0, y0 = _world_to_px(cx - BENCH_SIZE / 2.0 * CELL_W, oy - BENCH_Y_GAP + CELL_W / 2)
+    x1, y1 = _world_to_px(cx + BENCH_SIZE / 2.0 * CELL_W, oy - BENCH_Y_GAP - CELL_W / 2)
+    return (round(x0), round(y0), round(x1), round(y1))
+
+
+def _mid_row_px():
+    """Pixel y của ranh giới giữa hàng 3 và hàng 4 (nửa mình / nửa địch)."""
+    return round(_world_to_px(0, HEX_ORIGIN[1] + (COMBAT_ROWS / 2 - 0.5) * ROW_SPACING)[1])
+
+
+BOARD_BOX = _board_px_box()
+BENCH_BOX = _bench_px_box()
 
 
 def _grass(img, rnd, box, base, shades):
@@ -378,8 +425,10 @@ def arena_bg():
     raw = ImageDraw.Draw(img)
     d = _Shifted(raw, OX, OY)
     dirt = hx('7a5a3e')
-    d.polygon([(610, 250), (960 + OX, 195), (960 + OX, 262), (610, 300)], fill=dirt)
-    d.polygon([(380, 462), (430, 462), (490, 540 + OY), (310, 540 + OY)], fill=dirt)
+    rx = BOARD_BOX[2] + 32                      # mép phải sàn đá + lề
+    by = BENCH_BOX[3] + 10                      # ngay dưới gờ hàng chờ
+    d.polygon([(rx, 250), (960 + OX, 195), (960 + OX, 262), (rx, 300)], fill=dirt)
+    d.polygon([(410, by), (460, by), (520, 540 + OY), (340, 540 + OY)], fill=dirt)
     for _ in range(6000):
         x, y = rnd.randrange(W), rnd.randrange(H)
         if img.getpixel((x, y)) == dirt:
@@ -389,8 +438,9 @@ def arena_bg():
     for x, y in ((60, 50), (110, 70), (90, 40)):
         d.line([(x, y), (x + 10, y)], fill=hx('8ac0d8'))
     # ---- sân đấu: sàn liền khối dưới lưới lục giác (ô bán trong suốt phủ lên) ----
-    sx0, sy0, sx1, sy1 = 206, 38, 600, 410          # lòng sân, bao trọn ô x 223-583, y 53-403
-    mid = int((5.625 - (-2.2 + 3.5 * 0.875)) * 48)   # ranh giới hàng 3/4
+    gx0, gy0, gx1, gy1 = BOARD_BOX                  # lưới ô thật, suy từ HexLayout
+    sx0, sy0, sx1, sy1 = gx0 - 6, gy0 - 6, gx1 + 6, gy1 + 6   # lòng sân nới 6 px quanh lưới
+    mid = _mid_row_px()                              # ranh giới hàng 3/4
     d.rectangle([sx0 - 6, sy0 + 2, sx1 + 18, sy1 + 22], fill=(10, 18, 14, 255))
     d.rectangle([sx0 - 14, sy0 - 14, sx1 + 14, sy1 + 14], fill=E['navy'])
     _stone_rim(d, rnd, (sx0 - 13, sy0 - 13, sx1 + 13, sy1 + 13), 11, hx('9a9284'))
@@ -404,7 +454,8 @@ def arena_bg():
         d.polygon([(x, y - 5), (x + 5, y), (x, y + 5), (x - 5, y)], fill=GOLD, outline=E['navy'])
         d.point([(x - 1, y - 2)], fill=E['yellow'])
     # gờ hàng chờ phía trước sân
-    bx0, by0, bx1, by1 = 178, 398, 628, 458
+    ex0, ey0, ex1, ey1 = BENCH_BOX                  # 9 ô hàng chờ, suy từ HexLayout
+    bx0, by0, bx1, by1 = ex0 - 8, ey0 - 7, ex1 + 8, ey1 + 7
     d.rectangle([bx0 + 4, by0 + 6, bx1 + 8, by1 + 8], fill=(10, 18, 14, 255))
     d.rectangle([bx0, by0, bx1, by1], fill=E['navy'])
     _stone_rim(d, rnd, (bx0 + 1, by0 + 1, bx1 - 1, by1 - 1), 6, hx('9a9284'))
@@ -416,19 +467,19 @@ def arena_bg():
     x0, y0, x1, y1 = sx0 - 14, sy0 - 14, sx1 + 14, by1
     for x, y in ((x0 - 4, sy0 + 20), (x1 + 4, sy0 + 20), (bx0 - 6, by1), (bx1 + 6, by1)):
         _pillar_torch(d, x, y)
-    trees = ((700, 120, 2), (760, 470, 2), (640, 540, 1), (130, 540, 2), (60, 300, 2), (920, 150, 1),
+    trees = ((745, 120, 2), (790, 470, 2), (640, 560, 1), (130, 540, 2), (60, 300, 2), (920, 150, 1),
              (-60, 90, 2), (-80, 420, 2), (1010, 60, 2), (1030, 380, 2), (880, 600, 2), (-30, 610, 1),
              (300, -40, 1), (520, 620, 1), (1050, 600, 1), (850, -30, 1))
     for x, y, s in trees:
         _pixel_tree(d, x, y, s, leaf=rnd.choice((hx('2f6b3a'), hx('3a7a3a'), hx('2a5e44'))))
-    for x, y in ((660, 360), (730, 320), (120, 180), (170, 430), (780, 400), (-40, 230), (990, 470), (60, 590), (700, 600)):
+    for x, y in ((722, 360), (766, 318), (120, 180), (170, 430), (820, 400), (-40, 230), (990, 470), (60, 590), (700, 620)):
         _bush(d, x, y)
-    for x, y in ((640, 180), (690, 410), (95, 395), (160, 150), (770, 230), (40, 470), (-70, 520), (1000, 260), (240, 600)):
+    for x, y in ((726, 176), (742, 414), (95, 395), (160, 150), (812, 230), (40, 470), (-70, 520), (1000, 260), (240, 620)):
         _rock(d, x, y, rnd.randint(4, 8))
-    _crate(d, 640, 445)
-    _crate(d, 656, 430)
-    _barrel(d, 676, 446)
-    for x, col in ((640, E['blue_dk']), (720, E['red_dk'])):
+    _crate(d, 726, 466)
+    _crate(d, 742, 451)
+    _barrel(d, 762, 467)
+    for x, col in ((700, E['blue_dk']), (746, E['red_dk'])):
         _banner(d, x, 300, col)
     for _ in range(110):
         x, y = rnd.randrange(-OX, 960 + OX), rnd.randrange(-OY, 540 + OY)

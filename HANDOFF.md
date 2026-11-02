@@ -1,5 +1,15 @@
 # HANDOFF
 
+## 2026-11-03 — Bàn cờ khớp lưới + ô lục giác khít (ART/LOGIC → VIEW)
+Làm theo `UI_ROADMAP.md` mục 8 thứ tự art #1 (`hex_tile`, `hex_tile_dark`, `hex_highlight`, nền sân). Chỉ sửa `Tools/Art/` và ghi đè 5 PNG trong `Art/Pixel/board/`; **không đụng `.meta`** nên GUID/PPU/pivot giữ nguyên, tham chiếu scene và `TftDatabase` không đứt. View không cần đổi code.
+
+- **Sàn đá lệch hẳn khỏi lưới ô.** `BOARD_BOX` trong `pixelgen/ui.py` là **code chết** (khai báo, không ai dùng); sàn thật hardcode `206, 38, 600, 410` tính cho `HexLayout.origin` cũ `(-4.85, -2.2)` trên khung 960×540, trong khi origin hiện tại là `(-3.25, -2.55)`. Lưới thật nằm ở x 300–660, y 70–420 → sàn cũ lệch trái ~104 px, thừa 54 px ngang và 82 px dọc; ô tràn ra bãi cỏ. Nay mọi toạ độ sàn/gờ hàng chờ/ranh giới hàng 3-4 suy ra từ hằng `HEX_ORIGIN / CELL_W / CELL_H / ROW_SPACING / BOARD_COLS / COMBAT_ROWS / BENCH_SIZE` + `_board_px_box()` / `_bench_px_box()` / `_mid_row_px()`. **Đổi `HexLayout.origin` hay `RowSpacing` thì sửa các hằng đó rồi chạy `python Tools/Art/gen_pixel_art.py board`** (ghi chú cũ bảo chỉnh `BOARD_BOX` là sai).
+- **Ô lục giác trông như vảy cá** (U3 "Ô lục giác + cảnh nền"): không phải thiếu art mà do `TILE_GAP = 3`. Lưới cần ô cao đúng 4/3 bước hàng (`ROW_SPACING` 0.875 đơn vị = 84 px ⇒ ô phải cao 112 px, lấp kín canvas); mỗi px thụt theo trục y phá độ khít gấp 4/3 nên lưới 7×8 hiện lỗ hình thoi. Đã dựng lưới thử ở gap 0/1/2/3 để chọn: **`TILE_GAP = 0`**, ô 96×112, bước cần 84 = bước thật 84. Tách ô bằng viền 1 px sáng trên-trái / đậm dưới-phải của chính ô, **không** bằng khoảng hở.
+- Bỏ bóng đổ tràn ra ngoài ô và 2 vành đồng tâm trong lòng ô (chúng cộng lại thành chevron lồng nhau). Lòng ô phẳng, alpha 96 (mình) / 92 (địch) để sàn đá lộ qua. `hex_highlight` giờ là lòng sáng mờ + viền trắng 1 px (trước là viền trắng 2 px rỗng ruột, nhiều ô sáng cạnh nhau dính thành một đường trắng vắt ngang bàn — có thể là "đường trắng/đỏ dài" ghi ở U4).
+- Props (cây, bụi, đá, thùng, cờ, lối mòn) đã dời khỏi sàn mới và neo theo `BOARD_BOX[2]` / `BENCH_BOX[3]`.
+
+**Đính chính `UI_ROADMAP.md` mục 8** ("Lưu ý kỹ thuật (từ làn art)"): đã kiểm 196 `.meta` trong `Art/Pixel` — `filterMode: 0` (Point) và `textureType: 8` (Sprite) ở **cả 196 file**, `textureCompression: 0` (None) ở platform mặc định. 184 file có thêm khối `Standalone` với `textureCompression: 1` nhưng `overridden: 0` nên Unity bỏ qua. Vậy **sprite không hề ăn Bilinear và không bị nén** — `ArtAutoImporter` đã đặt đúng; không cần sửa, và cũng không phải vì lý do này mà ép `PixelUi.Scale = 2`.
+
 ## 2026-11-01 — Tái thiết kế bố cục chuẩn TFT Riot Games (Pixel 2D)
 - **Căn giữa bàn cờ & ghế dự bị (HexLayout):** Đặt origin = (-3.25, -2.1, 0) giúp bàn cờ 7×8 và 9 ô ghế dự bị nằm chính giữa màn hình (trục X = 0), không còn bị lệch sang trái.
 - **Thanh cửa hàng chuẩn TFT (TftPrepController):** Căn giữa đáy màn hình; chuyển nút Đổi tướng (Reroll 2 vàng) và Mua EXP (Buy XP 4 vàng) về cụm bên trái; 5 thẻ tướng ở trung tâm; nút Khoá (Lock) ở góc phải.

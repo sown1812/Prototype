@@ -68,8 +68,8 @@ def gen_ui():
 
 def gen_board():
     out = [
-        save('board', 'hex_tile', ui.hex_tile(ui.hx('f0dca8'), ui.hx('fff2c8'), ui.hx('2a2030'), 78)),
-        save('board', 'hex_tile_dark', ui.hex_tile(ui.hx('98b0e0'), ui.hx('c8d8ff'), ui.hx('1a1a30'), 70)),
+        save('board', 'hex_tile', ui.hex_tile(ui.hx('f0dca8'), ui.hx('fff2c8'), ui.hx('2a2030'), 96)),
+        save('board', 'hex_tile_dark', ui.hex_tile(ui.hx('98b0e0'), ui.hx('c8d8ff'), ui.hx('1a1a30'), 92)),
         save('board', 'hex_highlight', ui.hex_highlight()),
         save('board', 'bench_slot', ui.bench_slot()),
     ]
