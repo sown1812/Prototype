@@ -323,6 +323,7 @@ namespace Game.View.Tests
             combat.Play(record.Result, record.SetupA, record.SetupB, record.SideOf(0) == 0, record.DamageToLoser);
             // Để trận chạy tới lúc đã có đánh nhau rồi mới chụp.
             yield return WaitReal(2.2f);
+            if (DumpOverlays) DumpSceneOverlays(shot);
             yield return Capture(size.Name, shot, size.Width, size.Height, written);
             combat.Stop();
             Teardown();
@@ -406,6 +407,38 @@ namespace Game.View.Tests
 
         private static string FolderRoot() =>
             Path.GetFullPath(Path.Combine(Application.dataPath, "../.utmp/tft-screens"));
+
+        /// <summary>Bật tay khi cần truy một phần tử lạ trong ảnh nghiệm thu.</summary>
+        private const bool DumpOverlays = false;
+
+        /// <summary>
+        /// Liệt kê mọi chữ và mọi đường đang hiện lúc chụp, kèm đường dẫn đối tượng và toạ độ.
+        /// Đã dùng để tìm ra nhãn "Cung Thủ Hoàng Gia" là một `Float …` của FloatText (không phải
+        /// SelectionBubble / thẻ cửa hàng / _opponent như ba lần đoán trước), và để xác nhận mọi
+        /// đường lớp phủ AI đều đã ngắn ≤ 1.05. Giữ lại vì đoán bằng mắt trên ảnh rất dễ sai.
+        /// </summary>
+        private static void DumpSceneOverlays(string tag)
+        {
+            foreach (Text text in Object.FindObjectsByType<Text>(FindObjectsSortMode.None))
+                if (text.isActiveAndEnabled && !string.IsNullOrWhiteSpace(text.text))
+                    Debug.Log($"[DUMP {tag}] UIText '{text.text}' @ {NodePath(text.transform)} world={text.transform.position}");
+
+            foreach (TextMesh mesh in Object.FindObjectsByType<TextMesh>(FindObjectsSortMode.None))
+                if (mesh.gameObject.activeInHierarchy && !string.IsNullOrWhiteSpace(mesh.text))
+                    Debug.Log($"[DUMP {tag}] TextMesh '{mesh.text}' @ {NodePath(mesh.transform)} world={mesh.transform.position}");
+
+            foreach (LineRenderer line in Object.FindObjectsByType<LineRenderer>(FindObjectsSortMode.None))
+                if (line.enabled && line.gameObject.activeInHierarchy && line.positionCount >= 2)
+                    Debug.Log($"[DUMP {tag}] Line @ {NodePath(line.transform)} p0={line.GetPosition(0)} p1={line.GetPosition(1)} " +
+                              $"len={(line.GetPosition(1) - line.GetPosition(0)).magnitude:F2}");
+        }
+
+        private static string NodePath(Transform node)
+        {
+            var path = new System.Text.StringBuilder(node.name);
+            for (Transform parent = node.parent; parent != null; parent = parent.parent) path.Insert(0, parent.name + "/");
+            return path.ToString();
+        }
 
         private static IEnumerator WaitReal(float seconds)
         {

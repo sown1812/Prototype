@@ -427,7 +427,20 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
 - [x] Bong bóng thông tin không bị ẩn cùng màn chuẩn bị (không nằm dưới `_hud`) →
   `SetVisible(false)` nay gọi `_bubble.Hide()`. Vệ sinh đúng, nhưng **không phải** thủ phạm
   của nhãn trôi dưới đây.
-- [ ] **Nhãn tên tướng trôi ở đỉnh màn giao tranh, đè tiêu đề vòng đấu** (ảnh 1920 VI:
+- [x] **ĐÃ SỬA — nhãn tên tướng trôi ở đỉnh màn.** Truy bằng cách **đổ cây scene** lúc chụp
+  (`DumpSceneOverlays`) thay vì đoán tiếp: nhãn là `TextMesh 'Cung Thủ Hoàng Gia' @ Float …`
+  tại `world y = 4.10` → đúng là **`FloatText`** (nhãn khi dùng kỹ năng; `Localization.AbilityName`
+  rơi về `champ.<id>` vì chưa có chuỗi `ability.<id>`). Lần kẹp trước hỏng vì hai lẽ: trần đặt
+  `hàng trên cùng + 0.30` vẫn **nằm trên** mép bàn, và `FloatAndDestroy` còn đẩy thêm 0.42 nữa
+  mà không bị kẹp. Nay trần = `hàng trên cùng − 0.15` và kẹp **cả trong lúc bay**. Ảnh mới:
+  nhãn nằm trong sân cạnh quân, tiêu đề vòng đấu sạch.
+  *Bài học: bốn lần đoán từ ảnh đều sai; một lần đổ cây scene là ra.*
+- [x] **Đường dài kéo ngang bàn:** `DumpSceneOverlays` cho thấy **mọi** `LineRenderer` của lớp phủ
+  AI đều ≤ 1.05 sau khi rút stub, và ảnh mới không còn đường nào. Vậy không phải lớp phủ AI.
+  Nghi còn lại: hiệu ứng tức thời (`CastFlash`/`Projectile`, sống 0.25 s nên lọt vào đúng khung
+  chụp), hoặc `hex_highlight` bản cũ (viền rỗng ruột, nhiều ô sáng cạnh nhau dính thành một
+  vệt trắng vắt ngang — `datn-78` đã đổi ở `7cca127`). Theo dõi ở các lần chụp sau.
+- [ ] ~~Nhãn tên tướng trôi~~ *(mô tả cũ, giữ để tra cứu)* (ảnh 1920 VI:
   "Cung Thủ Hoàng Gia" nằm chồng lên "Vòng 2-5 · PvP · Giao tranh"). **Đã loại trừ 4 giả thuyết:**
   thẻ cửa hàng `TftPrepController` (test gọi `prep.SetVisible(false)`); `SelectionBubble`
   (đã ẩn khi prep ẩn, nhãn vẫn còn); `CombatPlayer._opponent` (nhãn đó là "vs Người Lùn",
@@ -497,10 +510,21 @@ Thứ tự art có giá trị nhất cho UI:
 5. `traits/` + `items/` icon.
 6. `avatars/` 8 ảnh.
 
-**Lưu ý kỹ thuật (từ làn art):** `ArtAutoImporter` chưa đặt Filter Mode / Compression
-nên sprite đang ăn Bilinear — pixel art cần **Point + Compression None**. Viền 9-slice
-đã tính theo tỉ lệ nên không phải sửa. Nếu chốt chuyển sang pixel art thật thì View
-phải phóng theo **số nguyên** (`PixelUi.Scale = 2`), không để `CanvasScaler` kéo tự do.
+**Lưu ý kỹ thuật.** ~~`ArtAutoImporter` chưa đặt Filter Mode / Compression nên sprite đang
+ăn Bilinear~~ — **sai, đã đính chính (`datn-78`, 2026-11-03)**: kiểm cả 196 `.meta` trong
+`Art/Pixel` thì `filterMode: 0` (Point) và `textureType: 8` ở **tất cả**, compression None ở
+platform mặc định; 184 file có khối `Standalone` ghi compression 1 nhưng `overridden: 0` nên
+Unity bỏ qua. Sprite **không** ăn Bilinear, **không** bị nén, `ArtAutoImporter` đã đúng.
+Viền 9-slice tính theo tỉ lệ nên cũng không phải sửa.
+
+Vẫn đúng: View nên phóng pixel art theo **số nguyên** (`PixelUi.Scale = 2`) — nhưng vì lý do
+sắc nét khi scale, không phải vì filter mode.
+
+**Ràng buộc art ↔ lưới (`datn-78`, `7cca127`):** sàn đá và gờ hàng chờ nay suy ra từ hằng
+`HexLayout`. **Đổi `HexLayout.origin` hoặc `RowSpacing` thì phải** sửa `HEX_ORIGIN`/`ROW_SPACING`
+ở đầu mục "bàn cờ" trong `Tools/Art/pixelgen/ui.py` rồi chạy
+`python Tools/Art/gen_pixel_art.py board`. Điều này **ràng buộc việc tính lại chiều cao bàn cờ
+ở U3** — làm thì phải báo làn art.
 
 ---
 

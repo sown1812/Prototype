@@ -471,23 +471,29 @@ namespace Game.View.Tft
                 + Vector3.up * (0.85f + lift + slot * 0.17f)
                 + Vector3.right * (((unit.Uid % 3) - 1) * .15f + (slot - (slots - 1) * .5f) * .24f);
             // Quân ở hàng trên cùng mà bay chữ lên thì chữ vượt khỏi mép bàn và đè vào thanh HUD
-            // (nhãn khi dùng kỹ năng từng hiện đè lên tiêu đề vòng đấu). Kẹp lại trong sân.
-            float ceiling = layout.CellToWorld(new Cell(0, HexLayout.Rows - 1)).y + 0.30f;
+            // (nhãn khi dùng kỹ năng từng hiện đè lên tiêu đề vòng đấu).
+            // Trần phải nằm NGAY DƯỚI hàng trên cùng: lần trước đặt "+0.30" hoá ra vẫn ở trên mép
+            // bàn, và FloatAndDestroy còn đẩy thêm 0.42 nữa nên chữ vẫn trèo lên HUD. Kẹp cả lúc
+            // tạo lẫn trong suốt lúc bay.
+            float ceiling = layout.CellToWorld(new Cell(0, HexLayout.Rows - 1)).y - 0.15f;
             if (at.y > ceiling) at.y = ceiling;
             go.transform.position = at;
-            StartCoroutine(FloatAndDestroy(go));
+            StartCoroutine(FloatAndDestroy(go, ceiling));
         }
 
         private static void AddStat(Dictionary<int,int> map,int uid,int amount)
         { if(uid==0)return; map[uid]=(map.TryGetValue(uid,out int old)?old:0)+Mathf.Max(0,amount); }
 
-        private IEnumerator FloatAndDestroy(GameObject go)
+        private IEnumerator FloatAndDestroy(GameObject go, float ceiling = float.MaxValue)
         {
             float elapsed = 0f;
             while (elapsed < 0.6f)
             {
                 elapsed += DeltaTime;
                 go.transform.position += Vector3.up * DeltaTime * 0.7f;
+                // Không cho chữ bay vượt mép trên của sân mà trèo lên thanh HUD.
+                if (go.transform.position.y > ceiling)
+                    go.transform.position = new Vector3(go.transform.position.x, ceiling, go.transform.position.z);
                 yield return null;
             }
             _effects.Remove(go);
