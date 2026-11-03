@@ -645,12 +645,24 @@ def fx_sparkle():
     return cv
 
 
+_BAYER4 = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
+
+
 def fx_levelup():
+    """Tia sáng lên cấp: sáng dần từ đỉnh xuống chân, alpha nhị phân + dither Bayer 4x4.
+
+    Bản cũ tả độ sáng bằng dải alpha liên tục (`int(220 * y / 47)`) nên ảnh có 73 mức
+    alpha – đó là gradient, không phải pixel art, và lạc tông với 23 ảnh fx còn lại
+    (vd `fx_shield` chỉ 2 mức). Pixel art tả độ sáng bằng mật độ điểm, nên ở đây là
+    dither có thứ tự: mọi pixel đều đục hoàn toàn hoặc trong suốt hoàn toàn.
+    """
     cv = Canvas(32, 48)
     for y in range(48):
-        a = int(220 * y / 47)
-        cv.flat(rect(11, y, 20, y), (255, 255, 255, a))
-        cv.flat({(10, y), (21, y)}, (255, 255, 255, a // 2))
+        t = y / 47.0                       # 0 ở đỉnh tia, 1 ở chân
+        for x in range(10, 22):
+            core = 11 <= x <= 20           # lõi sáng; hai cột rìa thưa hơn
+            if (t if core else t * 0.5) * 16 > _BAYER4[y % 4][x % 4]:
+                cv.put(x, y, E['white'])
     cv.flat({(5, 20), (26, 12), (6, 36), (25, 30)}, E['white'])
     return cv
 
