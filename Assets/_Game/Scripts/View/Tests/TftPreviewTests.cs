@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -110,6 +110,11 @@ namespace Game.View.Tests
                 {
                     guide.onClick.Invoke();
                     yield return Capture(size.Name, tag + "-guide", size.Width, size.Height, written);
+                    // Tab Tướng: lưới thẻ + ô tìm kiếm + chip lọc theo giá (UI_ROADMAP S3). Ảnh "-guide"
+                    // chỉ chụp tab Cách chơi, vốn là danh sách dọc, nên không thấy phần lưới.
+                    FindButton("Tab1")?.onClick.Invoke();
+                    yield return Capture(size.Name, tag + "-guide-champions", size.Width, size.Height, written);
+                    FindButton("Tab0")?.onClick.Invoke();
                     // Nút Cẩm nang chỉ MỞ, bấm lại không đóng – cùng cái bẫy đã ghi ở bảng Cài đặt.
                     // Không đóng thật thì Cẩm nang nằm sau mọi ảnh sau đó (thấy rõ ở ảnh Tạm dừng).
                     _canvasRoot.GetComponentsInChildren<Button>(true)

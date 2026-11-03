@@ -271,6 +271,7 @@ namespace Game.View.Tft
             //   110 băng kết quả hiệp (CombatPlayer)
             //   120 bảng chi tiết giao tranh (CombatPlayer)
             //   130 Cài đặt – mở từ Tạm dừng nên phải trên tất cả những thứ trên
+            //   190 TftScreenFade (LocalTftSession, chuyển cảnh) – phải che cả băng/chi tiết/Cài đặt lúc cắt cảnh
             //   200 Khởi động (TftSplashScreen)
             // Thêm overlay mới thì ghi vào thang này; trùng số sẽ do thứ tự cây quyết định, không đoán được.
             _settings = Ui.Rect("TftSettings", _root.parent);

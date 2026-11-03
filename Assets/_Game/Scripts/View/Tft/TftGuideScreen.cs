@@ -1,5 +1,8 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Text;
 using Game.Logic.Tft;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,10 +12,15 @@ namespace Game.View.Tft
     /// <summary>In-game compendium generated from the authoritative TFT catalog.</summary>
     public sealed class TftGuideScreen : MonoBehaviour
     {
-        private RectTransform _root, _panel, _content;
-        private Text _title;
+        private RectTransform _root, _panel, _list, _grid, _toolbar;
+        private ScrollRect _scroll;
+        private InputField _search;
+        private Text _title, _empty;
         private readonly Button[] _tabs = new Button[4];
-        private int _tab;
+        private readonly List<Button> _filters = new List<Button>();
+        private readonly List<Text> _filterLabels = new List<Text>();
+        private int _tab, _filter;
+        private string _query = "";
 
         public void Build(Transform parent)
         {
@@ -26,22 +34,77 @@ namespace Game.View.Tft
             var close = Ui.Button("Close", _panel, "×", Ui.Secondary, Hide);
             close.GetComponent<RectTransform>().Place(1, 1, new Vector2(-34, -34), new Vector2(58, 58));
 
-            var tabs = Ui.Rect("Tabs", _panel); tabs.anchorMin = new Vector2(.04f, .78f); tabs.anchorMax = new Vector2(.96f, .87f); tabs.offsetMin = tabs.offsetMax = Vector2.zero;
+            var tabs = Ui.Rect("Tabs", _panel); tabs.anchorMin = new Vector2(.04f, .79f); tabs.anchorMax = new Vector2(.96f, .875f); tabs.offsetMin = tabs.offsetMax = Vector2.zero;
             var row = tabs.gameObject.AddComponent<HorizontalLayoutGroup>(); row.spacing = 8; row.childControlWidth = true; row.childForceExpandWidth = true;
             AddTab(tabs, 0); AddTab(tabs, 1); AddTab(tabs, 2); AddTab(tabs, 3);
 
-            var viewport = Ui.Rect("Viewport", _panel); viewport.anchorMin = new Vector2(.04f, .05f); viewport.anchorMax = new Vector2(.96f, .76f); viewport.offsetMin = viewport.offsetMax = Vector2.zero;
+            BuildToolbar();
+
+            var viewport = Ui.Rect("Viewport", _panel); viewport.anchorMin = new Vector2(.04f, .05f); viewport.anchorMax = new Vector2(.96f, .705f); viewport.offsetMin = viewport.offsetMax = Vector2.zero;
             // Vùng danh sách là nền CHÌM (ui_item_slot) để các thẻ ui_panel nổi lên trên.
-            // Trước đây gán thẳng sprite ui_panel rồi color = Navy: sprite đục (#232a45) nhân với Navy
-            // (#111827) ra #02040a, nên cả khung nội dung lẫn từng thẻ đều đen kịt – chính là "mảng đen
-            // trống" trong tiêu chí nghiệm thu. SkinPanel giữ Color.white khi có sprite.
-            var viewportImage = PixelUi.SkinPanel(viewport.gameObject.AddComponent<Image>(), TftArt.Ui("ui_item_slot"), PixelUi.Navy);
+            // Đừng gán sprite rồi tô màu: ui_panel/ui_item_slot là sprite ĐỤC, tint sẽ nhân ra gần đen.
+            PixelUi.SkinPanel(viewport.gameObject.AddComponent<Image>(), TftArt.Ui("ui_item_slot"), PixelUi.Navy);
             viewport.gameObject.AddComponent<Mask>().showMaskGraphic = true;
-            _content = Ui.Rect("Content", viewport); _content.anchorMin = new Vector2(0, 1); _content.anchorMax = new Vector2(1, 1); _content.pivot = new Vector2(.5f, 1); _content.sizeDelta = Vector2.zero;
-            var vertical = _content.gameObject.AddComponent<VerticalLayoutGroup>(); vertical.padding = new RectOffset(16, 16, 14, 14); vertical.spacing = 8; vertical.childControlHeight = true; vertical.childForceExpandHeight = false;
-            var fitter = _content.gameObject.AddComponent<ContentSizeFitter>(); fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var scroll = viewport.gameObject.AddComponent<ScrollRect>(); scroll.viewport = viewport; scroll.content = _content; scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped;
+
+            _list = Content("ListContent", viewport);
+            var vertical = _list.gameObject.AddComponent<VerticalLayoutGroup>();
+            vertical.padding = new RectOffset(16, 16, 14, 14); vertical.spacing = 8;
+            vertical.childControlHeight = true; vertical.childForceExpandHeight = false;
+
+            _grid = Content("GridContent", viewport);
+            var cells = _grid.gameObject.AddComponent<GridLayoutGroup>();
+            cells.padding = new RectOffset(14, 14, 14, 14); cells.spacing = new Vector2(10, 10);
+            cells.cellSize = new Vector2(CellWidth, CellHeight);
+            cells.constraint = GridLayoutGroup.Constraint.FixedColumnCount; cells.constraintCount = Columns;
+
+            _empty = Ui.Text("Empty", viewport, "", 20, PixelUi.MutedInk, TextAnchor.MiddleCenter);
+            _empty.rectTransform.Stretch(); _empty.gameObject.SetActive(false);
+
+            _scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            _scroll.viewport = viewport; _scroll.content = _list; _scroll.horizontal = false; _scroll.movementType = ScrollRect.MovementType.Clamped;
+
             ApplyLayout(); Localization.Changed += RefreshLanguage; RefreshLanguage(); _root.gameObject.SetActive(false);
+        }
+
+        private static RectTransform Content(string name, Transform parent)
+        {
+            var content = Ui.Rect(name, parent);
+            content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(.5f, 1); content.sizeDelta = Vector2.zero;
+            var fitter = content.gameObject.AddComponent<ContentSizeFitter>();
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            return content;
+        }
+
+        /// <summary>Ô tìm kiếm + hàng lọc. UI_ROADMAP S3: 30 tướng và 20 trang bị là quá dài để cuộn tay.</summary>
+        private void BuildToolbar()
+        {
+            _toolbar = Ui.Rect("Toolbar", _panel);
+            _toolbar.anchorMin = new Vector2(.04f, .715f); _toolbar.anchorMax = new Vector2(.96f, .78f);
+            _toolbar.offsetMin = _toolbar.offsetMax = Vector2.zero;
+            var row = _toolbar.gameObject.AddComponent<HorizontalLayoutGroup>();
+            row.spacing = 8; row.childControlWidth = true; row.childForceExpandWidth = false;
+            row.childControlHeight = true; row.childForceExpandHeight = true; row.childAlignment = TextAnchor.MiddleLeft;
+
+            var field = Ui.Surface("Search", _toolbar, PixelUi.NavyRaised);
+            var width = field.gameObject.AddComponent<LayoutElement>(); width.preferredWidth = 360; width.minWidth = 240;
+            var text = Ui.Text("Text", field.transform, "", 20, PixelUi.Ink, TextAnchor.MiddleLeft);
+            text.rectTransform.Stretch(); text.rectTransform.offsetMin = new Vector2(12, 4); text.rectTransform.offsetMax = new Vector2(-12, -4);
+            text.supportRichText = false;
+            var placeholder = Ui.Text("Placeholder", field.transform, "", 20, PixelUi.MutedInk, TextAnchor.MiddleLeft);
+            placeholder.rectTransform.Stretch(); placeholder.rectTransform.offsetMin = new Vector2(12, 4); placeholder.rectTransform.offsetMax = new Vector2(-12, -4);
+            _search = field.gameObject.AddComponent<InputField>();
+            _search.textComponent = text; _search.placeholder = placeholder; _search.targetGraphic = field;
+            _search.onValueChanged.AddListener(value => { _query = value; Rebuild(); });
+
+            for (int i = 0; i < MaxFilters; i++)
+            {
+                int index = i;
+                var chip = Ui.Button("Filter" + i, _toolbar, "", Ui.Secondary, () => { _filter = index; Rebuild(); });
+                var size = chip.gameObject.AddComponent<LayoutElement>(); size.preferredWidth = 118; size.minWidth = 70;
+                _filters.Add(chip);
+                _filterLabels.Add(chip.GetComponentInChildren<Text>());
+            }
         }
 
         private void OnDestroy() => Localization.Changed -= RefreshLanguage;
@@ -71,17 +134,100 @@ namespace Game.View.Tft
         {
             string[] labels = { L("Cách chơi", "How to play"), L("Tướng", "Champions"), L("Trang bị", "Items"), L("Tộc / Hệ", "Traits") };
             for (int i = 0; i < _tabs.Length; i++) if (_tabs[i] != null) _tabs[i].SetLabel(labels[i]);
+            if (_search != null && _search.placeholder is Text hint) hint.text = L("Tìm theo tên…", "Search by name…");
             ShowTab(_tab);
         }
 
         private void ShowTab(int tab)
         {
-            _tab = tab; if (_content == null) return;
-            foreach (Transform child in _content) Destroy(child.gameObject);
+            if (_list == null) return;
+            if (tab != _tab) { _filter = 0; _query = ""; if (_search != null) _search.SetTextWithoutNotify(""); }
+            _tab = tab;
             _title.text = tab == 0 ? L("CẨM NANG CHIẾN THUẬT", "TACTICS GUIDE") : tab == 1 ? L("DANH SÁCH TƯỚNG", "CHAMPIONS") : tab == 2 ? L("SỔ TAY TRANG BỊ", "ITEM BOOK") : L("TỘC VÀ HỆ", "TRAITS & CLASSES");
-            if (tab == 0) BuildHowTo(); else if (tab == 1) foreach (var d in TftCatalog.Default.Champions.OrderBy(x => x.Cost).ThenBy(x => x.Id)) AddChampion(d); else if (tab == 2) foreach (var d in TftCatalog.Default.Items.OrderByDescending(x => x.IsComponent).ThenBy(x => x.Id)) AddItem(d); else foreach (var d in TftCatalog.Default.Traits.OrderBy(x => x.Kind).ThenBy(x => x.Id)) AddTrait(d);
             MarkActiveTab();
-            Canvas.ForceUpdateCanvases(); _content.anchoredPosition = Vector2.zero;
+            Rebuild();
+        }
+
+        private static readonly string[][] FilterKeys =
+        {
+            new string[0],
+            new[] { "all", "1", "2", "3", "4", "5" },
+            new[] { "all", "component", "complete" },
+            new[] { "all", "origin", "class" },
+        };
+
+        private void Rebuild()
+        {
+            bool grid = _tab != 0;
+            _toolbar.gameObject.SetActive(grid);
+            _list.gameObject.SetActive(!grid);
+            _grid.gameObject.SetActive(grid);
+            _scroll.content = grid ? _grid : _list;
+
+            RectTransform host = grid ? _grid : _list;
+            foreach (Transform child in host) Destroy(child.gameObject);
+
+            string[] keys = FilterKeys[_tab];
+            for (int i = 0; i < _filters.Count; i++)
+            {
+                bool used = grid && i < keys.Length;
+                _filters[i].gameObject.SetActive(used);
+                if (!used) continue;
+                _filterLabels[i].text = FilterLabel(keys[i]);
+                var image = _filters[i].targetGraphic as Image;
+                if (image != null) image.color = i == _filter ? PixelUi.Gold : Ui.Secondary;
+                _filterLabels[i].color = i == _filter ? PixelUi.Navy : PixelUi.Ink;
+            }
+
+            int shown = 0;
+            if (_tab == 0) { BuildHowTo(); shown = 1; }
+            else if (_tab == 1)
+                foreach (var d in TftCatalog.Default.Champions.OrderBy(x => x.Cost).ThenBy(x => x.Id))
+                { if (!Matches(Localization.Get("champ." + d.Id)) || (_filter > 0 && d.Cost != _filter)) continue; AddChampion(d); shown++; }
+            else if (_tab == 2)
+                foreach (var d in TftCatalog.Default.Items.OrderByDescending(x => x.IsComponent).ThenBy(x => x.Id))
+                { if (!Matches(Localization.Get("item." + d.Id)) || (_filter == 1 && !d.IsComponent) || (_filter == 2 && d.IsComponent)) continue; AddItem(d); shown++; }
+            else
+                foreach (var d in TftCatalog.Default.Traits.OrderBy(x => x.Kind).ThenBy(x => x.Id))
+                { if (!Matches(Localization.Get("trait." + d.Id)) || (_filter == 1 && d.Kind != TraitKind.Origin) || (_filter == 2 && d.Kind != TraitKind.Class)) continue; AddTrait(d); shown++; }
+
+            _empty.text = L("Không có kết quả nào.", "No results.");
+            _empty.gameObject.SetActive(shown == 0);
+            Canvas.ForceUpdateCanvases();
+            host.anchoredPosition = Vector2.zero;
+        }
+
+        private string FilterLabel(string key)
+        {
+            switch (key)
+            {
+                case "all": return L("Tất cả", "All");
+                case "component": return L("Mảnh ghép", "Components");
+                case "complete": return L("Hoàn chỉnh", "Complete");
+                case "origin": return L("Tộc", "Origins");
+                case "class": return L("Hệ", "Classes");
+                default: return key + L(" vàng", " gold");
+            }
+        }
+
+        private bool Matches(string name) => string.IsNullOrEmpty(_query) || Fold(name).Contains(Fold(_query));
+
+        /// <summary>
+        /// So khớp bỏ dấu, không phân biệt hoa thường và bỏ khoảng trắng: gõ "rong" phải ra "Rồng",
+        /// "duhiep" ra "Du Hiệp Tiên". Bàn phím Android mặc định không bỏ dấu nên so khớp nguyên văn
+        /// gần như vô dụng với tên tiếng Việt.
+        /// </summary>
+        private static string Fold(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return "";
+            string lower = value.ToLowerInvariant().Replace('đ', 'd');
+            var builder = new StringBuilder(lower.Length);
+            foreach (char c in lower.Normalize(NormalizationForm.FormD))
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
+                if (c != ' ') builder.Append(c);
+            }
+            return builder.ToString();
         }
 
         private void BuildHowTo()
@@ -93,36 +239,75 @@ namespace Game.View.Tft
             AddSection(L("5. Giao tranh", "5. Combat"), L("Tướng tự chiến đấu. Vị trí, tầm đánh và vai trò quyết định mục tiêu và khả năng sống sót.", "Champions fight automatically. Position, range, and role decide targeting and survival."));
         }
 
-        private void AddChampion(ChampionDef d) => AddCard(Localization.Get("champ." + d.Id), $"{d.Cost} {L("vàng", "gold")}  ·  {string.Join(" + ", d.TraitIds.Select(x => Localization.Get("trait." + x)))}  ·  {RoleName(d.Role)}\n{L("Máu", "HP")} {d.MaxHp}   {L("Công", "AD")} {d.Attack}   {L("Giáp", "Armor")} {d.Armor}   {L("Kháng phép", "MR")} {d.MagicResist}   {L("Tầm", "Range")} {d.Range}", TftPlaceholderArt.Champion(d));
+        private void AddChampion(ChampionDef d) => AddGridCard(
+            Localization.Get("champ." + d.Id),
+            string.Join(" · ", d.TraitIds.Select(x => Localization.Get("trait." + x))) + "\n" + RoleName(d.Role) + "  ·  " + L("Tầm ", "Range ") + d.Range,
+            TftPlaceholderArt.Champion(d), d.Cost);
+
         private void AddItem(ItemDef d)
         {
             string recipe = d.IsComponent ? L("Mảnh ghép", "Component") : d.RecipeA + " + " + d.RecipeB;
             string stats = Stats(d.Attack, d.AbilityPower, d.AttackSpeedPct, d.Armor, d.MagicResist, d.ManaStart);
-            string description = Localization.Get("item." + d.Id + ".description");
-            AddCard(Localization.Get("item." + d.Id), recipe + (string.IsNullOrEmpty(stats) ? "" : "  ·  " + stats) + (description.EndsWith(".description") ? "" : "\n" + description), TftPlaceholderArt.Item(d), 98);
-        }
-        private void AddTrait(TraitDef d)
-        {
-            string description = Localization.Get("trait." + d.Id + ".description");
-            AddCard(Localization.Get("trait." + d.Id), (d.Kind == TraitKind.Origin ? L("Tộc", "Origin") : L("Hệ", "Class")) + "  ·  " + L("Mốc ", "Tiers ") + string.Join(" / ", d.Thresholds) + (description.EndsWith(".description") ? "" : "\n" + description), TftPlaceholderArt.Trait(d), 98);
+            AddGridCard(Localization.Get("item." + d.Id), recipe + (string.IsNullOrEmpty(stats) ? "" : "\n" + stats), TftPlaceholderArt.Item(d), 0);
         }
 
-        // 104 để lại một mảng trống giữa tiêu đề và nội dung; một tiêu đề + một dòng vừa trong 72.
-        private void AddSection(string heading, string body) => AddCard(heading, body, null, 72);
-        private void AddCard(string heading, string body, Sprite icon, float height = 84)
+        private void AddTrait(TraitDef d) => AddGridCard(
+            Localization.Get("trait." + d.Id),
+            (d.Kind == TraitKind.Origin ? L("Tộc", "Origin") : L("Hệ", "Class")) + "\n" + L("Mốc ", "Tiers ") + string.Join(" / ", d.Thresholds),
+            TftPlaceholderArt.Trait(d, 0), 0);
+
+        private const int Columns = 5, MaxFilters = 6;
+        private const float CellWidth = 232f, CellHeight = 152f;
+
+        /// <summary>
+        /// Thẻ trong lưới. KHÔNG gắn Button: thẻ chỉ để đọc, và TftResponsiveTests kiểm mọi Text nằm trong
+        /// Button không được tràn – tên như "Chiến Binh Long Tộc" sẽ làm test đỏ dù hiển thị vẫn đúng.
+        /// </summary>
+        private void AddGridCard(string heading, string body, Sprite icon, int cost)
+        {
+            var card = PixelUi.Panel("Card", _grid);
+            if (icon != null)
+            {
+                var image = Ui.Image("Icon", card.transform, Color.white);
+                image.sprite = icon; image.preserveAspect = true;
+                image.rectTransform.Place(0.5f, 1f, new Vector2(0, -8), new Vector2(54, 54));
+            }
+            if (cost > 0)
+            {
+                var badge = Ui.Text("Cost", card.transform, cost.ToString(), 18, PixelUi.CostColor(cost), TextAnchor.MiddleRight);
+                badge.rectTransform.Place(1f, 1f, new Vector2(-8, -8), new Vector2(30, 26));
+                Ui.Emphasize(badge); Ui.Stroke(badge);
+            }
+            var name = Ui.Text("Name", card.transform, heading, 18, PixelUi.GoldBright, TextAnchor.UpperCenter);
+            name.rectTransform.Place(0.5f, 1f, new Vector2(0, -66), new Vector2(CellWidth - 18, 42));
+            name.resizeTextForBestFit = true; name.resizeTextMinSize = 12; name.resizeTextMaxSize = 18;
+            name.verticalOverflow = VerticalWrapMode.Truncate;
+            Ui.Emphasize(name); PixelUi.PixelShadow(name);
+            var info = Ui.Text("Info", card.transform, body, 14, PixelUi.MutedInk, TextAnchor.UpperCenter);
+            info.rectTransform.Place(0.5f, 0f, new Vector2(0, 8), new Vector2(CellWidth - 18, 52));
+            info.resizeTextForBestFit = true; info.resizeTextMinSize = 10; info.resizeTextMaxSize = 14;
+            info.verticalOverflow = VerticalWrapMode.Truncate;
+        }
+
+        private void AddSection(string heading, string body)
         {
             // Không gán color: PixelUi.Panel đã đặt Color.white cho sprite đục, tô đè sẽ nhân ra đen.
-            var card = PixelUi.Panel("Entry", _content); var le = card.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = height;
-            float left = icon == null ? 18 : 82;
-            if (icon != null) { var image = Ui.Image("Icon", card.transform, Color.white); image.sprite = icon; image.preserveAspect = true; image.rectTransform.anchorMin = new Vector2(0, 0); image.rectTransform.anchorMax = new Vector2(0, 1); image.rectTransform.offsetMin = new Vector2(12, 10); image.rectTransform.offsetMax = new Vector2(70, -10); }
-            var name = Ui.Text("Name", card.transform, heading, 21, PixelUi.GoldBright, TextAnchor.UpperLeft); name.rectTransform.anchorMin = Vector2.zero; name.rectTransform.anchorMax = Vector2.one; name.rectTransform.offsetMin = new Vector2(left, 34); name.rectTransform.offsetMax = new Vector2(-12, -8); Ui.Emphasize(name);
-            var info = Ui.Text("Info", card.transform, body, 17, PixelUi.MutedInk, TextAnchor.LowerLeft); info.rectTransform.anchorMin = Vector2.zero; info.rectTransform.anchorMax = Vector2.one; info.rectTransform.offsetMin = new Vector2(left, 7); info.rectTransform.offsetMax = new Vector2(-12, -32);
+            var card = PixelUi.Panel("Entry", _list);
+            var le = card.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 72;
+            var name = Ui.Text("Name", card.transform, heading, 21, PixelUi.GoldBright, TextAnchor.UpperLeft);
+            name.rectTransform.anchorMin = Vector2.zero; name.rectTransform.anchorMax = Vector2.one;
+            name.rectTransform.offsetMin = new Vector2(18, 34); name.rectTransform.offsetMax = new Vector2(-12, -8); Ui.Emphasize(name);
+            var info = Ui.Text("Info", card.transform, body, 17, PixelUi.MutedInk, TextAnchor.LowerLeft);
+            info.rectTransform.anchorMin = Vector2.zero; info.rectTransform.anchorMax = Vector2.one;
+            info.rectTransform.offsetMin = new Vector2(18, 7); info.rectTransform.offsetMax = new Vector2(-12, -32);
         }
 
         private void ApplyLayout()
         {
             if (_panel == null) return; bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
-            _panel.anchorMin = compact ? new Vector2(.025f, .025f) : new Vector2(.14f, .07f); _panel.anchorMax = compact ? new Vector2(.975f, .975f) : new Vector2(.86f, .93f); _panel.offsetMin = _panel.offsetMax = Vector2.zero;
+            _panel.anchorMin = compact ? new Vector2(.025f, .025f) : new Vector2(.14f, .07f);
+            _panel.anchorMax = compact ? new Vector2(.975f, .975f) : new Vector2(.86f, .93f);
+            _panel.offsetMin = _panel.offsetMax = Vector2.zero;
         }
 
         private static string Stats(int ad, int ap, int speed, int armor, int mr, int mana)
