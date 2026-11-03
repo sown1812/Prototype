@@ -110,8 +110,25 @@ namespace Game.View.Tests
                 {
                     guide.onClick.Invoke();
                     yield return Capture(size.Name, tag + "-guide", size.Width, size.Height, written);
-                    guide.onClick.Invoke();
+                    // Nút Cẩm nang chỉ MỞ, bấm lại không đóng – cùng cái bẫy đã ghi ở bảng Cài đặt.
+                    // Không đóng thật thì Cẩm nang nằm sau mọi ảnh sau đó (thấy rõ ở ảnh Tạm dừng).
+                    _canvasRoot.GetComponentsInChildren<Button>(true)
+                        .FirstOrDefault(b => b.name == "Close" && b.GetComponentInParent<Mask>() == null
+                            && b.transform.parent != null && b.transform.parent.name == "GuidePanel")?.onClick.Invoke();
                 }
+                // --- Khởi động (S0) và Tạm dừng (S11) ---
+                var splash = _rig.AddComponent<TftSplashScreen>();
+                splash.Build(SafeRoot());
+                splash.SetProgress(0.62f);
+                yield return Capture(size.Name, tag + "-splash", size.Width, size.Height, written);
+                splash.Hide(); // Canvas order 200: còn hiện thì mọi ảnh sau đều chỉ thấy màn khởi động.
+
+                var pause = _rig.AddComponent<TftPauseScreen>();
+                pause.Build(SafeRoot(), () => { }, () => { }, () => { });
+                pause.Show(true);
+                yield return Capture(size.Name, tag + "-pause", size.Width, size.Height, written);
+                pause.Show(false);
+
                 menu.SetVisible(false);
                 Teardown();
 

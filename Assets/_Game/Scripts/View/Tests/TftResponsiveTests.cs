@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Linq;
 using System.Reflection;
 using Game.Data;
@@ -52,7 +52,9 @@ namespace Game.View.Tests
                 Canvas.ForceUpdateCanvases(); yield return null; Canvas.ForceUpdateCanvases();
 
                 AssertInside("menu", _viewport.Find("TftMenuScreen/MenuPanel") as RectTransform);
-                AssertInside("settings", _viewport.Find("TftMenuScreen/TftSettings/SettingsPanel") as RectTransform);
+                // TftSettings treo NGANG HÀNG với TftMenuScreen, không còn nằm trong nó: màn Tạm dừng giữa
+                // ván phải mở được bảng Cài đặt trong khi gốc trang chủ đã tắt (UI_ROADMAP S11).
+                AssertInside("settings", _viewport.Find("TftSettings/SettingsPanel") as RectTransform);
                 AssertInside("pause", _viewport.Find("TftPause/PausePanel") as RectTransform);
                 AssertInside("top HUD", _viewport.Find("TftMatchHud/TopHud") as RectTransform);
                 AssertInside("players", _viewport.Find("TftMatchHud/PlayerList") as RectTransform);

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Game.Data;
 using Game.Logic.Tft;
@@ -51,13 +51,14 @@ namespace Game.View.Tft
         private readonly Button[] _timerChoice = new Button[3];
         private Button _resetButton;
         private Text _audioGroup, _matchGroup, _displayGroup, _accountGroup, _avatarLabel, _overlayLabel;
-        private Image _avatarIcon;
+        private readonly Button[] _avatarCells = new Button[8];
+        private readonly Image[] _avatarFaces = new Image[8];
         private Button _overlayButton;
         private Slider _volumeSlider;
         private Action _play;
         private Action _continue;
         private Button _continueButton;
-        private Button _avatarButton;
+
         private Button _playButton, _guideButton, _settingsButton, _languageButton, _settingsClose;
         private Text _titleLabel, _difficultyLabel, _brainLabel, _settingsTitle, _volumeLabel, _speedLabel, _timerLabel;
         private static readonly string[] Avatars = { "knight", "elf", "necro", "dragon", "beast", "dwarf", "witch", "captain" };
@@ -244,6 +245,15 @@ namespace Game.View.Tft
 
         public void SetVisible(bool visible) { if (_root != null) _root.gameObject.SetActive(visible); }
 
+        /// <summary>Mở bảng Cài đặt từ bên ngoài (nút Cài đặt của màn Tạm dừng, UI_ROADMAP S11).</summary>
+        public void ShowSettings()
+        {
+            if (_settings == null) return;
+            Refresh();
+            _settings.gameObject.SetActive(true);
+            _settings.SetAsLastSibling();
+        }
+
         /// <summary>
         /// Bảng Cài đặt: mỗi tuỳ chọn là một dòng "nhãn trái – điều khiển phải", gom theo nhóm. Bản cũ xếp
         /// nhãn và nút thành hai dòng riêng nên cao gần gấp đôi khung: ba nút cuối rơi ra ngoài bảng.
@@ -251,8 +261,13 @@ namespace Game.View.Tft
         /// </summary>
         private void BuildSettings()
         {
-            _settings = Ui.Rect("TftSettings", _root);
+            // Treo ngoài _root: bảng Cài đặt còn phải mở được từ màn Tạm dừng giữa ván, lúc đó _root đã tắt
+            // (UI_ROADMAP S11). Canvas riêng order 110 để nằm trên bảng Tạm dừng (order 100).
+            _settings = Ui.Rect("TftSettings", _root.parent);
             _settings.Stretch();
+            var settingsLayer = _settings.gameObject.AddComponent<Canvas>();
+            settingsLayer.overrideSorting = true; settingsLayer.sortingOrder = 110;
+            _settings.gameObject.AddComponent<GraphicRaycaster>();
             var scrim = Ui.Image("Scrim", _settings, new Color(0, 0, 0, .72f));
             scrim.rectTransform.Stretch();
             FullBleed.Apply(scrim.rectTransform);
@@ -269,10 +284,21 @@ namespace Game.View.Tft
 
             _accountGroup = GroupHeader(_settingsPanel);
             var account = SettingRow(_settingsPanel, out _avatarLabel);
-            _avatarButton = Ui.Button("Avatar", account, "", Ui.Secondary, CycleAvatar); Width(_avatarButton.gameObject, 300);
-            _avatarIcon = Ui.Image("Face", _avatarButton.transform, Color.white);
-            _avatarIcon.rectTransform.Place(0f, .5f, new Vector2(10, 0), new Vector2(40, 40)); _avatarIcon.preserveAspect = true; _avatarIcon.raycastTarget = false;
-            ((RectTransform)_avatarButton.transform.Find("Label")).offsetMin = new Vector2(56, 8);
+            // UI_ROADMAP S8: lưới 8 avatar thay cho nút xoay vòng. Nút cũ phải bấm tới 7 lần mới tới
+            // mặt mình muốn và không cho thấy có những mặt nào.
+            var grid = Ui.Rect("AvatarGrid", account); Width(grid.gameObject, 300); Height(grid.gameObject, 96);
+            var cells = grid.gameObject.AddComponent<GridLayoutGroup>();
+            cells.cellSize = new Vector2(68, 44); cells.spacing = new Vector2(6, 6);
+            cells.constraint = GridLayoutGroup.Constraint.FixedColumnCount; cells.constraintCount = 4;
+            for (int i = 0; i < Avatars.Length; i++)
+            {
+                string id = Avatars[i];
+                var cell = Ui.Button("Avatar_" + id, grid, "", Ui.Secondary, () => SelectAvatar(id));
+                var face = Ui.Image("Face", cell.transform, Color.white);
+                face.rectTransform.Stretch(); face.rectTransform.offsetMin = new Vector2(6, 4); face.rectTransform.offsetMax = new Vector2(-6, -4);
+                face.preserveAspect = true; face.raycastTarget = false;
+                _avatarCells[i] = cell; _avatarFaces[i] = face;
+            }
 
             _audioGroup = GroupHeader(_settingsPanel);
             var audio = SettingRow(_settingsPanel, out _volumeLabel);
@@ -351,15 +377,17 @@ namespace Game.View.Tft
         private void SavePrep(int value) { PrepSeconds = value; PlayerPrefs.SetInt(PrepKey, value); Refresh(); }
         private void SaveSpeed(float value) { ReplaySpeed = value; PlayerPrefs.SetFloat(SpeedKey, value); Refresh(); }
         private void ToggleLanguage() { Localization.SetLanguage(Localization.Language == GameLanguage.Vietnamese ? GameLanguage.English : GameLanguage.Vietnamese); Refresh(); }
-        private void CycleAvatar()
+        private void SelectAvatar(string id)
         {
-            int index = Array.IndexOf(Avatars, PlayerAvatar); PlayerAvatar = Avatars[(index + 1 + Avatars.Length) % Avatars.Length];
-            PlayerPrefs.SetString(AvatarKey, PlayerAvatar); Refresh();
+            PlayerAvatar = id; PlayerPrefs.SetString(AvatarKey, PlayerAvatar); Refresh();
         }
 
         private void Refresh()
         {
-            if (_titleLabel != null) _titleLabel.text=L("ĐẤU TRƯỜNG CHIẾN THUẬT","TACTICS ARENA");
+            // Tên chốt 2026-11-03, KHÔNG dịch theo ngôn ngữ: tên riêng, dùng chung VI/EN trên Play.
+            // Tên cũ "ĐẤU TRƯỜNG CHIẾN THUẬT" là tên tiếng Việt chính thức của Teamfight Tactics (Riot)
+            // nên vi phạm chính sách Impersonation của Play – xem Docs/store/listing-vi.md.
+            if (_titleLabel != null) _titleLabel.text=GameTitle.Display;
             if (_continueButton != null) _continueButton.SetLabel(L("TIẾP TỤC VÁN","CONTINUE MATCH"));
             if (_difficultyLabel != null) _difficultyLabel.text=L("Độ khó bot","Bot difficulty");
             if (_brainLabel != null) _brainLabel.text=L("AI tướng","Champion AI");
@@ -387,10 +415,16 @@ namespace Game.View.Tft
                 int timerIndex = PrepSeconds == 30 ? 0 : PrepSeconds == 45 ? 1 : 2;
                 for (int i = 0; i < _timerChoice.Length; i++)
                     if (_timerChoice[i] != null) Ui.Focus(_timerChoice[i].targetGraphic, i == timerIndex);
-                int avatar = Mathf.Max(0, Array.IndexOf(Avatars, PlayerAvatar));
                 if (_avatarLabel != null) _avatarLabel.text = L("Ảnh đại diện", "Avatar");
-                if (_avatarButton != null) _avatarButton.SetLabel(TftMatchHud.DisplayName(avatar)); // tên hiển thị, không phải id thô "knight"
-                if (_avatarIcon != null) { _avatarIcon.sprite = TftArt.Ui("avatar_" + PlayerAvatar); _avatarIcon.enabled = _avatarIcon.sprite != null; }
+                for (int i = 0; i < Avatars.Length; i++)
+                {
+                    if (_avatarFaces[i] != null)
+                    {
+                        _avatarFaces[i].sprite = TftArt.Ui("avatar_" + Avatars[i]);
+                        _avatarFaces[i].enabled = _avatarFaces[i].sprite != null;
+                    }
+                    if (_avatarCells[i] != null) Ui.Focus(_avatarCells[i].targetGraphic, Avatars[i] == PlayerAvatar);
+                }
                 if (_overlayLabel != null) _overlayLabel.text = L("Lớp phủ AI khi giao tranh", "AI overlay in combat");
                 if (_overlayButton != null) { _overlayButton.SetLabel(AiOverlay ? L("Bật", "On") : L("Tắt", "Off")); Ui.Focus(_overlayButton.targetGraphic, AiOverlay); }
             }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,7 +14,10 @@ namespace Game.View.Tft
         [SerializeField] private TextAsset rlPolicyJson;
         private static RlPolicy _cachedRlPolicy;
         private TftPrepController _prep; private CombatPlayer _combat; private TftBoardView _board;
-        private TftMatch _match; private TftMenuScreen _menu; private TftMatchHud _hud; private TftPauseScreen _pause;
+        private TftMatch _match; private TftMenuScreen _menu; private TftMatchHud _hud; private TftPauseScreen _pause; private TftSplashScreen _splash;
+
+        /// <summary>Thời gian giữ màn khởi động (UI_ROADMAP S0). Đủ đọc tên game, không đủ gây khó chịu.</summary>
+        private const float SplashSeconds = 1.1f;
         private TftOfflineSaveData _save;
         private string _rlModelHash;
         private ScreenState _screen = ScreenState.Menu;
@@ -37,12 +40,20 @@ namespace Game.View.Tft
             _menu = gameObject.AddComponent<TftMenuScreen>(); _menu.Build(safe, StartMatch, ContinueMatch); _menu.SetDatabase(_prep.Database);
             _menu.SetContinueAvailable(TftOfflineSave.TryLoad(out _, _rlModelHash));
             _hud = gameObject.AddComponent<TftMatchHud>(); _hud.Build(safe, BeginCombat, ViewPlayer, () => ViewPlayer(0), StartMatch, BackToMenu, Pause);
-            _pause = gameObject.AddComponent<TftPauseScreen>(); _pause.Build(safe, Resume, LeaveToMenu);
+            _pause = gameObject.AddComponent<TftPauseScreen>(); _pause.Build(safe, Resume, LeaveToMenu, () => _menu?.ShowSettings());
+            _splash = gameObject.AddComponent<TftSplashScreen>(); _splash.Build(safe);
         }
 
         private void OnDestroy() => Ui.ClearSkin();
 
-        private void Start() { if (_screen == ScreenState.Menu) { _prep.SetVisible(false); _board.SetVisible(false); _hud?.SetMode(false,false,false); _menu?.SetVisible(true); } }
+        private void Start()
+        {
+            if (_screen != ScreenState.Menu) return;
+            _prep.SetVisible(false); _board.SetVisible(false); _hud?.SetMode(false,false,false);
+            // Trang chủ chỉ hiện sau màn khởi động; bật cả hai cùng lúc thì trang chủ nhấp nháy phía sau.
+            if (_splash != null) { _menu?.SetVisible(false); StartCoroutine(_splash.Run(SplashSeconds, () => _menu?.SetVisible(true))); }
+            else _menu?.SetVisible(true);
+        }
 
         private void StartMatch()
         {

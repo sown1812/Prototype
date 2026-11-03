@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,13 +8,13 @@ namespace Game.View.Tft
     public sealed class TftPauseScreen : MonoBehaviour
     {
         private RectTransform _root, _panel, _confirm;
-        private Action _resume, _quit;
+        private Action _resume, _quit, _settings;
         private Text _pauseTitle, _saveHint, _confirmTitle, _confirmHint;
-        private Button _resumeButton, _quitButton, _confirmButton, _cancelButton;
+        private Button _resumeButton, _settingsButton, _quitButton, _confirmButton, _cancelButton;
 
-        public void Build(Transform parent, Action resume, Action quit)
+        public void Build(Transform parent, Action resume, Action quit, Action settings = null)
         {
-            _resume = resume; _quit = quit;
+            _resume = resume; _quit = quit; _settings = settings;
             _root = Ui.Rect("TftPause", parent); _root.Stretch();
             if (parent.GetComponentInParent<Canvas>() != null)
             {
@@ -28,6 +28,10 @@ namespace Game.View.Tft
             _pauseTitle=AddLabel(_panel, "", 36, 72); _saveHint=AddLabel(_panel, "", 19, 48);
             _pauseTitle.color=PixelUi.GoldBright;_saveHint.color=PixelUi.MutedInk;PixelUi.PixelShadow(_pauseTitle);
             _resumeButton=AddButton(_panel, "Resume", "", Ui.Accent, () => _resume?.Invoke());
+            // UI_ROADMAP S11: Tiếp tục · Cài đặt · Lưu và rời. Ẩn nút khi không ai truyền hành động
+            // (harness dựng màn tạm dừng rời không có menu) thay vì hiện một nút bấm không làm gì.
+            _settingsButton=AddButton(_panel, "Settings", "", Ui.Secondary, () => _settings?.Invoke());
+            _settingsButton.gameObject.SetActive(settings != null);
             _quitButton=AddButton(_panel, "Quit", "", Ui.Secondary, () => _confirm.gameObject.SetActive(true));
 
             _confirm = PixelUi.FramedPanel("Confirm", _root).rectTransform;
@@ -45,7 +49,7 @@ namespace Game.View.Tft
         {
             if (_pauseTitle == null) return;
             _pauseTitle.text=L("TẠM DỪNG","PAUSED"); _saveHint.text=L("Ván đấu đã được lưu tự động.","Your match is saved automatically.");
-            _resumeButton.SetLabel(L("TIẾP TỤC","RESUME")); _quitButton.SetLabel(L("VỀ MENU CHÍNH","RETURN TO MENU"));
+            _resumeButton.SetLabel(L("TIẾP TỤC","RESUME")); _settingsButton.SetLabel(L("CÀI ĐẶT","SETTINGS")); _quitButton.SetLabel(L("VỀ MENU CHÍNH","RETURN TO MENU"));
             _confirmTitle.text=L("Rời ván đấu?","Leave the match?"); _confirmHint.text=L("Bạn có thể tiếp tục ván này từ menu chính.","You can continue this match from the main menu.");
             _confirmButton.SetLabel(L("LƯU VÀ RỜI","SAVE & LEAVE")); _cancelButton.SetLabel(L("Ở LẠI","STAY"));
         }
@@ -58,7 +62,9 @@ namespace Game.View.Tft
         private void ApplyLayout()
         {
             bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
-            Anchor(_panel, compact ? new Vector2(.24f,.18f) : new Vector2(.34f,.23f), compact ? new Vector2(.76f,.82f) : new Vector2(.66f,.77f));
+            // Chiều cao vừa đúng nội dung: đệm 34×2 + tiêu đề 72 + dòng nhắc 48 + ba nút 64 + giãn 16×4 ≈ 444 px.
+            // Khung cũ cao 0.54 màn (583 px ở 1080) nên thừa một mảng trống lớn dưới nút cuối.
+            Anchor(_panel, compact ? new Vector2(.24f,.19f) : new Vector2(.34f,.295f), compact ? new Vector2(.76f,.81f) : new Vector2(.66f,.705f));
             Anchor(_confirm, compact ? new Vector2(.2f,.15f) : new Vector2(.32f,.2f), compact ? new Vector2(.8f,.85f) : new Vector2(.68f,.8f));
         }
         private static void Anchor(RectTransform rect, Vector2 min, Vector2 max) { rect.anchorMin=min; rect.anchorMax=max; rect.offsetMin=rect.offsetMax=Vector2.zero; }
