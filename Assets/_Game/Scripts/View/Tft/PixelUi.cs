@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -129,6 +129,24 @@ namespace Game.View.Tft
         }
 
         public static Color CostColor(int cost) => CostColors[Mathf.Clamp(cost, 1, 5)];
+
+        /// <summary>
+        /// Khoác sprite 9-slice lên một Image CÓ SẴN (khi component phải nằm đúng trên object đó, ví dụ
+        /// viewport của ScrollRect cần Mask + ScrollRect cùng chỗ).
+        /// Dùng hàm này thay vì tự gán: <c>ui_panel</c> và <c>ui_item_slot</c> là sprite ĐỤC, màu nằm sẵn
+        /// trong ảnh. Gán thêm color = Navy sẽ NHÂN màu và dìm panel xuống gần đen (#232a45 × #111827
+        /// = #02040a) – đúng lỗi "mảng đen trống" của màn Cẩm nang. Tint chỉ dành cho sprite sáng như
+        /// <c>ui_surface</c>.
+        /// </summary>
+        public static Image SkinPanel(Image image, Sprite sprite, Color fallback)
+        {
+            image.sprite = sprite;
+            image.color = sprite != null ? Color.white : fallback;
+            image.type = sprite != null ? Image.Type.Sliced : Image.Type.Simple;
+            image.pixelsPerUnitMultiplier = 1f / Scale;
+            image.preserveAspect = false;
+            return image;
+        }
 
         private static Image Sliced(string name, Transform parent, Sprite sprite, Color fallback)
         {

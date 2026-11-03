@@ -92,6 +92,28 @@ namespace Game.View.Tests
             Assert.That(Resources.Load<TftDatabase>("TftDatabase"), Is.Not.Null);
         }
 
+        /// <summary>
+        /// Mỗi tướng phải có tên kỹ năng riêng. Localization.AbilityName lui về champ.&lt;id&gt; khi thiếu
+        /// chuỗi ability.&lt;id&gt;, nên lỗi này không ném exception – nó chỉ lặng lẽ hiện "Kỹ năng: &lt;tên tướng&gt;"
+        /// trên bong bóng thông tin và chữ bay khi niệm.
+        /// </summary>
+        [Test]
+        public void EveryChampionHasItsOwnAbilityName()
+        {
+            foreach (GameLanguage language in new[] { GameLanguage.Vietnamese, GameLanguage.English })
+            {
+                Localization.SetLanguage(language, false);
+                foreach (ChampionDef champion in TftCatalog.Default.Champions)
+                {
+                    string ability = Localization.AbilityName(champion.AbilityId);
+                    Assert.That(ability, Is.Not.Empty, champion.Id + " / " + language);
+                    Assert.That(ability, Is.Not.EqualTo(Localization.Get("champ." + champion.Id)),
+                        "Kỹ năng của " + champion.Id + " đang trùng tên tướng (" + language + ") – thiếu chuỗi ability." + champion.Id);
+                }
+            }
+            Localization.SetLanguage(GameLanguage.Vietnamese, false);
+        }
+
         [Test]
         public void TftScene_ContainsPreparationControllerAndDatabase()
         {

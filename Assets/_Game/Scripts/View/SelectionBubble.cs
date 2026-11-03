@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
 namespace Game.View
@@ -47,6 +47,15 @@ namespace Game.View
             pointer.raycastTarget = false;
             pointerRect.Place(0.5f, 0.5f, Vector2.zero, new Vector2(28, 18));
             bubble._pointer = pointerRect;
+            // Viền vàng pixel cho khớp các panel khác; ui_frame rỗng ruột nên chỉ vẽ phần gờ.
+            // Ngoài màn TFT thì TftArt.Ui trả null và SkinPanel để Image trong suốt, nên các màn SAP cũ
+            // giữ nguyên bong bóng gỗ trơn như trước.
+            var frame = Game.View.Tft.PixelUi.SkinPanel(
+                Ui.Image("Frame", panel.transform, Color.white), Game.View.Tft.TftArt.Ui("ui_frame"), Color.clear);
+            frame.raycastTarget = false;
+            frame.rectTransform.Stretch();
+            frame.rectTransform.offsetMin = new Vector2(-6, -6);
+            frame.rectTransform.offsetMax = new Vector2(6, 6);
             bubble._title = Ui.Text("Name", panel.transform, "", 29, Ui.OnWood, TextAnchor.UpperLeft);
             Ui.Emphasize(bubble._title);
             bubble._meta = Ui.Text("Meta", panel.transform, "", 18, Ui.Gold, TextAnchor.UpperLeft);
@@ -60,11 +69,33 @@ namespace Game.View
             _target = target;
             _title.text = title;
             _meta.text = meta;
-            _description.text = description;
+            _description.text = KeepGroupsWhole(description);
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             FitContent();
             Position();
+        }
+
+        /// <summary>
+        /// Dòng chỉ số có dạng "HP 402 · AD 85 · AS 0.75". Unity xuống dòng ở mọi khoảng trắng nên nó cắt
+        /// giữa nhãn và số ("AS" một dòng, "0.75" dòng sau). Thay khoảng trắng BÊN TRONG mỗi cụm bằng
+        /// khoảng trắng không ngắt, chỉ để lại chỗ ngắt ở dấu "·".
+        /// </summary>
+        private static string KeepGroupsWhole(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOf('·') < 0) return text;
+            var builder = new System.Text.StringBuilder(text.Length);
+            foreach (string line in text.Split('\n'))
+            {
+                if (builder.Length > 0) builder.Append('\n');
+                string[] groups = line.Split('·');
+                for (int i = 0; i < groups.Length; i++)
+                {
+                    if (i > 0) builder.Append(" · ");
+                    builder.Append(groups[i].Trim().Replace(' ', '\u00A0'));
+                }
+            }
+            return builder.ToString();
         }
 
         /// <summary>Vùng bong bóng nên né (bảng/HUD dựng sau khi tạo bong bóng).</summary>

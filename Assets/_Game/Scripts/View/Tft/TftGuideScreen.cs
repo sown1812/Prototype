@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Game.Logic.Tft;
 using UnityEngine;
@@ -31,7 +31,12 @@ namespace Game.View.Tft
             AddTab(tabs, 0); AddTab(tabs, 1); AddTab(tabs, 2); AddTab(tabs, 3);
 
             var viewport = Ui.Rect("Viewport", _panel); viewport.anchorMin = new Vector2(.04f, .05f); viewport.anchorMax = new Vector2(.96f, .76f); viewport.offsetMin = viewport.offsetMax = Vector2.zero;
-            var viewportImage=viewport.gameObject.AddComponent<Image>(); viewportImage.sprite=TftArt.Ui("ui_panel");viewportImage.type=Image.Type.Sliced;viewportImage.color=PixelUi.Navy; viewport.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            // Vùng danh sách là nền CHÌM (ui_item_slot) để các thẻ ui_panel nổi lên trên.
+            // Trước đây gán thẳng sprite ui_panel rồi color = Navy: sprite đục (#232a45) nhân với Navy
+            // (#111827) ra #02040a, nên cả khung nội dung lẫn từng thẻ đều đen kịt – chính là "mảng đen
+            // trống" trong tiêu chí nghiệm thu. SkinPanel giữ Color.white khi có sprite.
+            var viewportImage = PixelUi.SkinPanel(viewport.gameObject.AddComponent<Image>(), TftArt.Ui("ui_item_slot"), PixelUi.Navy);
+            viewport.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             _content = Ui.Rect("Content", viewport); _content.anchorMin = new Vector2(0, 1); _content.anchorMax = new Vector2(1, 1); _content.pivot = new Vector2(.5f, 1); _content.sizeDelta = Vector2.zero;
             var vertical = _content.gameObject.AddComponent<VerticalLayoutGroup>(); vertical.padding = new RectOffset(16, 16, 14, 14); vertical.spacing = 8; vertical.childControlHeight = true; vertical.childForceExpandHeight = false;
             var fitter = _content.gameObject.AddComponent<ContentSizeFitter>(); fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -46,6 +51,22 @@ namespace Game.View.Tft
 
         private void AddTab(Transform parent, int tab) => _tabs[tab] = Ui.Button("Tab" + tab, parent, "", Ui.Secondary, () => ShowTab(tab));
 
+        /// <summary>Tab đang mở: nền vàng + chữ sẫm. Không có cái này thì nhìn ảnh không biết đang ở tab nào.</summary>
+        private void MarkActiveTab()
+        {
+            for (int i = 0; i < _tabs.Length; i++)
+            {
+                if (_tabs[i] == null) continue;
+                bool active = i == _tab;
+                var image = _tabs[i].targetGraphic as Image;
+                // Tab nghỉ phải trả về đúng tông Ui.Secondary mà Ui.Button đặt lúc dựng; tô Color.white
+                // sẽ để lộ nguyên sprite ui_button_plain (gần trắng) và nút sáng chói hơn cả tab đang mở.
+                if (image != null) image.color = active ? PixelUi.Gold : Ui.Secondary;
+                var label = _tabs[i].GetComponentInChildren<Text>();
+                if (label != null) label.color = active ? PixelUi.Navy : PixelUi.Ink;
+            }
+        }
+
         private void RefreshLanguage()
         {
             string[] labels = { L("Cách chơi", "How to play"), L("Tướng", "Champions"), L("Trang bị", "Items"), L("Tộc / Hệ", "Traits") };
@@ -59,6 +80,7 @@ namespace Game.View.Tft
             foreach (Transform child in _content) Destroy(child.gameObject);
             _title.text = tab == 0 ? L("CẨM NANG CHIẾN THUẬT", "TACTICS GUIDE") : tab == 1 ? L("DANH SÁCH TƯỚNG", "CHAMPIONS") : tab == 2 ? L("SỔ TAY TRANG BỊ", "ITEM BOOK") : L("TỘC VÀ HỆ", "TRAITS & CLASSES");
             if (tab == 0) BuildHowTo(); else if (tab == 1) foreach (var d in TftCatalog.Default.Champions.OrderBy(x => x.Cost).ThenBy(x => x.Id)) AddChampion(d); else if (tab == 2) foreach (var d in TftCatalog.Default.Items.OrderByDescending(x => x.IsComponent).ThenBy(x => x.Id)) AddItem(d); else foreach (var d in TftCatalog.Default.Traits.OrderBy(x => x.Kind).ThenBy(x => x.Id)) AddTrait(d);
+            MarkActiveTab();
             Canvas.ForceUpdateCanvases(); _content.anchoredPosition = Vector2.zero;
         }
 
@@ -85,10 +107,12 @@ namespace Game.View.Tft
             AddCard(Localization.Get("trait." + d.Id), (d.Kind == TraitKind.Origin ? L("Tộc", "Origin") : L("Hệ", "Class")) + "  ·  " + L("Mốc ", "Tiers ") + string.Join(" / ", d.Thresholds) + (description.EndsWith(".description") ? "" : "\n" + description), TftPlaceholderArt.Trait(d), 98);
         }
 
-        private void AddSection(string heading, string body) => AddCard(heading, body, null, 104);
+        // 104 để lại một mảng trống giữa tiêu đề và nội dung; một tiêu đề + một dòng vừa trong 72.
+        private void AddSection(string heading, string body) => AddCard(heading, body, null, 72);
         private void AddCard(string heading, string body, Sprite icon, float height = 84)
         {
-            var card = PixelUi.Panel("Entry", _content);card.color=PixelUi.NavyRaised; var le = card.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = height;
+            // Không gán color: PixelUi.Panel đã đặt Color.white cho sprite đục, tô đè sẽ nhân ra đen.
+            var card = PixelUi.Panel("Entry", _content); var le = card.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = height;
             float left = icon == null ? 18 : 82;
             if (icon != null) { var image = Ui.Image("Icon", card.transform, Color.white); image.sprite = icon; image.preserveAspect = true; image.rectTransform.anchorMin = new Vector2(0, 0); image.rectTransform.anchorMax = new Vector2(0, 1); image.rectTransform.offsetMin = new Vector2(12, 10); image.rectTransform.offsetMax = new Vector2(70, -10); }
             var name = Ui.Text("Name", card.transform, heading, 21, PixelUi.GoldBright, TextAnchor.UpperLeft); name.rectTransform.anchorMin = Vector2.zero; name.rectTransform.anchorMax = Vector2.one; name.rectTransform.offsetMin = new Vector2(left, 34); name.rectTransform.offsetMax = new Vector2(-12, -8); Ui.Emphasize(name);

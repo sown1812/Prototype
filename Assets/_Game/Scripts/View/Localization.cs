@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Game.Logic;
 using UnityEngine;
@@ -308,6 +308,39 @@ namespace Game.View
             { "champ.rune_priest", new[] { "Thầy Rune", "Rune Priest" } },
             { "champ.runesmith", new[] { "Thợ Rèn Rune", "Runesmith" } },
             { "champ.gunner", new[] { "Pháo Thủ", "Dwarf Cannoneer" } },
+
+            // Tên kỹ năng, đặt theo đúng hiệu ứng trong AbilityBook.Resolve. Thiếu những dòng này thì
+            // Localization.AbilityName lui về champ.<id> và MỌI tướng hiện kỹ năng trùng tên chính nó.
+            { "ability.shield_knight", new[] { "Khiên Thách Đấu", "Bulwark Taunt" } },
+            { "ability.royal_archer", new[] { "Loạt Tên Xuyên Phá", "Piercing Volley" } },
+            { "ability.court_mage", new[] { "Nổ Phép Diện Rộng", "Arcane Burst" } },
+            { "ability.gladiator", new[] { "Cú Đấm Choáng Váng", "Stunning Blow" } },
+            { "ability.high_priestess", new[] { "Ân Phúc Hồi Sinh", "Blessing of Renewal" } },
+            { "ability.sprite", new[] { "Lộc Rừng Che Chở", "Woodland Ward" } },
+            { "ability.elf_ranger", new[] { "Mũi Tên Xuyên Tuyến", "Piercing Arrow" } },
+            { "ability.treant", new[] { "Vỏ Cây Kiên Cố", "Ironbark" } },
+            { "ability.night_blade", new[] { "Trảm Nguyệt Ảnh", "Moonlight Execution" } },
+            { "ability.archdruid", new[] { "Bão Gai Trói Buộc", "Entangling Storm" } },
+            { "ability.skeleton", new[] { "Nhát Chém Hút Máu", "Draining Strike" } },
+            { "ability.bone_archer", new[] { "Mũi Tên Âm Hỏa", "Hexfire Arrow" } },
+            { "ability.vampire", new[] { "Khát Máu", "Bloodthirst" } },
+            { "ability.death_knight", new[] { "Hào Quang Tử Khí", "Aura of Decay" } },
+            { "ability.lich", new[] { "Tia Chớp Lan Truyền", "Chain Bolt" } },
+            { "ability.whelp", new[] { "Hơi Thở Rồng Non", "Whelp Breath" } },
+            { "ability.drake_knight", new[] { "Giáng Long Trấn Áp", "Dragon Slam" } },
+            { "ability.dragonborn", new[] { "Liên Hoàn Long Trảo", "Dragon Flurry" } },
+            { "ability.shadow_drake", new[] { "Tập Kích Bóng Tối", "Shadow Pounce" } },
+            { "ability.elder_dragon", new[] { "Chúc Phúc Cổ Đại", "Elder Blessing" } },
+            { "ability.panther", new[] { "Vồ Chí Mạng", "Lethal Pounce" } },
+            { "ability.werewolf", new[] { "Cuồng Nộ Sói", "Feral Frenzy" } },
+            { "ability.fox_archer", new[] { "Mưa Tên Cáo", "Fox Arrow Rain" } },
+            { "ability.shaman", new[] { "Trống Trận Thú Tộc", "War Drums" } },
+            { "ability.lion_king", new[] { "Tiếng Gầm Vương Giả", "Regal Roar" } },
+            { "ability.dwarf_guard", new[] { "Thế Thủ Đá Tảng", "Stone Stance" } },
+            { "ability.saboteur", new[] { "Bom Hẹn Giờ", "Delayed Charge" } },
+            { "ability.rune_priest", new[] { "Rune Hộ Mệnh", "Rune Ward" } },
+            { "ability.runesmith", new[] { "Tia Rune Xuyên Thấu", "Rune Beam" } },
+            { "ability.gunner", new[] { "Pháo Chùm", "Cluster Shot" } },
             { "trait.kingdom", new[] { "Vương Quốc", "Kingdom" } },
             { "trait.sylvan", new[] { "Rừng Thiêng", "Sylvan" } },
             { "trait.undead", new[] { "Tử Linh", "Undead" } },

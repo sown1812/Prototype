@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -72,16 +72,31 @@ namespace Game.View
             shadow.useGraphicAlpha = true;
         }
 
+        /// <summary>
+        /// Đánh dấu lựa chọn đang bật. Bản cũ chỉ viền 2 px màu <see cref="Accent"/> (xanh rêu sẫm) – trên
+        /// nền nút navy sẫm thì gần như không thấy, nhìn ảnh không biết đang chọn Dễ hay Khó. Nay viền vàng
+        /// <see cref="Highlight"/> dày 3 px, cộng một gạch vàng dưới đáy nút để đọc được cả khi ảnh bị thu nhỏ.
+        /// </summary>
         public static void Focus(Graphic graphic, bool selected)
         {
             var outline = graphic.GetComponent<Outline>();
-            if (outline == null)
-            {
-                outline = graphic.gameObject.AddComponent<Outline>();
-                outline.effectColor = Accent;
-                outline.effectDistance = new Vector2(2, -2);
-            }
+            if (outline == null) outline = graphic.gameObject.AddComponent<Outline>();
+            outline.effectColor = Highlight;
+            outline.effectDistance = new Vector2(3, -3);
             if (outline.enabled != selected) outline.enabled = selected;
+
+            Transform existing = graphic.transform.Find("FocusBar");
+            if (existing == null)
+            {
+                var bar = Image("FocusBar", graphic.transform, Highlight);
+                bar.raycastTarget = false;
+                bar.rectTransform.anchorMin = new Vector2(0, 0);
+                bar.rectTransform.anchorMax = new Vector2(1, 0);
+                bar.rectTransform.offsetMin = new Vector2(8, 5);
+                bar.rectTransform.offsetMax = new Vector2(-8, 9);
+                existing = bar.transform;
+            }
+            if (existing.gameObject.activeSelf != selected) existing.gameObject.SetActive(selected);
         }
 
         public static void Emphasize(Text text)
