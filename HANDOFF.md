@@ -575,3 +575,13 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
   - `defaultScreenOrientation: 3` (AutoRotation) nhưng chỉ `allowedAutorotateToLandscapeLeft: 1` → khoá đúng **một** chiều ngang. Người thử cầm máy chiều kia sẽ thấy game lộn ngược. Nên bật thêm `allowedAutorotateToLandscapeRight`.
   - Đã đúng, không cần đổi: `scriptingBackend Android: 1` (IL2CPP), `AndroidTargetArchitectures: 2` (ARM64), `AndroidMinSdkVersion: 25`, `bundleVersion 1.0` + `AndroidBundleVersionCode 1`.
 - **Vướng nhãn hiệu, không liên quan Play:** `TftMenuScreen.cs:362` đặt tiêu đề `ĐẤU TRƯỜNG CHIẾN THUẬT` — đây là **tên tiếng Việt chính thức của Teamfight Tactics (Riot)**. Phải đổi dù có lên Play hay không, vì cả menu game và báo cáo đồ án đều gọi game bằng tên đó. 5 tên ứng viên ở `Docs/store/listing-vi.md` mục 2.
+
+# 2026-11-03 — Chốt tên game + xong bộ tài sản cửa hàng (Claude)
+- **Tên chốt: `Pixel Beast Tactics`** (19 ký tự, dưới hạn 30 của Play), dùng **chung cho cả VI và EN**. Tên gói `com.sonnn.pixelbeasttactics`.
+- **`GameTitle.cs` (mới, `Game.View.Tft`)** giữ ba hằng: `GameTitle.Display` (`"PIXEL BEAST TACTICS"`, chữ in dùng cho tiêu đề), `GameTitle.Proper`, `GameTitle.PackageName`. `TftMenuScreen.Refresh` và `TftSplashScreen.RefreshLanguage` nay đọc `GameTitle.Display` thay vì chuỗi dịch theo ngôn ngữ – **tên riêng, không dịch**.
+- **Tài sản cửa hàng đã dựng xong:**
+  - `Store/app_icon.png` 512×512 (đã có từ trước) — `Tools/Art/gen_app_icon.py`.
+  - `Store/feature_graphic.png` 1024×500 (**mới**) — `Tools/Art/gen_feature_graphic.py`, kèm `--check` soát cỡ ảnh/alpha/chiều cao chữ/tương phản ở 320 px. Dùng sprite tướng thật (`panther`, `werewolf`, `lion_king`).
+  - `Store/screenshots/{vi,en}/` 8 ảnh 1920×1080 mỗi ngôn ngữ (**mới**) — `Tools/Art/pick_store_screenshots.py`, lấy từ `.utmp/tft-screens/1920x1080/` và tự soát giới hạn của Play.
+- **Việc còn lại cho làn VIEW:** `menu` và `splash` **không có trong bộ ảnh nộp**, vì ảnh trong `.utmp/` chụp lúc 23:16 ngày 2026-11-03 — trước khi đổi tên — nên còn in tên cũ. Chạy lại `TftPreviewTests` rồi thêm `menu` vào `SHOTS` của script là xong.
+- **Một điểm lệch cần ai đó quyết:** icon là **hiệp sĩ người**, còn tên game và ảnh bìa nói về **thú**. Brief yêu cầu icon và ảnh bìa cùng chủ thể.

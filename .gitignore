@@ -135,3 +135,7 @@ InitTestScene*.unity*
 # truoc day chung duoc them bang `git add -f`, de quen la mat.
 !/Tools/**/*.csproj
 !/Server/**/*.csproj
+
+# Python bytecode của Tools/
+__pycache__/
+*.pyc

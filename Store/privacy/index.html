@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<!--
+  Chính sách quyền riêng tư cho Pixel Beast Tactics. Trang tĩnh, tự chứa, không gọi CDN/font ngoài.
+
+  Tên game và tên gói đã chốt 2026-11-03: Pixel Beast Tactics / com.sonnn.pixelbeasttactics.
+  CÒN PHẢI ĐIỀN trước khi công bố: [ĐIỀN: thời gian lưu trên máy chủ] / [FILL IN: server retention].
+  Căn cứ từng câu (file:dòng) nằm ở privacy-vi.md / privacy-en.md, cố ý KHÔNG đưa lên trang công khai.
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chính sách quyền riêng tư — Pixel Beast Tactics</title>
+<style>
+  :root{--bg:#11151c;--card:#182029;--ink:#e8edf3;--muted:#9fb0c4;--line:#2a3643;--gold:#e0b341;--good:#3fa36b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+       line-height:1.65;font-size:17px}
+  .wrap{max-width:760px;margin:0 auto;padding:24px 18px 64px}
+  header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:26px}
+  h1{font-size:1.55rem;margin:0 0 6px;line-height:1.3}
+  h2{font-size:1.18rem;margin:34px 0 10px;color:var(--gold)}
+  h3{font-size:1rem;margin:22px 0 8px}
+  p,li{color:var(--ink)}
+  .meta{color:var(--muted);font-size:.92rem;margin:4px 0 0}
+  a{color:#7fb8ff}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.95rem}
+  th,td{text-align:left;padding:9px 10px;border:1px solid var(--line);vertical-align:top}
+  th{background:#1d2732;color:var(--gold);font-weight:600}
+  code{background:#0d1117;padding:2px 6px;border-radius:4px;font-size:.88em}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:18px 0}
+  .card ul{margin:8px 0 0;padding-left:20px}
+  .card li{margin:5px 0}
+  .todo{background:#3a2a08;border:1px solid var(--gold);border-radius:8px;padding:12px 14px;margin:14px 0;
+        color:#ffe9b0;font-size:.95rem}
+  .langbar{display:flex;gap:8px;margin-bottom:18px}
+  .langbar button{flex:0 0 auto;background:#1d2732;color:var(--ink);border:1px solid var(--line);
+                  border-radius:999px;padding:9px 20px;font-size:.95rem;cursor:pointer;
+                  font-family:inherit;min-height:44px}
+  .langbar button[aria-pressed="true"]{background:var(--gold);color:#1a1205;border-color:var(--gold);font-weight:600}
+  [lang=en]{display:none}
+  body.en [lang=vi]{display:none}
+  body.en [lang=en]{display:block}
+  footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+  @media (max-width:520px){body{font-size:16px}.wrap{padding:18px 14px 48px}
+    table,thead,tbody,th,td,tr{display:block}thead{display:none}
+    td{border:none;border-bottom:1px solid var(--line)}
+    td:first-child{color:var(--gold);font-weight:600;border-bottom:none;padding-bottom:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="langbar" role="group" aria-label="Ngôn ngữ / Language">
+  <button type="button" id="btn-vi" aria-pressed="true">Tiếng Việt</button>
+  <button type="button" id="btn-en" aria-pressed="false">English</button>
+</div>
+
+<!-- ======================= TIẾNG VIỆT ======================= -->
+<div lang="vi">
+<header>
+  <h1>Chính sách quyền riêng tư</h1>
+  <p class="meta">Ứng dụng: <strong>Pixel Beast Tactics</strong> (Android, gói <code>com.sonnn.pixelbeasttactics</code>)</p>
+  <p class="meta">Cập nhật lần cuối: 03/11/2026 · Liên hệ: <a href="mailto:sown0888228563@gmail.com">sown0888228563@gmail.com</a></p>
+</header>
+
+<div class="card">
+  <strong>Tóm tắt</strong>
+  <ul>
+    <li>Chơi <strong>ngoại tuyến với máy</strong>: ứng dụng <strong>không thu thập gì và không gửi gì đi</strong>.</li>
+    <li>Chơi <strong>trực tuyến</strong>: gửi lên máy chủ <strong>tên hiển thị bạn tự đặt</strong> và <strong>một mã ngẫu nhiên</strong> để giữ điểm xếp hạng.</li>
+    <li><strong>Không quảng cáo. Không SDK phân tích của bên thứ ba. Không trò chuyện giữa người chơi.</strong></li>
+    <li>Không hỏi vị trí, danh bạ, máy ảnh, micro, ảnh hay tệp.</li>
+    <li>Không bán và không chia sẻ dữ liệu cho bên thứ ba.</li>
+  </ul>
+</div>
+
+<h2>1. Lưu trên máy bạn, không gửi đi</h2>
+<table>
+  <thead><tr><th>Dữ liệu</th><th>Để làm gì</th></tr></thead>
+  <tbody>
+    <tr><td>Âm lượng, ngôn ngữ, độ khó bot, mức AI, đồng hồ chuẩn bị, tốc độ phát lại, avatar</td><td>Ghi nhớ tuỳ chọn giữa các lần mở game</td></tr>
+    <tr><td>Ván ngoại tuyến đang dở</td><td>Cho phép bấm “Tiếp tục ván”</td></tr>
+    <tr><td>Tên hiển thị bạn nhập</td><td>Điền sẵn ô tên lần sau</td></tr>
+    <tr><td>Mã hồ sơ ngẫu nhiên</td><td>Sinh một lần cho mỗi thiết bị, để máy chủ nhận ra bạn khi chơi trực tuyến</td></tr>
+    <tr><td>Mã kết nối lại</td><td>Vào lại đúng trận nếu rớt mạng</td></tr>
+  </tbody>
+</table>
+<p>Tất cả nằm trong bộ nhớ riêng của ứng dụng. <strong>Gỡ ứng dụng là xoá hết.</strong></p>
+<p><strong>Mã hồ sơ là một chuỗi ngẫu nhiên, không phải mã thiết bị.</strong> Nó không phải IMEI, không phải
+Android ID, không phải mã quảng cáo, và không liên hệ được với bất kỳ ứng dụng nào khác.</p>
+
+<h2>2. Gửi lên máy chủ — chỉ khi bạn chơi trực tuyến</h2>
+<p>Khi và chỉ khi bạn chọn chơi trực tuyến, ứng dụng gửi: tên hiển thị bạn tự đặt, mã hồ sơ ngẫu nhiên,
+mã kết nối lại, và các nước đi trong ván để chạy trận đấu.</p>
+
+<h3>Máy chủ lưu gì</h3>
+<p><strong>Hồ sơ xếp hạng:</strong> một mã công khai là <strong>10 ký tự đầu của SHA-256</strong> băm từ mã hồ sơ
+bạn gửi (máy chủ <strong>không lưu mã gốc</strong>), tên hiển thị, điểm xếp hạng, số ván đã chơi, số lần hạng 1,
+số lần vào top 2 và lần chơi gần nhất.</p>
+<p><strong>Nhật ký ván đấu:</strong> mỗi ván xong ghi một dòng gồm mã phòng, seed, số vòng, mức AI, số người
+thật, thời điểm kết thúc, và với mỗi ghế: số ghế, có phải bot không, hạng, cấp, tướng và tộc/hệ cuối ván.
+Dùng để cân bằng game và cho phần nghiên cứu AI của đồ án.
+<strong>Không có tên và không có mã hồ sơ trong nhật ký này</strong> — chỉ có số ghế trong phòng.</p>
+
+<h2>3. Chúng tôi KHÔNG thu thập gì</h2>
+<p>Ứng dụng không yêu cầu và không đọc: vị trí, danh bạ, lịch, máy ảnh, micro, ảnh, tệp, danh sách ứng dụng
+đã cài, số điện thoại, email, mã quảng cáo hay mã thiết bị.</p>
+<p><strong>Không có quảng cáo và không có SDK phân tích của bên thứ ba.</strong> Không có AdMob, Firebase,
+AppsFlyer, GameAnalytics, Adjust hay Facebook SDK trong ứng dụng.</p>
+<p><strong>Không có trò chuyện giữa người chơi.</strong> Không có kênh chat nào, nên không có nội dung người
+dùng tạo ra để lưu hay kiểm duyệt.</p>
+
+<h2>4. Chia sẻ dữ liệu</h2>
+<p>Chúng tôi <strong>không bán, không cho thuê, không chia sẻ</strong> dữ liệu của bạn cho bên thứ ba. Dữ liệu
+chỉ nằm trên máy chủ do nhóm phát triển vận hành. Khi tính năng trực tuyến được bật, dữ liệu truyền qua kết
+nối mã hoá (WebSocket trên TLS).</p>
+<p>Tại thời điểm cập nhật này, <strong>tính năng trực tuyến chưa được phát hành</strong>: bản đang phát là chơi
+ngoại tuyến với bot, nên trên thực tế chưa có dữ liệu nào rời khỏi thiết bị.</p>
+
+<h2>5. Lưu trong bao lâu</h2>
+<ul>
+  <li><strong>Trên máy bạn:</strong> đến khi bạn xoá dữ liệu ứng dụng hoặc gỡ ứng dụng.</li>
+  <li><strong>Trên máy chủ:</strong> [ĐIỀN: thời gian lưu trên máy chủ]</li>
+</ul>
+<div class="todo">⚠️ Chưa công bố được khi mục trên còn là chỗ trống. Xem mục 8 của <code>privacy-vi.md</code>.</div>
+
+<h2>6. Quyền của bạn</h2>
+<ul>
+  <li><strong>Xoá dữ liệu trên máy:</strong> gỡ ứng dụng, hoặc Cài đặt Android → Ứng dụng → Pixel Beast Tactics → Xoá dữ liệu.
+      Thao tác này xoá luôn mã hồ sơ, nên lần sau bạn sẽ được cấp hồ sơ mới.</li>
+  <li><strong>Xoá dữ liệu trên máy chủ:</strong> gửi email tới
+      <a href="mailto:sown0888228563@gmail.com">sown0888228563@gmail.com</a>. Vì chúng tôi không lưu email hay
+      thông tin liên hệ nào của bạn, hãy kèm <strong>tên hiển thị</strong> bạn đã dùng.</li>
+</ul>
+
+<h2>7. Trẻ em</h2>
+<p>Ứng dụng dành cho người từ <strong>13 tuổi trở lên</strong> và không nhắm tới trẻ em. Chúng tôi không cố ý
+thu thập dữ liệu của trẻ dưới 13 tuổi. Nếu bạn cho rằng con bạn đã gửi dữ liệu cho chúng tôi, hãy gửi email
+để chúng tôi xoá.</p>
+
+<footer>© 2026 Pixel Beast Tactics · Liên hệ: <a href="mailto:sown0888228563@gmail.com">sown0888228563@gmail.com</a></footer>
+</div>
+
+<!-- ======================= ENGLISH ======================= -->
+<div lang="en">
+<header>
+  <h1>Privacy Policy</h1>
+  <p class="meta">App: <strong>Pixel Beast Tactics</strong> (Android, package <code>com.sonnn.pixelbeasttactics</code>)</p>
+  <p class="meta">Last updated: 3 November 2026 · Contact: <a href="mailto:sown0888228563@gmail.com">sown0888228563@gmail.com</a></p>
+</header>
+
+<div class="card">
+  <strong>Short version</strong>
+  <ul>
+    <li>Playing <strong>offline against bots</strong>: the app <strong>collects nothing and sends nothing</strong>.</li>
+    <li>Playing <strong>online</strong>: it sends the server <strong>a display name you choose</strong> and <strong>a random code</strong> so your ranking can be tracked.</li>
+    <li><strong>No ads. No third-party analytics SDKs. No player-to-player chat.</strong></li>
+    <li>Never requests location, contacts, camera, microphone, photos or files.</li>
+    <li>We do not sell or share your data with third parties.</li>
+  </ul>
+</div>
+
+<h2>1. Stored on your device, never sent</h2>
+<table>
+  <thead><tr><th>Data</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>Volume, language, bot difficulty, AI level, prep timer, replay speed, avatar</td><td>Remember your preferences between sessions</td></tr>
+    <tr><td>Your in-progress offline match</td><td>Enable the “Continue match” button</td></tr>
+    <tr><td>The display name you typed</td><td>Pre-fill the name field next time</td></tr>
+    <tr><td>A random profile code</td><td>Generated once per device, so the server recognises you online</td></tr>
+    <tr><td>A reconnect token</td><td>Rejoin the same match if your connection drops</td></tr>
+  </tbody>
+</table>
+<p>All of this lives in the app's private storage. <strong>Uninstalling the app deletes all of it.</strong></p>
+<p><strong>The profile code is a random string, not a device identifier.</strong> It is not your IMEI, not the
+Android ID, not an advertising ID, and it cannot be correlated with any other app.</p>
+
+<h2>2. Sent to the server — only when you play online</h2>
+<p>If and only if you choose to play online, the app sends: the display name you chose, the random profile
+code, the reconnect token, and your in-match actions so the match can run.</p>
+
+<h3>What the server stores</h3>
+<p><strong>Ranking profile:</strong> a public id that is the <strong>first 10 characters of the SHA-256 hash</strong>
+of the profile code you send (the server <strong>does not store the original code</strong>), your display name,
+rating, games played, first places, top-two finishes, and when you last played.</p>
+<p><strong>Match telemetry:</strong> one line per finished match containing room id, seed, number of rounds,
+AI level, number of human players, finish time, and per seat: seat number, whether it was a bot, placement,
+level, and the final champions and traits. Used for game balancing and this project's AI research.
+<strong>No names and no profile codes appear in this log</strong> — only seat numbers.</p>
+
+<h2>3. What we do NOT collect</h2>
+<p>The app never requests or reads: location, contacts, calendar, camera, microphone, photos, files, installed
+app list, phone number, email address, advertising id or device id.</p>
+<p><strong>No ads and no third-party analytics SDKs.</strong> No AdMob, Firebase, AppsFlyer, GameAnalytics,
+Adjust or Facebook SDK is present in the app.</p>
+<p><strong>No player-to-player chat.</strong> There is no chat channel, so there is no user-generated content
+to store or moderate.</p>
+
+<h2>4. Sharing</h2>
+<p>We <strong>do not sell, rent or share</strong> your data with third parties. Data stays on servers operated
+by the development team. Once online play is enabled, data is transmitted over an encrypted connection
+(WebSocket over TLS).</p>
+<p>As of this update, <strong>online play has not been released</strong>: the current build is offline play
+against bots, so in practice no data leaves your device.</p>
+
+<h2>5. Retention</h2>
+<ul>
+  <li><strong>On your device:</strong> until you clear the app's data or uninstall it.</li>
+  <li><strong>On the server:</strong> [FILL IN: server retention period]</li>
+</ul>
+<div class="todo">⚠️ Not publishable while the item above is a placeholder. See section 8 of <code>privacy-en.md</code>.</div>
+
+<h2>6. Your choices</h2>
+<ul>
+  <li><strong>Delete local data:</strong> uninstall the app, or Android Settings → Apps → Pixel Beast Tactics → Clear data.
+      This also deletes the profile code, so next time you receive a fresh profile.</li>
+  <li><strong>Delete server data:</strong> email
+      <a href="mailto:sown0888228563@gmail.com">sown0888228563@gmail.com</a>. Because we store no email address
+      or other contact detail for you, please include the <strong>display name</strong> you used.</li>
+</ul>
+
+<h2>7. Children</h2>
+<p>This app is intended for people aged <strong>13 and over</strong> and is not directed at children. We do not
+knowingly collect data from children under 13. If you believe your child has sent us data, email us and we
+will delete it.</p>
+
+<footer>© 2026 Pixel Beast Tactics · Contact: <a href="mailto:sown0888228563@gmail.com">sown0888228563@gmail.com</a></footer>
+</div>
+
+</div>
+<script>
+(function () {
+  var vi = document.getElementById('btn-vi'), en = document.getElementById('btn-en');
+  function set(lang) {
+    document.body.classList.toggle('en', lang === 'en');
+    document.documentElement.lang = lang;
+    vi.setAttribute('aria-pressed', String(lang === 'vi'));
+    en.setAttribute('aria-pressed', String(lang === 'en'));
+    document.title = lang === 'en'
+      ? 'Privacy Policy — Pixel Beast Tactics'
+      : 'Chính sách quyền riêng tư — Pixel Beast Tactics';
+  }
+  vi.addEventListener('click', function () { set('vi'); });
+  en.addEventListener('click', function () { set('en'); });
+  // Trình duyệt đặt tiếng Anh thì mở thẳng bản tiếng Anh.
+  if ((navigator.language || '').slice(0, 2).toLowerCase() === 'en') set('en');
+})();
+</script>
+</body>
+</html>

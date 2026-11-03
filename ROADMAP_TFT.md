@@ -114,14 +114,16 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [ ] [LOGIC] Deploy server có `wss://` (VPS hoặc Render). *(tạm dừng – sau offline)*
 
 ## M9 – Android và Google Play (tuần 11–13)
-> **2026-10-25: bỏ qua phần Google Play** (các task [STORE] dưới đây). Chỉ làm bản Android cài bằng APK.
+> **2026-11-03: giữ lại phần Google Play** (huỷ quyết định bỏ ngày 2026-10-25). Đường tới hạn: kênh thử kín
+> phải bật trước **09/12** và giữ liên tục 14 ngày, nên mọi việc [STORE] phải xong trong tuần 7–11.
+> Hồ sơ đã soạn: `Store/privacy/`, `Docs/store/data-safety.md`, `Docs/store/listing-vi.md`, `listing-en.md`.
 
 - [ ] [VIEW] Build Android APK/AAB (IL2CPP, ARM64), khoá màn ngang, vùng an toàn, chạm/kéo thả mượt, 60 fps trên máy tầm trung.
-- [ ] [ART] Order nhóm L: `app_icon.png` (512 × 512, xuất vào `Store/`) làm icon cho bản APK.
-- [ ] [STORE] Tên gói (vd `com.sonnn.<tên game>`), keystore + Play App Signing.
+- [x] [ART] Order nhóm L: `app_icon.png` (512 × 512, `Store/app_icon.png`) làm icon cho bản APK. Sinh lại: `python Tools/Art/gen_app_icon.py`.
+- [ ] [STORE] Đặt tên gói **`com.sonnn.pixelbeasttactics`** (`ProjectSettings` chưa có khoá `Android`, `productName` vẫn là `Prototype` – xem `HANDOFF.md` 2026-11-03), keystore + Play App Signing. **Tên gói vĩnh viễn sau lần upload đầu.**
 - [ ] [STORE] Trang chính sách quyền riêng tư (GitHub Pages) – bắt buộc vì có chơi online và telemetry.
 - [ ] [STORE] Khai báo An toàn dữ liệu, phân loại nội dung (IARC), đối tượng 13+.
-- [ ] [STORE] Trang cửa hàng: icon 512×512, ảnh bìa 1024×500, ≥ 4 ảnh chụp màn hình, mô tả ngắn/dài Việt + Anh.
+- [x] [STORE] Trang cửa hàng: icon `Store/app_icon.png`, ảnh bìa `Store/feature_graphic.png` (`Tools/Art/gen_feature_graphic.py`), 8 ảnh chụp mỗi ngôn ngữ ở `Store/screenshots/{vi,en}/` (`Tools/Art/pick_store_screenshots.py`), mô tả ngắn/dài Việt + Anh ở `Docs/store/listing-*.md`. Tên chốt: **Pixel Beast Tactics**. *(Còn: chụp lại màn chính sau khi đổi tên.)*
 - [ ] [STORE] **Đưa lên kênh thử kín trước 09/12**, mời ≥ 12 người thử, giữ liên tục 14 ngày.
 - [ ] [STORE] Khoảng 23/12: xin phát hành chính thức; xử lý phản hồi duyệt.
 - [ ] [VIEW] Bản web (WebGL) cho máy tính – giữ nếu kịp.
