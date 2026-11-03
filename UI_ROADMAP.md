@@ -409,12 +409,17 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
 
 ### U1 — Sửa chặn + Trang chủ
 - [ ] **Truy nguyên nhân `Resources.Load<Sprite>("TftScenery/…")` trả null** (PNG và `.meta` đều đúng). Nghi: thư mục `Resources` lồng trong `Art/Pixel/` không được Unity nhận, hoặc sai đường dẫn tương đối.
-- [ ] Dựng lại S1 theo bố cục 2 cột; hàng tướng nổi bật ở cột phải.
+- [x] Dựng lại S1 theo bố cục 2 cột; hàng tướng nổi bật ở cột phải. *(2026-11-03: nền là `board/menu_bg`
+  phủ kín màn trong một "sân khấu" giữ tỉ lệ ảnh (`AspectRatioFitter` EnvelopeParent, pivot đáy → màn rộng cắt
+  trời chứ không cắt bệ); 5 tướng nổi bật đứng trên 5 bệ lục giác vẽ sẵn trong ảnh. Icon `ai_rule/utility/rl`
+  thay ký tự ⚙◆✦. Thanh viền rỗng đầu khung là `FramedPanel.Body` bị VerticalLayoutGroup coi là một dòng → `ignoreLayout`.)*
 - [ ] S0 màn khởi động.
-- [ ] Sửa test đỏ `MenuGuidePauseAndHudStayInsideLandscapeSafeArea` (nút Ready vừa nhãn VI).
+- [x] Sửa test đỏ `MenuGuidePauseAndHudStayInsideLandscapeSafeArea` (nút Ready vừa nhãn VI). *(TftResponsiveTests 5/5.)*
 
 ### U2 — Cài đặt, Cẩm nang, Tạm dừng, Avatar
-- [ ] S2 đầy đủ nhóm + Khôi phục mặc định.
+- [x] S2 đầy đủ nhóm + Khôi phục mặc định. *(2026-11-03: mỗi tuỳ chọn một dòng "nhãn trái – điều khiển phải"
+  nên vừa khung — bản trước tràn 3 nút ra ngoài; slider có tay nắm; avatar hiện ảnh + tên hiển thị thay id thô;
+  bấm nền tối để đóng.)*
 - [ ] S3 lưới thẻ + tìm kiếm/lọc.
 - [ ] S8 chọn avatar.
 - [ ] S11 rà lại.
@@ -422,7 +427,9 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
 ### U3 — Chuẩn bị
 - [x] Bảng kinh tế không còn đè bảng tộc/hệ; dòng tỉ lệ cửa hàng hiện đủ; `6/6` đọc được;
   hàng trang bị đã về góc trái dưới (không còn trôi giữa khoảng đen).
-- [ ] **Dải hàng chờ bị bảng kinh tế che một phần.** Đây không phải việc dời vài pixel là xong:
+- [x] *(2026-11-03: kinh tế nhập vào thanh cửa hàng — cột trái cấp/EXP/Đổi tướng/Mua EXP, cột phải vàng/lãi/tỉ lệ/Khoá;
+  giá nút là ô số riêng nên nhãn VI không gãy dòng. Camera tự lùi zoom khi bàn + hàng chờ không vừa giữa HUD trên và
+  thanh cửa hàng.)* **Dải hàng chờ bị bảng kinh tế che một phần.** Đây không phải việc dời vài pixel là xong:
   vị trí bảng kinh tế bị ràng buộc ba phía — bảng tộc/hệ chiếm cột trái suốt chiều cao,
   thanh cửa hàng chiếm `x 360–1620` ở đáy, hàng trang bị chiếm `y 226–358` bên trái —
   nên không còn khoảng trống rộng 380 nào khác. Đã thử dời sang góc trái dưới với bề rộng 340:
@@ -431,7 +438,8 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
   (`TftCameraFit` / `HexLayout`) để bàn + hàng chờ kết thúc phía trên thanh cửa hàng, rồi mới
   đặt lại bảng kinh tế — làm cùng lúc, không vá rời.
 - [ ] Bố cục còn lại (trang bị cạnh hàng chờ).
-- [ ] Ô lục giác + cảnh nền.
+- [x] Ô lục giác + cảnh nền. *(2026-11-03: `TftScenery` đặt `arena_bg` cố định ở gốc thế giới — bản cũ x = 1.6 và
+  bám camera.y nên sàn trượt khỏi lưới; `Tft.unity` còn lưu `origin (-4.85,-2.2)` cũ → `(-3.25,-2.55)` khớp code + art.)*
 - [ ] Thẻ cửa hàng theo `ChampionCard`; viền vàng khi sẽ gộp sao; mờ khi không đủ vàng.
 - [ ] Bảng tộc/hệ dạng `TraitRow`, bấm làm sáng tướng cùng tộc.
 - [ ] Kéo thả: bóng bám con trỏ, 3 màu ô, vùng bán.
@@ -468,7 +476,7 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
   nằm đè khung bàn và che số sát thương nên dời đi là đúng), nhưng dựng bằng grid **co theo
   số nút đang bật** — hiện `cellSize` 103×53 cắt "Bỏ qua" thành "Bỏ", và khi nút `Ai` tắt
   thì lưới 2×2 để trống một ô.
-- [ ] **Tiêu đề giao tranh xuống 2 dòng đè dòng phụ:** do `_top` bị thu từ `.2f–.82f`
+- [x] *(đã hết từ `bc19e33`; tên đối thủ nay nằm trong thanh HUD trên, chỗ nút Sẵn sàng)* **Tiêu đề giao tranh xuống 2 dòng đè dòng phụ:** do `_top` bị thu từ `.2f–.82f`
   xuống `.32f–.68f` — cùng nguyên nhân với lỗi nút `SẴN SÀNG`. Sửa ở đó, không phải ở
   thanh điều khiển.
 - [x] Ẩn hàng chờ trong giao tranh (`TftBoardView.SetVisible(visible, showBench)`).
@@ -577,6 +585,13 @@ sắc nét khi scale, không phải vì filter mode.
 ---
 
 ## 9. Ghi chú môi trường (để chạy được test UI)
+
+- **`Camera.main` trong test KHÔNG phải camera chụp** (2026-11-03): scene test có sẵn "Main Camera" 640×480, nên
+  `FitCameraToHud` dời nhầm camera — mọi ảnh trước đó vẽ bàn cờ chưa canh HUD (hàng chờ nằm sau thanh cửa hàng),
+  game thật không bị. `TftPreviewTests.Build` nay tắt camera thừa và gắn render texture đúng cỡ từ lúc dựng tới lúc
+  huỷ (không chỉ lúc chụp), để Canvas và FitCameraToHud tính theo khung sắp chụp.
+- Canvas TFT là **Screen Space – Camera**: `ScreenPointToLocalPointInRectangle(..., null, ...)` sai (chỉ đúng cho
+  Overlay) — dùng `TftPrepController.HudCamera`. Bong bóng tướng từng bật ở góc phải trên vì lỗi này.
 
 - Editor đang mở giữ `Temp/UnityLockfile` → `Unity.exe -batchmode` trên project gốc
   thoát ngay mã 1. Cách chạy: robocopy project sang thư mục tạm **kèm `Library`**,

@@ -36,6 +36,9 @@ namespace Game.View.Tft
             var frame = Sliced(name, parent, TftArt.Ui("ui_frame"), Gold);
             var body = Sliced("Body", frame.transform, TftArt.Ui("ui_panel"), Navy);
             body.raycastTarget = false; body.rectTransform.Stretch();
+            // Khung thường mang VerticalLayoutGroup: thiếu dòng này thì Body bị coi là một dòng nội dung,
+            // co thành dải mỏng rỗng ở đầu khung (thanh viền vàng trống trên trang chủ) thay vì lót kín nền.
+            body.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             body.rectTransform.offsetMin = new Vector2(10,10); body.rectTransform.offsetMax = new Vector2(-10,-10);
             return frame;
         }

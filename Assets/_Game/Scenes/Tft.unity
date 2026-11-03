@@ -251,7 +251,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 52adfbd5be934a68aa705945d18fc460, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Game.View::Game.View.Tft.HexLayout
-  origin: {x: -4.85, y: -2.2, z: 0}
+  origin: {x: -3.25, y: -2.55, z: 0}
 --- !u!4 &965112042
 Transform:
   m_ObjectHideFlags: 0

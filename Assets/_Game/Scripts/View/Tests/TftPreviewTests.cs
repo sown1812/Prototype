@@ -39,6 +39,7 @@ namespace Game.View.Tests
         private GameObject _canvasRoot;
         private GameObject _rig;
         private Camera _camera;
+        private RenderTexture _target;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -98,7 +99,10 @@ namespace Game.View.Tests
                 {
                     settings.onClick.Invoke();
                     yield return Capture(size.Name, tag + "-settings", size.Width, size.Height, written);
-                    settings.onClick.Invoke();
+                    // Đóng bằng nút "Xong" như người chơi; bấm lại nút Cài đặt chỉ MỞ thêm lần nữa, nên bản cũ
+                    // để bảng Cài đặt nằm sau ảnh Cẩm nang.
+                    _canvasRoot.GetComponentsInChildren<Button>(true)
+                        .FirstOrDefault(b => b.name == "Close" && b.GetComponentInParent<VerticalLayoutGroup>()?.name == "SettingsPanel")?.onClick.Invoke();
                 }
 
                 var guide = FindButton("Guide");
@@ -303,7 +307,8 @@ namespace Game.View.Tests
         }
 
         /// <summary>Phần thưởng PvE lấy từ báo cáo vòng, viết như LocalTftSession.</summary>
-        private static string PveReward() => "⚔ ×1 · 3 vàng";
+        private static string PveReward() =>
+            Localization.Get("item.sword") + " · 3 " + (Localization.Language == GameLanguage.Vietnamese ? "vàng" : "gold");
 
         private IEnumerator RenderCombat(
             (string Name, int Width, int Height) size, string shot, TftMatch match, CombatRecord record, List<string> written)
@@ -356,6 +361,15 @@ namespace Game.View.Tests
             _camera.backgroundColor = new Color(0.05f, 0.06f, 0.09f);
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.transform.position = new Vector3(0, 0, -10);
+            // Scene test của Unity có sẵn một "Main Camera" 640×480. Còn nó thì Camera.main trỏ vào đó:
+            // TftPrepController.FitCameraToHud dời nhầm camera và mọi ảnh nghiệm thu trước đây chụp bàn cờ
+            // ở vị trí chưa canh HUD (hàng chờ nằm sau thanh cửa hàng) – game thật không bị.
+            foreach (Camera other in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
+                if (other != _camera) { other.tag = "Untagged"; other.enabled = false; }
+            // Gắn render texture đúng cỡ ngay từ đầu (không chỉ lúc chụp): Canvas và FitCameraToHud tính
+            // theo pixelRect của camera, nên giữa hai lần chụp chúng phải thấy đúng khung sắp chụp.
+            _target = new RenderTexture(width, height, 24);
+            _camera.targetTexture = _target;
             float aspect = width / (float)height;
             _camera.orthographicSize = Mathf.Max(TftCameraFit.DesignHeight * 0.5f, TftCameraFit.DesignWidth * 0.5f / aspect);
 
@@ -391,7 +405,9 @@ namespace Game.View.Tests
                 if (view != null) Object.DestroyImmediate(view.gameObject);
             if (_rig != null) Object.DestroyImmediate(_rig);
             if (_canvasRoot != null) Object.DestroyImmediate(_canvasRoot);
-            if (_camera != null) Object.DestroyImmediate(_camera.gameObject);
+            if (_camera != null) { _camera.targetTexture = null; Object.DestroyImmediate(_camera.gameObject); }
+            if (_target != null) { _target.Release(); Object.DestroyImmediate(_target); }
+            _target = null;
             _rig = null;
             _canvasRoot = null;
             _camera = null;
@@ -456,9 +472,8 @@ namespace Game.View.Tests
 
         private IEnumerator Capture(string sizeName, string shot, int width, int height, List<string> written)
         {
-            var target = new RenderTexture(width, height, 24);
+            RenderTexture target = _target;
             RenderTexture previous = RenderTexture.active;
-            _camera.targetTexture = target;
             try
             {
                 foreach (Text text in _canvasRoot.GetComponentsInChildren<Text>(true)) text.SetAllDirty();
@@ -482,9 +497,6 @@ namespace Game.View.Tests
             finally
             {
                 RenderTexture.active = previous;
-                _camera.targetTexture = null;
-                target.Release();
-                Object.DestroyImmediate(target);
             }
         }
     }

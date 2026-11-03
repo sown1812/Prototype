@@ -27,6 +27,11 @@ namespace Game.View
             panel.raycastTarget = false;
             panel.rectTransform.Place(0.5f, 0.5f, Vector2.zero, new Vector2(410, 220));
             Ui.Elevate(panel, 7f);
+            // Lớp vẽ riêng trên cùng: các HUD dựng SAU bong bóng (danh sách người chơi của màn TFT) không còn
+            // vẽ đè lên nó. Không thêm GraphicRaycaster – bong bóng vốn không nhận chạm.
+            var layer = panel.gameObject.AddComponent<Canvas>();
+            layer.overrideSorting = true;
+            layer.sortingOrder = 50;
             var group = panel.gameObject.AddComponent<CanvasGroup>();
             group.blocksRaycasts = false;
             group.interactable = false;
@@ -61,6 +66,9 @@ namespace Game.View
             FitContent();
             Position();
         }
+
+        /// <summary>Vùng bong bóng nên né (bảng/HUD dựng sau khi tạo bong bóng).</summary>
+        public void SetObstacles(RectTransform[] obstacles) => _obstacles = obstacles;
 
         public void Hide()
         {

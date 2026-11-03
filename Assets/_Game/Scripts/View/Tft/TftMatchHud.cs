@@ -25,6 +25,10 @@ namespace Game.View.Tft
         private Action _readyAction, _own, _replay, _menu, _pause;
         private TftMatch _resultMatch;
 
+        private static readonly Color OpponentInk = new Color(1f, .62f, .55f);
+        private static readonly Color WinStreakInk = new Color(.97f, .46f, .13f);
+        private static readonly Color LossStreakInk = new Color(.38f, .75f, 1f);
+
         private sealed class PlayerRow { public Button Button; public Image Panel, Hp, AvatarBg, Portrait; public Text Avatar, Name, HpText, Streak; }
 
         public void Build(Transform parent, Action ready, Action<int> view, Action own, Action replay, Action menu, Action pauseAction)
@@ -73,7 +77,7 @@ namespace Game.View.Tft
         {
             bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
             _top.anchorMin = new Vector2(compact ? .08f : .22f,1); _top.anchorMax = new Vector2(compact ? .92f : .78f,1);
-            _players.anchorMin = new Vector2(compact ? .85f : .895f,.10f); _players.anchorMax = new Vector2(.995f,.90f);
+            _players.anchorMin = new Vector2(compact ? .85f : .872f,.10f); _players.anchorMax = new Vector2(.995f,.90f);
             _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMin = compact ? new Vector2(.05f,.035f) : new Vector2(.18f,.06f);
             _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMax = compact ? new Vector2(.95f,.965f) : new Vector2(.82f,.94f);
         }
@@ -211,11 +215,14 @@ namespace Game.View.Tft
             var avatar = Ui.Text("Initial", avatarBg.transform, NamesEn[id].Substring(0,1), 22, Color.white); avatar.rectTransform.Stretch();
             var portrait = Ui.Image("Portrait", panel.transform, Color.white); portrait.preserveAspect = true; portrait.raycastTarget = false;
             portrait.rectTransform.anchorMin = new Vector2(.02f,.08f); portrait.rectTransform.anchorMax = new Vector2(.27f,.92f); portrait.rectTransform.offsetMin = portrait.rectTransform.offsetMax = Vector2.zero; portrait.gameObject.SetActive(false);
-            var name = Ui.Text("Name", panel.transform, "", 18, Color.white, TextAnchor.MiddleLeft); name.rectTransform.anchorMin = new Vector2(.3f,.48f); name.rectTransform.anchorMax = new Vector2(.98f,.96f); name.rectTransform.offsetMin = name.rectTransform.offsetMax = Vector2.zero;
-            var hpTrack = Ui.Surface("HpTrack", panel.transform, new Color(0,0,0,.45f)); hpTrack.rectTransform.anchorMin = new Vector2(.3f,.16f); hpTrack.rectTransform.anchorMax = new Vector2(.82f,.38f); hpTrack.rectTransform.offsetMin = hpTrack.rectTransform.offsetMax = Vector2.zero;
+            var name = Ui.Text("Name", panel.transform, "", 18, Color.white, TextAnchor.MiddleLeft); name.rectTransform.anchorMin = new Vector2(.3f,.48f); name.rectTransform.anchorMax = new Vector2(.78f,.96f); name.rectTransform.offsetMin = name.rectTransform.offsetMax = Vector2.zero;
+            // "Thuyền Trưởng" rộng hơn cột tên: co chữ thay vì xuống dòng đè thanh máu.
+            name.resizeTextForBestFit = true; name.resizeTextMinSize = 13; name.resizeTextMaxSize = 18; name.verticalOverflow = VerticalWrapMode.Truncate;
+            Ui.Emphasize(name); PixelUi.PixelShadow(name);
+            var hpTrack = Ui.Surface("HpTrack", panel.transform, new Color(0,0,0,.45f)); hpTrack.rectTransform.anchorMin = new Vector2(.3f,.16f); hpTrack.rectTransform.anchorMax = new Vector2(.76f,.38f); hpTrack.rectTransform.offsetMin = hpTrack.rectTransform.offsetMax = Vector2.zero;
             var hp = Ui.Surface("Hp", hpTrack.transform, Ui.Good); hp.rectTransform.Stretch(); hp.rectTransform.pivot = new Vector2(0,.5f);
-            var hpText = Ui.Text("HpText", panel.transform, "", 15, Color.white); hpText.rectTransform.anchorMin = new Vector2(.82f,.08f); hpText.rectTransform.anchorMax = new Vector2(.99f,.44f); hpText.rectTransform.offsetMin = hpText.rectTransform.offsetMax = Vector2.zero;
-            var streak = Ui.Text("Streak", panel.transform, "", 16, Ui.Gold, TextAnchor.MiddleRight); streak.rectTransform.anchorMin = new Vector2(.68f,.5f); streak.rectTransform.anchorMax = new Vector2(.98f,.95f); streak.rectTransform.offsetMin = streak.rectTransform.offsetMax = Vector2.zero;
+            var hpText = Ui.Text("HpText", panel.transform, "", 17, Color.white, TextAnchor.MiddleRight); hpText.rectTransform.anchorMin = new Vector2(.76f,.06f); hpText.rectTransform.anchorMax = new Vector2(.97f,.46f); hpText.rectTransform.offsetMin = hpText.rectTransform.offsetMax = Vector2.zero;
+            var streak = Ui.Text("Streak", panel.transform, "", 17, Ui.Gold, TextAnchor.MiddleRight); streak.rectTransform.anchorMin = new Vector2(.78f,.5f); streak.rectTransform.anchorMax = new Vector2(.97f,.95f); streak.rectTransform.offsetMin = streak.rectTransform.offsetMax = Vector2.zero;
             _rows.Add(new PlayerRow { Button=button, Panel=panel, Hp=hp, AvatarBg=avatarBg, Portrait=portrait, Avatar=avatar, Name=name, HpText=hpText, Streak=streak });
         }
 
@@ -227,10 +234,14 @@ namespace Game.View.Tft
             row.Portrait.sprite = face; row.Portrait.gameObject.SetActive(face != null); row.AvatarBg.enabled = face == null; row.Avatar.enabled = face == null;
             row.Portrait.color = p.Placement > 0 ? new Color(.45f,.45f,.45f) : Color.white;
             int hp = shownHp(p); float f = Mathf.Clamp01(hp/(float)TftRules.StartHp);
-            row.Name.text = (id == opponentId ? "⚔ " : "") + DisplayName(id) + (p.Placement > 0 ? "  #" + p.Placement : ""); row.HpText.text = hp.ToString();
+            row.Name.text = DisplayName(id) + (p.Placement > 0 ? "  #" + p.Placement : ""); row.HpText.text = hp.ToString();
+            // Đối thủ vòng này: chữ đỏ + nền đỏ trầm (không dùng emoji ⚔ – font không có glyph, máy khác hiện ô trống).
+            row.Name.color = id == opponentId ? OpponentInk : Color.white;
             row.Hp.rectTransform.anchorMax = new Vector2(f,1); row.Hp.color = f < .3f ? Ui.Bad : Ui.Good;
-            row.Streak.text = p.Streak == 0 ? "" : (p.Streak > 0 ? "🔥 +" : "❄ ") + p.Streak;
-            row.Panel.color = p.Placement > 0 ? new Color(.1f,.1f,.1f,.42f) : id == 0 ? new Color(.48f,.36f,.08f,.96f) : id == viewId ? new Color(.12f,.35f,.34f,.96f) : new Color(.08f,.13f,.15f,.92f);
+            // Chuỗi thắng cam "+3", chuỗi thua xanh "-2"; bản cũ dùng emoji 🔥/❄ không có trong font.
+            row.Streak.text = p.Streak == 0 ? "" : (p.Streak > 0 ? "+" : "") + p.Streak;
+            row.Streak.color = p.Streak > 0 ? WinStreakInk : LossStreakInk;
+            row.Panel.color = p.Placement > 0 ? new Color(.1f,.1f,.1f,.42f) : id == 0 ? new Color(.48f,.36f,.08f,.96f) : id == viewId ? new Color(.12f,.35f,.34f,.96f) : id == opponentId ? new Color(.38f,.10f,.10f,.96f) : new Color(.08f,.13f,.15f,.92f);
             row.Button.interactable = p.Placement == 0;
         }
 

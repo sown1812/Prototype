@@ -16,7 +16,10 @@ namespace Game.View.Tft
             Sprite arenaBg = TftArt.Ui("arena_bg");
             if (arenaBg != null)
             {
-                scene._ground = scene.Add("Terrain/ArenaBg", "", new Vector2(1.6f, 0f), -25);
+                // arena_bg vẽ sẵn sàn đá, gờ hàng chờ và ranh giới hai nửa sân theo đúng HexLayout
+                // (Tools/Art/pixelgen/ui.py: tâm ảnh = gốc thế giới). Phải đứng yên ở (0, 0): bản cũ đặt
+                // x = 1.6 và cho y chạy theo camera (camera dời theo HUD) nên sàn trượt khỏi lưới ô.
+                scene._ground = scene.Add("Terrain/ArenaBg", "", Vector2.zero, -25);
                 scene._ground.sprite = arenaBg;
                 scene._ground.drawMode = SpriteDrawMode.Simple;
                 return scene;
@@ -49,15 +52,9 @@ namespace Game.View.Tft
             Camera camera=Camera.main;
             if(camera==null||_ground==null)return;
             Sprite arenaBg = TftArt.Ui("arena_bg");
-            if (arenaBg != null)
-            {
-                _ground.transform.position = new Vector3(1.6f, camera.transform.position.y, 0);
-            }
-            else
-            {
-                _ground.transform.position=new Vector3(camera.transform.position.x,camera.transform.position.y,0);
-                _ground.size=new Vector2(camera.orthographicSize*2*camera.aspect+4,camera.orthographicSize*2+4);
-            }
+            if (arenaBg != null) return; // đứng yên, xem Create
+            _ground.transform.position=new Vector3(camera.transform.position.x,camera.transform.position.y,0);
+            _ground.size=new Vector2(camera.orthographicSize*2*camera.aspect+4,camera.orthographicSize*2+4);
         }
 
         private SpriteRenderer Add(string name,string sprite,Vector2 position,int order)

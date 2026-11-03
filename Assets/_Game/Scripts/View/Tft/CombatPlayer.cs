@@ -31,6 +31,8 @@ namespace Game.View.Tft
         private RectTransform _controls, _banner;
         private RectTransform _details;
         private Text _opponent, _bannerText;
+        /// <summary>ui_banner là giấy sáng: để Color.white thì chữ trắng "THẮNG" gần như vô hình – nhuộm sẫm.</summary>
+        private static readonly Color BannerTint = new Color(.30f, .34f, .46f, 1f);
         private Text _detailsText;
         private Button _aiButton, _skipButton, _detailButton;
         private bool _showAiButton;
@@ -100,12 +102,18 @@ namespace Game.View.Tft
             // -174 rơi đúng vào hàng hex trên cùng và đè lên quân. Dời sát dưới thanh HUD.
             // (Đã thử bọc trong một viên nền tối: nền hiện ra nhưng chữ không lên, và khi tên
             // đối thủ rỗng thì còn trơ lại một thanh đen — không đáng, nên giữ chữ có viền.)
-            _opponent = Ui.Text("Opponent", safe, "", 24, Color.white); _opponent.rectTransform.Place(.44f,1f,new Vector2(0,-96),new Vector2(560,44)); Ui.Stroke(_opponent);
-            _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.44f,.5f,new Vector2(0,0),new Vector2(640,130));
-            var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?Color.white:new Color(.08f,.35f,.29f,.97f);banner.rectTransform.Stretch();
-            _bannerText=Ui.Text("Label",_banner,"",34,Color.white); _bannerText.rectTransform.Stretch(); Ui.Emphasize(_bannerText);
+            // Tên đối thủ nằm TRONG thanh HUD trên, ở chỗ nút "Sẵn sàng" của pha chuẩn bị (pha giao tranh
+            // nút đó ẩn). Chỗ cũ (dưới thanh HUD, giữa màn) đè lên nhãn chế độ AI của hàng quân trên cùng.
+            _opponent = Ui.Text("Opponent", safe, "", 26, PixelUi.GoldBright, TextAnchor.MiddleRight); _opponent.rectTransform.Place(.5f,1f,new Vector2(300,-10),new Vector2(440,50)); Ui.Emphasize(_opponent); Ui.Stroke(_opponent);
+            _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.44f,.5f,new Vector2(0,0),new Vector2(680,190));
+            var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?BannerTint:new Color(.08f,.35f,.29f,.97f);banner.rectTransform.Stretch();
+            // Chữ chiếm phần trên, nút "Chi tiết" nằm riêng ở dưới giữa – bản cũ để nút ở góc phải dưới, đè lên
+            // dòng thứ ba ("Nhận: …") của băng-rôn PvE.
+            _bannerText=Ui.Text("Label",_banner,"",32,Color.white); _bannerText.rectTransform.Stretch(); _bannerText.rectTransform.offsetMin=new Vector2(24,64); _bannerText.rectTransform.offsetMax=new Vector2(-24,-14);
+            _bannerText.resizeTextForBestFit=true; _bannerText.resizeTextMinSize=20; _bannerText.resizeTextMaxSize=34; _bannerText.verticalOverflow=VerticalWrapMode.Truncate;
+            Ui.Emphasize(_bannerText); Ui.Stroke(_bannerText);
             _detailButton=Ui.Button("Details",_banner,"",Ui.Secondary,ToggleDetails);
-            _detailButton.GetComponent<RectTransform>().anchorMin=new Vector2(.78f,.08f);_detailButton.GetComponent<RectTransform>().anchorMax=new Vector2(.98f,.4f);_detailButton.GetComponent<RectTransform>().offsetMin=_detailButton.GetComponent<RectTransform>().offsetMax=Vector2.zero;
+            _detailButton.GetComponent<RectTransform>().anchorMin=new Vector2(.34f,.07f);_detailButton.GetComponent<RectTransform>().anchorMax=new Vector2(.66f,.33f);_detailButton.GetComponent<RectTransform>().offsetMin=_detailButton.GetComponent<RectTransform>().offsetMax=Vector2.zero;
             _details=Ui.Rect("CombatDetails",safe);_details.Place(.44f,.5f,new Vector2(0,0),new Vector2(820,640));PixelUi.FramedPanel("Panel",_details).rectTransform.Stretch();
             _detailsText=Ui.Text("Text",_details,"",20,PixelUi.Ink,TextAnchor.UpperLeft);_detailsText.rectTransform.Stretch();_detailsText.rectTransform.offsetMin=new Vector2(34,30);_detailsText.rectTransform.offsetMax=new Vector2(-34,-30);
             Ui.Button("Close",_details,"×",Ui.Secondary,()=>_details.gameObject.SetActive(false)).GetComponent<RectTransform>().Place(1,1,new Vector2(-18,-18),new Vector2(58,58));
@@ -127,7 +135,11 @@ namespace Game.View.Tft
             LayoutControls();
             _reward = reward;
             if (_aiOverlay != null) _aiOverlay.SetVisible(showAi && overlayDefault);
-            if (_opponent != null) _opponent.text=string.IsNullOrEmpty(opponent) ? "" : "vs " + opponent;
+            if (_opponent != null)
+            {
+                _opponent.text=string.IsNullOrEmpty(opponent) ? "" : "vs " + opponent;
+                _opponent.transform.SetAsLastSibling(); // HUD trên dựng sau CombatPlayer – phải vẽ đè lên tấm nền của nó
+            }
             RefreshAiLabel();
         }
 
@@ -458,6 +470,20 @@ namespace Game.View.Tft
             text.anchor = TextAnchor.MiddleCenter;
             text.color = color;
             text.GetComponent<MeshRenderer>().sortingOrder = 60;
+            // TextMesh không có Outline như uGUI: số cam trên nền cát gần như vô hình. Viền = 4 bản sao
+            // tối lệch một nét phía sau; cùng font Nunito đậm với phần UI còn lại.
+            Font font = FloatFont;
+            if (font != null) { text.font = font; text.GetComponent<MeshRenderer>().sharedMaterial = font.material; }
+            foreach (Vector2 offset in OutlineOffsets)
+            {
+                var edge = new GameObject("Edge").AddComponent<TextMesh>();
+                edge.transform.SetParent(go.transform, false);
+                edge.transform.localPosition = new Vector3(offset.x, offset.y, 0.01f);
+                edge.text = value; edge.fontSize = text.fontSize; edge.characterSize = text.characterSize;
+                edge.anchor = TextAnchor.MiddleCenter; edge.color = new Color(.06f, .05f, .1f, .95f);
+                if (font != null) { edge.font = font; edge.GetComponent<MeshRenderer>().sharedMaterial = font.material; }
+                edge.GetComponent<MeshRenderer>().sortingOrder = 59;
+            }
             // Lệch theo Uid tách số của các tướng khác nhau, nhưng các đòn liên tiếp lên CÙNG một tướng
             // vẫn rơi đúng một chỗ và chồng thành đống. Thêm vế "theo thời gian": mỗi lần một ô khác.
             // 4 ô quá ít và quá sát: một cụm đánh nhau vẫn ra đống số chồng lên nhau.
@@ -480,6 +506,10 @@ namespace Game.View.Tft
             go.transform.position = at;
             StartCoroutine(FloatAndDestroy(go, ceiling));
         }
+
+        private static readonly Vector2[] OutlineOffsets = { new Vector2(.03f, 0), new Vector2(-.03f, 0), new Vector2(0, .03f), new Vector2(0, -.03f) };
+        private static Font _floatFont;
+        private static Font FloatFont => _floatFont != null ? _floatFont : (_floatFont = Resources.Load<Font>(Ui.BoldFontPath));
 
         private static void AddStat(Dictionary<int,int> map,int uid,int amount)
         { if(uid==0)return; map[uid]=(map.TryGetValue(uid,out int old)?old:0)+Mathf.Max(0,amount); }

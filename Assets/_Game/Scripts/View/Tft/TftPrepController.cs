@@ -133,7 +133,7 @@ namespace Game.View.Tft
             else if (_dragItemSlot >= 0) UpdateDragHint(screen);
             if (_dragItemSlot >= 0 && _itemGhost != null)
             {
-                RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud, screen, null, out Vector2 local);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud, screen, HudCamera, out Vector2 local);
                 _itemGhost.rectTransform.anchoredPosition = local + new Vector2(24, 28);
                 UpdateCombinePreview(screen);
             }
@@ -146,7 +146,15 @@ namespace Game.View.Tft
             }
         }
 
-        private void LateUpdate() => FitCameraToHud();
+        private void LateUpdate()
+        {
+            FitCameraToHud();
+            // Bước dòng bảng tộc/hệ tính theo chiều cao bảng; lúc Bind/Awake SafeArea có thể chưa có
+            // kích thước thật (màn 1280×720 ra 10 dòng dồn vào ~150 px chữ li ti). Đổi cao thì dựng lại.
+            if (_traitPanel != null && _player != null && Mathf.Abs(((RectTransform)_traitPanel.parent).rect.height - _traitLayoutHeight) > 1f) RefreshTraits();
+        }
+
+        private float _traitLayoutHeight = -1f;
 
         /// <summary>
         /// Dời camera theo trục dọc để đáy hàng ghế dự bị nằm ngay trên mép thanh shop.
@@ -166,9 +174,36 @@ namespace Game.View.Tft
             float shopTop = canvas.transform.InverseTransformPoint(corners[1]).y * canvas.scaleFactor + cam.pixelHeight * 0.5f;
             float unitsPerPixel = cam.orthographicSize * 2f / cam.pixelHeight;
             float benchBottom = _layout.BenchToWorld(0).y - 0.5f - 0.04f;
+            // Bàn 8 hàng + hàng chờ phải nằm trọn giữa thanh cửa hàng và mép dưới HUD trên, chừa chỗ cho thanh
+            // máu/nhãn của hàng quân trên cùng. Ở 1920×1080 chỉ dư ~5 px nên hàng trên cùng chui dưới thanh
+            // tiêu đề: không vừa thì lùi zoom (TftCameraFit đặt lại mỗi Update, ở đây chỉ nới thêm).
+            RectTransform topHud = FindTopHud();
+            if (topHud != null && topHud.gameObject.activeInHierarchy)
+            {
+                topHud.GetWorldCorners(corners);
+                float hudBottom = canvas.transform.InverseTransformPoint(corners[0]).y * canvas.scaleFactor + cam.pixelHeight * 0.5f;
+                float boardTop = _layout.CellToWorld(new Cell(0, HexLayout.Rows - 1)).y + HexLayout.CellHeight * 0.5f + BoardTopMargin;
+                float available = hudBottom - shopTop;
+                if (available > 1f && (boardTop - benchBottom) / available > unitsPerPixel)
+                {
+                    unitsPerPixel = (boardTop - benchBottom) / available;
+                    cam.orthographicSize = unitsPerPixel * cam.pixelHeight * 0.5f;
+                }
+            }
             Vector3 position = cam.transform.position;
             position.y = benchBottom - (shopTop - cam.pixelHeight * 0.5f) * unitsPerPixel;
             cam.transform.position = position;
+        }
+
+        /// <summary>Chỗ trống trên hàng hex trên cùng (đơn vị thế giới) cho thanh máu + nhãn của quân.</summary>
+        private const float BoardTopMargin = 0.45f;
+        private RectTransform _topHud;
+
+        private RectTransform FindTopHud()
+        {
+            if (_topHud == null && _hud != null && _hud.parent != null)
+                _topHud = _hud.parent.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(r => r.name == "TopHud");
+            return _topHud;
         }
 
         public void SetDatabase(TftDatabase value) => database = value;
@@ -252,7 +287,7 @@ namespace Game.View.Tft
             _hud = Ui.Rect("TftPrepHud", safeRoot);
             _hud.Stretch();
             _shopBar = Ui.Rect("ShopBar", _hud);
-            _shopBar.Place(0.5f, 0f, new Vector2(30, 12), new Vector2(1260, 196));
+            _shopBar.Place(0.5f, 0f, new Vector2(30, 12), new Vector2(ShopBarWidth, 196));
             _shopPanel = PixelUi.Panel("ShopPanel", _shopBar); _shopPanel.rectTransform.Stretch();
             _sellZone = Ui.Rect("SellZone", _shopBar);
             _sellZone.Stretch();
@@ -262,48 +297,51 @@ namespace Game.View.Tft
             _sellZoneLabel.rectTransform.Stretch();
             _sellZone.gameObject.SetActive(false);
 
-            var economy = PixelUi.FramedPanel("Economy", _hud).rectTransform;
-            // Vị trí này bị ràng buộc ba phía: bảng tộc/hệ chiếm cột trái suốt chiều cao, thanh cửa
-            // hàng chiếm x 360–1620 ở đáy, hàng trang bị chiếm y 226–358 bên trái. Không còn chỗ
-            // rộng 380 nào khác, nên bảng phải nằm giữa-dưới và chấp nhận đè lên hai hàng hex cuối.
-            // (Đã thử dời sang góc trái dưới với bề rộng 340: dòng tỉ lệ cửa hàng bị đẩy đè lên dòng
-            // cấp — bố cục bên trong được canh cho đúng bề rộng 380.) Muốn giải quyết hẳn thì phải
-            // tính lại kích thước bàn cờ, xem UI_ROADMAP mục U3.
-            economy.Place(0.5f, 0f, new Vector2(30, 238), new Vector2(380, 56));
+            // Kinh tế nằm TRONG thanh cửa hàng (UI_ROADMAP S4): cột trái = cấp + EXP + hai nút mua, cột phải =
+            // vàng + lãi + tỉ lệ cửa hàng + Khoá. Bản cũ là một bảng nổi ở giữa-dưới, bị ràng buộc ba phía
+            // và luôn đè lên hàng chờ.
+            _level = Ui.Text("Level", _shopBar, "", 20, PixelUi.Ink, TextAnchor.MiddleLeft);
+            _level.rectTransform.Place(0.5f, 0.5f, new Vector2(-ColumnX, 76), new Vector2(ColumnWidth, 28));
+            Ui.Emphasize(_level); PixelUi.PixelShadow(_level);
+            var xpTrack = Ui.Surface("XpTrack", _shopBar, new Color(0,0,0,.5f));
+            xpTrack.rectTransform.Place(0.5f, 0.5f, new Vector2(-ColumnX, 54), new Vector2(ColumnWidth, 10));
+            _xpFill = Ui.Surface("XpFill", xpTrack.transform, new Color(.25f,.65f,.95f)); _xpFill.rectTransform.Stretch(); _xpFill.rectTransform.pivot=new Vector2(0,.5f);
+
+            var economy = Ui.Rect("Economy", _shopBar);
+            economy.Place(0.5f, 0.5f, new Vector2(ColumnX, 38), new Vector2(ColumnWidth, 108));
             Sprite goldIcon = TftArt.Ui("icon_gold");
             _economyIcon = goldIcon != null;
-            if (goldIcon != null) PixelUi.Icon("GoldIcon", economy, goldIcon).rectTransform.Place(0f, 1f, new Vector2(14, -8), new Vector2(28, 28));
-            _gold = Ui.Text("Gold", economy, "", 24, Ui.Gold, TextAnchor.MiddleLeft);
-            _gold.rectTransform.Place(0f, 1f, new Vector2(goldIcon != null ? 48 : 14, -7), new Vector2(74, 26));
-            PixelUi.PixelShadow(_gold);
-            _interest = Ui.Text("Interest", economy, "", 16, PixelUi.MutedInk, TextAnchor.MiddleRight);
-            _interest.rectTransform.Place(1f, 1f, new Vector2(-14, -7), new Vector2(150, 26));
-            _level = Ui.Text("Level", economy, "", 16, Color.white, TextAnchor.MiddleLeft);
-            _level.rectTransform.Place(0f, 0f, new Vector2(14, 6), new Vector2(140, 22));
-            var xpTrack = Ui.Surface("XpTrack", economy, new Color(0,0,0,.45f));
-            xpTrack.rectTransform.Place(0f, 0f, new Vector2(120, 8), new Vector2(60, 16));
-            _xpFill = Ui.Surface("XpFill", xpTrack.transform, new Color(.25f,.65f,.95f)); _xpFill.rectTransform.Stretch(); _xpFill.rectTransform.pivot=new Vector2(0,.5f);
-            _odds = Ui.Text("ShopOdds", economy, "", 14, PixelUi.MutedInk, TextAnchor.MiddleRight);
-            _odds.rectTransform.Place(1f, 0f, new Vector2(-12, 6), new Vector2(180, 22));
-            _boardLimit = Ui.Text("BoardLimit", _hud, "", 24, Color.white);
+            if (goldIcon != null) PixelUi.Icon("GoldIcon", economy, goldIcon).rectTransform.Place(0f, 1f, new Vector2(4, -6), new Vector2(36, 36));
+            _gold = Ui.Text("Gold", economy, "", 34, PixelUi.GoldBright, TextAnchor.MiddleLeft);
+            _gold.rectTransform.Place(0f, 1f, new Vector2(goldIcon != null ? 44 : 6, -2), new Vector2(58, 44));
+            Ui.Emphasize(_gold); Ui.Stroke(_gold);
+            _interest = Ui.Text("Interest", economy, "", 17, PixelUi.Ink, TextAnchor.MiddleRight);
+            _interest.rectTransform.Place(1f, 1f, new Vector2(-2, -10), new Vector2(ColumnWidth - 108, 30));
+            _odds = Ui.Text("ShopOdds", economy, "", 17, PixelUi.MutedInk, TextAnchor.MiddleCenter);
+            _odds.rectTransform.Place(0.5f, 0f, new Vector2(0, 8), new Vector2(ColumnWidth, 26));
+            Ui.Emphasize(_odds);
+            _boardLimit = Ui.Text("BoardLimit", _hud, "", 28, Color.white);
+            Ui.Emphasize(_boardLimit); Ui.Stroke(_boardLimit);
             _boardLimit.rectTransform.Place(0.5f, 1f, new Vector2(0, -78), new Vector2(180, 32));
             _toast = Ui.Text("Toast", _hud, "", 24, Ui.Bad);
-            _toast.rectTransform.Place(0.5f, 0f, new Vector2(30, 305), new Vector2(640, 38));
+            // Dưới HUD trên, ngay dưới dòng 6/6 – chỗ cũ (đáy +305) nằm đè lên hàng chờ.
+            _toast.rectTransform.Place(0.5f, 1f, new Vector2(0, -116), new Vector2(760, 38));
+            Ui.Emphasize(_toast); Ui.Stroke(_toast);
             _dragHint = Ui.Text("DragHint", _hud, "", 20, Ui.Bad, TextAnchor.MiddleLeft);
             _dragHint.rectTransform.sizeDelta = new Vector2(340, 40);
             _dragHint.gameObject.SetActive(false);
 
             _traitPanel = Ui.Rect("TraitPanel", _hud);
             _traitPanel.anchorMin = new Vector2(0f, 0f); _traitPanel.anchorMax = new Vector2(0f, 1f); _traitPanel.pivot = new Vector2(0f, .5f);
-            _traitPanel.offsetMin = new Vector2(18, 372); _traitPanel.offsetMax = new Vector2(218, -100);
+            _traitPanel.offsetMin = new Vector2(18, 372); _traitPanel.offsetMax = new Vector2(18 + TraitPanelWidth, -100);
             PixelUi.Panel("Background", _traitPanel).rectTransform.Stretch();
             _itemBench = Ui.Rect("ItemBench", _hud);
             _itemBench.Place(0f, 0f, new Vector2(18, 226), new Vector2(306, 132));
             PixelUi.Panel("Background", _itemBench).rectTransform.Stretch();
 
-            _rerollButton = MakeAction("Reroll", Localization.Get("tft.reroll") + " · 2", new Vector2(-530, 36), "icon_reroll", () => { if (!_readOnly) Execute(new TftSavedCommand("reroll"), _shop.Reroll); }, 160);
-            _xpButton = MakeAction("BuyXp", Localization.Get("tft.buy_xp") + " · 4", new Vector2(-530, -32), "icon_xp", () => { if (!_readOnly) Execute(new TftSavedCommand("xp"), _shop.BuyXp); }, 160);
-            _lockButton = MakeAction("Lock", Localization.Get("tft.lock"), new Vector2(530, 0), "icon_lock", () => { if (!_readOnly) Execute(new TftSavedCommand("lock"), _shop.ToggleLock); }, 130);
+            _rerollButton = MakeAction("Reroll", Localization.Get("tft.reroll"), new Vector2(-ColumnX, 8), "icon_reroll", () => { if (!_readOnly) Execute(new TftSavedCommand("reroll"), _shop.Reroll); }, ColumnWidth, TftRules.RerollCost);
+            _xpButton = MakeAction("BuyXp", Localization.Get("tft.buy_xp"), new Vector2(-ColumnX, -58), "icon_xp", () => { if (!_readOnly) Execute(new TftSavedCommand("xp"), _shop.BuyXp); }, ColumnWidth, TftRules.XpBuyCost);
+            _lockButton = MakeAction("Lock", Localization.Get("tft.lock"), new Vector2(ColumnX, -58), "icon_lock", () => { if (!_readOnly) Execute(new TftSavedCommand("lock"), _shop.ToggleLock); }, ColumnWidth);
 
             for (int i = 0; i < TftRules.ShopSize; i++) CreateShopCard(i);
             for (int i = 0; i < TftRules.ItemBenchSize; i++) CreateItemSlot(i);
@@ -313,6 +351,13 @@ namespace Game.View.Tft
             _itemGhost = Ui.Image("ItemDragGhost", _hud, Color.white); _itemGhost.rectTransform.sizeDelta=new Vector2(58,58); _itemGhost.raycastTarget=false; _itemGhost.gameObject.SetActive(false);
             _combinePreview = Ui.Text("CombinePreview", _hud, "", 19, Ui.Gold, TextAnchor.MiddleLeft); _combinePreview.rectTransform.sizeDelta=new Vector2(300,42); _combinePreview.gameObject.SetActive(false);
         }
+
+        // Thanh cửa hàng: 5 thẻ ở giữa, hai cột 196 px hai bên (kinh tế + nút). Cột tính từ mép thanh
+        // vào trong 10 px, cách thẻ ngoài cùng 12 px – đo theo nhãn tiếng Việt "Đổi tướng · 2".
+        private const float ShopBarWidth = 1260f, CardWidth = 152f, CardPitch = 162f, ColumnWidth = 196f;
+        private const float ColumnX = ShopBarWidth / 2f - 10f - ColumnWidth / 2f;
+
+        private const float TraitPanelWidth = 236f, TraitPanelTop = 100f, TraitPanelBottom = 372f;
 
         private void CreateItemSlot(int slot)
         {
@@ -329,29 +374,55 @@ namespace Game.View.Tft
             button.onClick.AddListener(() => ShowItemInfo(captured));
         }
 
-        private Button MakeAction(string name, string label, Vector2 position, string icon, UnityEngine.Events.UnityAction action, float width = 150)
+        /// <summary>
+        /// Nút thao tác của thanh cửa hàng. Giá (nếu có) là một ô số vàng riêng ở mép phải thay vì ghép
+        /// "Đổi tướng · 2" vào nhãn: chuỗi ghép không vừa một dòng và Best Fit chọn xuống hai dòng.
+        /// </summary>
+        private Button MakeAction(string name, string label, Vector2 position, string icon, UnityEngine.Events.UnityAction action, float width, int cost = 0)
         {
             var button = PixelUi.Button(name, _shopBar, label, () => action(), null, TftArt.Ui(icon));
             button.GetComponent<RectTransform>().Place(0.5f, 0.5f, position, new Vector2(width, 56));
+            // Hộp chữ thấp hơn hai dòng chữ nhỏ nhất: Best Fit buộc phải co về MỘT dòng thay vì gãy
+            // "Đổi tướng" thành hai dòng như trước.
+            var labelRect = button.transform.Find("Label") as RectTransform;
+            var labelText = labelRect != null ? labelRect.GetComponent<Text>() : null;
+            if (labelText != null)
+            {
+                labelRect.offsetMin = new Vector2(46, 13);
+                labelRect.offsetMax = new Vector2(cost > 0 ? -40 : -10, -13);
+                labelText.resizeTextMaxSize = 24; labelText.resizeTextMinSize = 14;
+                labelText.verticalOverflow = VerticalWrapMode.Truncate;
+            }
+            var iconRect = button.transform.Find("Icon") as RectTransform;
+            if (iconRect != null) iconRect.Place(0f, .5f, new Vector2(8, 0), new Vector2(32, 32));
+            if (cost > 0)
+            {
+                var price = Ui.Text("Cost", button.transform, cost.ToString(), 26, PixelUi.GoldBright, TextAnchor.MiddleCenter);
+                price.rectTransform.Place(1f, .5f, new Vector2(-8, 0), new Vector2(34, 44));
+                Ui.Emphasize(price); Ui.Stroke(price);
+            }
             return button;
         }
 
         private void CreateShopCard(int slot)
         {
             var card = PixelUi.CardFrame("Shop_" + slot, _shopBar, 1);
-            card.rectTransform.Place(0.5f, 0.5f, new Vector2(-340 + slot * 170, 2), new Vector2(162, 174));
+            card.rectTransform.Place(0.5f, 0.5f, new Vector2((slot - 2) * CardPitch, 2), new Vector2(CardWidth, 174));
             var button = card.gameObject.AddComponent<Button>();
             int captured = slot;
             button.onClick.AddListener(() => { if (!_readOnly) Execute(new TftSavedCommand("buy", captured), () => _shop.Buy(captured)); });
             var portrait = Ui.Image("Portrait", card.transform, new Color(1, 1, 1, 0.15f));
             portrait.rectTransform.Place(0.5f, 1f, new Vector2(0, -8), new Vector2(100, 100));
             var name = Ui.Text("Name", card.transform, "", 15, Color.white); PixelUi.PixelShadow(name);
-            name.rectTransform.Place(0.5f, 0f, new Vector2(0, 26), new Vector2(150, 24));
+            // "Chiến Binh Long Tộc" dài hơn thẻ: co chữ, không xuống dòng đè lên dòng giá.
+            name.resizeTextForBestFit = true; name.resizeTextMinSize = 11; name.resizeTextMaxSize = 15; name.verticalOverflow = VerticalWrapMode.Truncate;
+            name.rectTransform.Place(0.5f, 0f, new Vector2(0, 26), new Vector2(CardWidth - 10, 24));
             var cost = Ui.Text("Cost", card.transform, "", 17, Ui.Gold);
             cost.rectTransform.Place(0.5f, 0f, new Vector2(0, 6), new Vector2(140, 20));
             PixelUi.Icon("Trait0", card.transform, null).rectTransform.Place(0f, 0f, new Vector2(6, 4), new Vector2(20, 20));
             PixelUi.Icon("Trait1", card.transform, null).rectTransform.Place(1f, 0f, new Vector2(-6, 4), new Vector2(20, 20));
-            var traits = Ui.Text("TraitNames", card.transform, "", 12, Color.white); traits.rectTransform.Place(.5f,0f,new Vector2(0,50),new Vector2(145,16));
+            var traits = Ui.Text("TraitNames", card.transform, "", 14, PixelUi.Ink);
+            traits.resizeTextForBestFit = true; traits.resizeTextMinSize = 11; traits.resizeTextMaxSize = 14; traits.verticalOverflow = VerticalWrapMode.Truncate; traits.rectTransform.Place(.5f,0f,new Vector2(0,50),new Vector2(CardWidth - 12,18)); PixelUi.PixelShadow(traits);
             var star = Ui.Text("StarUp", card.transform, "★", 34, Ui.Gold); star.rectTransform.Place(1f,1f,new Vector2(-8,-8),new Vector2(38,38)); star.gameObject.SetActive(false);
         }
 
@@ -381,14 +452,17 @@ namespace Game.View.Tft
             _gold.text = (_economyIcon ? "" : "● ") + _player.Gold;
             int interest = TftEconomy.Interest(_player.Gold);
             _interest.text = "+" + interest + "  " + new string('●',interest) + new string('○',5-interest);
-            _level.text = $"{Localization.Get("tft.level")} {_player.Level}  {_player.Xp}/{_player.XpToNext}";
+            _level.text = _player.Level >= TftRules.MaxLevel ? $"{Localization.Get("tft.level")} {_player.Level}"
+                : $"{Localization.Get("tft.level")} {_player.Level}  ·  {_player.Xp}/{_player.XpToNext}";
             _xpFill.rectTransform.anchorMax = new Vector2(_player.Level >= TftRules.MaxLevel ? 1 : Mathf.Clamp01(_player.Xp/(float)Mathf.Max(1,_player.XpToNext)),1);
-            _odds.text = string.Join("  ", new[]{1,2,3,4,5}.Select(cost => $"<color=#{ColorUtility.ToHtmlStringRGB(PixelUi.CostColor(cost))}>{TftRules.ShopOdds(_player.Level,cost)}%</color>"));
+            _odds.text = string.Join(" ", new[]{1,2,3,4,5}.Select(cost => $"<color=#{ColorUtility.ToHtmlStringRGB(PixelUi.CostColor(cost))}>{TftRules.ShopOdds(_player.Level,cost)}%</color>"));
             _odds.supportRichText = true;
             _boardLimit.text = $"{_player.BoardCount}/{_player.BoardLimit}";
             bool benchWaiting = _player.Bench.Any(c => c != null);
             _boardLimit.color = _player.BoardCount < _player.BoardLimit && benchWaiting ? Ui.Bad : Color.white;
             _lockButton.SetLabel(Localization.Get("tft.lock") + (_player.ShopLocked ? " ✓" : ""));
+            _rerollButton.SetLabel(Localization.Get("tft.reroll")); // đổi ngôn ngữ giữa ván thì nhãn đổi theo
+            _xpButton.SetLabel(Localization.Get("tft.buy_xp"));
             SetActionState(_rerollButton, _shop.CheckReroll()); SetActionState(_xpButton, _shop.CheckBuyXp());
             var lockImage=_lockButton.targetGraphic as Image; if(lockImage!=null) lockImage.color=_player.ShopLocked ? Ui.Gold : Color.white;
             if(_shopPanel!=null) _shopPanel.color=_shopPanel.sprite!=null ? (_player.ShopLocked ? new Color(1f,.82f,.45f) : Color.white) : _player.ShopLocked ? new Color(.3f,.25f,.08f,.98f) : new Color(.11f,.16f,.24f,.96f);
@@ -402,6 +476,16 @@ namespace Game.View.Tft
             for (int i = _traitPanel.childCount - 1; i >= 0; i--)
                 if (_traitPanel.GetChild(i).name != "Background") Destroy(_traitPanel.GetChild(i).gameObject);
             var statuses = TraitCounter.Count(_player);
+            // Bảng cao vừa số dòng (tối đa tới trên hàng trang bị) thay vì luôn kéo hết cột trái và để trống
+            // nửa dưới; chưa có tộc/hệ nào (vòng đầu) thì ẩn hẳn.
+            float parentHeight = ((RectTransform)_traitPanel.parent).rect.height;
+            _traitLayoutHeight = parentHeight;
+            float maxHeight = parentHeight - TraitPanelTop - TraitPanelBottom;
+            float wanted = 24f + statuses.Count * 47f;
+            _traitPanel.offsetMin = new Vector2(_traitPanel.offsetMin.x, Mathf.Max(TraitPanelBottom, parentHeight - TraitPanelTop - Mathf.Min(maxHeight, wanted)));
+            _traitPanel.offsetMax = new Vector2(_traitPanel.offsetMax.x, -TraitPanelTop);
+            Transform background = _traitPanel.Find("Background");
+            if (background != null) background.gameObject.SetActive(statuses.Count > 0);
             // Panel co theo chiều cao màn, nên bước dòng phải co theo: 12 tộc/hệ × 47 chỉ vừa ở màn cao,
             // màn 2400×1080 (canvas logic 2147×966) thì tràn xuống dưới nền panel.
             float available = _traitPanel.rect.height - 24f;
@@ -411,7 +495,7 @@ namespace Game.View.Tft
             {
                 TraitStatus status = statuses[i];
                 var row = Ui.Rect("Trait_" + status.Trait.Id, _traitPanel);
-                row.Place(0f, 1f, new Vector2(10, -12 - i * pitch), new Vector2(230, rowHeight));
+                row.Place(0f, 1f, new Vector2(8, -12 - i * pitch), new Vector2(TraitPanelWidth - 16, rowHeight));
                 Sprite traitSprite = database != null ? database.TraitIcon(status.Trait.Id) : null;
                 int tier = 0;
                 for (int t = 0; t < status.Trait.Thresholds.Count; t++) if (status.ActiveThreshold >= status.Trait.Thresholds[t]) tier = t + 1;
@@ -426,10 +510,18 @@ namespace Game.View.Tft
                 }
                 var icon = PixelUi.Icon("Icon", row, traitSprite != null ? traitSprite : TftPlaceholderArt.Trait(status.Trait, tier));
                 icon.rectTransform.Place(0f, 0.5f, new Vector2(badge != null ? 10 : 4, 0), new Vector2(badge != null ? 24 : 32, badge != null ? 24 : 32));
-                string marks = string.Join(" ▸ ", status.Trait.Thresholds);
-                var label = Ui.Text("Label", row, $"{Localization.Get("trait." + status.Trait.Id)}  {status.Count}   {marks}",
-                    18, status.IsActive ? Ui.Gold : new Color(0.7f, 0.72f, 0.76f), TextAnchor.MiddleLeft);
-                label.rectTransform.Place(0f, 0.5f, new Vector2(44, 0), new Vector2(180, 38));
+                // Tên bên trái, "đếm / mốc kế tiếp" căn phải (đã đạt mốc cuối thì chỉ còn số đếm) – bản cũ nhồi
+                // cả "Rừng Thiêng 1 2 ▸ 4" vào một dòng 180 px nên xuống dòng và tràn khỏi bảng.
+                Color ink = status.IsActive ? PixelUi.GoldBright : PixelUi.Ink;
+                var label = Ui.Text("Label", row, Localization.Get("trait." + status.Trait.Id), 18, ink, TextAnchor.MiddleLeft);
+                label.rectTransform.Place(0f, 0.5f, new Vector2(44, 0), new Vector2(TraitPanelWidth - 16 - 44 - 50, rowHeight));
+                label.resizeTextForBestFit = true; label.resizeTextMinSize = 14; label.resizeTextMaxSize = 18;
+                label.verticalOverflow = VerticalWrapMode.Truncate; // Best Fit chỉ co chữ khi bị cắt
+                Ui.Emphasize(label); PixelUi.PixelShadow(label);
+                int next = status.Trait.Thresholds.FirstOrDefault(t => t > status.Count);
+                var count = Ui.Text("Count", row, next > 0 ? $"{status.Count}/{next}" : status.Count.ToString(), 18, ink, TextAnchor.MiddleRight);
+                count.rectTransform.Place(1f, 0.5f, new Vector2(-6, 0), new Vector2(48, rowHeight));
+                Ui.Emphasize(count); PixelUi.PixelShadow(count);
                 var button = row.gameObject.AddComponent<Button>();
                 string id = status.Trait.Id;
                 button.onClick.AddListener(() => ShowTraitInfo(id));
@@ -470,6 +562,18 @@ namespace Game.View.Tft
                 Execute(EquipCommand(slot, target), () => _shop.Equip(slot, target));
         }
 
+        /// <summary>
+        /// Bong bóng né bảng tộc/hệ, hàng trang bị và HUD trận (dựng sau màn chuẩn bị nên tìm lúc cần):
+        /// thiếu bước này nó bật ra bên phải và nằm dưới danh sách người chơi.
+        /// </summary>
+        private void AvoidPanelsWithBubble()
+        {
+            Transform safe = _hud != null ? _hud.parent : null;
+            if (safe == null) return;
+            var names = new HashSet<string> { "PlayerList", "TopHud", "TraitPanel", "ItemBench" };
+            _bubble.SetObstacles(safe.GetComponentsInChildren<RectTransform>(true).Where(r => names.Contains(r.name)).ToArray());
+        }
+
         private void ShowItemInfo(int slot)
         {
             ItemDef item = slot >= 0 && slot < _player.ItemBench.Length ? _player.ItemBench[slot] : null;
@@ -477,6 +581,7 @@ namespace Game.View.Tft
             var slotRect = (RectTransform)_itemBench.Find("Item_" + slot);
             _bubbleAnchor.position = slotRect.TransformPoint(slotRect.rect.center);
             string recipe = item.IsComponent ? "" : $"\n{Localization.Get("item."+item.RecipeA)} + {Localization.Get("item."+item.RecipeB)}";
+            AvoidPanelsWithBubble();
             _bubble.Show(_bubbleAnchor, Localization.Get("item." + item.Id), Localization.Get(item.IsComponent ? "tft.component" : "tft.combined_item"),
                 Localization.Get("item." + item.Id + ".description") + recipe);
         }
@@ -486,6 +591,7 @@ namespace Game.View.Tft
             _highlightTrait = _highlightTrait == id ? null : id;
             foreach (ChampionView view in _views.Values) view.SetTraitHighlighted(_highlightTrait != null && view.Champion.Def.HasTrait(_highlightTrait));
             _bubbleAnchor.anchoredPosition = _traitPanel.anchoredPosition + new Vector2(150, 0);
+            AvoidPanelsWithBubble();
             _bubble.Show(_bubbleAnchor, Localization.Get("trait." + id), Localization.Get("tft.traits"),
                 Localization.Get("trait." + id + ".description"));
         }
@@ -590,7 +696,7 @@ namespace Game.View.Tft
             ItemDef combined=_shop.PreviewCombine(_player.ItemBench[_dragItemSlot],_player.At(target));
             _combinePreview.gameObject.SetActive(combined!=null);
             if(combined==null)return;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud,screen,null,out Vector2 local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud,screen,HudCamera,out Vector2 local);
             _combinePreview.rectTransform.anchoredPosition=local+new Vector2(58,-22);
             _combinePreview.text="→ " + Localization.Get("item."+combined.Id);
         }
@@ -612,8 +718,22 @@ namespace Game.View.Tft
             }
         }
 
+        /// <summary>
+        /// Camera của canvas HUD. Canvas TFT là Screen Space – Camera: đổi toạ độ màn hình với camera null (chỉ
+        /// đúng cho Overlay) đặt điểm neo bong bóng, bóng trang bị và hiệu ứng lệch hẳn – bong bóng tướng từng bật
+        /// ở góc phải trên, đè lên danh sách người chơi, dù tướng nằm giữa bàn.
+        /// </summary>
+        private Camera HudCamera
+        {
+            get
+            {
+                Canvas canvas = _hud != null ? _hud.GetComponentInParent<Canvas>() : null;
+                return canvas != null && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.rootCanvas.worldCamera : null;
+            }
+        }
+
         private Vector2 WorldToHud(Vector3 world)
-        { Vector2 screen=Camera.main.WorldToScreenPoint(world);RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud,screen,null,out Vector2 local);return local; }
+        { Vector2 screen=Camera.main.WorldToScreenPoint(world);RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud,screen,HudCamera,out Vector2 local);return local; }
 
         private static TftSavedCommand EquipCommand(int slot, Location target)
         {
@@ -629,13 +749,14 @@ namespace Game.View.Tft
             if (_selected == null) { _bubble.Hide(); return; }
             _selected.SetSelected(true);
             Vector3 screen = Camera.main.WorldToScreenPoint(_selected.transform.position);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud, screen, null, out Vector2 local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud, screen, HudCamera, out Vector2 local);
             _bubbleAnchor.anchoredPosition = local;
             var c = _selected.Champion;
             string stats = $"{c.Star}★ · HP {c.MaxHp} · AD {c.Attack} · AP {c.AbilityPower} · AS {c.AttackSpeed / 100f:0.00}\n" +
                 $"ARM {c.Armor} · MR {c.MagicResist} · RNG {c.Def.Range} · MANA {c.ManaStart}/{c.Def.ManaMax}\n" +
                 (Localization.Language == GameLanguage.Vietnamese ? "Kỹ năng: " : "Ability: ") + Localization.AbilityName(c.Def.AbilityId);
             string traits = Localization.Get("trait." + c.Def.TraitIds[0]) + " · " + Localization.Get("trait." + c.Def.TraitIds[1]);
+            AvoidPanelsWithBubble();
             _bubble.Show(_bubbleAnchor, Localization.Get("champ." + c.Def.Id), traits, stats);
         }
 
@@ -685,6 +806,7 @@ namespace Game.View.Tft
             int value = _shop.SellValue(origin);
             _sellZoneLabel.text = Localization.Format("sell", value);
             _sellZone.gameObject.SetActive(true);
+            _sellZone.SetAsLastSibling(); // trên các thẻ tướng, nếu không chữ "Bán" nằm khuất sau thẻ
             _dragHint.gameObject.SetActive(true);
             SetDropHighlights(true);
         }
@@ -766,7 +888,7 @@ namespace Game.View.Tft
                     ? (_player.At(target) != null ? _shop.CheckEquip(_dragItemSlot, target) : ShopError.Empty)
                     : _shop.CheckMove(_dragFrom.Value, target);
             _dragHint.text = error == ShopError.None ? "" : ErrorText(error);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud, screen, null, out Vector2 local);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud, screen, HudCamera, out Vector2 local);
             _dragHint.rectTransform.anchoredPosition = local + new Vector2(28, 24);
         }
 

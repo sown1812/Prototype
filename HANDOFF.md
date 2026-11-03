@@ -1,5 +1,22 @@
 # HANDOFF
 
+## 2026-11-03 — UI: sàn khớp lưới, thanh cửa hàng gộp kinh tế, trang chủ có cảnh (VIEW)
+- **Sàn đấu trường lệch lưới là lỗi View, không phải art.** `TftScenery` đặt `arena_bg` ở x = 1.6 và cho bám `camera.y`;
+  art vẽ với tâm ảnh = gốc thế giới nên nay đứng yên ở (0, 0). `Tft.unity` còn lưu `HexLayout.origin (-4.85, -2.2)`
+  từ bố cục cũ, đã đổi về `(-3.25, -2.55)` = mặc định code = `HEX_ORIGIN` trong `Tools/Art/pixelgen/ui.py`. **Không cần sinh lại art.**
+- **Thanh cửa hàng** (`TftPrepController.BuildUi`): bảng `Economy` nổi đã bỏ; nay là con của `ShopBar` (cột phải: vàng,
+  lãi, tỉ lệ cửa hàng; `Lock` dưới). Cột trái: `Level` + thanh EXP + `Reroll` + `BuyXp`, giá là Text con `Cost`.
+  Test `PrepRegionsStayInsideAndDoNotOverlap` đã đổi theo: kinh tế phải nằm TRONG thanh, không đè `Shop_4`/`Lock`.
+- **Camera chuẩn bị/giao tranh** (`FitCameraToHud`): ngoài canh đáy hàng chờ trên thanh cửa hàng, nay đo mép dưới `TopHud`
+  và lùi zoom nếu bàn 8 hàng + hàng chờ + 0.45 đơn vị đầu không vừa (1920×1080 lùi ~5%).
+- **Trang chủ** dùng `board/menu_bg` (trước bỏ không) + 5 tướng đứng trên bệ vẽ sẵn; `TftScenery.BuildMenu` chỉ còn là đường lui
+  khi thiếu ảnh. **Cài đặt** dựng lại theo dòng, hết tràn khung.
+- `PixelUi.FramedPanel`: Body có `LayoutElement.ignoreLayout` — mọi khung có VerticalLayoutGroup trước đây lót nền sai.
+- `SelectionBubble`: thêm `SetObstacles(...)` và Canvas `overrideSorting` (order 50) để nằm trên HUD dựng sau.
+- Không dùng emoji trong UI: chuỗi thắng/thua ở danh sách người chơi nay là số có màu, đối thủ tô đỏ cả dòng.
+- **Bẫy test** (chi tiết `UI_ROADMAP.md` mục 9): `Camera.main` trong test là camera 640×480 của scene test, không phải camera
+  chụp; canvas TFT là Screen Space – Camera nên không được truyền camera `null` khi đổi toạ độ màn hình → HUD.
+
 ## 2026-11-03 — Bàn cờ khớp lưới + ô lục giác khít (ART/LOGIC → VIEW)
 Làm theo `UI_ROADMAP.md` mục 8 thứ tự art #1 (`hex_tile`, `hex_tile_dark`, `hex_highlight`, nền sân). Chỉ sửa `Tools/Art/` và ghi đè 5 PNG trong `Art/Pixel/board/`; **không đụng `.meta`** nên GUID/PPU/pivot giữ nguyên, tham chiếu scene và `TftDatabase` không đứt. View không cần đổi code.
 

@@ -118,7 +118,6 @@ namespace Game.View.Tests
                         ("item bench", Find(screen, "ItemBench")),
                         ("top HUD", Find(screen, "TopHud")),
                         ("players", Find(screen, "PlayerList")),
-                        ("economy", Find(screen, "Economy")),
                     };
                     foreach (var region in regions)
                     {
@@ -126,7 +125,7 @@ namespace Game.View.Tests
                         AssertInsideOf(screen, region.Label + " " + where, region.Rect);
                     }
 
-                    // Sáu vùng này rời nhau theo thiết kế ở mọi kích thước, nên duyệt ĐỦ MỌI CẶP.
+                    // Năm vùng này rời nhau theo thiết kế ở mọi kích thước, nên duyệt ĐỦ MỌI CẶP.
                     // Bản trước chỉ kiểm 2 cặp đã chọn sẵn nên bỏ lọt "economy" đè "trait panel" ở cả ba cỡ.
                     for (int a = 0; a < regions.Length; a++)
                     for (int b = a + 1; b < regions.Length; b++)
@@ -152,14 +151,19 @@ namespace Game.View.Tests
                     AssertSeparate(card, "Name", cardName, "Cost", cardCost, where);
                     AssertSeparate(card, "Name", cardName, "TraitNames", cardTraits, where);
 
-                    // Trong bảng kinh tế: số vàng ≠ dòng lãi suất, và dòng tỉ lệ cửa hàng không bị viền panel cắt.
-                    RectTransform economy = regions.First(r => r.Label == "economy").Rect;
-                    if (economy != null)
-                    {
-                        AssertSeparate(economy, "Gold", Find(economy, "Gold"), "Interest", Find(economy, "Interest"), where);
-                        AssertInsideOf(economy, "bảng kinh tế · ShopOdds " + where, Find(economy, "ShopOdds"));
-                        AssertSeparate(economy, "Level", Find(economy, "Level"), "ShopOdds", Find(economy, "ShopOdds"), where);
-                    }
+                    // Kinh tế nằm trong thanh cửa hàng (UI_ROADMAP S4): cột phải không đè thẻ tướng hay nút Khoá,
+                    // số vàng ≠ dòng lãi suất, dòng tỉ lệ cửa hàng không bị cắt; cột trái: dòng cấp ≠ nút Đổi tướng.
+                    RectTransform economy = Find(screen, "Economy");
+                    Assert.That(economy, Is.Not.Null, "economy " + where);
+                    AssertInsideOf(bar, "bảng kinh tế trong thanh cửa hàng " + where, economy);
+                    AssertSeparate(bar, "Economy", economy, "Shop_4", Find(screen, "Shop_4"), where);
+                    AssertSeparate(bar, "Economy", economy, "Lock", Find(screen, "Lock"), where);
+                    AssertSeparate(economy, "Gold", Find(economy, "Gold"), "Interest", Find(economy, "Interest"), where);
+                    AssertInsideOf(economy, "bảng kinh tế · ShopOdds " + where, Find(economy, "ShopOdds"));
+                    RectTransform level = Find(bar, "Level");
+                    AssertInsideOf(bar, "dòng cấp " + where, level);
+                    AssertSeparate(bar, "Level", level, "Reroll", Find(screen, "Reroll"), where);
+                    AssertSeparate(bar, "Level", level, "Shop_0", Find(screen, "Shop_0"), where);
 
                     Object.DestroyImmediate(rig);
                     Object.DestroyImmediate(canvasGo);
