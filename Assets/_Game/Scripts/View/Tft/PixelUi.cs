@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,6 +23,63 @@ namespace Game.View.Tft
         public static readonly Color Gold = Parse("#d8a938");
         public static readonly Color GoldBright = Parse("#ffe08a");
         public static readonly Color Cyan = Parse("#38b8c7");
+
+        // ---------------- token bổ sung (UI_ROADMAP 2.3, U0) ----------------
+        // Thêm màu = thêm vào đây; không Parse("#...") / new Color(...) rải rác trong các màn.
+
+        /// <summary>Bán, cảnh báo, lỗi thao tác, máu thấp.</summary>
+        public static readonly Color Danger = Parse("#c8402f");
+        /// <summary>Thành công, máu đầy, đồng hồ còn nhiều.</summary>
+        public static readonly Color Success = Parse("#4f9d4a");
+        /// <summary>Sắp hết giờ, chuỗi thắng.</summary>
+        public static readonly Color Warn = Parse("#e0a22c");
+        /// <summary>Nền mờ sau mọi bảng nổi (Cài đặt, Cẩm nang, Tạm dừng, Chi tiết trận, Kết quả).</summary>
+        public static readonly Color OverlayScrim = new Color(0f, 0f, 0f, .72f);
+        /// <summary>Phe mình / phe địch: viền khối thanh máu, nhãn cột "Đội của bạn / Đối thủ".</summary>
+        public static readonly Color BoardOwn = Parse("#4aa3ff"), BoardEnemy = Parse("#ff6b5e");
+
+        /// <summary>Vai trò chữ (UI_ROADMAP 2.4). Cỡ lấy từ <see cref="Size"/>, không gõ cứng tại chỗ.</summary>
+        public enum TextRole { ScreenTitle, BlockTitle, Number, Body, Caption }
+
+        /// <summary>Cỡ chữ tối thiểu cho mọi chữ trên UI (tiêu chí nghiệm thu 3).</summary>
+        public const int MinFontSize = 16;
+
+        /// <summary>Thang cỡ chữ: desktop / compact (điện thoại ngang, màn dọc).</summary>
+        public static int Size(TextRole role)
+        {
+            bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
+            switch (role)
+            {
+                case TextRole.ScreenTitle: return compact ? 36 : 48;
+                case TextRole.BlockTitle: return compact ? 24 : 28;
+                case TextRole.Number: return compact ? 28 : 32;
+                case TextRole.Body: return compact ? 20 : 22;
+                default: return compact ? 16 : 18;
+            }
+        }
+
+        /// <summary>
+        /// Chữ theo vai trò: tiêu đề và số quan trọng đậm + viền (đọc được trên ảnh nền), thân chữ đậm + bóng
+        /// pixel, chữ phụ thường. <paramref name="color"/> mặc định <see cref="Ink"/>.
+        /// </summary>
+        public static Text Label(string name, Transform parent, string value, TextRole role, Color? color = null, TextAnchor anchor = TextAnchor.MiddleCenter)
+        {
+            var text = Ui.Text(name, parent, value, Size(role), color ?? Ink, anchor);
+            switch (role)
+            {
+                case TextRole.ScreenTitle:
+                case TextRole.Number:
+                    Ui.Emphasize(text); Ui.Stroke(text); break;
+                case TextRole.BlockTitle:
+                case TextRole.Body:
+                    Ui.Emphasize(text); PixelShadow(text); break;
+            }
+            return text;
+        }
+
+        /// <summary>Kích thước nút (UI_ROADMAP 3): cao 56 desktop / 48 compact; vùng chạm tối thiểu 88.</summary>
+        public static float ButtonHeight => ScreenLayout.Compact || ScreenLayout.Portrait ? 48f : 56f;
+        public const float MinTouchTarget = 88f;
 
         /// <summary>Bật skin pixel cho mọi Ui.Surface/Ui.Button/Ui.ParchmentPanel của các màn TFT.</summary>
         public static void ApplySkin() => Ui.SetSkin(TftArt.Ui("ui_surface"), TftArt.Ui("ui_button_plain"), TftArt.Ui("ui_frame"), Scale);
