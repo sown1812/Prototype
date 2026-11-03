@@ -156,54 +156,150 @@ namespace Game.View.Tft
 
         private float _traitLayoutHeight = -1f;
 
-        /// <summary>
-        /// Dời camera theo trục dọc để đáy hàng ghế dự bị nằm ngay trên mép thanh shop.
-        /// Pixel Perfect Camera đổi zoom theo độ phân giải còn CanvasScaler co HUD theo kiểu khác,
-        /// nên vị trí bàn cờ cố định trong world sẽ bị HUD che ở nhiều kích thước màn hình.
-        /// </summary>
-        private void FitCameraToHud()
-        {
-            Camera cam = Camera.main;
-            if (cam == null || !cam.orthographic || _shopBar == null || _layout == null) return;
-            Canvas canvas = _shopBar.GetComponentInParent<Canvas>();
-            if (canvas == null) return;
-            canvas = canvas.rootCanvas;
-            var corners = new Vector3[4];
-            _shopBar.GetWorldCorners(corners);
-            // Toạ độ local của canvas gốc tính từ tâm màn hình, không phụ thuộc vị trí camera.
-            float shopTop = canvas.transform.InverseTransformPoint(corners[1]).y * canvas.scaleFactor + cam.pixelHeight * 0.5f;
-            float unitsPerPixel = cam.orthographicSize * 2f / cam.pixelHeight;
-            float benchBottom = _layout.BenchToWorld(0).y - 0.5f - 0.04f;
-            // Bàn 8 hàng + hàng chờ phải nằm trọn giữa thanh cửa hàng và mép dưới HUD trên, chừa chỗ cho thanh
-            // máu/nhãn của hàng quân trên cùng. Ở 1920×1080 chỉ dư ~5 px nên hàng trên cùng chui dưới thanh
-            // tiêu đề: không vừa thì lùi zoom (TftCameraFit đặt lại mỗi Update, ở đây chỉ nới thêm).
-            RectTransform topHud = FindTopHud();
-            if (topHud != null && topHud.gameObject.activeInHierarchy)
-            {
-                topHud.GetWorldCorners(corners);
-                float hudBottom = canvas.transform.InverseTransformPoint(corners[0]).y * canvas.scaleFactor + cam.pixelHeight * 0.5f;
-                float boardTop = _layout.CellToWorld(new Cell(0, HexLayout.Rows - 1)).y + HexLayout.CellHeight * 0.5f + BoardTopMargin;
-                float available = hudBottom - shopTop;
-                if (available > 1f && (boardTop - benchBottom) / available > unitsPerPixel)
-                {
-                    unitsPerPixel = (boardTop - benchBottom) / available;
-                    cam.orthographicSize = unitsPerPixel * cam.pixelHeight * 0.5f;
-                }
-            }
-            Vector3 position = cam.transform.position;
-            position.y = benchBottom - (shopTop - cam.pixelHeight * 0.5f) * unitsPerPixel;
-            cam.transform.position = position;
-        }
+        // ---------------- camera theo pha ----------------
+        //
+        // Chuẩn bị: bàn 8 hàng + hàng chờ nằm giữa thanh cửa hàng và mép dưới HUD trên (đáy hàng chờ sát mép thanh).
+        // Chỉ được LÙI zoom so với khung thiết kế (TftCameraFit), không phóng to.
+        // Giao tranh: thanh cửa hàng + hàng chờ ẩn, nên bàn được phóng to tới mức lớn nhất mà vẫn lọt giữa HUD trên và
+        // mép dưới màn, và không lấn cột nút điều khiển (trái) hay danh sách người chơi (phải).
+        // An toàn chống lỗi:
+        //  - mỗi khung hình tính lại TỪ ĐẦU theo công thức của TftCameraFit, không đọc orthographicSize hiện tại
+        //    (harness không có TftCameraFit; đọc lại giá trị cũ thì zoom trôi dần qua mỗi vòng);
+        //  - chỉ chuyển mượt (0.35 s) lúc đổi pha khi bàn đang hiện; bàn vừa hiện lại hoặc đổi kích thước màn thì bám ngay;
+        //  - phóng to tối đa ×1.6 so với khung thiết kế;
+        //  - bong bóng thông tin ẩn khi đổi pha (điểm neo của nó tính theo camera lúc mở);
+        //  - kéo-thả đọc Camera.main mỗi khung nên luôn khớp với camera của chính khung đó.
 
         /// <summary>Chỗ trống trên hàng hex trên cùng (đơn vị thế giới) cho thanh máu + nhãn của quân.</summary>
         private const float BoardTopMargin = 0.45f;
-        private RectTransform _topHud;
+        /// <summary>Chỗ trống dưới hàng hex dưới cùng trong giao tranh (sao, đồ, nhãn AI lật xuống chân).</summary>
+        private const float BoardBottomMargin = 0.35f;
+        /// <summary>Nửa bề ngang bàn + khung đá (đơn vị thế giới).</summary>
+        private const float BoardHalfWidth = 3.75f + 0.3f;
+        private const float MaxCombatZoom = 1.6f, CameraBlendSeconds = 0.35f, ScreenMarginPx = 12f;
 
-        private RectTransform FindTopHud()
+        private RectTransform _topHud, _playerList, _combatControls;
+        private Transform _tiles;
+        private bool _cameraReady, _cameraCombat, _boardWasVisible;
+        private Vector2 _cameraNow, _cameraFrom, _cameraScreen;
+        private float _cameraBlend = 1f;
+
+        private RectTransform FindTopHud() => FindHudRect(ref _topHud, "TopHud");
+
+        private RectTransform FindHudRect(ref RectTransform cache, string name)
         {
-            if (_topHud == null && _hud != null && _hud.parent != null)
-                _topHud = _hud.parent.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(r => r.name == "TopHud");
-            return _topHud;
+            if (cache == null && _hud != null && _hud.parent != null)
+            {
+                string wanted = name;
+                cache = _hud.parent.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(r => r.name == wanted);
+            }
+            return cache;
+        }
+
+        /// <summary>Khung camera (orthographicSize, y) cho pha hiện tại – hàm thuần để test được.</summary>
+        public struct CameraFrame
+        {
+            public float PixelWidth, PixelHeight, BaseOrtho;
+            /// <summary>Mép dưới / mép trên vùng được vẽ bàn (pixel, gốc dưới màn).</summary>
+            public float FloorPx, CeilingPx;
+            /// <summary>Mép trái / phải vùng được vẽ bàn (pixel), chỉ dùng trong giao tranh.</summary>
+            public float LeftPx, RightPx;
+            public float WorldBottom, WorldTop, HalfWidth;
+            public bool Combat;
+        }
+
+        public static Vector2 SolveCamera(CameraFrame f)
+        {
+            float baseUpp = f.BaseOrtho * 2f / f.PixelHeight;
+            float vertical = Mathf.Max(1f, f.CeilingPx - f.FloorPx);
+            float uppVertical = (f.WorldTop - f.WorldBottom) / vertical;
+            float upp;
+            if (!f.Combat) upp = Mathf.Max(baseUpp, uppVertical);
+            else
+            {
+                float centre = f.PixelWidth * 0.5f;
+                float half = Mathf.Max(1f, Mathf.Min(centre - f.LeftPx, f.RightPx - centre));
+                upp = Mathf.Max(uppVertical, f.HalfWidth / half, baseUpp / MaxCombatZoom);
+            }
+            float y = f.Combat
+                // Giao tranh: canh giữa trong vùng trống (khi bị bó theo bề ngang thì dư chỗ trên dưới).
+                ? (f.WorldBottom + f.WorldTop) * 0.5f - ((f.FloorPx + f.CeilingPx) * 0.5f - f.PixelHeight * 0.5f) * upp
+                // Chuẩn bị: đáy hàng chờ sát mép thanh cửa hàng như art bàn cờ vẽ.
+                : f.WorldBottom - (f.FloorPx - f.PixelHeight * 0.5f) * upp;
+            return new Vector2(upp * f.PixelHeight * 0.5f, y);
+        }
+
+        private void FitCameraToHud()
+        {
+            Camera cam = Camera.main;
+            if (cam == null || !cam.orthographic || _shopBar == null || _layout == null || cam.pixelHeight <= 0) return;
+            Canvas canvas = _shopBar.GetComponentInParent<Canvas>(true);
+            if (canvas == null) return;
+            canvas = canvas.rootCanvas;
+            float scale = canvas.scaleFactor;
+            float halfHeight = cam.pixelHeight * 0.5f, halfWidth = cam.pixelWidth * 0.5f;
+            var corners = new Vector3[4];
+            // Toạ độ local của canvas gốc (tính từ tâm màn) × scaleFactor = pixel, không phụ thuộc camera.
+            Vector2 Pixel(RectTransform rect, int corner)
+            {
+                rect.GetWorldCorners(corners);
+                Vector3 local = canvas.transform.InverseTransformPoint(corners[corner]);
+                return new Vector2(local.x * scale + halfWidth, local.y * scale + halfHeight);
+            }
+
+            bool combat = _hud == null || !_hud.gameObject.activeInHierarchy;
+            float topRow = _layout.CellToWorld(new Cell(0, HexLayout.Rows - 1)).y;
+            var frame = new CameraFrame
+            {
+                PixelWidth = cam.pixelWidth, PixelHeight = cam.pixelHeight,
+                BaseOrtho = Mathf.Max(TftCameraFit.DesignHeight * 0.5f, TftCameraFit.DesignWidth * 0.5f / ((float)cam.pixelWidth / cam.pixelHeight)),
+                WorldTop = topRow + HexLayout.CellHeight * 0.5f + BoardTopMargin,
+                HalfWidth = BoardHalfWidth,
+                Combat = combat,
+            };
+            RectTransform topHud = FindTopHud();
+            frame.CeilingPx = topHud != null ? Pixel(topHud, 0).y - ScreenMarginPx * scale : cam.pixelHeight - ScreenMarginPx * scale;
+            if (combat)
+            {
+                frame.WorldBottom = _layout.CellToWorld(new Cell(0, 0)).y - HexLayout.CellHeight * 0.5f - BoardBottomMargin;
+                frame.FloorPx = ScreenMarginPx * scale;
+                // Đọc cả khi đang ẩn (neo cố định) để zoom không nhảy lúc các nút này bật/tắt giữa trận.
+                RectTransform controls = FindHudRect(ref _combatControls, "TftCombatControls");
+                RectTransform players = FindHudRect(ref _playerList, "PlayerList");
+                frame.LeftPx = controls != null ? Pixel(controls, 2).x + ScreenMarginPx * scale : ScreenMarginPx * scale;
+                frame.RightPx = players != null ? Pixel(players, 0).x - ScreenMarginPx * scale : cam.pixelWidth - ScreenMarginPx * scale;
+            }
+            else
+            {
+                frame.WorldBottom = _layout.BenchToWorld(0).y - 0.5f - 0.04f;
+                frame.FloorPx = Pixel(_shopBar, 1).y;
+            }
+            Vector2 target = SolveCamera(frame);
+
+            bool boardVisible = _tiles == null ? (_tiles = transform.Find("Tiles")) == null || _tiles.gameObject.activeInHierarchy : _tiles.gameObject.activeInHierarchy;
+            var screen = new Vector2(cam.pixelWidth, cam.pixelHeight);
+            if (!_cameraReady || !_boardWasVisible || screen != _cameraScreen)
+            {
+                _cameraNow = target; _cameraBlend = 1f; _cameraCombat = combat; _cameraReady = true;
+            }
+            else if (combat != _cameraCombat)
+            {
+                _cameraFrom = _cameraNow; _cameraBlend = 0f; _cameraCombat = combat;
+                if (_bubble != null) _bubble.Hide();
+            }
+            if (_cameraBlend < 1f)
+            {
+                _cameraBlend = Mathf.MoveTowards(_cameraBlend, 1f, Time.unscaledDeltaTime / CameraBlendSeconds);
+                _cameraNow = Vector2.Lerp(_cameraFrom, target, Mathf.SmoothStep(0f, 1f, _cameraBlend));
+            }
+            else _cameraNow = target;
+            _boardWasVisible = boardVisible;
+            _cameraScreen = screen;
+
+            cam.orthographicSize = _cameraNow.x;
+            Vector3 position = cam.transform.position;
+            position.y = _cameraNow.y;
+            cam.transform.position = position;
         }
 
         public void SetDatabase(TftDatabase value) => database = value;

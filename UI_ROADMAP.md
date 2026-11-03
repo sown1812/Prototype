@@ -527,6 +527,13 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
   sprite 16 px ở PPU 100 nhân 0.11 ≈ 2 px trên màn – nay co theo `sprite.bounds` (cả `ChampionView` ở màn chuẩn bị).
   Chữ bay tách hai làn: tên kỹ năng trên đầu, số sát thương hai bên thân; gộp đòn 0.2 s.)*
 - [ ] Nhãn AI + lớp phủ gọn lại.
+- [x] **Bàn to lên trong giao tranh** (2026-11-04, `TftPrepController.FitCameraToHud` / `SolveCamera`): chuẩn bị chỉ
+  được lùi zoom so với khung thiết kế; giao tranh phóng to tối đa ×1.6 sao cho bàn lọt giữa HUD trên và mép dưới, không
+  lấn `TftCombatControls` hay `PlayerList` (đọc cả khi đang ẩn để zoom không nhảy). Đo được ×1.35 ở cả ba cỡ. Tính lại
+  từ đầu mỗi khung (không đọc orthographicSize cũ → không trôi), chuyển mượt 0.35 s chỉ khi đổi pha lúc bàn đang hiện,
+  bám ngay khi bàn vừa hiện hoặc đổi cỡ màn; bong bóng ẩn khi đổi pha. Test `TftCameraFitTests` kiểm cả ba cỡ: hàng chờ
+  trên thanh cửa hàng, bàn dưới HUD / trong màn / không lấn hai cột, zoom đứng yên, về lại chuẩn bị đúng zoom cũ.
+  Lỗi cũ lộ ra khi làm: `GetComponentInParent<Canvas>()` bỏ qua object tắt nên trong giao tranh hàm thoát sớm.
 - [x] Băng-rôn kết quả + S9 Chi tiết trận. *(2026-11-03: băng-rôn giữa bàn, nhuộm sẫm, nút "Chi tiết" tách dòng; S9 là
   bảng hai cột "Đội của bạn / Đối thủ" – ảnh, tên + sao, thanh sát thương so với tướng gây nhiều nhất, Gây/Nhận/Hồi;
   cao theo số dòng. Cả hai có Canvas `overrideSorting` + GraphicRaycaster riêng: sprite quân (order 20–28) vẽ đè lên

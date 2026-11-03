@@ -116,6 +116,7 @@ namespace Game.View
             var img = Ui.Image("ScreenFlash", canvasRoot, color);
             img.raycastTarget = false;
             img.rectTransform.Stretch();
+            FullBleed.Apply(img.rectTransform); // cha thường là SafeArea: không có dòng này thì chừa lại dải tai thỏ
             img.transform.SetAsLastSibling();
             Run(FadeOut(img, duration));
         }
