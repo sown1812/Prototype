@@ -121,9 +121,31 @@ và chồng lấn. Lộ trình dưới đây giữ nguyên luồng, làm lại p
 
 **Sửa 2026-11-03:** câu "không có art" ở trên là **sai** — art có đủ, chỉ là harness
 không nạp database (xem cảnh báo đầu mục). Trên ảnh render lại, phần còn lại thật sự
-cần làm thu hẹp đáng kể, và việc còn lớn nhất đổi thành **căn sàn đấu trường khớp lưới
-hex** (ảnh `vi-combat` 2026-11-03: sàn đá lệch sang phải/xuống so với lưới, cột hex trái
-nằm trên cỏ, mép sàn phải thừa ra ngoài lưới) chứ không phải vẽ thêm sprite.
+cần làm thu hẹp đáng kể, và **không còn món nào cần vẽ thêm**.
+
+Độ lệch sàn đấu trường ghi trong bản trước của đoạn này cũng **không còn**. Art và hằng
+`HexLayout` vốn đã khớp (`ui.py HEX_ORIGIN` = `(-3.25, -2.55)` = code default); chỉ
+`Tft.unity` giữ `origin` cũ. Hai lỗi thật, `datn-ed` đã sửa: `TftScenery` đặt `arena_bg`
+ở x = 1.6 rồi cho bám `camera.y` mỗi `LateUpdate` (art vẽ với tâm ảnh = world (0,0) nên
+phải đứng yên), và trong `TftPreviewTests` thì `Camera.main` trỏ vào "Main Camera" 640×480
+của scene test nên `FitCameraToHud` dời nhầm camera — **game thật không bị**, chỉ ảnh
+nghiệm thu bị. Phần "thừa một bên" nhìn thấy trên ảnh sau khi sửa là **độ so le tự nhiên
+của lưới odd-r**: `datn-78` đo lề trên `vi-combat` 1920×1080 thấy nó đảo chiều giữa hai
+hàng kề, chênh ~45 px = đúng nửa ô (0,5 × 93,6 px/đơn vị). Không phải lỗi.
+
+Bốn việc còn mở trên ảnh mới nhất, đều là bố cục chứ không phải art:
+- Thanh tiêu đề trên che hàng hex trên cùng; nhãn `6/6` rơi lên tường đá. `TftCameraFit`
+  chưa trừ chiều cao HUD trên.
+- Mép trên màn giao tranh chen chữ: `vs <đối thủ>` đè thanh tiêu đề, nhãn chế độ của quân
+  hàng đầu chui lên trên thanh. `AiDecisionOverlay.Position` đặt nhãn ở `from + up*0.58`
+  mà chưa kẹp trần như `CombatPlayer.FloatText` đã làm ở `a1d5ec6`.
+- Số sát thương cam trên nền cát khó đọc và chồng lên thanh máu.
+- Bảng tộc/hệ thừa khoảng 40% chiều cao trống bên dưới.
+
+Lưu ý cho sau này (`datn-78`): `TftScenery.Create` có nhánh dự phòng lát `grass` + `stone`
+bề rộng cứng `9.4f` đơn vị, trong khi lưới chỉ rộng **7,5** đơn vị — lệch sẵn ~0,95 mỗi bên.
+Nhánh đó không chạy nữa vì `arena_bg` luôn có, nhưng nếu chuyển hẳn sang scenery dạng
+component thì phải dùng 7,5 (`BOARD_BOX` trong `ui.py` tính sẵn hộp lưới).
 
 ---
 
