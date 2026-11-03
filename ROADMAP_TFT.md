@@ -3,7 +3,9 @@
 Thay `Docs/legacy-sap/ROADMAP.md` (bản kiểu Super Auto Pets, đã xong). Luật và số liệu: `GAME_DESIGN_TFT.md`. Đồ họa: `ART_PROMPTS_PIXEL.md`.
 Quy tắc làn vẫn theo `AGENTS.md`; thêm hai nhãn **[ART]** (người dùng + ChatGPT) và **[STORE]** (người dùng, Google Play Console).
 
-Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, hạn cuối **12/01/2027**. Hiện tại là **tuần 5** (21–27/10).
+**Giao diện:** kế hoạch chi tiết hiện hành là `UI_ROADMAP.md` (U0–U7), mở rộng và thay cho mục C9 của `CODEX_TASKS_TFT.md`. Trạng thái UI đọc ở đó, không đọc ở C9.
+
+Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, hạn cuối **12/01/2027**. Hiện tại là **tuần 6** (28/10–03/11); tuần 7 bắt đầu 04/11.
 
 | Tuần | Ngày | Tuần | Ngày |
 |---|---|---|---|
