@@ -262,11 +262,21 @@ namespace Game.View.Tft
         private void BuildSettings()
         {
             // Treo ngoài _root: bảng Cài đặt còn phải mở được từ màn Tạm dừng giữa ván, lúc đó _root đã tắt
-            // (UI_ROADMAP S11). Canvas riêng order 110 để nằm trên bảng Tạm dừng (order 100).
+            // (UI_ROADMAP S11).
+            //
+            // Thang sortingOrder của overlay (sprite tướng vẽ ở 20–28, ĐÈ lên canvas Screen Space – Camera,
+            // nên mọi bảng phải nằm trên board đều cần Canvas riêng + overrideSorting + GraphicRaycaster):
+            //   50  bong bóng thông tin (SelectionBubble)
+            //   100 Tạm dừng (TftPauseScreen)
+            //   110 băng kết quả hiệp (CombatPlayer)
+            //   120 bảng chi tiết giao tranh (CombatPlayer)
+            //   130 Cài đặt – mở từ Tạm dừng nên phải trên tất cả những thứ trên
+            //   200 Khởi động (TftSplashScreen)
+            // Thêm overlay mới thì ghi vào thang này; trùng số sẽ do thứ tự cây quyết định, không đoán được.
             _settings = Ui.Rect("TftSettings", _root.parent);
             _settings.Stretch();
             var settingsLayer = _settings.gameObject.AddComponent<Canvas>();
-            settingsLayer.overrideSorting = true; settingsLayer.sortingOrder = 110;
+            settingsLayer.overrideSorting = true; settingsLayer.sortingOrder = 130;
             _settings.gameObject.AddComponent<GraphicRaycaster>();
             var scrim = Ui.Image("Scrim", _settings, new Color(0, 0, 0, .72f));
             scrim.rectTransform.Stretch();
