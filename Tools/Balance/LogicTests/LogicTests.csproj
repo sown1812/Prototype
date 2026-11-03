@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Chạy EditMode test của làn LOGIC bằng `dotnet test`, không cần Unity.
+
+    Lý do: Unity Editor mở sẵn thì giữ `Temp/UnityLockfile` và `Unity.exe -batchmode`
+    thoát mã 1, nên bước 3 của /smoke-check thường bị bỏ qua. Toàn bộ file trong
+    `Assets/_Game/Tests/` chỉ dùng NUnit + BCL + `Game.Logic.Tft` (đã soát: 0 tham
+    chiếu UnityEngine), nên biên dịch lại cùng nguồn Logic là chạy được headless.
+
+    Đây là ĐƯỜNG CHẠY THỨ HAI, không thay Unity Test Runner: asmdef
+    `Game.Logic.Tests` vẫn là nguồn chính. Thêm test mới không phải sửa file này –
+    glob tự nhận.
+
+        cd Tools/Balance/LogicTests && dotnet test
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- Nguồn nằm ngoài thư mục project nên phải tự liệt kê, không lấy mặc định. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS7022</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../../../Assets/_Game/Scripts/Logic/**/*.cs" LinkBase="Shared/Logic" />
+    <Compile Include="../../../Assets/_Game/Tests/**/*.cs" LinkBase="Shared/Tests" />
+  </ItemGroup>
+
+</Project>

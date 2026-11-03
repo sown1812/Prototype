@@ -122,3 +122,16 @@ InitTestScene*.unity*
 
 # Tài liệu đồ án cá nhân (PDF/Excel), không commit
 /Docs/DATN/
+
+# Build output cac project .NET (Tools/, Server/). Truoc day khong co luat nao chan:
+# git add -A se commit nham bin/obj.
+/Tools/**/bin/
+/Tools/**/obj/
+/Server/**/bin/
+/Server/**/obj/
+
+# .csproj o tren bi bo vi Unity tu sinh chung trong Assets. Ba project .NET that
+# (BalanceSim, LogicTests, GameServer, TestClient) la file viet tay, phai track:
+# truoc day chung duoc them bang `git add -f`, de quen la mat.
+!/Tools/**/*.csproj
+!/Server/**/*.csproj

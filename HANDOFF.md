@@ -17,6 +17,11 @@
 - **Bẫy test** (chi tiết `UI_ROADMAP.md` mục 9): `Camera.main` trong test là camera 640×480 của scene test, không phải camera
   chụp; canvas TFT là Screen Space – Camera nên không được truyền camera `null` khi đổi toạ độ màn hình → HUD.
 
+## 2026-11-03 — Chạy test Logic không cần Unity + gỡ tắc build (LOGIC)
+- **`Tools/Balance/LogicTests/`** (mới): chạy toàn bộ EditMode test của làn LOGIC bằng `cd Tools/Balance/LogicTests && dotnet test`. **157/157 pass, 6 giây, không cần Unity.** Mọi file trong `Assets/_Game/Tests/` chỉ dùng NUnit + BCL + `Game.Logic.Tft` (đã soát: 0 tham chiếu `UnityEngine`), nên biên dịch lại cùng nguồn Logic là chạy headless được. Đây là **đường chạy thứ hai**, không thay Unity Test Runner; asmdef `Game.Logic.Tests` vẫn là nguồn chính. Thêm test mới không phải sửa csproj — glob tự nhận. Dùng cái này khi Editor đang mở giữ `Temp/UnityLockfile` (khỏi phải robocopy cả `Library`).
+- **Build đã gãy, nay sửa:** cả 3 project nhắm `net10.0` trong khi máy chỉ có SDK 9.0.302 (runtime 10.0.5 thì có) → `NETSDK1045`, chặn mọi lối compile Logic ngoài Unity. Đã hạ `BalanceSim`, `GameServer`, `TestClient` xuống `net9.0` (build sạch, 0 lỗi — không có gì trong code cần .NET 10) và hạ `Server/Dockerfile` từ `sdk:10.0`/`aspnet:10.0` xuống `9.0`. **Lưu ý:** nếu chỉ hạ csproj mà giữ image 10.0 thì app net9.0 không khởi động được trong container (roll-forward mặc định không vượt major).
+- **`.gitignore`:** thêm luật bỏ `bin/`/`obj/` dưới `Tools/` và `Server/` (trước đó không có luật nào, `git add -A` là commit nhầm build output), kèm ngoại lệ `!/Tools/**/*.csproj` và `!/Server/**/*.csproj` — 4 csproj viết tay trước đây phải `git add -f` mới vào được, dễ mất.
+
 ## 2026-11-03 — Bàn cờ khớp lưới + ô lục giác khít (ART/LOGIC → VIEW)
 Làm theo `UI_ROADMAP.md` mục 8 thứ tự art #1 (`hex_tile`, `hex_tile_dark`, `hex_highlight`, nền sân). Chỉ sửa `Tools/Art/` và ghi đè 5 PNG trong `Art/Pixel/board/`; **không đụng `.meta`** nên GUID/PPU/pivot giữ nguyên, tham chiếu scene và `TftDatabase` không đứt. View không cần đổi code.
 
@@ -560,3 +565,13 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
   2. **Đường dẫn bản sao phải ngắn.** Scratchpad dài 269 ký tự → Mono `File.ReadAllText` vượt MAX_PATH → `UnifiedRTShaderImporter` chết trên cả 9 `.urtshader` của URP → URP không render, ảnh ra **xám trơn**. Cách chữa: `subst T: <scratchpad>` rồi `-projectPath T:\tftproj`.
   3. **Đừng xoá thư mục package trong `Library/PackageCache`** để ép nhập lại — Unity không resolve lại được (offline), project mất URP và sinh 100+ lỗi CS. Muốn ép nhập lại thì xoá `Library/ArtifactDB*` + `Library/SourceAssetDB*`.
 - **Ràng buộc còn mở:** `HexLayout.origin` trong `Tft.unity` đang bị sửa chưa commit, `(-4.85, -2.2)` → `(-3.25, -2.55)`. Art sàn đấu trường của `datn-78` suy ra từ hằng `HexLayout`, nên con số này phải chốt trước rồi mới sinh lại art.
+
+# 2026-11-03 — Google Play quay lại phạm vi: soát PlayerSettings cho bản AAB (Claude)
+- **Quyết định của người dùng 2026-11-03: GIỮ Google Play**, huỷ ghi chú bỏ ngày 2026-10-25. `ROADMAP_TFT.md` mục M9 đã sửa lại. Hồ sơ đã soạn sẵn: `Store/privacy/` (chính sách VI/EN + trang GitHub Pages), `Docs/store/data-safety.md`, `Docs/store/listing-vi.md`, `listing-en.md`.
+- **Soát `ProjectSettings/ProjectSettings.asset` (chưa sửa — thuộc làn VIEW và còn chờ người dùng chốt tên):**
+  - `applicationIdentifier` **không có khoá `Android`**, chỉ có `Standalone: com.DefaultCompany.2D-URP`. Build Android hiện sẽ lấy tên gói mặc định từ `companyName`/`productName`. **Tên gói là vĩnh viễn sau lần upload đầu lên Play** — không đổi, không dùng lại được. Phải đặt trước khi upload AAB đầu tiên (task M9 dòng 121).
+  - `companyName: DefaultCompany`, `productName: Prototype` → **`Prototype` là chữ hiện dưới icon trên máy Android**. Phải đổi cùng lúc với tên gói.
+  - `AndroidTargetSdkVersion: 0` = "Auto (cao nhất đã cài)" — phụ thuộc SDK trên máy build. Play yêu cầu target API ≥ 35 cho app mới. Nên **ghim số cụ thể** thay vì để auto.
+  - `defaultScreenOrientation: 3` (AutoRotation) nhưng chỉ `allowedAutorotateToLandscapeLeft: 1` → khoá đúng **một** chiều ngang. Người thử cầm máy chiều kia sẽ thấy game lộn ngược. Nên bật thêm `allowedAutorotateToLandscapeRight`.
+  - Đã đúng, không cần đổi: `scriptingBackend Android: 1` (IL2CPP), `AndroidTargetArchitectures: 2` (ARM64), `AndroidMinSdkVersion: 25`, `bundleVersion 1.0` + `AndroidBundleVersionCode 1`.
+- **Vướng nhãn hiệu, không liên quan Play:** `TftMenuScreen.cs:362` đặt tiêu đề `ĐẤU TRƯỜNG CHIẾN THUẬT` — đây là **tên tiếng Việt chính thức của Teamfight Tactics (Riot)**. Phải đổi dù có lên Play hay không, vì cả menu game và báo cáo đồ án đều gọi game bằng tên đó. 5 tên ứng viên ở `Docs/store/listing-vi.md` mục 2.
