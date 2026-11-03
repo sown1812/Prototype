@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Game.Logic.Tft;
 using UnityEngine;
 
@@ -11,7 +11,17 @@ namespace Game.View.Tft
         private readonly Dictionary<int, Marker> _markers = new Dictionary<int, Marker>();
         public bool Visible { get; private set; }
 
-        private void Awake() => Localization.Changed += RefreshLanguage;
+        private HexLayout _layout;
+        /// <summary>Trần cho nhãn chế độ; float.MaxValue nghĩa là không tìm được lưới nên không kẹp.</summary>
+        private float _ceiling = float.MaxValue;
+
+        private void Awake()
+        {
+            Localization.Changed += RefreshLanguage;
+            // AiDecisionOverlay luôn nằm cùng GameObject với CombatPlayer và HexLayout (xem
+            // TftSceneBuilder và rig của TftPreviewTests), nên GetComponent là đủ.
+            _layout = GetComponent<HexLayout>();
+        }
 
         public void SetVisible(bool visible)
         {
@@ -78,7 +88,10 @@ namespace Game.View.Tft
         /// <summary>Độ dài đoạn chỉ hướng; đủ thấy nhắm ai mà không kéo ngang bàn.</summary>
         private const float StubLength = 1.05f;
 
-        private static void Position(Marker marker)
+        /// <summary>Chiều cao một dòng nhãn chế độ ở characterSize 0.052 – nhãn neo LowerCenter.</summary>
+        private const float LabelHeight = 0.22f;
+
+        private void Position(Marker marker)
         {
             if (marker.Source == null || marker.Target == null) return;
             Vector3 from = marker.Source.transform.position + Vector3.up * 0.15f;
@@ -90,7 +103,19 @@ namespace Game.View.Tft
             Vector3 to = delta.magnitude > StubLength ? from + delta.normalized * StubLength : full;
             marker.Line.SetPosition(0, from);
             marker.Line.SetPosition(1, to);
-            marker.Label.transform.position = from + Vector3.up * 0.58f;
+            // Quân ở hàng trên cùng: +0.58 đẩy nhãn vượt mép bàn và đè lên thanh tiêu đề vòng đấu.
+            // Trần dùng chung với chữ bay của CombatPlayer (hàng trên cùng − 0.15), trừ thêm một dòng
+            // vì nhãn neo LowerCenter nên chữ mọc lên trên điểm neo.
+            // Kẹp phẳng xuống trần thì MỌI nhãn hàng đầu dồn vào đúng một dòng và chồng lên nhau
+            // (đã thử, ảnh ra "Giao chiến Giao chiến" dính liền), nên lật xuống dưới quân thay vì kẹp.
+            // Hai quân cạnh nhau cùng hàng thì nhãn rộng gần bằng ô hex và dính vào nhau
+            // ("Giao chiếGiao chiến"). So le theo uid để hàng xóm không bao giờ cùng một dòng.
+            float stagger = (marker.Source.Uid % 2) * 0.24f;
+            Vector3 label = from + Vector3.up * (0.58f + stagger);
+            if (_ceiling == float.MaxValue && _layout != null)
+                _ceiling = _layout.CellToWorld(new Cell(0, HexLayout.Rows - 1)).y - 0.15f - LabelHeight;
+            if (label.y > _ceiling) label.y = from.y - 0.52f - stagger;
+            marker.Label.transform.position = label;
         }
 
         private static string ModeLabel(int mode)
