@@ -525,7 +525,10 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
   sprite 16 px ở PPU 100 nhân 0.11 ≈ 2 px trên màn – nay co theo `sprite.bounds` (cả `ChampionView` ở màn chuẩn bị).
   Chữ bay tách hai làn: tên kỹ năng trên đầu, số sát thương hai bên thân; gộp đòn 0.2 s.)*
 - [ ] Nhãn AI + lớp phủ gọn lại.
-- [ ] Băng-rôn kết quả + S9 Chi tiết trận.
+- [x] Băng-rôn kết quả + S9 Chi tiết trận. *(2026-11-03: băng-rôn giữa bàn, nhuộm sẫm, nút "Chi tiết" tách dòng; S9 là
+  bảng hai cột "Đội của bạn / Đối thủ" – ảnh, tên + sao, thanh sát thương so với tướng gây nhiều nhất, Gây/Nhận/Hồi;
+  cao theo số dòng. Cả hai có Canvas `overrideSorting` + GraphicRaycaster riêng: sprite quân (order 20–28) vẽ đè lên
+  canvas Screen Space – Camera. Ảnh nghiệm thu: `<lang>-combat-details`.)*
 
 ### U5 — Kết thúc ván
 - [ ] S10 bục hạng + danh sách + đội cuối dạng icon.

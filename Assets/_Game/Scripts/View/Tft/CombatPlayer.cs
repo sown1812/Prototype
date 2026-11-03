@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Data;
 using Game.Logic.Tft;
 using UnityEngine;
@@ -33,7 +34,10 @@ namespace Game.View.Tft
         private Text _opponent, _bannerText;
         /// <summary>ui_banner là giấy sáng: để Color.white thì chữ trắng "THẮNG" gần như vô hình – nhuộm sẫm.</summary>
         private static readonly Color BannerTint = new Color(.30f, .34f, .46f, 1f);
-        private Text _detailsText;
+        private Text _detailsTitle;
+        private RectTransform _detailPanel;
+        private readonly RectTransform[] _detailColumns = new RectTransform[2];
+        private readonly Text[] _detailHeaders = new Text[2];
         private Button _aiButton, _skipButton, _detailButton;
         private bool _showAiButton;
         private string _reward;
@@ -105,7 +109,8 @@ namespace Game.View.Tft
             // Tên đối thủ nằm TRONG thanh HUD trên, ở chỗ nút "Sẵn sàng" của pha chuẩn bị (pha giao tranh
             // nút đó ẩn). Chỗ cũ (dưới thanh HUD, giữa màn) đè lên nhãn chế độ AI của hàng quân trên cùng.
             _opponent = Ui.Text("Opponent", safe, "", 26, PixelUi.GoldBright, TextAnchor.MiddleRight); _opponent.rectTransform.Place(.5f,1f,new Vector2(300,-10),new Vector2(440,50)); Ui.Emphasize(_opponent); Ui.Stroke(_opponent);
-            _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.44f,.5f,new Vector2(0,0),new Vector2(680,190));
+            _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.5f,.5f,new Vector2(0,0),new Vector2(680,190)); // giữa bàn (bàn nay nằm giữa màn, không còn lệch .44)
+            OnTopOfBoard(_banner, 110);
             var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?BannerTint:new Color(.08f,.35f,.29f,.97f);banner.rectTransform.Stretch();
             // Chữ chiếm phần trên, nút "Chi tiết" nằm riêng ở dưới giữa – bản cũ để nút ở góc phải dưới, đè lên
             // dòng thứ ba ("Nhận: …") của băng-rôn PvE.
@@ -114,10 +119,7 @@ namespace Game.View.Tft
             Ui.Emphasize(_bannerText); Ui.Stroke(_bannerText);
             _detailButton=Ui.Button("Details",_banner,"",Ui.Secondary,ToggleDetails);
             _detailButton.GetComponent<RectTransform>().anchorMin=new Vector2(.34f,.07f);_detailButton.GetComponent<RectTransform>().anchorMax=new Vector2(.66f,.33f);_detailButton.GetComponent<RectTransform>().offsetMin=_detailButton.GetComponent<RectTransform>().offsetMax=Vector2.zero;
-            _details=Ui.Rect("CombatDetails",safe);_details.Place(.44f,.5f,new Vector2(0,0),new Vector2(820,640));PixelUi.FramedPanel("Panel",_details).rectTransform.Stretch();
-            _detailsText=Ui.Text("Text",_details,"",20,PixelUi.Ink,TextAnchor.UpperLeft);_detailsText.rectTransform.Stretch();_detailsText.rectTransform.offsetMin=new Vector2(34,30);_detailsText.rectTransform.offsetMax=new Vector2(-34,-30);
-            Ui.Button("Close",_details,"×",Ui.Secondary,()=>_details.gameObject.SetActive(false)).GetComponent<RectTransform>().Place(1,1,new Vector2(-18,-18),new Vector2(58,58));
-            _details.gameObject.SetActive(false);
+            BuildDetails(safe);
             _controls.gameObject.SetActive(false); _opponent.gameObject.SetActive(false); _banner.gameObject.SetActive(false);
             RefreshLanguage();
         }
@@ -239,16 +241,111 @@ namespace Game.View.Tft
             foreach(var unit in _units.Values) if(unit!=null && unit.gameObject.activeSelf) StartCoroutine(unit.Celebrate());
         }
 
+        // ---------------- S9 Chi tiết trận ----------------
+
+        private const float DetailWidth = 1040f, DetailHeight = 700f, DetailColumn = 470f, DetailRow = 58f;
+        private static readonly Color OwnInk = new Color(.45f, .78f, 1f), EnemyInk = new Color(1f, .5f, .45f);
+
+        /// <summary>
+        /// S9 (UI_ROADMAP): bảng hai cột "Đội của bạn" / "Đối thủ", mỗi tướng một dòng có ảnh, tên + sao, thanh sát
+        /// thương so với tướng gây nhiều nhất trận và ba số Gây / Nhận / Hồi. Bản cũ là một khối chữ căn bằng khoảng
+        /// trắng ("◆ Tên   DMG 236   IN 120") – lệch cột với font không đều nét và không đọc được khi trình chiếu.
+        /// </summary>
+        private void BuildDetails(Transform safe)
+        {
+            _details = Ui.Rect("CombatDetails", safe); _details.Stretch();
+            var scrim = Ui.Image("Scrim", _details, new Color(0, 0, 0, .62f)); scrim.rectTransform.Stretch(); FullBleed.Apply(scrim.rectTransform);
+            var scrimClose = scrim.gameObject.AddComponent<Button>(); scrimClose.transition = Selectable.Transition.None;
+            scrimClose.onClick.AddListener(() => _details.gameObject.SetActive(false));
+            OnTopOfBoard(_details, 120);
+            var panel = PixelUi.FramedPanel("Panel", _details).rectTransform;
+            panel.Place(.5f, .5f, Vector2.zero, new Vector2(DetailWidth, DetailHeight));
+            _detailPanel = panel;
+            _detailsTitle = Ui.Text("Title", panel, "", 34, PixelUi.GoldBright);
+            _detailsTitle.rectTransform.Place(.5f, 1f, new Vector2(0, -22), new Vector2(DetailWidth - 160, 50));
+            Ui.Emphasize(_detailsTitle); PixelUi.PixelShadow(_detailsTitle);
+            Ui.Button("Close", panel, "×", Ui.Secondary, () => _details.gameObject.SetActive(false)).GetComponent<RectTransform>().Place(1, 1, new Vector2(-20, -20), new Vector2(58, 58));
+            for (int side = 0; side < 2; side++)
+            {
+                float x = side == 0 ? 36 : -36;
+                _detailHeaders[side] = Ui.Text("Header" + side, panel, "", 24, side == 0 ? OwnInk : EnemyInk, TextAnchor.MiddleLeft);
+                _detailHeaders[side].rectTransform.Place(side, 1f, new Vector2(x, -84), new Vector2(DetailColumn, 34));
+                Ui.Emphasize(_detailHeaders[side]); PixelUi.PixelShadow(_detailHeaders[side]);
+                var column = Ui.Rect(side == 0 ? "OwnTeam" : "EnemyTeam", panel);
+                column.Place(side, 1f, new Vector2(x, -124), new Vector2(DetailColumn, DetailHeight - 160));
+                var layout = column.gameObject.AddComponent<VerticalLayoutGroup>();
+                layout.spacing = 6; layout.childControlHeight = true; layout.childForceExpandHeight = false;
+                layout.childControlWidth = true; layout.childForceExpandWidth = true;
+                _detailColumns[side] = column;
+            }
+            _details.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Lớp canvas riêng vẽ TRÊN sprite quân: canvas HUD là Screen Space – Camera nên sprite của quân (thứ tự vẽ
+        /// 20–28) đè lên băng-rôn và bảng chi tiết. Có GraphicRaycaster riêng để nút bên trong vẫn bấm được.
+        /// </summary>
+        private static void OnTopOfBoard(RectTransform rect, int order)
+        {
+            var layer = rect.gameObject.AddComponent<Canvas>();
+            layer.overrideSorting = true;
+            layer.sortingOrder = order;
+            rect.gameObject.AddComponent<GraphicRaycaster>();
+        }
+
         private void ToggleDetails()
         {
-            if(_details==null)return; bool show=!_details.gameObject.activeSelf; _details.gameObject.SetActive(show); if(!show)return;
-            var lines=new List<string>{Localization.Language==GameLanguage.Vietnamese?"CHI TIẾT TRẬN\n":"MATCH DETAILS\n"};
-            foreach(var pair in _art)
+            if (_details == null) return;
+            bool show = !_details.gameObject.activeSelf;
+            _details.gameObject.SetActive(show);
+            if (!show) return;
+            _details.SetAsLastSibling();
+            bool vi = Localization.Language == GameLanguage.Vietnamese;
+            _detailsTitle.text = vi ? "CHI TIẾT TRẬN" : "MATCH DETAILS";
+            _detailHeaders[0].text = vi ? "Đội của bạn" : "Your team";
+            _detailHeaders[1].text = vi ? "Đối thủ" : "Opponent";
+            // Bảng cao vừa số dòng của cột dài hơn (trận ít quân không còn nửa bảng trống).
+            int rows = Mathf.Max(_art.Values.Count(a => !a.Enemy), _art.Values.Count(a => a.Enemy));
+            _detailPanel.sizeDelta = new Vector2(DetailWidth, Mathf.Clamp(150f + rows * (DetailRow + 6f) + 24f, 360f, DetailHeight));
+            int maxDealt = 1;
+            foreach (int uid in _art.Keys) maxDealt = Mathf.Max(maxDealt, Stat(_damageDone, uid));
+            for (int side = 0; side < 2; side++)
             {
-                int dealt=_damageDone.TryGetValue(pair.Key,out int d)?d:0, taken=_damageTaken.TryGetValue(pair.Key,out int t)?t:0, heal=_healing.TryGetValue(pair.Key,out int h)?h:0;
-                lines.Add($"{(pair.Value.Enemy?"◆":"●")} {pair.Value.Name,-18}  DMG {dealt,5}   IN {taken,5}   HEAL {heal,5}");
+                RectTransform column = _detailColumns[side];
+                for (int i = column.childCount - 1; i >= 0; i--) Destroy(column.GetChild(i).gameObject);
+                bool enemySide = side == 1;
+                foreach (var pair in _art.Where(p => p.Value.Enemy == enemySide).OrderByDescending(p => Stat(_damageDone, p.Key)))
+                    DetailRowFor(column, pair.Key, pair.Value, maxDealt, vi);
             }
-            _detailsText.text=string.Join("\n",lines);
+        }
+
+        private static int Stat(Dictionary<int, int> map, int uid) => map.TryGetValue(uid, out int value) ? value : 0;
+
+        private void DetailRowFor(RectTransform column, int uid, UnitArt art, int maxDealt, bool vi)
+        {
+            int dealt = Stat(_damageDone, uid), taken = Stat(_damageTaken, uid), heal = Stat(_healing, uid);
+            var row = Ui.Image("Row_" + uid, column, new Color(1f, 1f, 1f, .07f));
+            row.raycastTarget = false;
+            row.gameObject.AddComponent<LayoutElement>().preferredHeight = DetailRow;
+            var face = Ui.Image("Face", row.transform, Color.white, art.Idle);
+            face.preserveAspect = true; face.raycastTarget = false;
+            face.rectTransform.Place(0f, .5f, new Vector2(6, 0), new Vector2(48, 48));
+            var name = Ui.Text("Name", row.transform, art.Name + "  " + new string('★', Mathf.Max(1, art.Star)), 19, PixelUi.Ink, TextAnchor.MiddleLeft);
+            name.rectTransform.Place(0f, 1f, new Vector2(62, -4), new Vector2(250, 28));
+            name.resizeTextForBestFit = true; name.resizeTextMinSize = 14; name.resizeTextMaxSize = 19; name.verticalOverflow = VerticalWrapMode.Truncate;
+            Ui.Emphasize(name); PixelUi.PixelShadow(name);
+            var track = Ui.Image("DamageTrack", row.transform, new Color(0, 0, 0, .5f));
+            track.raycastTarget = false;
+            track.rectTransform.Place(0f, 0f, new Vector2(62, 10), new Vector2(250, 10));
+            var fill = Ui.Image("Damage", track.transform, art.Enemy ? EnemyInk : OwnInk);
+            fill.raycastTarget = false;
+            fill.rectTransform.anchorMin = Vector2.zero; fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(dealt / (float)maxDealt), 1f);
+            fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
+            var dealtText = Ui.Text("Dealt", row.transform, dealt.ToString(), 24, Color.white, TextAnchor.MiddleRight);
+            dealtText.rectTransform.Place(1f, 1f, new Vector2(-10, -2), new Vector2(140, 30));
+            Ui.Emphasize(dealtText); Ui.Stroke(dealtText);
+            var rest = Ui.Text("Taken", row.transform, (vi ? "nhận " : "taken ") + taken + (heal > 0 ? (vi ? " · hồi " : " · healed ") + heal : ""), 15, PixelUi.MutedInk, TextAnchor.MiddleRight);
+            rest.rectTransform.Place(1f, 0f, new Vector2(-10, 4), new Vector2(150, 22));
         }
 
         private void IndexSetup(CombatSetup setup, bool enemy)

@@ -302,6 +302,17 @@ namespace Game.View.Tests
             combat.Skip();
             yield return null; yield return null;
             yield return Capture(size.Name, shot, size.Width, size.Height, written);
+            // S9: bảng Chi tiết trận mở từ nút trên băng-rôn (ván dựng sẵn chưa thắng PvP nào trước vòng 8 nên lấy
+            // băng-rôn thua – luôn có).
+            if (shot.EndsWith("-banner-lose"))
+            {
+                Button details = FindButton("Details");
+                if (details != null)
+                {
+                    details.onClick.Invoke();
+                    yield return Capture(size.Name, shot.Replace("-banner-lose", "-combat-details"), size.Width, size.Height, written);
+                }
+            }
             combat.Stop();
             Teardown();
         }
