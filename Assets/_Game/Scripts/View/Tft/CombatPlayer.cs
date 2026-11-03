@@ -604,9 +604,11 @@ namespace Game.View.Tft
                 if (!_floatSlots.TryGetValue(unit.Uid, out int slot)) slot = 0;
                 _floatSlots[unit.Uid] = (slot + 1) % slots;
                 float side = slot % 2 == 0 ? -1f : 1f;
+                // Ra ngoài bề ngang khối thanh máu (±0.37 sau UnitScale) cộng nửa bề rộng một số "236!" (~0.18), nên
+                // bay lên tới đâu cũng không cắt qua thanh – bản ±0.42 đè hẳn lên thanh máu.
                 at = unit.transform.position
-                    + Vector3.right * side * (0.42f + (unit.Uid % 3) * 0.04f)
-                    + Vector3.up * (0.2f + lift + (slot / 2) * 0.22f + (unit.Uid % 2) * 0.08f);
+                    + Vector3.right * side * (0.58f + (unit.Uid % 3) * 0.03f)
+                    + Vector3.up * (0.02f + lift + (slot / 2) * 0.2f + (unit.Uid % 2) * 0.07f);
             }
             if (at.y > ceiling) at.y = ceiling;
             go.transform.position = at;
