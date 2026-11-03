@@ -545,7 +545,10 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
 ### U6 — Đánh bóng
 - [ ] Âm thanh: mua/bán/đổi tướng/lên cấp/gộp sao/vào trận/thắng/thua.
 - [ ] Hiệu ứng lên cấp, nhận đồ PvE.
-- [ ] Chuyển cảnh giữa các màn (fade 160 ms).
+- [x] Chuyển cảnh giữa các màn. *(2026-11-04, `TftScreenFade`, sortingOrder 190: lớp tối hiện NGAY lúc đổi màn rồi
+  mờ dần – không trì hoãn bước đổi trạng thái nào nên luồng ván không đổi; vào ván / kết quả / về menu 1.0 → 0 trong
+  0.3 s, chuẩn bị ↔ giao tranh 0.55 → 0 trong 0.22 s. Không bắt chạm, chạy theo unscaled time, FullBleed. Lần đầu
+  trang chủ hiện là việc của splash.)*
 
 ### U7 — Nghiệm thu
 - [ ] `TftPreviewTests` chụp đủ các trạng thái (gồm kéo tướng, kéo trang bị, 3 bubble, 3 băng-rôn) ở 3 kích thước × VI/EN.
