@@ -540,7 +540,10 @@ AVATARS = {
     'necro': (dict(H=60, hat='hood', hoodc=E['purple'], shadowface=True, eye=GHOST, top=E['purple']), E['purple']),
     'dragon': (dict(H=60, skin=E['red'], head='dragon', ears='horns', hornc=GOLD, muzzle=E['tan'], top=E['red_dk']), E['rust']),
     'beast': (dict(H=60, skin=E['orange'], head='beast', muzzle=E['white'], paint=E['white'], top=LEATHER), E['orange_dk']),
-    'dwarf': (dict(H=60, head='dwarf', headw=2, beard=E['white'], beardlen=6, hat='crown', crownc=IRON, top=IRON, hair=E['white']), E['grey_dk']),
+    # Râu/tóc cam thay vì trắng và nền teal thay vì xám: bản cũ là avatar duy nhất
+    # dùng nền trung tính (bão hoà 0.34 so với 0.48–1.00 của 7 cái kia) và chủ thể
+    # sáng nhất bộ (L=192 so với 96–159), nên đứng trong lưới 4x2 ở Cài đặt thì bạc màu.
+    'dwarf': (dict(H=60, head='dwarf', headw=2, beard=E['orange_dk'], beardlen=6, hat='crown', crownc=GOLD, top=IRON, hair=E['orange_dk']), E['teal_dk']),
     'witch': (dict(H=60, hat='wizard', hatc=E['pink_dk'], hair=E['purple'], top=E['pink_dk'], blush=True), E['pink']),
     'captain': (dict(H=60, hat='cap', capc=WOOD_DK, feather=GOLD, hair=E['navy'], beard=E['brown_dk'], beardlen=2, top=LEATHER), hx('8a6a30')),
 }
