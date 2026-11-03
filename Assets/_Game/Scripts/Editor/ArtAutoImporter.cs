@@ -19,7 +19,7 @@ namespace Game.EditorTools
         private const string PixelRoot = "Assets/_Game/Art/Pixel/";
         private const string UnitsFolder = "Assets/_Game/Data/Units";
         private const string SkinPath = "Assets/_Game/Data/UiSkin.asset";
-        private const string TftDatabasePath = "Assets/_Game/Data/Tft/TftDatabase.asset";
+        private const string TftDatabasePath = "Assets/_Game/Data/Tft/Resources/TftDatabase.asset";
 
         /// <summary>Tên file (không đuôi) → field trong UiSkin.</summary>
         private static readonly Dictionary<string, string> SkinFields = new Dictionary<string, string>

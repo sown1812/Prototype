@@ -63,8 +63,14 @@ namespace Game.View.Tft
         private void Awake()
         {
             _layout = GetComponent<HexLayout>();
+            // Giá trị [SerializeField] chỉ đến từ scene/prefab; harness dựng rig bằng AddComponent nên
+            // database là null ở đó. Thứ tự: giá trị serialize > thứ ai đã nạp sẵn vào TftArt > Resources.
+            // Trước đây đường lui Resources là code chết (asset không nằm trong thư mục Resources nào) và
+            // trả null không tiếng động, khiến 48 ảnh nghiệm thu được chụp khi không hề có art.
+            if (database == null) database = TftArt.Database;
             if (database == null) database = Resources.Load<TftDatabase>("TftDatabase");
-            TftArt.Database = database;
+            if (database != null) TftArt.Database = database;
+            else Debug.LogWarning("TftPrepController: không nạp được TftDatabase – toàn bộ tướng và UI sẽ rơi về hình tạm.");
             PixelUi.ApplySkin();
             EnsureEventSystem();
             CreateDemoShop();

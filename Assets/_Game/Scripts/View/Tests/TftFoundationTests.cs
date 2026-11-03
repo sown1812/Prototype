@@ -68,7 +68,7 @@ namespace Game.View.Tests
         [Test]
         public void TftDatabase_MirrorsCatalogAndResolvesDefinitions()
         {
-            var db = AssetDatabase.LoadAssetAtPath<TftDatabase>("Assets/_Game/Data/Tft/TftDatabase.asset");
+            var db = AssetDatabase.LoadAssetAtPath<TftDatabase>("Assets/_Game/Data/Tft/Resources/TftDatabase.asset");
             Assert.That(db, Is.Not.Null);
             Assert.That(db.champions, Has.Count.EqualTo(30));
             Assert.That(db.traits, Has.Count.EqualTo(12));
@@ -78,6 +78,18 @@ namespace Game.View.Tests
             Assert.That(db.FindTrait("mystic").Def, Is.SameAs(TftCatalog.Default.FindTrait("mystic")));
             Assert.That(db.FindItem("steel_shield").Def, Is.SameAs(TftCatalog.Default.FindItem("steel_shield")));
             Assert.That(db.FindCreep("stone_golem").Def, Is.SameAs(TftCatalog.Default.FindCreep("stone_golem")));
+        }
+
+        /// <summary>
+        /// TftPrepController.Awake lui về Resources.Load khi database chưa được serialize (harness dựng rig
+        /// bằng AddComponent). Đường lui đó từng là code chết vì asset không nằm trong thư mục Resources nào:
+        /// nó trả null không tiếng động và 48 ảnh nghiệm thu bị chụp khi không hề có art. Giữ test này để
+        /// việc dời asset ra khỏi Resources gãy ngay tại đây thay vì âm thầm ở màn hình.
+        /// </summary>
+        [Test]
+        public void TftDatabase_IsReachableFromResources()
+        {
+            Assert.That(Resources.Load<TftDatabase>("TftDatabase"), Is.Not.Null);
         }
 
         [Test]

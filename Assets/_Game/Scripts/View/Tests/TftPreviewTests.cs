@@ -3,9 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Game.Data;
 using Game.Logic.Tft;
 using Game.View.Tft;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -368,6 +370,12 @@ namespace Game.View.Tests
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
 
+            // Phải nạp database TRƯỚC khi rig tồn tại: Awake của TftPrepController chạy ngay trong
+            // new GameObject(...), và [SerializeField] database là null khi component sinh ra bằng
+            // AddComponent. Thiếu dòng này thì TftArt.Ui/Real đều trả null và ảnh chụp ra toàn hình tạm
+            // (ô vuông hai chữ cái, panel màu phẳng) – đúng thứ từng bị tưởng là "chưa có art".
+            TftArt.Database = AssetDatabase.LoadAssetAtPath<TftDatabase>("Assets/_Game/Data/Tft/Resources/TftDatabase.asset");
+            Assert.IsNotNull(TftArt.Database, "Không nạp được TftDatabase – ảnh nghiệm thu sẽ không có art.");
             _rig = new GameObject("TftPreviewRig", typeof(HexLayout), typeof(TftBoardView), typeof(TftPrepController), typeof(CombatPlayer));
             // TftPrepController.Awake dựng và bật HUD chuẩn bị ngay; ngoài pha chuẩn bị phải tắt đi,
             // đúng như LocalTftSession làm – nếu không thì thanh cửa hàng lọt vào ảnh giao tranh/kết quả.

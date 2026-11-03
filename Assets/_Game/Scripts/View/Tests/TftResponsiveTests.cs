@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Linq;
 using System.Reflection;
+using Game.Data;
 using Game.Logic.Tft;
 using Game.View.Tft;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -95,6 +97,9 @@ namespace Game.View.Tests
                     shop.BuyXp();
                     for (int slot = 0; slot < TftRules.ShopSize; slot++) shop.Buy(slot);
 
+                    // Nạp trước khi rig tồn tại, xem TftPreviewTests.Build: Awake chạy ngay trong constructor
+                    // và database [SerializeField] là null khi component sinh ra bằng AddComponent.
+                    TftArt.Database = AssetDatabase.LoadAssetAtPath<TftDatabase>("Assets/_Game/Data/Tft/Resources/TftDatabase.asset");
                     var rig = new GameObject("Prep rig", typeof(HexLayout), typeof(TftBoardView), typeof(TftPrepController));
                     var hud = rig.AddComponent<TftMatchHud>();
                     hud.Build(screen, () => { }, _ => { }, () => { }, () => { }, () => { }, () => { });

@@ -35,6 +35,26 @@ rồi component, rồi từng màn.
 
 ## 1. Hiện trạng (đánh giá trên ảnh render thật)
 
+> **CẢNH BÁO 2026-11-03 — phần lớn mục này đo trên ảnh chụp KHÔNG CÓ ART.**
+> `TftPreviewTests.Build()` dựng rig bằng `new GameObject(..., typeof(TftPrepController))`,
+> nên `[SerializeField] database` là `null` (giá trị serialize chỉ đến từ scene/prefab).
+> Đường lui `Resources.Load<TftDatabase>("TftDatabase")` trong `Awake` là **code chết**:
+> asset nằm ở `Assets/_Game/Data/Tft/`, không thuộc thư mục `Resources` nào. Hệ quả dây chuyền:
+> `TftArt.Database` → `null` ⇒ `TftPlaceholderArt.Real()` → `null` ⇒ **mọi** tướng/quái/trang bị
+> rơi về hình tạm, và `TftArt.Ui()` → `null` ⇒ **mọi** panel/nút/thẻ/avatar rơi về màu phẳng.
+> Toàn bộ 48 ảnh nghiệm thu đã chụp ở trạng thái đó. Công của `datn-78`.
+>
+> Đã sửa: asset dời vào `Assets/_Game/Data/Tft/Resources/`, `Awake` ưu tiên
+> serialize → `TftArt.Database` → `Resources` và **log cảnh báo** thay vì im lặng trả null,
+> hai harness tự nạp database trước khi dựng rig, và `TftFoundationTests.TftDatabase_IsReachableFromResources`
+> khoá lại đường lui. Render lại xác nhận: 30 sprite tướng, 86 sprite UI, icon tộc/hệ và
+> trang bị **đều đã có và đã nối đúng** — không thiếu art như mục này từng kết luận.
+>
+> Vì vậy bốn mục dưới đây ("ô vuông hai chữ cái", "panel màu phẳng", "hex chữ viết tắt",
+> "avatar một chữ") **không còn hiệu lực**, và tiêu chí nghiệm thu "mảng đen trống > 15%"
+> nhiều khả năng cũng là triệu chứng của cùng lỗi này. Cần đánh giá lại mục 1 trên ảnh mới
+> trước khi tin vào thứ tự ưu tiên U0–U7.
+
 Ảnh ở `.utmp/tft-screens/<1920x1080|2400x1080|1280x720>/<vi|en>-<màn>.png`.
 Những mục ghi **(đã sửa ở `ad16fbb`)** là do phiên song song vá trong lúc soạn tài liệu này.
 
@@ -96,8 +116,14 @@ Những mục ghi **(đã sửa ở `ad16fbb`)** là do phiên song song vá tro
 
 ### Kết luận
 Phần **luồng** đã chạy đủ (menu → prep → combat → result, lưu/tiếp tục, 2 ngôn ngữ,
-8 người chơi). Phần **hình** thì chưa: không có art, không có hệ thiết kế, bố cục
-nhiều lỗ hổng và chồng lấn. Lộ trình dưới đây giữ nguyên luồng, làm lại phần hình.
+8 người chơi). Phần **hình** thì chưa: không có hệ thiết kế, bố cục nhiều lỗ hổng
+và chồng lấn. Lộ trình dưới đây giữ nguyên luồng, làm lại phần hình.
+
+**Sửa 2026-11-03:** câu "không có art" ở trên là **sai** — art có đủ, chỉ là harness
+không nạp database (xem cảnh báo đầu mục). Trên ảnh render lại, phần còn lại thật sự
+cần làm thu hẹp đáng kể, và việc còn lớn nhất đổi thành **căn sàn đấu trường khớp lưới
+hex** (ảnh `vi-combat` 2026-11-03: sàn đá lệch sang phải/xuống so với lưới, cột hex trái
+nằm trên cỏ, mép sàn phải thừa ra ngoài lưới) chứ không phải vẽ thêm sprite.
 
 ---
 

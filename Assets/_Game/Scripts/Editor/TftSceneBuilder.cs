@@ -47,11 +47,11 @@ namespace Game.EditorTools
             serializedBoard.ApplyModifiedPropertiesWithoutUndo();
             var prep = new SerializedObject(boardObject.GetComponent<TftPrepController>());
             prep.FindProperty("database").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<Game.Data.TftDatabase>("Assets/_Game/Data/Tft/TftDatabase.asset");
+                AssetDatabase.LoadAssetAtPath<Game.Data.TftDatabase>("Assets/_Game/Data/Tft/Resources/TftDatabase.asset");
             prep.ApplyModifiedPropertiesWithoutUndo();
             var combat = new SerializedObject(boardObject.GetComponent<CombatPlayer>());
             combat.FindProperty("database").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<Game.Data.TftDatabase>("Assets/_Game/Data/Tft/TftDatabase.asset");
+                AssetDatabase.LoadAssetAtPath<Game.Data.TftDatabase>("Assets/_Game/Data/Tft/Resources/TftDatabase.asset");
             combat.FindProperty("layout").objectReferenceValue = boardObject.GetComponent<HexLayout>();
             SetSprite(combat, "arrowSprite", "Assets/_Game/Art/Pixel/fx/fx_arrow.png");
             SetSprite(combat, "boltSprite", "Assets/_Game/Art/Pixel/fx/fx_bolt.png");
