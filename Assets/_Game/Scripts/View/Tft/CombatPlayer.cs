@@ -423,7 +423,7 @@ namespace Game.View.Tft
             renderer.color = profile.Color;
             renderer.sortingOrder = 15;
             ring.transform.position = source.transform.position;
-            FloatText(source,Localization.AbilityName(abilityId),new Color(.9f,.75f,1f),false,.55f);
+            FloatText(source,Localization.AbilityName(abilityId),new Color(.9f,.75f,1f),false,0f,true);
             float elapsed = 0f;
             while (elapsed < 0.25f)
             {
@@ -452,20 +452,22 @@ namespace Game.View.Tft
 
         private IEnumerator FlushDamage(int uid,DamageBurst burst)
         {
-            float elapsed=0;while(elapsed<.05f){elapsed+=DeltaTime;yield return null;}
+            // Gộp các đòn liên tiếp lên cùng một quân trong 0.2 s thành MỘT số: 0.05 s gần như không gộp được gì
+            // nên cụm đánh nhau ra cả chục số chồng lên nhau.
+            float elapsed=0;while(elapsed<.2f){elapsed+=DeltaTime;yield return null;}
             if(_damageBursts.TryGetValue(uid,out DamageBurst current)&&ReferenceEquals(current,burst))
             {
                 _damageBursts.Remove(uid);var e=new CombatEvent{Amount=burst.Amount,IsCrit=burst.Crit,DamageType=burst.Type};if(burst.Unit!=null)FloatNumber(burst.Unit,e);
             }
         }
 
-        private void FloatText(CombatUnitView unit, string value, Color color, bool large, float lift = 0f)
+        private void FloatText(CombatUnitView unit, string value, Color color, bool large, float lift = 0f, bool ability = false)
         {
             var go = new GameObject("Float " + value);
             _effects.Add(go);
             var text = go.AddComponent<TextMesh>();
             text.text = value;
-            text.fontSize = large ? 48 : 36;
+            text.fontSize = ability ? 34 : large ? 46 : 36;
             text.characterSize = 0.045f;
             text.anchor = TextAnchor.MiddleCenter;
             text.color = color;
@@ -484,24 +486,31 @@ namespace Game.View.Tft
                 if (font != null) { edge.font = font; edge.GetComponent<MeshRenderer>().sharedMaterial = font.material; }
                 edge.GetComponent<MeshRenderer>().sortingOrder = 59;
             }
-            // Lệch theo Uid tách số của các tướng khác nhau, nhưng các đòn liên tiếp lên CÙNG một tướng
-            // vẫn rơi đúng một chỗ và chồng thành đống. Thêm vế "theo thời gian": mỗi lần một ô khác.
-            // 4 ô quá ít và quá sát: một cụm đánh nhau vẫn ra đống số chồng lên nhau.
-            // 6 ô, giãn rộng hơn theo cả hai trục, cộng với việc quân nay nhỏ hơn ô hex (UnitScale)
-            // thì các số tách ra đọc được.
-            const int slots = 6;
-            int slot = 0;
-            if (!_floatSlots.TryGetValue(unit.Uid, out slot)) slot = 0;
-            _floatSlots[unit.Uid] = (slot + 1) % slots;
-            var at = unit.transform.position
-                + Vector3.up * (0.85f + lift + slot * 0.17f)
-                + Vector3.right * (((unit.Uid % 3) - 1) * .15f + (slot - (slots - 1) * .5f) * .24f);
-            // Quân ở hàng trên cùng mà bay chữ lên thì chữ vượt khỏi mép bàn và đè vào thanh HUD
-            // (nhãn khi dùng kỹ năng từng hiện đè lên tiêu đề vòng đấu).
-            // Trần phải nằm NGAY DƯỚI hàng trên cùng: lần trước đặt "+0.30" hoá ra vẫn ở trên mép
-            // bàn, và FloatAndDestroy còn đẩy thêm 0.42 nữa nên chữ vẫn trèo lên HUD. Kẹp cả lúc
-            // tạo lẫn trong suốt lúc bay.
-            float ceiling = layout.CellToWorld(new Cell(0, HexLayout.Rows - 1)).y - 0.15f;
+            // Hai làn tách biệt để chữ không giẫm lên nhau:
+            //  - tên kỹ năng: một nhãn ngay trên khối thanh máu/sao của quân, không xoay ô;
+            //  - số sát thương/hồi máu: bật ra HAI BÊN thân quân, xen kẽ trái/phải và lên một bậc mỗi vòng,
+            //    lệch thêm theo Uid để hai quân đứng cạnh nhau không ra đúng cùng một dòng.
+            // Bản cũ cho cả hai bay từ cùng cột trên đầu quân nên "Cung Thủ Hoàng Gia" đè lên "148!".
+            float topRow = layout.CellToWorld(new Cell(0, HexLayout.Rows - 1)).y;
+            // FitCameraToHud chừa ~1 đơn vị trên tâm hàng trên cùng trước khi tới thanh HUD; giữ chữ dưới đó.
+            float ceiling = topRow + 0.85f;
+            Vector3 at;
+            if (ability)
+            {
+                // Trên khối thanh + sao. Hàng trên cùng thì kẹp vào trần (camera đã chừa khoảng đó) chứ không lật
+                // xuống chân: dưới chân là chỗ nhãn chế độ AI lật xuống (AiDecisionOverlay), hai nhãn sẽ đè nhau.
+                at = unit.transform.position + Vector3.up * (0.86f + lift);
+            }
+            else
+            {
+                const int slots = 4;
+                if (!_floatSlots.TryGetValue(unit.Uid, out int slot)) slot = 0;
+                _floatSlots[unit.Uid] = (slot + 1) % slots;
+                float side = slot % 2 == 0 ? -1f : 1f;
+                at = unit.transform.position
+                    + Vector3.right * side * (0.42f + (unit.Uid % 3) * 0.04f)
+                    + Vector3.up * (0.2f + lift + (slot / 2) * 0.22f + (unit.Uid % 2) * 0.08f);
+            }
             if (at.y > ceiling) at.y = ceiling;
             go.transform.position = at;
             StartCoroutine(FloatAndDestroy(go, ceiling));

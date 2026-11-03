@@ -520,7 +520,10 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
   - Thanh máu/năng lượng là mấy vạch mảnh chồng nhau trên đầu quân, khó đọc.
   - Quân to gần bằng ô hex nên tràn sang ô bên cạnh; cần thu còn ~0.8 ô hoặc giãn lưới.
   - `vs Người Lùn` nằm giữa bàn, nên dời lên mép nửa sân địch.
-- [ ] Thanh máu có vạch, năng lượng, sao, icon đồ, viền theo phe.
+- [x] Thanh máu có vạch, năng lượng, sao, icon đồ, viền theo phe. *(2026-11-03: khối nền tối viền màu phe, máu dày
+  + vạch mỗi 300, năng lượng mảnh dưới; sao trên khối, đồ dưới chân dùng icon thật. Sao trước đây **không hề thấy**:
+  sprite 16 px ở PPU 100 nhân 0.11 ≈ 2 px trên màn – nay co theo `sprite.bounds` (cả `ChampionView` ở màn chuẩn bị).
+  Chữ bay tách hai làn: tên kỹ năng trên đầu, số sát thương hai bên thân; gộp đòn 0.2 s.)*
 - [ ] Nhãn AI + lớp phủ gọn lại.
 - [ ] Băng-rôn kết quả + S9 Chi tiết trận.
 

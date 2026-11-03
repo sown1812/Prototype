@@ -86,7 +86,7 @@ namespace Game.View.Tft
             _body.sortingOrder = 10;
             _stars = new GameObject("Stars").transform;
             _stars.SetParent(transform, false);
-            _stars.localPosition = new Vector3(0, -0.49f, 0);
+            _stars.localPosition = new Vector3(0, -0.34f, 0); // sát chân quân, không rơi sang ô dưới
             _items = new GameObject("Items").transform;
             _items.SetParent(transform, false);
             _items.localPosition = new Vector3(0, 0.92f, 0);
@@ -100,12 +100,23 @@ namespace Game.View.Tft
                 var item = new GameObject("Item_" + champion.Items[i].Id, typeof(SpriteRenderer));
                 item.transform.SetParent(_items, false);
                 item.transform.localPosition = new Vector3((i - 1) * 0.26f, 0, 0);
-                item.transform.localScale = Vector3.one * 0.22f;
                 var renderer = item.GetComponent<SpriteRenderer>();
-                renderer.sprite = TftPlaceholderArt.Item(champion.Items[i]);
+                Sprite art = TftArt.Database != null ? TftArt.Database.ItemIcon(champion.Items[i].Id) : null;
+                renderer.sprite = art != null ? art : TftPlaceholderArt.Item(champion.Items[i]);
+                SizeTo(renderer, 0.24f);
                 renderer.color = Color.white;
                 renderer.sortingOrder = 13;
             }
+        }
+
+        /// <summary>
+        /// Co sprite về bề rộng <paramref name="width"/> theo kích thước thật của ảnh: sao tạm 16 px ở PPU 100
+        /// nhân 0.11 chỉ còn ~2 px trên màn nên không ai thấy số sao của tướng.
+        /// </summary>
+        private static void SizeTo(SpriteRenderer renderer, float width)
+        {
+            float native = renderer.sprite != null ? renderer.sprite.bounds.size.x : 1f;
+            renderer.transform.localScale = Vector3.one * (width / Mathf.Max(0.0001f, native));
         }
 
         private void DrawStars(int count)
@@ -115,10 +126,10 @@ namespace Game.View.Tft
             {
                 var star = new GameObject("Star", typeof(SpriteRenderer));
                 star.transform.SetParent(_stars, false);
-                star.transform.localPosition = new Vector3((i - (count - 1) * 0.5f) * 0.18f, 0, 0);
-                star.transform.localScale = Vector3.one * 0.11f;
+                star.transform.localPosition = new Vector3((i - (count - 1) * 0.5f) * 0.27f, 0, 0);
                 var renderer = star.GetComponent<SpriteRenderer>();
                 renderer.sprite = TftPlaceholderArt.Star(count == 3);
+                SizeTo(renderer, 0.28f);
                 renderer.color = Color.white;
                 renderer.sortingOrder = 12;
             }

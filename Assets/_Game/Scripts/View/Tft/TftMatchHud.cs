@@ -26,6 +26,7 @@ namespace Game.View.Tft
         private TftMatch _resultMatch;
 
         private static readonly Color OpponentInk = new Color(1f, .62f, .55f);
+        private static readonly Color[] PodiumColors = { new Color(1f, .80f, .30f), new Color(.80f, .86f, .95f), new Color(.86f, .55f, .30f) };
         private static readonly Color WinStreakInk = new Color(.97f, .46f, .13f);
         private static readonly Color LossStreakInk = new Color(.38f, .75f, 1f);
 
@@ -131,13 +132,19 @@ namespace Game.View.Tft
                 // của người hạng 1 xuống dòng và tràn sang dòng dưới.
                 var team = Ui.Rect("Team", row.transform); team.anchorMin = new Vector2(.46f,.12f); team.anchorMax = new Vector2(.99f,.88f); team.offsetMin = team.offsetMax = Vector2.zero;
                 var teamRow = team.gameObject.AddComponent<HorizontalLayoutGroup>(); teamRow.spacing = 4; teamRow.childAlignment = TextAnchor.MiddleLeft; teamRow.childControlWidth = false; teamRow.childForceExpandWidth = false;
+                if (p.Board.Count == 0)
+                {
+                    // Người bị loại không còn đội trên sân: ghi rõ thay vì để trống hơn nửa dòng.
+                    var gone = Ui.Text("Eliminated", team, L("Bị loại", "Eliminated"), 18, PixelUi.MutedInk, TextAnchor.MiddleLeft);
+                    gone.gameObject.AddComponent<LayoutElement>().preferredWidth = 200;
+                }
                 foreach (var champion in p.Board.Values.OrderByDescending(c => c.Star).Take(8))
                 {
-                    var cell = Ui.Rect("Unit", team); cell.sizeDelta = new Vector2(34,34);
-                    cell.gameObject.AddComponent<LayoutElement>().preferredWidth = 34;
+                    var cell = Ui.Rect("Unit", team); cell.sizeDelta = new Vector2(40,40);
+                    cell.gameObject.AddComponent<LayoutElement>().preferredWidth = 40;
                     var icon = Ui.Image("Icon", cell, Color.white, TftPlaceholderArt.ChampionSprite(champion.Def.Id, TftArt.Database?.ChampionSprite(champion.Def.Id)));
                     icon.preserveAspect = true; icon.rectTransform.Stretch();
-                    var stars = Ui.Text("Stars", cell, new string('★', champion.Star), 12, PixelUi.GoldBright);
+                    var stars = Ui.Text("Stars", cell, new string('★', champion.Star), 16, PixelUi.GoldBright);
                     stars.rectTransform.anchorMin = new Vector2(0,0); stars.rectTransform.anchorMax = new Vector2(1,.34f); stars.rectTransform.offsetMin = stars.rectTransform.offsetMax = Vector2.zero; Ui.Stroke(stars);
                 }
             }
@@ -158,10 +165,11 @@ namespace Game.View.Tft
                 var slot = Ui.Rect("Podium" + places[i], podium);
                 slot.anchorMin = new Vector2(i / 3f + .01f, 0); slot.anchorMax = new Vector2((i + 1) / 3f - .01f, 1); slot.offsetMin = slot.offsetMax = Vector2.zero;
 
-                var block = PixelUi.Panel("Block", slot); block.color = places[i] == 1 ? new Color(.52f,.40f,.08f,1f) : PixelUi.NavyRaised;
+                // Bệ vàng / bạc / đồng thay cho ba khối gần như đen (sprite panel nhân màu NavyRaised ra đen).
+                var block = PixelUi.Panel("Block", slot); block.color = PodiumColors[places[i] - 1];
                 block.rectTransform.anchorMin = Vector2.zero; block.rectTransform.anchorMax = new Vector2(1,height); block.rectTransform.offsetMin = block.rectTransform.offsetMax = Vector2.zero;
-                var rank = Ui.Text("Rank", block.transform, "#" + places[i], places[i] == 1 ? 34 : 28, PixelUi.GoldBright);
-                rank.rectTransform.Stretch(); Ui.Emphasize(rank); PixelUi.PixelShadow(rank);
+                var rank = Ui.Text("Rank", block.transform, "#" + places[i], places[i] == 1 ? 38 : 30, Color.white);
+                rank.rectTransform.Stretch(); Ui.Emphasize(rank); Ui.Stroke(rank); // chữ trắng viền tối đọc được trên bệ sáng
 
                 var face = Ui.Rect("Face", slot);
                 face.anchorMin = new Vector2(.5f,height); face.anchorMax = new Vector2(.5f,height); face.pivot = new Vector2(.5f,0);
@@ -247,7 +255,10 @@ namespace Game.View.Tft
 
         private void BuildResult()
         {
-            _result = Ui.Rect("ResultScreen", _root); _result.Stretch(); Ui.Image("Scrim", _result, new Color(.02f,.05f,.06f,.94f)).rectTransform.Stretch();
+            _result = Ui.Rect("ResultScreen", _root); _result.Stretch();
+            // Nền tối phủ cả CANVAS, không chỉ SafeArea: ở 2400×1080 có tai thỏ, bản cũ để lộ một dải 120 px
+            // bên trái và chỉ ~12 px bên phải nên trông lệch.
+            var resultScrim = Ui.Image("Scrim", _result, new Color(.02f,.05f,.06f,.94f)); resultScrim.rectTransform.Stretch(); FullBleed.Apply(resultScrim.rectTransform);
             var panel = PixelUi.FramedPanel("ResultPanel", _result).rectTransform; panel.anchorMin = new Vector2(.18f,.06f); panel.anchorMax = new Vector2(.82f,.94f); panel.offsetMin = panel.offsetMax = Vector2.zero;
             _resultTitle = Ui.Text("Title", panel, "", 38, PixelUi.GoldBright); _resultTitle.rectTransform.anchorMin = new Vector2(.05f,.87f); _resultTitle.rectTransform.anchorMax = new Vector2(.95f,.98f); _resultTitle.rectTransform.offsetMin = _resultTitle.rectTransform.offsetMax = Vector2.zero; Ui.Emphasize(_resultTitle);PixelUi.PixelShadow(_resultTitle);
             // Bục hạng 1–3 dựng bằng avatar + bệ, không dùng emoji huy chương: font Baloo 2 không có glyph
