@@ -41,6 +41,16 @@ namespace Game.View.Tft
 
         public void SetSelected(bool selected) => _outline.enabled = selected;
 
+        /// <summary>
+        /// Đang soi một tộc/hệ: tướng thuộc tộc đó sáng viền vàng, tướng KHÔNG thuộc thì xám mờ. Chỉ viền vàng thì
+        /// gần như không thấy trên nền đá sáng – làm mờ phần còn lại mới khiến nhóm cùng tộc nổi lên.
+        /// </summary>
+        public void SetTraitFocus(bool active, bool member)
+        {
+            SetTraitHighlighted(active && member);
+            if (_body != null) _body.color = active && !member ? new Color(.42f, .42f, .48f, .7f) : Color.white;
+        }
+
         public void SetTraitHighlighted(bool highlighted)
         {
             if (highlighted) { _outline.enabled = true; _outline.color = Ui.Gold; _outline.transform.localScale = Vector3.one * 1.2f; }

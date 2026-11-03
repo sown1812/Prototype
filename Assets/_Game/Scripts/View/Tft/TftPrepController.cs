@@ -293,8 +293,9 @@ namespace Game.View.Tft
             _sellZone.Stretch();
             _sellZoneImage = _sellZone.gameObject.AddComponent<Image>();
             _sellZoneImage.color = new Color(0.35f, 0.05f, 0.07f, 0.96f);
-            _sellZoneLabel = Ui.Text("Label", _sellZone, "", 30, Color.white);
+            _sellZoneLabel = Ui.Text("Label", _sellZone, "", 40, Color.white);
             _sellZoneLabel.rectTransform.Stretch();
+            Ui.Emphasize(_sellZoneLabel); Ui.Stroke(_sellZoneLabel);
             _sellZone.gameObject.SetActive(false);
 
             // Kinh tế nằm TRONG thanh cửa hàng (UI_ROADMAP S4): cột trái = cấp + EXP + hai nút mua, cột phải =
@@ -423,7 +424,7 @@ namespace Game.View.Tft
             PixelUi.Icon("Trait1", card.transform, null).rectTransform.Place(1f, 0f, new Vector2(-6, 4), new Vector2(20, 20));
             var traits = Ui.Text("TraitNames", card.transform, "", 14, PixelUi.Ink);
             traits.resizeTextForBestFit = true; traits.resizeTextMinSize = 11; traits.resizeTextMaxSize = 14; traits.verticalOverflow = VerticalWrapMode.Truncate; traits.rectTransform.Place(.5f,0f,new Vector2(0,50),new Vector2(CardWidth - 12,18)); PixelUi.PixelShadow(traits);
-            var star = Ui.Text("StarUp", card.transform, "★", 34, Ui.Gold); star.rectTransform.Place(1f,1f,new Vector2(-8,-8),new Vector2(38,38)); star.gameObject.SetActive(false);
+            var star = Ui.Text("StarUp", card.transform, "★", 36, PixelUi.GoldBright); star.rectTransform.Place(1f,1f,new Vector2(-6,-6),new Vector2(40,40)); Ui.Stroke(star); star.gameObject.SetActive(false);
         }
 
         private void Refresh()
@@ -468,6 +469,7 @@ namespace Game.View.Tft
             if(_shopPanel!=null) _shopPanel.color=_shopPanel.sprite!=null ? (_player.ShopLocked ? new Color(1f,.82f,.45f) : Color.white) : _player.ShopLocked ? new Color(.3f,.25f,.08f,.98f) : new Color(.11f,.16f,.24f,.96f);
             for (int i = 0; i < TftRules.ShopSize; i++) RefreshShopCard(i);
             RefreshTraits();
+            ApplyTraitFocus(); // Bind vừa trả màu thân tướng về trắng
             RefreshItems();
         }
 
@@ -586,14 +588,29 @@ namespace Game.View.Tft
                 Localization.Get("item." + item.Id + ".description") + recipe);
         }
 
+        /// <summary>Áp lại trạng thái soi tộc/hệ cho mọi tướng (cả tướng mới mua sau khi đã bấm).</summary>
+        private void ApplyTraitFocus()
+        {
+            bool active = _highlightTrait != null;
+            foreach (ChampionView view in _views.Values)
+                if (view != null) view.SetTraitFocus(active, active && view.Champion.Def.HasTrait(_highlightTrait));
+        }
+
         private void ShowTraitInfo(string id)
         {
             _highlightTrait = _highlightTrait == id ? null : id;
-            foreach (ChampionView view in _views.Values) view.SetTraitHighlighted(_highlightTrait != null && view.Champion.Def.HasTrait(_highlightTrait));
-            _bubbleAnchor.anchoredPosition = _traitPanel.anchoredPosition + new Vector2(150, 0);
+            ApplyTraitFocus();
+            // Neo vào đúng dòng vừa bấm (mép phải bảng): bản cũ cộng anchoredPosition của bảng (neo trái-dưới) với một
+            // số cố định nên bong bóng bật ra giữa nửa sân địch.
+            var row = _traitPanel.Find("Trait_" + id) as RectTransform;
+            if (row != null) _bubbleAnchor.position = row.TransformPoint(new Vector3(row.rect.xMax, row.rect.center.y, 0));
+            var statuses = TraitCounter.Count(_player);
+            int found = statuses.FindIndex(t => t.Trait.Id == id);
+            bool vi = Localization.Language == GameLanguage.Vietnamese;
+            string meta = found < 0 ? Localization.Get("tft.traits")
+                : (vi ? "Mốc " : "Tiers ") + string.Join(" · ", statuses[found].Trait.Thresholds) + (vi ? "  —  đang có " : "  —  you have ") + statuses[found].Count;
             AvoidPanelsWithBubble();
-            _bubble.Show(_bubbleAnchor, Localization.Get("trait." + id), Localization.Get("tft.traits"),
-                Localization.Get("trait." + id + ".description"));
+            _bubble.Show(_bubbleAnchor, Localization.Get("trait." + id), meta, Localization.Get("trait." + id + ".description"));
         }
 
         private void UpsertChampion(ChampionInstance champion, Location location, Vector3 position)
@@ -617,11 +634,13 @@ namespace Game.View.Tft
             var root = _shopBar.Find("Shop_" + slot);
             var def = _player.Shop[slot];
             var image = root.GetComponent<Image>();
-            image.color = def == null ? new Color(1, 1, 1, 0.08f) : PixelUi.CostColor(def.Cost);
+            bool starUp = def != null && _shop.WouldStarUp(slot);
+            // Mua thẻ này sẽ gộp sao: viền vàng sáng cả thẻ (UI_ROADMAP S4), không chỉ một ngôi sao nhỏ ở góc.
+            image.color = def == null ? new Color(1, 1, 1, 0.08f) : starUp ? PixelUi.GoldBright : PixelUi.CostColor(def.Cost);
             var group = root.GetComponent<CanvasGroup>(); if(group==null) group=root.gameObject.AddComponent<CanvasGroup>();
             ShopError buyError = def == null ? ShopError.Empty : _shop.CheckBuy(slot);
             group.alpha = def == null ? .28f : buyError == ShopError.NotEnoughGold ? .5f : 1f;
-            root.Find("StarUp").gameObject.SetActive(def != null && _shop.WouldStarUp(slot));
+            root.Find("StarUp").gameObject.SetActive(starUp);
             var portrait = root.Find("Portrait").GetComponent<Image>();
             var data = def != null && database != null ? database.FindChampion(def.Id) : null;
             portrait.sprite = data != null ? data.idle : null;

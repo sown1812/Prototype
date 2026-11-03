@@ -440,8 +440,10 @@ sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào s�
 - [ ] Bố cục còn lại (trang bị cạnh hàng chờ).
 - [x] Ô lục giác + cảnh nền. *(2026-11-03: `TftScenery` đặt `arena_bg` cố định ở gốc thế giới — bản cũ x = 1.6 và
   bám camera.y nên sàn trượt khỏi lưới; `Tft.unity` còn lưu `origin (-4.85,-2.2)` cũ → `(-3.25,-2.55)` khớp code + art.)*
-- [ ] Thẻ cửa hàng theo `ChampionCard`; viền vàng khi sẽ gộp sao; mờ khi không đủ vàng.
-- [ ] Bảng tộc/hệ dạng `TraitRow`, bấm làm sáng tướng cùng tộc.
+- [x] Thẻ cửa hàng theo `ChampionCard`; viền vàng khi sẽ gộp sao; mờ khi không đủ vàng. *(2026-11-03: cả khung thẻ
+  chuyển `GoldBright` + sao có viền khi mua sẽ gộp sao.)*
+- [x] Bảng tộc/hệ dạng `TraitRow`, bấm làm sáng tướng cùng tộc. *(2026-11-03: tướng cùng tộc viền vàng, tướng khác
+  xám mờ – chỉ viền vàng thì không thấy trên nền đá; bong bóng neo vào dòng vừa bấm, ghi "Mốc 2 · 4 — đang có N".)*
 - [ ] Kéo thả: bóng bám con trỏ, 3 màu ô, vùng bán.
 
 ### U4 — Giao tranh
