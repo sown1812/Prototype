@@ -7,6 +7,8 @@ namespace Game.View.Tft
     public sealed class TftScenery : MonoBehaviour
     {
         private SpriteRenderer _ground;
+        /// <summary>Màu cỏ chiếm đa số ở mép trên/dưới của board/arena_bg (đo trên ảnh).</summary>
+        private static readonly Color ArenaEdge = new Color32(46, 90, 52, 255);
         private static Sprite Piece(string name) => Resources.Load<Sprite>("TftScenery/" + name);
 
         public static TftScenery Create(Transform parent, HexLayout layout)
@@ -52,7 +54,14 @@ namespace Game.View.Tft
             Camera camera=Camera.main;
             if(camera==null||_ground==null)return;
             Sprite arenaBg = TftArt.Ui("arena_bg");
-            if (arenaBg != null) return; // đứng yên, xem Create
+            if (arenaBg != null)
+            {
+                // Đứng yên (xem Create). Màn cao hơn 16:9 (4:3 máy tính bảng) cho camera nhìn vượt mép ảnh: tô nền camera
+                // đúng màu cỏ ở mép arena_bg để phần dư liền với cảnh thay vì một dải đen.
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = ArenaEdge;
+                return;
+            }
             _ground.transform.position=new Vector3(camera.transform.position.x,camera.transform.position.y,0);
             _ground.size=new Vector2(camera.orthographicSize*2*camera.aspect+4,camera.orthographicSize*2+4);
         }

@@ -198,6 +198,11 @@ Font Baloo 2 (đã có, đủ dấu tiếng Việt). Không emoji.
 
 Chữ nằm trên ảnh hoặc nền sáng **bắt buộc** `Ui.Stroke`. Cấm chữ < 16.
 
+> **Đính chính (2026-11-05):** cột Compact ở bảng trên là sai – canvas compact (1600×840) đã co cả giao diện theo màn,
+> giảm thêm cỡ chữ là thu nhỏ hai lần (chữ phụ ~14 px thật ở 1600×720). `PixelUi.Size` nay cho compact cùng cỡ desktop,
+> chỉ tiêu đề màn 42 thay vì 48. Test responsive chạy ở 5 cỡ: 1920×1080, 2400×1080 (tai thỏ), 1280×720, 2048×1536 (4:3),
+> 1600×720 (20:9 compact).
+
 ### 2.5 Bề mặt và khung
 
 Ba mức, 9-slice từ `ui_panel` / `ui_button` / `ui_card_frame`:

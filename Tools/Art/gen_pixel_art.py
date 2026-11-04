@@ -68,8 +68,10 @@ def gen_ui():
 
 def gen_board():
     out = [
-        save('board', 'hex_tile', ui.hex_tile(ui.hx('f0dca8'), ui.hx('fff2c8'), ui.hx('2a2030'), 96)),
-        save('board', 'hex_tile_dark', ui.hex_tile(ui.hx('98b0e0'), ui.hx('c8d8ff'), ui.hx('1a1a30'), 92)),
+        # Nửa mình: cát ấm đậm hơn + viền nâu (bản cũ f0dca8 @96 viền gần đen trông bệt và nhợt trên sàn đá
+        # sáng). Nửa địch: xanh đá rõ hơn. Cả hai thêm bóng đáy trong lòng ô (base_alpha).
+        save('board', 'hex_tile', ui.hex_tile(ui.hx('e2c27e'), ui.hx('fff0c4'), ui.hx('5a3e2c'), 118, 150)),
+        save('board', 'hex_tile_dark', ui.hex_tile(ui.hx('8ea6dc'), ui.hx('dce6ff'), ui.hx('222a52'), 112, 142)),
         save('board', 'hex_highlight', ui.hex_highlight()),
         save('board', 'bench_slot', ui.bench_slot()),
     ]

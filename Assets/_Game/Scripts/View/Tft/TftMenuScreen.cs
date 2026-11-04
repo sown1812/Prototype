@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using Game.Data;
 using Game.Logic.Tft;
@@ -152,7 +152,9 @@ namespace Game.View.Tft
             fit.aspectRatio = art.rect.width / art.rect.height;
             // Màn rộng hơn 16:9 (2400×1080) phải cắt bớt chiều cao: cắt phần trời phía trên, giữ đáy ảnh –
             // năm bệ tướng nằm sát mép dưới. Với neo giãn, pivot quyết định phần dư dồn về phía nào.
-            _stage.pivot = new Vector2(.5f, 0f);
+            // Màn hẹp hơn 16:9 (4:3 máy tính bảng) cắt bề ngang: giữ mép PHẢI (bệ tướng, lâu đài), cắt bên trái vốn bị
+            // khung menu che – pivot x = 1. Màn rộng thì phần dư theo chiều cao, pivot x không ảnh hưởng.
+            _stage.pivot = new Vector2(1f, 0f);
             var image = Ui.Image("Art", _stage, Color.white, art);
             image.preserveAspect = false;
             image.raycastTarget = false;

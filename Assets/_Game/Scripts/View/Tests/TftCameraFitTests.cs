@@ -48,7 +48,7 @@ namespace Game.View.Tests
         [UnityTest, Timeout(300000)]
         public IEnumerator BoardFitsItsSpaceInPrepAndCombat()
         {
-            foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(2400, 1080), new Vector2Int(1280, 720) })
+            foreach (var size in new[] { new Vector2Int(1920, 1080), new Vector2Int(2400, 1080), new Vector2Int(1280, 720), new Vector2Int(2048, 1536), new Vector2Int(1600, 720) })
             {
                 Localization.SetLanguage(GameLanguage.Vietnamese, false);
                 ScreenLayout.PortraitOverride = false;

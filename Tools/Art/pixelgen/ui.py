@@ -61,12 +61,22 @@ def ui_button():
 
 
 def ui_button_plain():
-    # Nút trung tính để tô màu bằng code (Image.color nhân vào): sáng trên, tối dưới, viền đậm.
-    cv = frame(24, 16, [hx('1a1a26')], hx('d8d8d8'), 2)
-    cv.flat(rect(2, 1, 21, 2), E['white'])
-    cv.flat(rect(1, 2, 1, 12), hx('f0f0f0'))
-    cv.flat(rect(1, 11, 22, 14) & rrect(1, 1, 22, 14, 1), hx('8c8c8c'))
-    cv.flat(rect(22, 2, 22, 11), hx('a8a8a8'))
+    """Nút trung tính để tô màu bằng code (Image.color nhân vào) – dạng khối nổi kiểu game pixel.
+
+    Bản cũ chỉ có một dải sáng 2 px trên nền xám phẳng nên khi nhân màu xám-xanh ra một tấm phẳng, trông như
+    nút mặc định. Nay: viền tối 1 px, mặt sáng có dải bóng 2 px ở trên + mép trái, mặt hơi tối dần xuống
+    dưới, và một gờ dày 3 px ở đáy (mặt bên của khối) – nhìn ra nút bấm được. Mọi chi tiết nằm trong vùng
+    9-slice (trái/phải 6 px, trên/dưới 5 px) nên kéo dãn không làm nhoè.
+    """
+    cv = frame(24, 16, [hx('15151f')], hx('dcdcdc'), 2)
+    cv.flat(rect(2, 1, 21, 1), E['white'])                       # bóng sáng trên
+    cv.flat(rect(2, 2, 21, 2), hx('f4f4f4'))
+    cv.flat(rect(1, 2, 1, 10), hx('f0f0f0'))                     # mép trái sáng
+    cv.flat(rect(2, 8, 21, 10), hx('cecece'))                    # mặt tối dần xuống dưới
+    cv.flat(rect(22, 2, 22, 10), hx('b4b4b4'))                   # mép phải tối
+    cv.flat(rect(1, 11, 22, 11), hx('5c5c5c'))                   # đường gãy giữa mặt và gờ
+    cv.flat(rect(1, 12, 22, 14) & rrect(1, 1, 22, 14, 1), hx('8e8e8e'))  # gờ dưới (mặt bên khối)
+    cv.flat(rect(2, 14, 21, 14), hx('747474'))
     return cv
 
 
@@ -134,7 +144,7 @@ def ui_bar():
 TILE_GAP = 0
 
 
-def hex_tile(fill, rim_hi, rim_lo, alpha=64):
+def hex_tile(fill, rim_hi, rim_lo, alpha=64, base_alpha=None):
     """Ô rời kiểu auto-battler: lòng mờ đục vừa phải, viền sáng trên-trái / tối dưới-phải.
 
     Cố ý KHÔNG vẽ bóng đổ ra ngoài `outer`: hàng trên và hàng dưới xen kẽ nửa ô nên
@@ -146,6 +156,12 @@ def hex_tile(fill, rim_hi, rim_lo, alpha=64):
     outer = hex_mask(w, h, g)
     inner = hex_mask(w, h, g + 1)
     cv.flat(inner, (*fill[:3], alpha))
+    # Bóng đáy NẰM TRONG lòng ô (không tràn ra ngoài – xem docstring): 1/4 dưới của ô đậm hơn một nấc, cho cảm
+    # giác viên đá hơi nổi lên thay vì một mảng màu bệt. Chỉ đổi độ đục, không thêm vành, nên không ra vảy cá.
+    if base_alpha is not None:
+        for x, y in inner:
+            if y >= h * 0.72:
+                cv.put(x, y, (*dark(fill, 0.18)[:3], base_alpha))
     # Viền 1 px: sáng ở nửa trên-trái, đậm ở nửa dưới-phải. Chỉ một vành, cố ý không
     # vát nhiều lớp – thêm vành đồng tâm thì 7x8 ô cạnh nhau đọc thành vảy cá.
     cx, cy = w / 2, h / 2

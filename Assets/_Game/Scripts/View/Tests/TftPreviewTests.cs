@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -29,6 +29,9 @@ namespace Game.View.Tests
             ("1920x1080", 1920, 1080),
             ("2400x1080", 2400, 1080),
             ("1280x720", 1280, 720),
+            // Máy tính bảng 4:3 (desktop) và điện thoại 20:9 độ phân giải thấp (compact): hai tỉ lệ ngoài cùng.
+            ("2048x1536", 2048, 1536),
+            ("1600x720", 1600, 720),
         };
 
         private const int Seed = 20261101;

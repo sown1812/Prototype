@@ -41,7 +41,7 @@ namespace Game.View.Tests
         [UnityTest]
         public IEnumerator MenuGuidePauseAndHudStayInsideLandscapeSafeArea()
         {
-            foreach (Vector2 size in new[] { new Vector2(1920,1080), new Vector2(2400,1080), new Vector2(1280,720) })
+            foreach (Vector2 size in new[] { new Vector2(1920,1080), new Vector2(2400,1080), new Vector2(1280,720), new Vector2(2048,1536), new Vector2(1600,720) })
             foreach (GameLanguage language in new[] { GameLanguage.Vietnamese, GameLanguage.English })
             {
                 BuildViewport(size); Localization.SetLanguage(language, false);
@@ -80,7 +80,7 @@ namespace Game.View.Tests
             _root.SetActive(false);
             try
             {
-                foreach (Vector2 size in new[] { new Vector2(1920,1080), new Vector2(2400,1080), new Vector2(1280,720) })
+                foreach (Vector2 size in new[] { new Vector2(1920,1080), new Vector2(2400,1080), new Vector2(1280,720), new Vector2(2048,1536), new Vector2(1600,720) })
                 foreach (GameLanguage language in new[] { GameLanguage.Vietnamese, GameLanguage.English })
                 {
                     Localization.SetLanguage(language, false);

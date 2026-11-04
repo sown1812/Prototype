@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -121,8 +121,14 @@ namespace Game.View
             _skinScale = Mathf.Max(1f, pixelScale);
         }
 
+        /// <summary>
+        /// Viền 9-slice vẽ CHỒNG lên nút của skin pixel (không bị Image.color của nút nhân vào, nên vẫn vàng dù nút
+        /// tô xanh ngọc, xám xanh hay vàng). Null = không viền (màn kiểu cũ).
+        /// </summary>
+        public static Sprite ButtonRim;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void ClearSkin() => SetSkin(null, null, null, 1f);
+        public static void ClearSkin() { SetSkin(null, null, null, 1f); ButtonRim = null; }
 
         private static Image SkinImage(string name, Transform parent, Color color, Sprite sprite)
         {
@@ -336,6 +342,14 @@ namespace Game.View
             if (sprite != null && sprite.border.sqrMagnitude > 0) img.pixelsPerUnitMultiplier = 4f;
             img.preserveAspect = false;
             Elevate(img, 3f);
+            if (pixel && ButtonRim != null)
+            {
+                var rim = Image("Rim", img.transform, Color.white, ButtonRim);
+                rim.type = UnityEngine.UI.Image.Type.Sliced;
+                rim.pixelsPerUnitMultiplier = 1f / _skinScale;
+                rim.raycastTarget = false;
+                rim.rectTransform.Stretch();
+            }
             var btn = img.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
             btn.onClick.AddListener(Feel.Click);

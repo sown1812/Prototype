@@ -44,17 +44,21 @@ namespace Game.View.Tft
         /// <summary>Cỡ chữ tối thiểu cho mọi chữ trên UI (tiêu chí nghiệm thu 3).</summary>
         public const int MinFontSize = 16;
 
-        /// <summary>Thang cỡ chữ: desktop / compact (điện thoại ngang, màn dọc).</summary>
+        /// <summary>
+        /// Thang cỡ chữ. Compact (điện thoại) dùng CÙNG cỡ với desktop, chỉ tiêu đề màn nhỏ hơn cho vừa bề ngang:
+        /// canvas compact (1600×840) đã co cả giao diện theo màn, nên giảm thêm cỡ chữ là thu nhỏ hai lần – ở 1600×720
+        /// chữ phụ còn ~14 px thật, đọc không nổi trên điện thoại. (UI_ROADMAP 2.4 ghi compact nhỏ hơn; đã đính chính.)
+        /// </summary>
         public static int Size(TextRole role)
         {
             bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
             switch (role)
             {
-                case TextRole.ScreenTitle: return compact ? 36 : 48;
-                case TextRole.BlockTitle: return compact ? 24 : 28;
-                case TextRole.Number: return compact ? 28 : 32;
-                case TextRole.Body: return compact ? 20 : 22;
-                default: return compact ? 16 : 18;
+                case TextRole.ScreenTitle: return compact ? 42 : 48;
+                case TextRole.BlockTitle: return 28;
+                case TextRole.Number: return 32;
+                case TextRole.Body: return 22;
+                default: return 18;
             }
         }
 
@@ -82,7 +86,48 @@ namespace Game.View.Tft
         public const float MinTouchTarget = 88f;
 
         /// <summary>Bật skin pixel cho mọi Ui.Surface/Ui.Button/Ui.ParchmentPanel của các màn TFT.</summary>
-        public static void ApplySkin() => Ui.SetSkin(TftArt.Ui("ui_surface"), TftArt.Ui("ui_button_plain"), TftArt.Ui("ui_frame"), Scale);
+        public static void ApplySkin()
+        {
+            Ui.SetSkin(TftArt.Ui("ui_surface"), TftArt.Ui("ui_button_plain"), TftArt.Ui("ui_frame"), Scale);
+            Ui.ButtonRim = ButtonRim;
+        }
+
+        private static Sprite _buttonRim;
+
+        /// <summary>
+        /// Viền vàng pixel cho mọi nút skin (vẽ bằng code, không thêm asset): vòng ngoài tối trùng viền nút, vòng trong
+        /// vàng sáng ở cạnh trên-trái / vàng đồng ở dưới-phải, góc vát 1 px, lòng trong suốt. Nhờ vậy nút cùng một
+        /// chất liệu với các panel viền vàng thay vì một khối xám-xanh phẳng.
+        /// </summary>
+        public static Sprite ButtonRim
+        {
+            get
+            {
+                if (_buttonRim != null) return _buttonRim;
+                const int n = 10;
+                var texture = new Texture2D(n, n, TextureFormat.RGBA32, false)
+                {
+                    name = "TFT button rim", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
+                };
+                Color edge = Parse("#15151f"), lit = GoldBright, shade = Parse("#b5752a");
+                var pixels = new Color[n * n];
+                for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    bool corner = (x == 0 || x == n - 1) && (y == 0 || y == n - 1);
+                    bool outer = x == 0 || y == 0 || x == n - 1 || y == n - 1;
+                    bool inner = !outer && (x == 1 || y == 1 || x == n - 2 || y == n - 2);
+                    // y = 0 là đáy ảnh: cạnh trên (y = n-2) và cạnh trái (x = 1) sáng, còn lại tối.
+                    bool litSide = (y == n - 2 || x == 1) && !(x == n - 2 && y < n - 2) && !(y == 1 && x > 1);
+                    pixels[y * n + x] = corner ? Color.clear : outer ? edge : inner ? (litSide ? lit : shade) : Color.clear;
+                }
+                texture.SetPixels(pixels);
+                texture.Apply(false, true);
+                _buttonRim = Sprite.Create(texture, new Rect(0, 0, n, n), new Vector2(.5f, .5f), 100f, 0,
+                    SpriteMeshType.FullRect, new Vector4(4, 4, 4, 4));
+                return _buttonRim;
+            }
+        }
 
         public static Image Panel(string name, Transform parent, Sprite uiPanel = null)
             => Sliced(name, parent, uiPanel != null ? uiPanel : TftArt.Ui("ui_panel"), new Color(0.11f, 0.16f, 0.24f, 0.96f));

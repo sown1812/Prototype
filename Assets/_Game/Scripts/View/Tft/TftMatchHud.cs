@@ -25,6 +25,8 @@ namespace Game.View.Tft
         private Action _readyAction, _own, _replay, _menu, _pause;
         private TftMatch _resultMatch;
 
+        /// <summary>Đáy thanh cửa hàng (12) + cao (196) + khoảng hở (12) – xem TftPrepController.BuildUi.</summary>
+        private const float ShopBarClearance = 220f;
         private static readonly Color OpponentInk = new Color(1f, .62f, .55f);
         private static readonly Color[] PodiumColors = { new Color(1f, .80f, .30f), new Color(.80f, .86f, .95f), new Color(.86f, .55f, .30f) };
         private static readonly Color WinStreakInk = new Color(.97f, .46f, .13f);
@@ -47,7 +49,11 @@ namespace Game.View.Tft
             _timerFill = Ui.Surface("TimerFill", track.transform, PixelUi.Success); _timerFill.rectTransform.Stretch(); _timerFill.rectTransform.pivot = new Vector2(0,.5f);
             _timer = Ui.Text("Timer", _top, "", 22, Color.white); _timer.rectTransform.anchorMin = new Vector2(.45f,.28f); _timer.rectTransform.anchorMax = new Vector2(.64f,1); _timer.rectTransform.offsetMin = _timer.rectTransform.offsetMax = Vector2.zero;
             _ready = Ui.Button("Ready", _top, L("SẴN SÀNG", "READY"), Ui.Accent, () => _readyAction?.Invoke()); _ready.GetComponent<RectTransform>().anchorMin = new Vector2(.75f,.15f); _ready.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.85f); _ready.GetComponent<RectTransform>().offsetMin = _ready.GetComponent<RectTransform>().offsetMax = Vector2.zero;
-            _pauseButton = Ui.Button("Pause", _root, "Ⅱ", Ui.Secondary, () => _pause?.Invoke()); _pauseButton.GetComponent<RectTransform>().Place(0,1,new Vector2(25,-25),new Vector2(46,46));
+            _pauseButton = Ui.Button("Pause", _root, "Ⅱ", Ui.Secondary, () => _pause?.Invoke()); _pauseButton.GetComponent<RectTransform>().Place(0,1,new Vector2(20,-8),new Vector2(56,56));
+            // Nút vuông nhỏ: lề chữ mặc định 16 px mỗi bên chỉ chừa ~24 px nên ký hiệu "Ⅱ" bị Best Fit cắt mất (thấy rõ
+            // ở 2048×1536). Bỏ lề và cỡ cố định.
+            var pauseLabel = _pauseButton.GetComponentInChildren<Text>(); pauseLabel.rectTransform.offsetMin = pauseLabel.rectTransform.offsetMax = Vector2.zero;
+            pauseLabel.resizeTextForBestFit = false; pauseLabel.fontSize = 26; pauseLabel.verticalOverflow = VerticalWrapMode.Overflow;
 
             _players = Ui.Rect("PlayerList", _root); _players.anchorMin = new Vector2(.895f,.10f); _players.anchorMax = new Vector2(.995f,.90f); _players.offsetMin = _players.offsetMax = Vector2.zero;
             PixelUi.Panel("PlayersPanel", _players).rectTransform.Stretch();
@@ -78,7 +84,10 @@ namespace Game.View.Tft
         {
             bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
             _top.anchorMin = new Vector2(compact ? .08f : .22f,1); _top.anchorMax = new Vector2(compact ? .92f : .78f,1);
-            _players.anchorMin = new Vector2(compact ? .85f : .872f,.10f); _players.anchorMax = new Vector2(.995f,.90f);
+            // Đáy danh sách luôn ở TRÊN mép thanh cửa hàng (đáy 12 + cao 196 + 12 khoảng hở), không theo % chiều cao:
+            // màn 4:3 hẹp ngang nên thanh cửa hàng 1260 lấn sang cột phải và đè lên danh sách khi nó kéo xuống 10% đáy.
+            _players.anchorMin = new Vector2(compact ? .85f : .872f, 0f); _players.anchorMax = new Vector2(.995f,.90f);
+            _players.offsetMin = new Vector2(0f, ShopBarClearance); _players.offsetMax = Vector2.zero;
             _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMin = compact ? new Vector2(.05f,.035f) : new Vector2(.18f,.06f);
             _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMax = compact ? new Vector2(.95f,.965f) : new Vector2(.82f,.94f);
         }
