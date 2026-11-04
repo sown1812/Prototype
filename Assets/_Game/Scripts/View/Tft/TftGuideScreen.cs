@@ -25,12 +25,12 @@ namespace Game.View.Tft
         public void Build(Transform parent)
         {
             _root = Ui.Rect("TftGuide", parent); _root.Stretch();
-            Ui.Image("Scrim", _root, new Color(0, 0, 0, .78f)).rectTransform.Stretch();
+            Ui.Image("Scrim", _root, PixelUi.OverlayScrim).rectTransform.Stretch();
             _panel = PixelUi.FramedPanel("GuidePanel", _root).rectTransform;
 
-            _title = Ui.Text("Title", _panel, "", 34, PixelUi.GoldBright, TextAnchor.MiddleLeft);
+            _title = PixelUi.Label("Title", _panel, "", PixelUi.TextRole.ScreenTitle, PixelUi.GoldBright, TextAnchor.MiddleLeft);
             _title.rectTransform.anchorMin = new Vector2(.04f, .88f); _title.rectTransform.anchorMax = new Vector2(.72f, .98f);
-            _title.rectTransform.offsetMin = _title.rectTransform.offsetMax = Vector2.zero; Ui.Emphasize(_title);
+            _title.rectTransform.offsetMin = _title.rectTransform.offsetMax = Vector2.zero;
             var close = Ui.Button("Close", _panel, "×", Ui.Secondary, Hide);
             close.GetComponent<RectTransform>().Place(1, 1, new Vector2(-34, -34), new Vector2(58, 58));
 
@@ -56,8 +56,11 @@ namespace Game.View.Tft
             cells.padding = new RectOffset(14, 14, 14, 14); cells.spacing = new Vector2(10, 10);
             cells.cellSize = new Vector2(CellWidth, CellHeight);
             cells.constraint = GridLayoutGroup.Constraint.FixedColumnCount; cells.constraintCount = Columns;
+            // Ô có bề rộng cố định nên 5 cột hiếm khi lấp kín viewport; canh giữa để khoảng thừa chia đều
+            // hai bên thay vì dồn hết sang phải (ở 1280×720 hở khoảng 100 px bên phải).
+            cells.childAlignment = TextAnchor.UpperCenter;
 
-            _empty = Ui.Text("Empty", viewport, "", 20, PixelUi.MutedInk, TextAnchor.MiddleCenter);
+            _empty = PixelUi.Label("Empty", viewport, "", PixelUi.TextRole.Body, PixelUi.MutedInk);
             _empty.rectTransform.Stretch(); _empty.gameObject.SetActive(false);
 
             _scroll = viewport.gameObject.AddComponent<ScrollRect>();
@@ -88,10 +91,10 @@ namespace Game.View.Tft
 
             var field = Ui.Surface("Search", _toolbar, PixelUi.NavyRaised);
             var width = field.gameObject.AddComponent<LayoutElement>(); width.preferredWidth = 360; width.minWidth = 240;
-            var text = Ui.Text("Text", field.transform, "", 20, PixelUi.Ink, TextAnchor.MiddleLeft);
+            var text = Ui.Text("Text", field.transform, "", PixelUi.Size(PixelUi.TextRole.Body), PixelUi.Ink, TextAnchor.MiddleLeft);
             text.rectTransform.Stretch(); text.rectTransform.offsetMin = new Vector2(12, 4); text.rectTransform.offsetMax = new Vector2(-12, -4);
             text.supportRichText = false;
-            var placeholder = Ui.Text("Placeholder", field.transform, "", 20, PixelUi.MutedInk, TextAnchor.MiddleLeft);
+            var placeholder = Ui.Text("Placeholder", field.transform, "", PixelUi.Size(PixelUi.TextRole.Body), PixelUi.MutedInk, TextAnchor.MiddleLeft);
             placeholder.rectTransform.Stretch(); placeholder.rectTransform.offsetMin = new Vector2(12, 4); placeholder.rectTransform.offsetMax = new Vector2(-12, -4);
             _search = field.gameObject.AddComponent<InputField>();
             _search.textComponent = text; _search.placeholder = placeholder; _search.targetGraphic = field;
@@ -256,8 +259,10 @@ namespace Game.View.Tft
             (d.Kind == TraitKind.Origin ? L("Tộc", "Origin") : L("Hệ", "Class")) + "\n" + L("Mốc ", "Tiers ") + string.Join(" / ", d.Thresholds),
             TftPlaceholderArt.Trait(d, 0), 0);
 
-        private const int Columns = 5, MaxFilters = 6;
-        private const float CellWidth = 232f, CellHeight = 152f;
+        // 4 cột rộng thay vì 5 hẹp: quy ước U0 cấm chữ dưới 16 px, mà "Chiến Binh Long Tộc" trong ô 232 px
+        // phải co xuống 12 px mới vừa. Ô 292 px cho tên nằm ở 16 px trở lên mà không cắt chữ.
+        private const int Columns = 4, MaxFilters = 6;
+        private const float CellWidth = 292f, CellHeight = 158f;
 
         /// <summary>
         /// Thẻ trong lưới. KHÔNG gắn Button: thẻ chỉ để đọc, và TftResponsiveTests kiểm mọi Text nằm trong
@@ -274,18 +279,19 @@ namespace Game.View.Tft
             }
             if (cost > 0)
             {
-                var badge = Ui.Text("Cost", card.transform, cost.ToString(), 18, PixelUi.CostColor(cost), TextAnchor.MiddleRight);
-                badge.rectTransform.Place(1f, 1f, new Vector2(-8, -8), new Vector2(30, 26));
+                var badge = PixelUi.Label("Cost", card.transform, cost.ToString(), PixelUi.TextRole.Caption, PixelUi.CostColor(cost), TextAnchor.MiddleRight);
                 Ui.Emphasize(badge); Ui.Stroke(badge);
+                badge.rectTransform.Place(1f, 1f, new Vector2(-8, -8), new Vector2(30, 26));
             }
-            var name = Ui.Text("Name", card.transform, heading, 18, PixelUi.GoldBright, TextAnchor.UpperCenter);
-            name.rectTransform.Place(0.5f, 1f, new Vector2(0, -66), new Vector2(CellWidth - 18, 42));
-            name.resizeTextForBestFit = true; name.resizeTextMinSize = 12; name.resizeTextMaxSize = 18;
+            var name = PixelUi.Label("Name", card.transform, heading, PixelUi.TextRole.Body, PixelUi.GoldBright, TextAnchor.UpperCenter);
+            name.rectTransform.Place(0.5f, 1f, new Vector2(0, -66), new Vector2(CellWidth - 18, 44));
+            name.resizeTextForBestFit = true; name.resizeTextMaxSize = PixelUi.Size(PixelUi.TextRole.Body);
+            name.resizeTextMinSize = PixelUi.MinFontSize; // sàn 16 px: tên dài xuống dòng chứ không co nhỏ hơn
             name.verticalOverflow = VerticalWrapMode.Truncate;
-            Ui.Emphasize(name); PixelUi.PixelShadow(name);
-            var info = Ui.Text("Info", card.transform, body, 14, PixelUi.MutedInk, TextAnchor.UpperCenter);
+            var info = PixelUi.Label("Info", card.transform, body, PixelUi.TextRole.Caption, PixelUi.MutedInk, TextAnchor.UpperCenter);
             info.rectTransform.Place(0.5f, 0f, new Vector2(0, 8), new Vector2(CellWidth - 18, 52));
-            info.resizeTextForBestFit = true; info.resizeTextMinSize = 10; info.resizeTextMaxSize = 14;
+            info.resizeTextForBestFit = true; info.resizeTextMaxSize = PixelUi.Size(PixelUi.TextRole.Caption);
+            info.resizeTextMinSize = PixelUi.MinFontSize;
             info.verticalOverflow = VerticalWrapMode.Truncate;
         }
 
@@ -294,10 +300,10 @@ namespace Game.View.Tft
             // Không gán color: PixelUi.Panel đã đặt Color.white cho sprite đục, tô đè sẽ nhân ra đen.
             var card = PixelUi.Panel("Entry", _list);
             var le = card.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 72;
-            var name = Ui.Text("Name", card.transform, heading, 21, PixelUi.GoldBright, TextAnchor.UpperLeft);
+            var name = PixelUi.Label("Name", card.transform, heading, PixelUi.TextRole.Body, PixelUi.GoldBright, TextAnchor.UpperLeft);
             name.rectTransform.anchorMin = Vector2.zero; name.rectTransform.anchorMax = Vector2.one;
-            name.rectTransform.offsetMin = new Vector2(18, 34); name.rectTransform.offsetMax = new Vector2(-12, -8); Ui.Emphasize(name);
-            var info = Ui.Text("Info", card.transform, body, 17, PixelUi.MutedInk, TextAnchor.LowerLeft);
+            name.rectTransform.offsetMin = new Vector2(18, 34); name.rectTransform.offsetMax = new Vector2(-12, -8);
+            var info = PixelUi.Label("Info", card.transform, body, PixelUi.TextRole.Caption, PixelUi.MutedInk, TextAnchor.LowerLeft);
             info.rectTransform.anchorMin = Vector2.zero; info.rectTransform.anchorMax = Vector2.one;
             info.rectTransform.offsetMin = new Vector2(18, 7); info.rectTransform.offsetMax = new Vector2(-12, -32);
         }

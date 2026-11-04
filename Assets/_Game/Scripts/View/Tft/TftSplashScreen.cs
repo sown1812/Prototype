@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -32,13 +32,14 @@ namespace Game.View.Tft
             background.preserveAspect = false;
             FullBleed.Apply(background.rectTransform);
             // Phủ tối để chữ vàng nổi trên nền cảnh; nền trơn thì không cần.
-            if (backdrop != null) Ui.Image("Dim", _root, new Color(0, 0, 0, .55f)).rectTransform.Stretch();
+            if (backdrop != null) Ui.Image("Dim", _root, PixelUi.OverlayScrim).rectTransform.Stretch();
 
-            _title = Ui.Text("Title", _root, "", 54, PixelUi.GoldBright, TextAnchor.MiddleCenter);
+            // U0: cỡ chữ theo vai trò (PixelUi.Size) thay vì số cứng – ScreenTitle tự xuống 36 ở màn compact.
+            _title = PixelUi.Label("Title", _root, "", PixelUi.TextRole.ScreenTitle, PixelUi.GoldBright);
             _title.rectTransform.Place(0.5f, 0.5f, new Vector2(0, 70), new Vector2(1100, 90));
-            Ui.Emphasize(_title); Ui.Stroke(_title); PixelUi.PixelShadow(_title);
+            PixelUi.PixelShadow(_title);
 
-            _hint = Ui.Text("Hint", _root, "", 22, PixelUi.MutedInk, TextAnchor.MiddleCenter);
+            _hint = PixelUi.Label("Hint", _root, "", PixelUi.TextRole.Caption, PixelUi.MutedInk);
             _hint.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -36), new Vector2(620, 34));
 
             var track = Ui.Surface("Track", _root, new Color(0, 0, 0, .6f));

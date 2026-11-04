@@ -84,27 +84,27 @@ namespace Game.View.Tft
             layout.padding = new RectOffset(36, 36, 28, 28); layout.spacing = 12;
             layout.childControlHeight = true; layout.childForceExpandHeight = false;
 
-            _titleLabel=Label(_panel, "", 36, 70, true);
+            _titleLabel=Label(_panel, PixelUi.TextRole.ScreenTitle, 70);
             _titleLabel.color=PixelUi.GoldBright;_titleLabel.alignment=TextAnchor.MiddleCenter;PixelUi.PixelShadow(_titleLabel);
             _continueButton = Ui.Button("ContinueOffline", _panel, L("TIẾP TỤC VÁN", "CONTINUE MATCH"), new Color(.55f,.38f,.12f), () => _continue?.Invoke());
             Height(_continueButton.gameObject, 64);
-            _difficultyLabel=Label(_panel, "", 23, 34, true);
+            _difficultyLabel=Label(_panel, PixelUi.TextRole.BlockTitle, 34);
             var difficultyRow = Row(_panel, 74);
             _difficulty[0] = Choice(difficultyRow, L("Dễ", "Easy"), () => SelectDifficulty(BotDifficulty.Easy));
             _difficulty[1] = Choice(difficultyRow, L("Thường", "Normal"), () => SelectDifficulty(BotDifficulty.Normal));
             _difficulty[2] = Choice(difficultyRow, L("Khó", "Hard"), () => SelectDifficulty(BotDifficulty.Hard));
-            _difficultyHint = Label(_panel, "", 18, 42, false);
+            _difficultyHint = Label(_panel, PixelUi.TextRole.Caption, 42);
             // MutedInk (#9aa9bd) gần như chìm trên nền vàng của khung menu – đổi sang chữ sáng có viền
             // để đọc được dù khung là vàng (menu) hay xanh đậm (các panel khác).
             _difficultyHint.color=PixelUi.Ink; Ui.Stroke(_difficultyHint);
 
-            _brainLabel=Label(_panel, "", 23, 34, true);
+            _brainLabel=Label(_panel, PixelUi.TextRole.BlockTitle, 34);
             var brainRow = Row(_panel, 74);
             // Icon thật ui/ai_*.png thay cho ký tự ⚙ ◆ ✦ (font không có glyph, máy khác hiện ô trống).
             _brain[0] = WithIcon(Choice(brainRow, L("Luật", "Rules"), () => SelectBrain(BrainKind.Rule)), "ai_rule");
             _brain[1] = WithIcon(Choice(brainRow, "Utility", () => SelectBrain(BrainKind.Utility)), "ai_utility");
             _brain[2] = WithIcon(Choice(brainRow, "RL", () => SelectBrain(BrainKind.Rl)), "ai_rl");
-            _brainHint = Label(_panel, "", 18, 42, false);
+            _brainHint = Label(_panel, PixelUi.TextRole.Caption, 42);
             // MutedInk (#9aa9bd) gần như chìm trên nền vàng của khung menu – đổi sang chữ sáng có viền
             // để đọc được dù khung là vàng (menu) hay xanh đậm (các panel khác).
             _brainHint.color=PixelUi.Ink; Ui.Stroke(_brainHint);
@@ -279,7 +279,7 @@ namespace Game.View.Tft
             var settingsLayer = _settings.gameObject.AddComponent<Canvas>();
             settingsLayer.overrideSorting = true; settingsLayer.sortingOrder = 130;
             _settings.gameObject.AddComponent<GraphicRaycaster>();
-            var scrim = Ui.Image("Scrim", _settings, new Color(0, 0, 0, .72f));
+            var scrim = Ui.Image("Scrim", _settings, PixelUi.OverlayScrim);
             scrim.rectTransform.Stretch();
             FullBleed.Apply(scrim.rectTransform);
             var scrimClose = scrim.gameObject.AddComponent<Button>();
@@ -290,7 +290,7 @@ namespace Game.View.Tft
             var layout = _settingsPanel.gameObject.AddComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(40, 40, 26, 30); layout.spacing = 10;
             layout.childControlHeight = true; layout.childForceExpandHeight = false;
-            _settingsTitle=Label(_settingsPanel, "", 34, 56, true);
+            _settingsTitle=Label(_settingsPanel, PixelUi.TextRole.ScreenTitle, 56);
             _settingsTitle.color=PixelUi.GoldBright;_settingsTitle.alignment=TextAnchor.MiddleCenter;PixelUi.PixelShadow(_settingsTitle);
 
             _accountGroup = GroupHeader(_settingsPanel);
@@ -355,7 +355,7 @@ namespace Game.View.Tft
             layout.spacing = 10; layout.childAlignment = TextAnchor.MiddleLeft;
             layout.childControlWidth = true; layout.childForceExpandWidth = false;
             layout.childControlHeight = true; layout.childForceExpandHeight = true;
-            label = Ui.Text("Label", row, "", 22, PixelUi.Ink, TextAnchor.MiddleLeft);
+            label = Ui.Text("Label", row, "", PixelUi.Size(PixelUi.TextRole.Body), PixelUi.Ink, TextAnchor.MiddleLeft);
             Ui.Emphasize(label);
             var flex = label.gameObject.AddComponent<LayoutElement>(); flex.flexibleWidth = 1; flex.minWidth = 160;
             return row;
@@ -444,7 +444,7 @@ namespace Game.View.Tft
         /// <summary>Tiêu đề nhóm trong bảng Cài đặt – chia danh sách phẳng thành từng khối đọc được.</summary>
         private static Text GroupHeader(Transform parent)
         {
-            var text = Label(parent, "", 19, 32, true);
+            var text = Label(parent, PixelUi.TextRole.Caption, 32);
             text.color = PixelUi.Gold;
             return text;
         }
@@ -480,9 +480,11 @@ namespace Game.View.Tft
         }
 
         private static Button Choice(Transform parent, string text, Action action) { var b = Ui.Button(text, parent, text, Ui.Secondary, action); return b; }
-        private static Text Label(Transform parent, string value, int size, float height, bool bold)
+        /// <summary>U0: cỡ chữ đến từ vai trò (PixelUi.Size) nên tự co ở màn compact, không còn số cứng.</summary>
+        private static Text Label(Transform parent, PixelUi.TextRole role, float height)
         {
-            var text = Ui.Text(value, parent, value, size, PixelUi.Ink, TextAnchor.MiddleLeft); Height(text.gameObject, height); if (bold) Ui.Emphasize(text); return text;
+            var text = PixelUi.Label("", parent, "", role, PixelUi.Ink, TextAnchor.MiddleLeft);
+            text.name = role.ToString(); Height(text.gameObject, height); return text;
         }
         private static void Height(GameObject go, float value) { var e = go.AddComponent<LayoutElement>(); e.preferredHeight = value; e.minHeight = value; }
         private static string L(string vi, string en) => Localization.Language == GameLanguage.Vietnamese ? vi : en;

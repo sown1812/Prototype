@@ -22,11 +22,11 @@ namespace Game.View.Tft
                 var overlay = _root.gameObject.AddComponent<Canvas>(); overlay.overrideSorting = true; overlay.sortingOrder = 100;
                 _root.gameObject.AddComponent<GraphicRaycaster>();
             }
-            Ui.Image("Scrim", _root, new Color(0,0,0,.8f)).rectTransform.Stretch();
+            Ui.Image("Scrim", _root, PixelUi.OverlayScrim).rectTransform.Stretch();
             _panel = PixelUi.FramedPanel("PausePanel", _root).rectTransform;
             var layout = _panel.gameObject.AddComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(40,40,34,34); layout.spacing = 16; layout.childControlHeight = true; layout.childForceExpandHeight = false;
-            _pauseTitle=AddLabel(_panel, "", 36, 72); _saveHint=AddLabel(_panel, "", 19, 48);
-            _pauseTitle.color=PixelUi.GoldBright;_saveHint.color=PixelUi.MutedInk;PixelUi.PixelShadow(_pauseTitle);
+            _pauseTitle=AddLabel(_panel, PixelUi.TextRole.ScreenTitle, 72); _saveHint=AddLabel(_panel, PixelUi.TextRole.Caption, 48);
+            _pauseTitle.color=PixelUi.GoldBright;_saveHint.color=PixelUi.MutedInk;
             _resumeButton=AddButton(_panel, "Resume", "", Ui.Accent, () => _resume?.Invoke());
             // UI_ROADMAP S11: Tiếp tục · Cài đặt · Lưu và rời. Ẩn nút khi không ai truyền hành động
             // (harness dựng màn tạm dừng rời không có menu) thay vì hiện một nút bấm không làm gì.
@@ -36,7 +36,7 @@ namespace Game.View.Tft
 
             _confirm = PixelUi.FramedPanel("Confirm", _root).rectTransform;
             var confirmLayout = _confirm.gameObject.AddComponent<VerticalLayoutGroup>(); confirmLayout.padding = new RectOffset(34,34,30,30); confirmLayout.spacing = 14; confirmLayout.childControlHeight = true; confirmLayout.childForceExpandHeight = false;
-            _confirmTitle=AddLabel(_confirm, "", 30, 62); _confirmHint=AddLabel(_confirm, "", 18, 62);
+            _confirmTitle=AddLabel(_confirm, PixelUi.TextRole.BlockTitle, 62); _confirmHint=AddLabel(_confirm, PixelUi.TextRole.Caption, 62);
             _confirmTitle.color=PixelUi.GoldBright;_confirmHint.color=PixelUi.MutedInk;
             _confirmButton=AddButton(_confirm, "Confirm", "", Ui.Bad, () => _quit?.Invoke());
             _cancelButton=AddButton(_confirm, "Cancel", "", Ui.Secondary, () => _confirm.gameObject.SetActive(false));
@@ -68,8 +68,9 @@ namespace Game.View.Tft
             Anchor(_confirm, compact ? new Vector2(.2f,.15f) : new Vector2(.32f,.2f), compact ? new Vector2(.8f,.85f) : new Vector2(.68f,.8f));
         }
         private static void Anchor(RectTransform rect, Vector2 min, Vector2 max) { rect.anchorMin=min; rect.anchorMax=max; rect.offsetMin=rect.offsetMax=Vector2.zero; }
-        private static Button AddButton(Transform parent, string name, string label, Color color, Action action) { var b=Ui.Button(name,parent,label,color,action); var e=b.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=64; return b; }
-        private static Text AddLabel(Transform parent, string label, int size, float height) { var t=Ui.Text("Label",parent,label,size,PixelUi.Ink); var e=t.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=height; return t; }
+        // Cao theo PixelUi.ButtonHeight (56 desktop / 48 compact) thay vì 64 cứng.
+        private static Button AddButton(Transform parent, string name, string label, Color color, Action action) { var b=Ui.Button(name,parent,label,color,action); var e=b.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=PixelUi.ButtonHeight; return b; }
+        private static Text AddLabel(Transform parent, PixelUi.TextRole role, float height) { var t=PixelUi.Label("Label",parent,"",role,PixelUi.Ink); var e=t.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=height; return t; }
         private static string L(string vi, string en) => Localization.Language == GameLanguage.Vietnamese ? vi : en;
     }
 }

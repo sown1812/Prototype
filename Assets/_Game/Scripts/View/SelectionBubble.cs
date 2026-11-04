@@ -56,10 +56,10 @@ namespace Game.View
             frame.rectTransform.Stretch();
             frame.rectTransform.offsetMin = new Vector2(-6, -6);
             frame.rectTransform.offsetMax = new Vector2(6, 6);
-            bubble._title = Ui.Text("Name", panel.transform, "", 29, Ui.OnWood, TextAnchor.UpperLeft);
-            Ui.Emphasize(bubble._title);
-            bubble._meta = Ui.Text("Meta", panel.transform, "", 18, Ui.Gold, TextAnchor.UpperLeft);
-            bubble._description = Ui.Text("Info", panel.transform, "", 22, Ui.OnWood, TextAnchor.UpperLeft);
+            // U0: cỡ chữ theo vai trò. Bong bóng cũng dùng được vì nó chỉ hiện trong các màn TFT.
+            bubble._title = Game.View.Tft.PixelUi.Label("Name", panel.transform, "", Game.View.Tft.PixelUi.TextRole.BlockTitle, Ui.OnWood, TextAnchor.UpperLeft);
+            bubble._meta = Game.View.Tft.PixelUi.Label("Meta", panel.transform, "", Game.View.Tft.PixelUi.TextRole.Caption, Ui.Gold, TextAnchor.UpperLeft);
+            bubble._description = Game.View.Tft.PixelUi.Label("Info", panel.transform, "", Game.View.Tft.PixelUi.TextRole.Body, Ui.OnWood, TextAnchor.UpperLeft);
             bubble.Hide();
             return bubble;
         }
