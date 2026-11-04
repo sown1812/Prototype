@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -274,7 +274,7 @@ namespace Game.View.Tft
             if (icon != null)
             {
                 var image = Ui.Image("Icon", card.transform, Color.white);
-                image.sprite = icon; image.preserveAspect = true;
+                image.sprite = icon; image.preserveAspect = true; PixelSharp.Apply(image);
                 image.rectTransform.Place(0.5f, 1f, new Vector2(0, -8), new Vector2(54, 54));
             }
             if (cost > 0)

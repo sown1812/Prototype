@@ -200,7 +200,7 @@ namespace Game.View.Tft
             holder.anchorMin = anchorMin; holder.anchorMax = anchorMax; holder.offsetMin = holder.offsetMax = Vector2.zero;
             if (face != null)
             {
-                var portrait = Ui.Image("Portrait", holder, Color.white, face); portrait.preserveAspect = true; portrait.rectTransform.Stretch();
+                var portrait = PixelSharp.Apply(Ui.Image("Portrait", holder, Color.white, face)); portrait.preserveAspect = true; portrait.rectTransform.Stretch();
                 return;
             }
             Ui.Ellipse("Bg", holder, AvatarColors[id]).rectTransform.Stretch();

@@ -619,7 +619,7 @@ namespace Game.View.Tft
             var button = card.gameObject.AddComponent<Button>();
             int captured = slot;
             button.onClick.AddListener(() => { if (!_readOnly) Execute(new TftSavedCommand("buy", captured), () => _shop.Buy(captured)); });
-            var portrait = Ui.Image("Portrait", card.transform, new Color(1, 1, 1, 0.15f));
+            var portrait = PixelSharp.Apply(Ui.Image("Portrait", card.transform, new Color(1, 1, 1, 0.15f)));
             portrait.rectTransform.Place(0.5f, 1f, new Vector2(0, -6), new Vector2(96, 96));
             // Sàn chữ 16 px (U0): thẻ không nới ngang được (thanh cửa hàng đã kín), nên nới DỌC. Bỏ dòng chữ tộc/hệ
             // (hai icon tộc/hệ ở góc dưới vẫn giữ, to hơn), tên tướng cỡ 16 cố định được xuống 2 dòng
@@ -902,7 +902,7 @@ namespace Game.View.Tft
                 {
                     if (old == null || owned.Contains(old.Champion.Uid) || old.Champion.Def.Id != target.Champion.Def.Id) continue;
                     var ghost = new GameObject("MergeTrail",typeof(SpriteRenderer));
-                    var renderer=ghost.GetComponent<SpriteRenderer>(); renderer.sprite=old.GetComponentInChildren<SpriteRenderer>().sprite; renderer.color=new Color(1f,.85f,.2f,.8f); renderer.sortingOrder=90;
+                    var renderer=ghost.GetComponent<SpriteRenderer>(); renderer.sprite=old.GetComponentInChildren<SpriteRenderer>().sprite; PixelSharp.Apply(renderer); renderer.color=new Color(1f,.85f,.2f,.8f); renderer.sortingOrder=90;
                     ghost.transform.position=old.transform.position; ghost.transform.localScale=old.transform.localScale;
                     StartCoroutine(FlyMerge(ghost,target.transform.position));
                 }

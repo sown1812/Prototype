@@ -187,7 +187,7 @@ namespace Game.View.Tft
                 art.rectTransform.pivot = new Vector2(.5f, 1f);
                 art.rectTransform.anchoredPosition = Vector2.zero;
                 art.rectTransform.sizeDelta = new Vector2(ShowcaseCell, ShowcaseCell);
-                art.preserveAspect = true;
+                art.preserveAspect = true; PixelSharp.Apply(art);
                 var bob = art.gameObject.AddComponent<IdleBob>();
                 bob.Height = 6f;
                 bob.Phase = i * .37f; // lệch pha để hàng tướng không nhún đồng loạt
@@ -223,7 +223,7 @@ namespace Game.View.Tft
                 var art = Ui.Image("Art", cell, Color.white,
                     TftPlaceholderArt.ChampionSprite(def.Id, _database != null ? _database.ChampionSprite(def.Id) : TftArt.Database?.ChampionSprite(def.Id)));
                 art.rectTransform.Stretch();
-                art.preserveAspect = true;
+                art.preserveAspect = true; PixelSharp.Apply(art);
                 art.raycastTarget = false;
                 var bob = art.gameObject.AddComponent<IdleBob>();
                 bob.Height = 6f;

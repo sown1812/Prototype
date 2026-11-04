@@ -94,6 +94,7 @@ namespace Game.View.Tft
             _body = new GameObject("Body", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
             _body.transform.SetParent(transform, false);
             _body.sortingOrder = 10;
+            PixelSharp.Apply(_outline); PixelSharp.Apply(_body);
             _stars = new GameObject("Stars").transform;
             _stars.SetParent(transform, false);
             _stars.localPosition = new Vector3(0, -0.34f, 0); // sát chân quân, không rơi sang ô dưới
@@ -116,6 +117,7 @@ namespace Game.View.Tft
                 SizeTo(renderer, 0.24f);
                 renderer.color = Color.white;
                 renderer.sortingOrder = 13;
+                PixelSharp.Apply(renderer);
             }
         }
 
@@ -142,6 +144,7 @@ namespace Game.View.Tft
                 SizeTo(renderer, 0.28f);
                 renderer.color = Color.white;
                 renderer.sortingOrder = 12;
+                PixelSharp.Apply(renderer);
             }
         }
 

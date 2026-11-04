@@ -132,9 +132,34 @@ namespace Game.View.Tft
             if (Cache.TryGetValue(key, out Sprite cached)) return cached;
             return Cache[key] = Make(key, 16, 16, pixels =>
             {
+                // Sao 13x13 có viền tối + lõi sáng. Bản cũ là các đoạn ngang rời (hai chân là 2 vạch tách khỏi thân),
+                // không viền, nên trên sàn cát trông như sao bị rách.
                 Color color = gold ? new Color(1f, 0.58f, 0.05f) : new Color(1f, 0.86f, 0.18f);
-                int[,] rows = { {7,8}, {6,9}, {1,14}, {4,11}, {5,10}, {4,11}, {3,6}, {9,12} };
-                for (int r = 0; r < rows.GetLength(0); r++) for (int x = rows[r,0]; x <= rows[r,1]; x++) pixels[(13-r) * 16 + x] = color;
+                Color shine = gold ? new Color(1f, 0.84f, 0.45f) : new Color(1f, 0.97f, 0.7f);
+                Color edge = new Color(0.27f, 0.14f, 0.05f);
+                string[] rows =
+                {
+                    "......#......",
+                    ".....#y#.....",
+                    ".....#h#.....",
+                    "....#yhy#....",
+                    "#####yhy#####",
+                    "#yyyyhhhyyyy#",
+                    ".#yyyyhyyyy#.",
+                    "..#yyyyyyy#..",
+                    "..#yyyyyyy#..",
+                    ".#yyyy#yyyy#.",
+                    ".#yyy#.#yyy#.",
+                    "#yy##...##yy#",
+                    "###.......###",
+                };
+                for (int r = 0; r < rows.Length; r++)
+                for (int x = 0; x < rows[r].Length; x++)
+                {
+                    char c = rows[r][x];
+                    if (c == '.') continue;
+                    pixels[(14 - r) * 16 + x + 1] = c == '#' ? edge : c == 'h' ? shine : color;
+                }
             }, new Vector2(0.5f, 0.5f), 100f);
         }
 

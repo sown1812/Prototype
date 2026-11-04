@@ -69,6 +69,7 @@ namespace Game.View.Tft
             _body.color = idle != null ? Color.white : (enemy ? new Color(0.85f, 0.28f, 0.3f) : new Color(0.25f, 0.75f, 0.55f));
             _body.sortingOrder = 20;
             _body.flipX = enemy;
+            PixelSharp.Apply(_outline); PixelSharp.Apply(_body);
 
             _bars = new GameObject("Bars").transform;
             _bars.SetParent(transform, false);
@@ -93,18 +94,18 @@ namespace Game.View.Tft
                 tick.transform.localPosition=new Vector3(-BarWidth*.5f+BarWidth*(i*300f/_maxHp),HpY,0); tick.transform.localScale=new Vector3(.02f,HpHeight,1);
             }
             SetHp((int)_maxHp); SetShield(0); SetMana(0);
-            _status = MakeRenderer("Status", fallback, new Color(1f, 0.8f, 0.15f, 0f), 24);
+            _status = PixelSharp.Apply(MakeRenderer("Status", fallback, new Color(1f, 0.8f, 0.15f, 0f), 24));
             _status.transform.localPosition = new Vector3(0f, BarsY + 0.36f, 0f);
             _status.transform.localScale = Vector3.one * 0.18f;
             var stars=new GameObject("Stars").transform; stars.SetParent(transform,false); stars.localPosition=new Vector3(0,BarsY + HpY + HpHeight * .5f + .1f,0);
             // Kích thước đặt theo bề rộng THẬT của sprite: sao tạm 16 px ở PPU 100 nhân thêm 0.12 chỉ còn ~2 px
             // trên màn – trước giờ không ai thấy sao trên đầu quân.
-            for(int i=0;i<star;i++){var s=MakeRenderer("Star",TftPlaceholderArt.Star(star==3),Color.white,28);s.transform.SetParent(stars,false);s.transform.localPosition=new Vector3((i-(star-1)*.5f)*.25f,0,0);SizeTo(s,.26f);}
+            for(int i=0;i<star;i++){var s=PixelSharp.Apply(MakeRenderer("Star",TftPlaceholderArt.Star(star==3),Color.white,28));s.transform.SetParent(stars,false);s.transform.localPosition=new Vector3((i-(star-1)*.5f)*.25f,0,0);SizeTo(s,.26f);}
             var itemRoot=new GameObject("Items").transform; itemRoot.SetParent(transform,false); itemRoot.localPosition=new Vector3(0,-.5f,0);
             if(items!=null) for(int i=0;i<items.Count;i++)
             {
                 Sprite art = TftArt.Database != null ? TftArt.Database.ItemIcon(items[i].Id) : null;
-                var icon=MakeRenderer("Item",art != null ? art : TftPlaceholderArt.Item(items[i]),Color.white,24);
+                var icon=PixelSharp.Apply(MakeRenderer("Item",art != null ? art : TftPlaceholderArt.Item(items[i]),Color.white,24));
                 icon.transform.SetParent(itemRoot,false);icon.transform.localPosition=new Vector3((i-(items.Count-1)*.5f)*.27f,0,0);SizeTo(icon,.25f);
             }
         }

@@ -264,7 +264,7 @@ namespace Game.View.Tft
             image.rectTransform.sizeDelta = new Vector2(24, 24);
             image.preserveAspect = true;
             image.raycastTarget = false;
-            return image;
+            return PixelSharp.Apply(image);
         }
 
         /// <summary>Bóng chữ đổ cứng 2 px kiểu game pixel, đọc được trên khung gỗ/đá.</summary>
