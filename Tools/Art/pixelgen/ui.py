@@ -89,10 +89,28 @@ def ui_surface():
 
 
 def ui_card_frame():
-    cv = frame(48, 64, [E['navy'], hx('d0d6e0'), hx('9aa2b4'), hx('5a6280'), E['navy']], None, 3)
-    for x, y in ((2, 2), (44, 2), (2, 60), (44, 60)):
-        cv.flat(rect(x, y, x + 1, y + 1), E['white'])
-    cv.flat(rect(20, 0, 27, 1), E['white'])
+    """Khung thẻ cửa hàng, tô theo bậc giá bằng Image.color (nên vẽ bằng xám/trắng).
+
+    Bản cũ là 4 vành phẳng mảnh + một vạch trắng giữa cạnh trên (bị kéo dãn theo 9-slice). Nay: viền kim loại
+    dày 3 px có sáng trên-trái / tối dưới-phải, rãnh tối, mép trong sáng, và đinh kim cương ở 4 góc. Mọi chi tiết
+    nằm trong 8 px mép (= spriteBorder 16 ở mật độ 2) nên kéo dãn không méo; lòng rỗng (code lót nền).
+    """
+    w, h = 48, 64
+    cv = frame(w, h, [hx('15151f'), hx('f4f4f4'), hx('d4d4d4'), hx('a8a8a8'), hx('15151f'), hx('cfcfcf')], None, 3)
+    # Kim loại 3 px (vành 1..3): cạnh trên + trái sáng, cạnh dưới + phải tối – như khối nổi.
+    for i, (hi, lo) in enumerate(((E['white'], hx('8a8a8a')), (hx('ececec'), hx('9c9c9c')), (hx('dadada'), hx('b0b0b0')))):
+        r = i + 1
+        top, bottom = rect(r + 2, r, w - 1 - r - 2, r), rect(r + 2, h - 1 - r, w - 1 - r - 2, h - 1 - r)
+        left, right = rect(r, r + 2, r, h - 1 - r - 2), rect(w - 1 - r, r + 2, w - 1 - r, h - 1 - r - 2)
+        cv.flat(top | left, hi)
+        cv.flat(bottom | right, lo)
+    # Đinh kim cương ở góc: viền tối, lòng trắng, chấm bóng.
+    for cx, cy in ((4, 4), (w - 5, 4), (4, h - 5), (w - 5, h - 5)):
+        stud = poly([(cx, cy - 3), (cx + 3, cy), (cx, cy + 3), (cx - 3, cy)])
+        cv.flat(stud, hx('15151f'))
+        cv.flat(poly([(cx, cy - 2), (cx + 2, cy), (cx, cy + 2), (cx - 2, cy)]), E['white'])
+        cv.put(cx, cy + 1, hx('9c9c9c'))
+        cv.put(cx + 1, cy, hx('b8b8b8'))
     return cv
 
 
@@ -181,14 +199,16 @@ def hex_highlight():
 
 
 def bench_slot():
+    # Cùng chất liệu với hex_tile nửa mình (cát ấm, viền nâu – gen_board) để hàng chờ liền một bộ với sân.
     cv = Canvas(48, 48)
-    fill, hi, lo = hx('e8d8b0'), hx('fff0c8'), hx('2a2030')
+    fill, hi, lo = hx('e2c27e'), hx('fff0c4'), hx('5a3e2c')
     cv.flat(rrect(4, 6, 43, 45, 3) - rrect(4, 4, 43, 43, 3), (10, 8, 20, 110))
     cv.flat(rrect(4, 4, 43, 43, 3) - rrect(5, 5, 42, 42, 2), (*lo[:3], 225))
     for x, y in rrect(5, 5, 42, 42, 2) - rrect(6, 6, 41, 41, 1):
         cv.put(x, y, (*hi[:3], 240) if x + y < 47 else (*mix(hi, lo, 0.45)[:3], 210))
-    cv.flat(rrect(6, 6, 41, 41, 1), (*fill[:3], 70))
-    cv.flat(rrect(6, 6, 41, 41, 1) - rrect(8, 8, 39, 39, 1), (*fill[:3], 104))
+    cv.flat(rrect(6, 6, 41, 41, 1), (*fill[:3], 96))
+    cv.flat(rrect(6, 6, 41, 41, 1) - rrect(8, 8, 39, 39, 1), (*fill[:3], 128))
+    cv.flat(rect(7, 32, 40, 40) & rrect(6, 6, 41, 41, 1), (*dark(fill, 0.18)[:3], 140))   # bóng đáy như ô lục giác
     return cv
 
 

@@ -620,13 +620,13 @@ namespace Game.View.Tft
             int captured = slot;
             button.onClick.AddListener(() => { if (!_readOnly) Execute(new TftSavedCommand("buy", captured), () => _shop.Buy(captured)); });
             var portrait = Ui.Image("Portrait", card.transform, new Color(1, 1, 1, 0.15f));
-            portrait.rectTransform.Place(0.5f, 1f, new Vector2(0, -8), new Vector2(100, 100));
+            portrait.rectTransform.Place(0.5f, 1f, new Vector2(0, -6), new Vector2(96, 96));
             // Sàn chữ 16 px (U0): thẻ không nới ngang được (thanh cửa hàng đã kín), nên nới DỌC. Bỏ dòng chữ tộc/hệ
             // (hai icon tộc/hệ ở góc dưới vẫn giữ, to hơn), tên tướng cỡ 16 cố định được xuống 2 dòng
             // ("Chiến Binh / Long Tộc") – bản trước co tên về 13 px và dòng tộc/hệ về 12 px.
             var name = Ui.Text("Name", card.transform, "", PixelUi.MinFontSize, Color.white, TextAnchor.LowerCenter); PixelUi.PixelShadow(name); Ui.Emphasize(name);
             name.verticalOverflow = VerticalWrapMode.Truncate;
-            name.rectTransform.Place(0.5f, 0f, new Vector2(0, 30), new Vector2(CardWidth - 12, 42));
+            name.rectTransform.Place(0.5f, 0f, new Vector2(0, 30), new Vector2(CardWidth - 12, 44));
             var cost = Ui.Text("Cost", card.transform, "", 18, PixelUi.GoldBright);
             cost.rectTransform.Place(0.5f, 0f, new Vector2(0, 6), new Vector2(CardWidth - 64, 24));
             Ui.Emphasize(cost);
@@ -851,7 +851,7 @@ namespace Game.View.Tft
             var image = root.GetComponent<Image>();
             bool starUp = def != null && _shop.WouldStarUp(slot);
             // Mua thẻ này sẽ gộp sao: viền vàng sáng cả thẻ (UI_ROADMAP S4), không chỉ một ngôi sao nhỏ ở góc.
-            image.color = def == null ? new Color(1, 1, 1, 0.08f) : starUp ? PixelUi.GoldBright : PixelUi.CostColor(def.Cost);
+            PixelUi.TintCard(image, def == null ? Color.clear : starUp ? PixelUi.GoldBright : PixelUi.CostColor(def.Cost), def == null);
             var group = root.GetComponent<CanvasGroup>(); if(group==null) group=root.gameObject.AddComponent<CanvasGroup>();
             ShopError buyError = def == null ? ShopError.Empty : _shop.CheckBuy(slot);
             group.alpha = def == null ? .28f : buyError == ShopError.NotEnoughGold ? .5f : 1f;

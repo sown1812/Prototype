@@ -201,8 +201,53 @@ namespace Game.View.Tft
                 back.rectTransform.Stretch();
                 back.rectTransform.offsetMin = new Vector2(8, 8);
                 back.rectTransform.offsetMax = new Vector2(-8, -8);
+                // Ánh màu bậc giá sau chân dung (đậm ở trên, tắt dần xuống) + tấm chân tối cho tên/giá: thẻ đọc ra
+                // bậc giá ngay cả khi chỉ liếc, thay vì một ô đen viền mảnh.
+                var glow = Ui.Image("Glow", back.transform, Color.clear, CardGlow);
+                glow.raycastTarget = false; glow.type = Image.Type.Simple; glow.preserveAspect = false;
+                glow.rectTransform.anchorMin = new Vector2(0, .3f); glow.rectTransform.anchorMax = Vector2.one;
+                glow.rectTransform.offsetMin = glow.rectTransform.offsetMax = Vector2.zero;
+                var plate = Ui.Image("Plate", back.transform, new Color(.04f, .04f, .08f, .82f));
+                plate.raycastTarget = false;
+                plate.rectTransform.anchorMin = Vector2.zero; plate.rectTransform.anchorMax = new Vector2(1, 0);
+                plate.rectTransform.offsetMin = Vector2.zero; plate.rectTransform.offsetMax = new Vector2(0, 64);
+                var line = Ui.Image("Line", plate.transform, Color.clear);
+                line.raycastTarget = false;
+                line.rectTransform.anchorMin = new Vector2(0, 1); line.rectTransform.anchorMax = Vector2.one;
+                line.rectTransform.offsetMin = new Vector2(0, -2); line.rectTransform.offsetMax = Vector2.zero;
             }
+            TintCard(frame, CostColor(cost));
             return frame;
+        }
+
+        /// <summary>Tô lại thẻ cửa hàng (viền + ánh nền + vạch chân) theo một màu; alpha 0 ở màu = ô trống.</summary>
+        public static void TintCard(Image frame, Color color, bool empty = false)
+        {
+            frame.color = empty ? new Color(1, 1, 1, .08f) : color;
+            var back = frame.transform.Find("Back");
+            if (back == null) return;
+            back.Find("Glow").GetComponent<Image>().color = empty ? Color.clear : new Color(color.r, color.g, color.b, .5f);
+            back.Find("Plate/Line").GetComponent<Image>().color = empty ? Color.clear : new Color(color.r, color.g, color.b, .7f);
+        }
+
+        private static Sprite _cardGlow;
+
+        /// <summary>Dải dọc 1x8 (vẽ bằng code, lọc Point nên ra các bậc kiểu pixel): trên đục, dưới trong suốt.</summary>
+        private static Sprite CardGlow
+        {
+            get
+            {
+                if (_cardGlow != null) return _cardGlow;
+                const int n = 8;
+                var texture = new Texture2D(1, n, TextureFormat.RGBA32, false)
+                {
+                    name = "TFT card glow", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
+                };
+                for (int y = 0; y < n; y++) texture.SetPixel(0, y, new Color(1, 1, 1, Mathf.Pow((y + 1f) / n, 1.4f)));
+                texture.Apply(false, true);
+                _cardGlow = Sprite.Create(texture, new Rect(0, 0, 1, n), new Vector2(.5f, .5f), 100f);
+                return _cardGlow;
+            }
         }
 
         /// <summary>Ô chứa trang bị lõm viền đồng (null sprite → ô mờ phẳng).</summary>
