@@ -32,6 +32,7 @@ namespace Game.View.Tft
         private float _hpRatio;
         private Vector3 _rest;
         private int _animationToken;
+        private bool _dying;
 
         public int Uid { get; private set; }
         public bool IsEnemy { get; private set; }
@@ -176,6 +177,9 @@ namespace Game.View.Tft
 
         public void CancelAnimations()
         {
+            // Die() chạy trên CombatPlayer; "Bỏ qua" (StopAllCoroutines) cắt nó giữa chừng – sự kiện Death đã qua nên
+            // không ai tắt quân nữa: thân mờ hết nhưng khối thanh máu + sao còn treo giữa sân.
+            if (_dying) { gameObject.SetActive(false); return; }
             ++_animationToken;
             StopAllCoroutines();
             transform.position = _rest;
@@ -259,6 +263,7 @@ namespace Game.View.Tft
 
         public IEnumerator Die()
         {
+            _dying = true;
             float elapsed = 0f;
             Color original = _body.color;
             while (elapsed < 0.35f)

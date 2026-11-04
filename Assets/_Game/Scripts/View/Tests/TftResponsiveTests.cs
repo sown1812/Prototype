@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Linq;
 using System.Reflection;
 using Game.Data;
@@ -147,11 +147,13 @@ namespace Game.View.Tests
                     // Trong một thẻ cửa hàng, ba dòng chữ phải nằm rời nhau và không tràn khỏi thẻ.
                     RectTransform card = Find(screen, "Shop_0");
                     Assert.That(card, Is.Not.Null, "Shop_0 " + where);
-                    RectTransform cardName = Find(card, "Name"), cardCost = Find(card, "Cost"), cardTraits = Find(card, "TraitNames");
-                    foreach (var part in new[] { ("Name", cardName), ("Cost", cardCost), ("TraitNames", cardTraits) })
+                    // Dòng chữ tộc/hệ đã bỏ khỏi thẻ (sàn chữ 16 px, U0) – tên tướng dùng chỗ đó cho 2 dòng.
+                    RectTransform cardName = Find(card, "Name"), cardCost = Find(card, "Cost"), trait0 = Find(card, "Trait0"), trait1 = Find(card, "Trait1");
+                    foreach (var part in new[] { ("Name", cardName), ("Cost", cardCost), ("Trait0", trait0), ("Trait1", trait1) })
                         AssertInsideOf(card, "thẻ cửa hàng · " + part.Item1 + " " + where, part.Item2);
                     AssertSeparate(card, "Name", cardName, "Cost", cardCost, where);
-                    AssertSeparate(card, "Name", cardName, "TraitNames", cardTraits, where);
+                    AssertSeparate(card, "Cost", cardCost, "Trait0", trait0, where);
+                    AssertSeparate(card, "Cost", cardCost, "Trait1", trait1, where);
 
                     // Kinh tế nằm trong thanh cửa hàng (UI_ROADMAP S4): cột phải không đè thẻ tướng hay nút Khoá,
                     // số vàng ≠ dòng lãi suất, dòng tỉ lệ cửa hàng không bị cắt; cột trái: dòng cấp ≠ nút Đổi tướng.

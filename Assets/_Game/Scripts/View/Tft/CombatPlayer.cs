@@ -112,6 +112,10 @@ namespace Game.View.Tft
             _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.5f,.5f,new Vector2(0,0),new Vector2(680,190)); // giữa bàn (bàn nay nằm giữa màn, không còn lệch .44)
             OnTopOfBoard(_banner, 110);
             var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?BannerTint:new Color(.08f,.35f,.29f,.97f);banner.rectTransform.Stretch();
+            // Gờ vàng 9-slice như mọi bảng khác – tấm phẳng không khung trông lạc lõng. ui_frame rỗng ruột nên chỉ vẽ
+            // viền; khoác bằng SkinPanel (không tô màu: sprite đã mang sẵn màu vàng).
+            var rim = PixelUi.SkinPanel(Ui.Image("Rim", _banner, Color.white), TftArt.Ui("ui_frame"), Color.clear);
+            rim.raycastTarget = false; rim.rectTransform.Stretch(); rim.rectTransform.offsetMin = new Vector2(-6, -6); rim.rectTransform.offsetMax = new Vector2(6, 6);
             // Chữ chiếm phần trên, nút "Chi tiết" nằm riêng ở dưới giữa – bản cũ để nút ở góc phải dưới, đè lên
             // dòng thứ ba ("Nhận: …") của băng-rôn PvE.
             _bannerText=Ui.Text("Label",_banner,"",32,Color.white); _bannerText.rectTransform.Stretch(); _bannerText.rectTransform.offsetMin=new Vector2(24,64); _bannerText.rectTransform.offsetMax=new Vector2(-24,-14);
@@ -244,7 +248,7 @@ namespace Game.View.Tft
         // ---------------- S9 Chi tiết trận ----------------
 
         private const float DetailWidth = 1040f, DetailHeight = 700f, DetailColumn = 470f, DetailRow = 58f;
-        private static readonly Color OwnInk = new Color(.45f, .78f, 1f), EnemyInk = new Color(1f, .5f, .45f);
+        private static readonly Color OwnInk = PixelUi.BoardOwn, EnemyInk = PixelUi.BoardEnemy;
 
         /// <summary>
         /// S9 (UI_ROADMAP): bảng hai cột "Đội của bạn" / "Đối thủ", mỗi tướng một dòng có ảnh, tên + sao, thanh sát
@@ -254,7 +258,7 @@ namespace Game.View.Tft
         private void BuildDetails(Transform safe)
         {
             _details = Ui.Rect("CombatDetails", safe); _details.Stretch();
-            var scrim = Ui.Image("Scrim", _details, new Color(0, 0, 0, .62f)); scrim.rectTransform.Stretch(); FullBleed.Apply(scrim.rectTransform);
+            var scrim = Ui.Image("Scrim", _details, PixelUi.OverlayScrim); scrim.rectTransform.Stretch(); FullBleed.Apply(scrim.rectTransform);
             var scrimClose = scrim.gameObject.AddComponent<Button>(); scrimClose.transition = Selectable.Transition.None;
             scrimClose.onClick.AddListener(() => _details.gameObject.SetActive(false));
             OnTopOfBoard(_details, 120);
@@ -344,7 +348,7 @@ namespace Game.View.Tft
             var dealtText = Ui.Text("Dealt", row.transform, dealt.ToString(), 24, Color.white, TextAnchor.MiddleRight);
             dealtText.rectTransform.Place(1f, 1f, new Vector2(-10, -2), new Vector2(140, 30));
             Ui.Emphasize(dealtText); Ui.Stroke(dealtText);
-            var rest = Ui.Text("Taken", row.transform, (vi ? "nhận " : "taken ") + taken + (heal > 0 ? (vi ? " · hồi " : " · healed ") + heal : ""), 15, PixelUi.MutedInk, TextAnchor.MiddleRight);
+            var rest = Ui.Text("Taken", row.transform, (vi ? "nhận " : "taken ") + taken + (heal > 0 ? (vi ? " · hồi " : " · healed ") + heal : ""), PixelUi.MinFontSize, PixelUi.MutedInk, TextAnchor.MiddleRight);
             rest.rectTransform.Place(1f, 0f, new Vector2(-10, 4), new Vector2(150, 22));
         }
 

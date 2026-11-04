@@ -53,7 +53,7 @@ namespace Game.View.Tft
 
         public void SetTraitHighlighted(bool highlighted)
         {
-            if (highlighted) { _outline.enabled = true; _outline.color = Ui.Gold; _outline.transform.localScale = Vector3.one * 1.2f; }
+            if (highlighted) { _outline.enabled = true; _outline.color = PixelUi.GoldBright; _outline.transform.localScale = Vector3.one * 1.2f; }
             else { _outline.enabled = false; _outline.color = PixelUi.CostColor(Champion.Def.Cost); _outline.transform.localScale = Vector3.one * 1.12f; }
         }
 

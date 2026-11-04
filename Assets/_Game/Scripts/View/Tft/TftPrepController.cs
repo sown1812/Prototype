@@ -90,11 +90,18 @@ namespace Game.View.Tft
         private void Update()
         {
             UpdateToast();
+            HandleHotkeys();
             var pointer = Pointer.current;
-            if (pointer == null || Camera.main == null || _player == null) return;
+            // Không có thiết bị trỏ (batchmode, harness) vẫn phải chạy nếu có con trỏ tiêm vào: trước đây thoát ngay
+            // nên quân đang kéo không bao giờ đi theo con trỏ trong ảnh nghiệm thu. Mọi lần đọc nút nhấn bên dưới
+            // đều kiểm pointer != null.
+            if ((pointer == null && PointerOverride == null) || Camera.main == null || _player == null) return;
             Vector2 screen = PointerOverride != null ? PointerOverride() : pointer.position.ReadValue();
-            bool touch = Touchscreen.current != null && pointer == Touchscreen.current;
-            if (!_pressedLocation.HasValue && !pointer.press.isPressed && Mouse.current != null)
+            bool touch = pointer != null && Touchscreen.current != null && pointer == Touchscreen.current;
+            bool pressed = pointer != null && pointer.press.isPressed;
+            bool pressedNow = pointer != null && pointer.press.wasPressedThisFrame;
+            bool releasedNow = pointer != null && pointer.press.wasReleasedThisFrame;
+            if (!_pressedLocation.HasValue && !pressed && Mouse.current != null)
             {
                 if (TryScreenLocation(screen, out Location hovered) && _player.At(hovered) != null)
                 {
@@ -108,13 +115,13 @@ namespace Game.View.Tft
                 }
                 else _hoverLocation = null;
             }
-            if (!_readOnly && pointer.press.wasPressedThisFrame && TryScreenLocation(screen, out Location pressedLocation) && _player.At(pressedLocation) != null)
+            if (!_readOnly && pressedNow && TryScreenLocation(screen, out Location pressedLocation) && _player.At(pressedLocation) != null)
             {
                 _pressedLocation = pressedLocation;
                 _pressScreen = screen;
                 _pressStarted = Time.unscaledTime;
             }
-            if (_pressedLocation.HasValue && pointer.press.isPressed && !_draggingChampion &&
+            if (_pressedLocation.HasValue && pressed && !_draggingChampion &&
                 (touch ? Time.unscaledTime - _pressStarted >= 0.25f : (screen - _pressScreen).sqrMagnitude >= 36f))
             {
                 BeginChampionDrag(_pressedLocation.Value);
@@ -137,13 +144,109 @@ namespace Game.View.Tft
                 _itemGhost.rectTransform.anchoredPosition = local + new Vector2(24, 28);
                 UpdateCombinePreview(screen);
             }
-            if (_pressedLocation.HasValue && pointer.press.wasReleasedThisFrame)
+            if (_pressedLocation.HasValue && releasedNow)
             {
                 Location origin = _pressedLocation.Value;
                 if (_draggingChampion) EndChampionDrag(origin, screen);
                 else Select(origin);
                 _pressedLocation = null;
             }
+        }
+
+        // ---------------- phím tắt kiểu TFT ----------------
+        //
+        // D đổi tướng · F mua EXP · E bán tướng dưới con trỏ · W chuyển tướng dưới con trỏ giữa hàng chờ và bàn.
+        // Mọi phím chỉ gọi cùng đường Execute/TftShop như nút bấm – View không tự kiểm luật, lỗi lấy từ Check*.
+
+        /// <summary>Phím đã bấm trong khung hình này. Harness/test đặt để giả lập bàn phím không có thiết bị thật.</summary>
+        public static Func<Key, bool> KeyOverride;
+
+        private static bool KeyDown(Key key)
+        {
+            if (KeyOverride != null) return KeyOverride(key);
+            var keyboard = Keyboard.current;
+            return keyboard != null && keyboard[key].wasPressedThisFrame;
+        }
+
+        private bool HotkeysActive
+        {
+            get
+            {
+                if (_readOnly || _player == null || _shop == null || CombatPlayer.Paused) return false;
+                if (_hud == null || !_hud.gameObject.activeInHierarchy) return false;
+                if (_shopBar == null || !_shopBar.gameObject.activeInHierarchy) return false;
+                // Đang gõ tên/mã phòng thì chữ D, F, E, W là chữ, không phải lệnh.
+                var events = EventSystem.current;
+                GameObject focused = events != null ? events.currentSelectedGameObject : null;
+                return focused == null || focused.GetComponent<InputField>() == null;
+            }
+        }
+
+        private void HandleHotkeys()
+        {
+            if (!HotkeysActive) return;
+            if (KeyDown(Key.D)) Execute(new TftSavedCommand("reroll"), _shop.Reroll);
+            if (KeyDown(Key.F)) Execute(new TftSavedCommand("xp"), _shop.BuyXp);
+            bool sell = KeyDown(Key.E), move = KeyDown(Key.W);
+            if (!sell && !move) return;
+            // Đang kéo tướng/trang bị: thả chuột mới là lệnh, phím bỏ qua để không lệch trạng thái kéo.
+            if (_draggingChampion || _pressedLocation.HasValue || _dragItemSlot >= 0) return;
+            if (!TryHoveredLocation(out Location hovered)) return;
+            if (sell) SellAt(hovered);
+            else MoveAcross(hovered);
+        }
+
+        private bool TryHoveredLocation(out Location location)
+        {
+            location = default;
+            var pointer = Pointer.current;
+            if ((pointer == null && PointerOverride == null) || Camera.main == null) return false;
+            Vector2 screen = PointerOverride != null ? PointerOverride() : pointer.position.ReadValue();
+            return TryScreenLocation(screen, out location) && _player.At(location) != null;
+        }
+
+        /// <summary>Bán tướng tại ô – đường đi của phím E, cùng kết quả với kéo vào vùng Bán.</summary>
+        public void SellAt(Location origin)
+        {
+            ShopError error = _shop.CheckSell(origin);
+            if (error != ShopError.None) { SetToast(ErrorText(error)); return; }
+            Vector3 from = LocationWorld(origin);
+            ShopResult result = _shop.Sell(origin);
+            Handle(result);
+            if (!result.Ok) return;
+            CommandSucceeded?.Invoke(new TftSavedCommand("sell", TftOfflineSave.LocationArgs(origin)));
+            Feel.Sell(_hud, WorldToHud(from), Vfx.PosIn(_hud, _gold.rectTransform));
+        }
+
+        /// <summary>
+        /// Phím W: tướng ở hàng chờ lên ô trống đầu tiên của bàn (đỡ đòn/sát thủ hàng trước, đánh xa hàng sau);
+        /// tướng trên bàn xuống ô trống đầu tiên của hàng chờ.
+        /// </summary>
+        public void MoveAcross(Location origin)
+        {
+            ChampionInstance champion = _player.At(origin);
+            if (champion == null) return;
+            Location target;
+            if (origin.Kind == LocationKind.Bench)
+            {
+                Cell? cell = TftMatch.FreeCell(_player, champion.Def.Range <= 1);
+                if (!cell.HasValue) { SetToast(ErrorText(ShopError.BoardFull)); return; }
+                target = Location.Board(cell.Value);
+            }
+            else
+            {
+                int bench = _player.FirstFreeBench();
+                if (bench < 0) { SetToast(ErrorText(ShopError.BenchFull)); return; }
+                target = Location.Bench(bench);
+            }
+            ShopError error = _shop.CheckMove(origin, target);
+            if (error != ShopError.None) { SetToast(ErrorText(error)); return; }
+            ShopResult result = _shop.Move(origin, target);
+            Handle(result);
+            if (!result.Ok) return;
+            int[] from = TftOfflineSave.LocationArgs(origin), to = TftOfflineSave.LocationArgs(target);
+            CommandSucceeded?.Invoke(new TftSavedCommand("move", from[0], from[1], from[2], to[0], to[1], to[2]));
+            Feel.Click();
         }
 
         private void LateUpdate()
@@ -420,11 +523,11 @@ namespace Game.View.Tft
             _boardLimit = Ui.Text("BoardLimit", _hud, "", 28, Color.white);
             Ui.Emphasize(_boardLimit); Ui.Stroke(_boardLimit);
             _boardLimit.rectTransform.Place(0.5f, 1f, new Vector2(0, -78), new Vector2(180, 32));
-            _toast = Ui.Text("Toast", _hud, "", 24, Ui.Bad);
+            _toast = Ui.Text("Toast", _hud, "", 24, PixelUi.Danger);
             // Dưới HUD trên, ngay dưới dòng 6/6 – chỗ cũ (đáy +305) nằm đè lên hàng chờ.
             _toast.rectTransform.Place(0.5f, 1f, new Vector2(0, -116), new Vector2(760, 38));
             Ui.Emphasize(_toast); Ui.Stroke(_toast);
-            _dragHint = Ui.Text("DragHint", _hud, "", 20, Ui.Bad, TextAnchor.MiddleLeft);
+            _dragHint = Ui.Text("DragHint", _hud, "", 20, PixelUi.Danger, TextAnchor.MiddleLeft);
             _dragHint.rectTransform.sizeDelta = new Vector2(340, 40);
             _dragHint.gameObject.SetActive(false);
 
@@ -436,8 +539,8 @@ namespace Game.View.Tft
             _itemBench.Place(0f, 0f, new Vector2(18, 226), new Vector2(306, 132));
             PixelUi.Panel("Background", _itemBench).rectTransform.Stretch();
 
-            _rerollButton = MakeAction("Reroll", Localization.Get("tft.reroll"), new Vector2(-ColumnX, 8), "icon_reroll", () => { if (!_readOnly) Execute(new TftSavedCommand("reroll"), _shop.Reroll); }, ColumnWidth, TftRules.RerollCost);
-            _xpButton = MakeAction("BuyXp", Localization.Get("tft.buy_xp"), new Vector2(-ColumnX, -58), "icon_xp", () => { if (!_readOnly) Execute(new TftSavedCommand("xp"), _shop.BuyXp); }, ColumnWidth, TftRules.XpBuyCost);
+            _rerollButton = MakeAction("Reroll", Localization.Get("tft.reroll"), new Vector2(-ColumnX, 8), "icon_reroll", () => { if (!_readOnly) Execute(new TftSavedCommand("reroll"), _shop.Reroll); }, ColumnWidth, TftRules.RerollCost, "D");
+            _xpButton = MakeAction("BuyXp", Localization.Get("tft.buy_xp"), new Vector2(-ColumnX, -58), "icon_xp", () => { if (!_readOnly) Execute(new TftSavedCommand("xp"), _shop.BuyXp); }, ColumnWidth, TftRules.XpBuyCost, "F");
             _lockButton = MakeAction("Lock", Localization.Get("tft.lock"), new Vector2(ColumnX, -58), "icon_lock", () => { if (!_readOnly) Execute(new TftSavedCommand("lock"), _shop.ToggleLock); }, ColumnWidth);
 
             for (int i = 0; i < TftRules.ShopSize; i++) CreateShopCard(i);
@@ -446,7 +549,7 @@ namespace Game.View.Tft
             _bubbleAnchor.sizeDelta = new Vector2(80, 80);
             _bubble = SelectionBubble.Create(_hud, _shopBar, 100, null);
             _itemGhost = Ui.Image("ItemDragGhost", _hud, Color.white); _itemGhost.rectTransform.sizeDelta=new Vector2(58,58); _itemGhost.raycastTarget=false; _itemGhost.gameObject.SetActive(false);
-            _combinePreview = Ui.Text("CombinePreview", _hud, "", 19, Ui.Gold, TextAnchor.MiddleLeft); _combinePreview.rectTransform.sizeDelta=new Vector2(300,42); _combinePreview.gameObject.SetActive(false);
+            _combinePreview = Ui.Text("CombinePreview", _hud, "", 19, PixelUi.GoldBright, TextAnchor.MiddleLeft); _combinePreview.rectTransform.sizeDelta=new Vector2(300,42); _combinePreview.gameObject.SetActive(false);
         }
 
         // Thanh cửa hàng: 5 thẻ ở giữa, hai cột 196 px hai bên (kinh tế + nút). Cột tính từ mép thanh
@@ -475,7 +578,7 @@ namespace Game.View.Tft
         /// Nút thao tác của thanh cửa hàng. Giá (nếu có) là một ô số vàng riêng ở mép phải thay vì ghép
         /// "Đổi tướng · 2" vào nhãn: chuỗi ghép không vừa một dòng và Best Fit chọn xuống hai dòng.
         /// </summary>
-        private Button MakeAction(string name, string label, Vector2 position, string icon, UnityEngine.Events.UnityAction action, float width, int cost = 0)
+        private Button MakeAction(string name, string label, Vector2 position, string icon, UnityEngine.Events.UnityAction action, float width, int cost = 0, string hotkey = null)
         {
             var button = PixelUi.Button(name, _shopBar, label, () => action(), null, TftArt.Ui(icon));
             button.GetComponent<RectTransform>().Place(0.5f, 0.5f, position, new Vector2(width, 56));
@@ -498,6 +601,14 @@ namespace Game.View.Tft
                 price.rectTransform.Place(1f, .5f, new Vector2(-8, 0), new Vector2(34, 44));
                 Ui.Emphasize(price); Ui.Stroke(price);
             }
+            // Nhãn phím tắt ở góc trên-trái, đè lên góc icon như TFT. Điện thoại không có bàn phím nên ẩn.
+            if (!string.IsNullOrEmpty(hotkey) && !Application.isMobilePlatform)
+            {
+                var key = Ui.Text("Hotkey", button.transform, hotkey, PixelUi.MinFontSize, PixelUi.GoldBright, TextAnchor.MiddleCenter);
+                key.rectTransform.Place(0f, 1f, new Vector2(2, -1), new Vector2(20, 20));
+                key.raycastTarget = false;
+                Ui.Emphasize(key); Ui.Stroke(key);
+            }
             return button;
         }
 
@@ -510,16 +621,17 @@ namespace Game.View.Tft
             button.onClick.AddListener(() => { if (!_readOnly) Execute(new TftSavedCommand("buy", captured), () => _shop.Buy(captured)); });
             var portrait = Ui.Image("Portrait", card.transform, new Color(1, 1, 1, 0.15f));
             portrait.rectTransform.Place(0.5f, 1f, new Vector2(0, -8), new Vector2(100, 100));
-            var name = Ui.Text("Name", card.transform, "", 15, Color.white); PixelUi.PixelShadow(name);
-            // "Chiến Binh Long Tộc" dài hơn thẻ: co chữ, không xuống dòng đè lên dòng giá.
-            name.resizeTextForBestFit = true; name.resizeTextMinSize = 11; name.resizeTextMaxSize = 15; name.verticalOverflow = VerticalWrapMode.Truncate;
-            name.rectTransform.Place(0.5f, 0f, new Vector2(0, 26), new Vector2(CardWidth - 10, 24));
-            var cost = Ui.Text("Cost", card.transform, "", 17, Ui.Gold);
-            cost.rectTransform.Place(0.5f, 0f, new Vector2(0, 6), new Vector2(140, 20));
-            PixelUi.Icon("Trait0", card.transform, null).rectTransform.Place(0f, 0f, new Vector2(6, 4), new Vector2(20, 20));
-            PixelUi.Icon("Trait1", card.transform, null).rectTransform.Place(1f, 0f, new Vector2(-6, 4), new Vector2(20, 20));
-            var traits = Ui.Text("TraitNames", card.transform, "", 14, PixelUi.Ink);
-            traits.resizeTextForBestFit = true; traits.resizeTextMinSize = 11; traits.resizeTextMaxSize = 14; traits.verticalOverflow = VerticalWrapMode.Truncate; traits.rectTransform.Place(.5f,0f,new Vector2(0,50),new Vector2(CardWidth - 12,18)); PixelUi.PixelShadow(traits);
+            // Sàn chữ 16 px (U0): thẻ không nới ngang được (thanh cửa hàng đã kín), nên nới DỌC. Bỏ dòng chữ tộc/hệ
+            // (hai icon tộc/hệ ở góc dưới vẫn giữ, to hơn), tên tướng cỡ 16 cố định được xuống 2 dòng
+            // ("Chiến Binh / Long Tộc") – bản trước co tên về 13 px và dòng tộc/hệ về 12 px.
+            var name = Ui.Text("Name", card.transform, "", PixelUi.MinFontSize, Color.white, TextAnchor.LowerCenter); PixelUi.PixelShadow(name); Ui.Emphasize(name);
+            name.verticalOverflow = VerticalWrapMode.Truncate;
+            name.rectTransform.Place(0.5f, 0f, new Vector2(0, 30), new Vector2(CardWidth - 12, 42));
+            var cost = Ui.Text("Cost", card.transform, "", 18, PixelUi.GoldBright);
+            cost.rectTransform.Place(0.5f, 0f, new Vector2(0, 6), new Vector2(CardWidth - 64, 24));
+            Ui.Emphasize(cost);
+            PixelUi.Icon("Trait0", card.transform, null).rectTransform.Place(0f, 0f, new Vector2(6, 4), new Vector2(26, 26));
+            PixelUi.Icon("Trait1", card.transform, null).rectTransform.Place(1f, 0f, new Vector2(-6, 4), new Vector2(26, 26));
             var star = Ui.Text("StarUp", card.transform, "★", 36, PixelUi.GoldBright); star.rectTransform.Place(1f,1f,new Vector2(-6,-6),new Vector2(40,40)); Ui.Stroke(star); star.gameObject.SetActive(false);
         }
 
@@ -556,12 +668,12 @@ namespace Game.View.Tft
             _odds.supportRichText = true;
             _boardLimit.text = $"{_player.BoardCount}/{_player.BoardLimit}";
             bool benchWaiting = _player.Bench.Any(c => c != null);
-            _boardLimit.color = _player.BoardCount < _player.BoardLimit && benchWaiting ? Ui.Bad : Color.white;
+            _boardLimit.color = _player.BoardCount < _player.BoardLimit && benchWaiting ? PixelUi.Danger : Color.white;
             _lockButton.SetLabel(Localization.Get("tft.lock") + (_player.ShopLocked ? " ✓" : ""));
             _rerollButton.SetLabel(Localization.Get("tft.reroll")); // đổi ngôn ngữ giữa ván thì nhãn đổi theo
             _xpButton.SetLabel(Localization.Get("tft.buy_xp"));
             SetActionState(_rerollButton, _shop.CheckReroll()); SetActionState(_xpButton, _shop.CheckBuyXp());
-            var lockImage=_lockButton.targetGraphic as Image; if(lockImage!=null) lockImage.color=_player.ShopLocked ? Ui.Gold : Color.white;
+            var lockImage=_lockButton.targetGraphic as Image; if(lockImage!=null) lockImage.color=_player.ShopLocked ? PixelUi.GoldBright : Color.white;
             if(_shopPanel!=null) _shopPanel.color=_shopPanel.sprite!=null ? (_player.ShopLocked ? new Color(1f,.82f,.45f) : Color.white) : _player.ShopLocked ? new Color(.3f,.25f,.08f,.98f) : new Color(.11f,.16f,.24f,.96f);
             for (int i = 0; i < TftRules.ShopSize; i++) RefreshShopCard(i);
             RefreshTraits();
@@ -579,11 +691,18 @@ namespace Game.View.Tft
             float parentHeight = ((RectTransform)_traitPanel.parent).rect.height;
             _traitLayoutHeight = parentHeight;
             float maxHeight = parentHeight - TraitPanelTop - TraitPanelBottom;
-            float wanted = 24f + statuses.Count * 47f;
+            // Chưa có tộc/hệ (vòng đầu): bảng nhỏ kèm gợi ý thay vì biến mất để lại một khoảng trống lớn góc trái.
+            float wanted = statuses.Count == 0 ? 96f : 24f + statuses.Count * 47f;
             _traitPanel.offsetMin = new Vector2(_traitPanel.offsetMin.x, Mathf.Max(TraitPanelBottom, parentHeight - TraitPanelTop - Mathf.Min(maxHeight, wanted)));
             _traitPanel.offsetMax = new Vector2(_traitPanel.offsetMax.x, -TraitPanelTop);
             Transform background = _traitPanel.Find("Background");
-            if (background != null) background.gameObject.SetActive(statuses.Count > 0);
+            if (background != null) background.gameObject.SetActive(true);
+            if (statuses.Count == 0)
+            {
+                var hint = PixelUi.Label("EmptyHint", _traitPanel, Localization.Language == GameLanguage.Vietnamese
+                    ? "Mua tướng để kích hoạt tộc/hệ" : "Buy champions to activate traits", PixelUi.TextRole.Caption, PixelUi.MutedInk);
+                hint.rectTransform.Stretch(); hint.rectTransform.offsetMin = new Vector2(14, 8); hint.rectTransform.offsetMax = new Vector2(-14, -8);
+            }
             // Panel co theo chiều cao màn, nên bước dòng phải co theo: 12 tộc/hệ × 47 chỉ vừa ở màn cao,
             // màn 2400×1080 (canvas logic 2147×966) thì tràn xuống dưới nền panel.
             float available = _traitPanel.rect.height - 24f;
@@ -744,7 +863,6 @@ namespace Game.View.Tft
             portrait.color = def != null ? Color.white : new Color(1, 1, 1, 0f);
             root.Find("Name").GetComponent<Text>().text = def == null ? "" : Localization.Get("champ." + def.Id);
             root.Find("Cost").GetComponent<Text>().text = def == null ? "" : Localization.Format("shop_price_short", def.Cost);
-            root.Find("TraitNames").GetComponent<Text>().text = def == null ? "" : Localization.Get("trait."+def.TraitIds[0]) + " · " + Localization.Get("trait."+def.TraitIds[1]);
             for (int traitIndex = 0; traitIndex < 2; traitIndex++)
             {
                 var icon = root.Find("Trait" + traitIndex).GetComponent<Image>();
@@ -1010,7 +1128,7 @@ namespace Game.View.Tft
         private void SetToast(string message)
         {
             _toast.text = message;
-            _toast.color = new Color(Ui.Bad.r, Ui.Bad.g, Ui.Bad.b, string.IsNullOrEmpty(message) ? 0f : 1f);
+            _toast.color = new Color(PixelUi.Danger.r, PixelUi.Danger.g, PixelUi.Danger.b, string.IsNullOrEmpty(message) ? 0f : 1f);
             _toastUntil = Time.unscaledTime + 1.8f;
         }
 
