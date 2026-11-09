@@ -93,10 +93,11 @@ namespace Game.View.Tft
             _difficulty[0] = Choice(difficultyRow, L("Dễ", "Easy"), () => SelectDifficulty(BotDifficulty.Easy));
             _difficulty[1] = Choice(difficultyRow, L("Thường", "Normal"), () => SelectDifficulty(BotDifficulty.Normal));
             _difficulty[2] = Choice(difficultyRow, L("Khó", "Hard"), () => SelectDifficulty(BotDifficulty.Hard));
-            _difficultyHint = Label(_panel, PixelUi.TextRole.Caption, 42);
+            _difficultyHint = Label(_panel, PixelUi.TextRole.Body, 42);
             // MutedInk (#9aa9bd) gần như chìm trên nền vàng của khung menu – đổi sang chữ sáng có viền
             // để đọc được dù khung là vàng (menu) hay xanh đậm (các panel khác).
             _difficultyHint.color=PixelUi.Ink; Ui.Stroke(_difficultyHint);
+            _difficultyHint.resizeTextForBestFit=true; _difficultyHint.resizeTextMinSize=PixelUi.MinFontSize; _difficultyHint.resizeTextMaxSize=PixelUi.Size(PixelUi.TextRole.Body);
 
             _brainLabel=Label(_panel, PixelUi.TextRole.BlockTitle, 34);
             var brainRow = Row(_panel, 74);
@@ -104,10 +105,11 @@ namespace Game.View.Tft
             _brain[0] = WithIcon(Choice(brainRow, L("Luật", "Rules"), () => SelectBrain(BrainKind.Rule)), "ai_rule");
             _brain[1] = WithIcon(Choice(brainRow, "Utility", () => SelectBrain(BrainKind.Utility)), "ai_utility");
             _brain[2] = WithIcon(Choice(brainRow, "RL", () => SelectBrain(BrainKind.Rl)), "ai_rl");
-            _brainHint = Label(_panel, PixelUi.TextRole.Caption, 42);
+            _brainHint = Label(_panel, PixelUi.TextRole.Body, 42);
             // MutedInk (#9aa9bd) gần như chìm trên nền vàng của khung menu – đổi sang chữ sáng có viền
             // để đọc được dù khung là vàng (menu) hay xanh đậm (các panel khác).
             _brainHint.color=PixelUi.Ink; Ui.Stroke(_brainHint);
+            _brainHint.resizeTextForBestFit=true; _brainHint.resizeTextMinSize=PixelUi.MinFontSize; _brainHint.resizeTextMaxSize=PixelUi.Size(PixelUi.TextRole.Body);
 
             _playButton = Ui.Button("PlayBots", _panel, "", Ui.Accent, () => _play?.Invoke());
             PixelUi.StyleButton(_playButton,true);
@@ -446,8 +448,14 @@ namespace Game.View.Tft
         /// <summary>Tiêu đề nhóm trong bảng Cài đặt – chia danh sách phẳng thành từng khối đọc được.</summary>
         private static Text GroupHeader(Transform parent)
         {
-            var text = Label(parent, PixelUi.TextRole.Caption, 32);
-            text.color = PixelUi.Gold;
+            // Cỡ Body đậm + vạch vàng mảnh dưới chân: chữ Caption 18 px cũ lép vế cạnh các nút 56 px và không
+            // tách được khối.
+            var text = Label(parent, PixelUi.TextRole.Body, 40);
+            text.color = PixelUi.GoldBright; Ui.Emphasize(text);
+            text.alignment = TextAnchor.LowerLeft;
+            var rule = PixelUi.Divider("Rule", text.transform);
+            rule.rectTransform.anchorMin = Vector2.zero; rule.rectTransform.anchorMax = new Vector2(1, 0);
+            rule.rectTransform.offsetMin = new Vector2(0, -4); rule.rectTransform.offsetMax = new Vector2(0, -2);
             return text;
         }
 

@@ -1152,9 +1152,12 @@ namespace Game.View.Tft
             bool occupied = _player.At(targetLocation) != null;
             if (_dragItemSlot >= 0) error = occupied ? _shop.CheckEquip(_dragItemSlot, targetLocation) : ShopError.Empty;
             else error = _dragFrom.HasValue ? _shop.CheckMove(_dragFrom.Value, targetLocation) : ShopError.InvalidSlot;
+            // Ô không thả được chỉ tối đi chứ không tô đỏ: kéo trang bị thì mọi ô trống đều "sai", cả sân lẫn hàng chờ
+            // đỏ rực che mất chỗ đúng. Lý do cụ thể đã có ở dòng gợi ý bám theo con trỏ (UpdateDragHint).
+            Color baseColor = _tileColors[renderer];
             renderer.color = error == ShopError.None
                 ? (occupied ? new Color(1f, 0.78f, 0.2f) : new Color(0.35f, 1f, 0.55f))
-                : new Color(1f, 0.25f, 0.25f);
+                : new Color(baseColor.r * .55f, baseColor.g * .55f, baseColor.b * .6f, baseColor.a);
         }
 
         private static string ErrorText(ShopError error)

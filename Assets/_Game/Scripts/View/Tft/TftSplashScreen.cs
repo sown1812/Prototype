@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
@@ -27,9 +27,22 @@ namespace Game.View.Tft
             _root.gameObject.AddComponent<GraphicRaycaster>();
 
             Sprite backdrop = TftArt.Ui("menu_bg");
-            var background = Ui.Image("Backdrop", _root, backdrop != null ? Color.white : PixelUi.Navy, backdrop);
+            // menu_bg vẽ sẵn 5 bệ lục giác ở dải đáy cho tướng trưng bày của trang chủ; splash không có tướng nên
+            // bệ trơ ra như lỗi. Cắt bỏ dải đáy (uvRect), chỉ giữ trời, lâu đài và cờ.
+            Graphic background;
+            if (backdrop != null)
+            {
+                var raw = new GameObject("Backdrop", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+                raw.transform.SetParent(_root, false);
+                raw.texture = backdrop.texture;
+                Rect r = backdrop.textureRect; float w = backdrop.texture.width, h = backdrop.texture.height;
+                const float cut = .2f;
+                raw.uvRect = new Rect(r.x / w, (r.y + r.height * cut) / h, r.width / w, r.height * (1 - cut) / h);
+                raw.raycastTarget = false;
+                background = raw;
+            }
+            else background = Ui.Image("Backdrop", _root, PixelUi.Navy);
             background.rectTransform.Stretch();
-            background.preserveAspect = false;
             FullBleed.Apply(background.rectTransform);
             // Phủ tối để chữ vàng nổi trên nền cảnh; nền trơn thì không cần.
             if (backdrop != null) Ui.Image("Dim", _root, PixelUi.OverlayScrim).rectTransform.Stretch();

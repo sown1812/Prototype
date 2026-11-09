@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -33,6 +33,7 @@ namespace Game.View.Tft
             _settingsButton=AddButton(_panel, "Settings", "", Ui.Secondary, () => _settings?.Invoke());
             _settingsButton.gameObject.SetActive(settings != null);
             _quitButton=AddButton(_panel, "Quit", "", Ui.Secondary, () => _confirm.gameObject.SetActive(true));
+            AddIcon(_settingsButton, "icon_settings"); AddIcon(_quitButton, "icon_back");
 
             _confirm = PixelUi.FramedPanel("Confirm", _root).rectTransform;
             var confirmLayout = _confirm.gameObject.AddComponent<VerticalLayoutGroup>(); confirmLayout.padding = new RectOffset(34,34,30,30); confirmLayout.spacing = 14; confirmLayout.childControlHeight = true; confirmLayout.childForceExpandHeight = false;
@@ -70,6 +71,13 @@ namespace Game.View.Tft
         private static void Anchor(RectTransform rect, Vector2 min, Vector2 max) { rect.anchorMin=min; rect.anchorMax=max; rect.offsetMin=rect.offsetMax=Vector2.zero; }
         // Cao theo PixelUi.ButtonHeight (56 desktop / 48 compact) thay vì 64 cứng.
         private static Button AddButton(Transform parent, string name, string label, Color color, Action action) { var b=Ui.Button(name,parent,label,color,action); var e=b.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=PixelUi.ButtonHeight; return b; }
+        /// <summary>Icon ở mép trái nút (chữ vẫn canh giữa – icon nằm trong phần đệm trái của nhãn).</summary>
+        private static void AddIcon(Button button, string icon)
+        {
+            Sprite sprite = TftArt.Ui(icon);
+            if (button == null || sprite == null) return;
+            PixelUi.Icon("Icon", button.transform, sprite).rectTransform.Place(0f, .5f, new Vector2(16, 2), new Vector2(32, 32));
+        }
         private static Text AddLabel(Transform parent, PixelUi.TextRole role, float height) { var t=PixelUi.Label("Label",parent,"",role,PixelUi.Ink); var e=t.gameObject.AddComponent<LayoutElement>(); e.preferredHeight=e.minHeight=height; return t; }
         private static string L(string vi, string en) => Localization.Language == GameLanguage.Vietnamese ? vi : en;
     }
