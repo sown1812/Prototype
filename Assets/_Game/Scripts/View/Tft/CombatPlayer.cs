@@ -31,14 +31,17 @@ namespace Game.View.Tft
         private AiDecisionOverlay _aiOverlay;
         private RectTransform _controls, _banner;
         private RectTransform _details;
-        private Text _opponent, _bannerText;
+        private Text _opponent, _bannerText, _bannerTitle;
+        private Image _bannerLine;
         /// <summary>ui_banner là giấy sáng: để Color.white thì chữ trắng "THẮNG" gần như vô hình – nhuộm sẫm.</summary>
         private static readonly Color BannerTint = new Color(.30f, .34f, .46f, 1f);
         private Text _detailsTitle;
         private RectTransform _detailPanel;
         private readonly RectTransform[] _detailColumns = new RectTransform[2];
         private readonly Text[] _detailHeaders = new Text[2];
-        private Button _aiButton, _skipButton, _detailButton;
+        private Button _aiButton, _skipButton, _detailButton, _speed1, _speed2;
+        private RectTransform _aiLegend;
+        private readonly List<Text> _legendLabels = new List<Text>();
         private bool _showAiButton;
         private string _reward;
         private bool _bannerShown;
@@ -90,7 +93,9 @@ namespace Game.View.Tft
             // số sát thương bay lên ở nửa sân địch. Dồn về cột trái (dưới nút Tạm dừng), chỗ duy nhất trống
             // ở cả hai cỡ canvas logic (1920×1080 và 2147×966 của màn 2400×1080).
             _controls = Ui.Rect("TftCombatControls", safe); _controls.Place(0f, 1f, new Vector2(108,-108), new Vector2(228,124));
-            PixelUi.Panel("Panel", _controls).rectTransform.Stretch();
+            var controlsPanel = PixelUi.Panel("Panel", _controls); controlsPanel.rectTransform.Stretch();
+            // Nền không phải một hàng của VerticalLayoutGroup – thiếu dòng này nó co thành dải mỏng ở đầu cột.
+            controlsPanel.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             // Lưới 2×2 cứng (ô 103×53) cắt nhãn tiếng Việt "Bỏ qua" thành "Bỏ" và để trống một ô
             // khi nút AI bị ẩn. Danh sách dọc rộng hết thanh: nhãn dài vẫn vừa, và chiều cao
             // tính theo số nút đang bật nên không còn ô rỗng.
@@ -99,17 +104,28 @@ namespace Game.View.Tft
             layoutGroup.spacing = ControlGap;
             layoutGroup.childControlWidth = true; layoutGroup.childForceExpandWidth = true;
             layoutGroup.childControlHeight = true; layoutGroup.childForceExpandHeight = false;
-            ControlRow(Ui.Button("Speed1", _controls, "×1", Ui.Secondary, () => SetSpeed(1)));
-            ControlRow(Ui.Button("Speed2", _controls, "×2", Ui.Secondary, () => SetSpeed(2)));
+            // Tốc độ là MỘT lựa chọn hai giá trị: hai nút nằm chung một hàng, nút đang chọn có viền vàng (như hàng
+            // tốc độ trong Cài đặt) – bản cũ là hai nút xám riêng không cho biết đang ở tốc độ nào.
+            var speedRow = Ui.Rect("SpeedRow", _controls);
+            speedRow.gameObject.AddComponent<LayoutElement>().preferredHeight = ControlRowHeight;
+            var speedLayout = speedRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            speedLayout.spacing = ControlGap; speedLayout.childControlWidth = speedLayout.childControlHeight = true;
+            speedLayout.childForceExpandWidth = speedLayout.childForceExpandHeight = true;
+            _speed1 = Ui.Button("Speed1", speedRow, "×1", Ui.Secondary, () => SetSpeed(1));
+            _speed2 = Ui.Button("Speed2", speedRow, "×2", Ui.Secondary, () => SetSpeed(2));
+            WithIcon(_speed1, TftArt.Ui("icon_speed"));
             _skipButton=Ui.Button("Skip", _controls, Localization.Get("tut_skip"), Ui.Secondary, Skip); ControlRow(_skipButton);
-            _aiButton = Ui.Button("Ai", _controls, "AI", Ui.Accent, () => { if (_aiOverlay != null) { _aiOverlay.Toggle(); RefreshAiLabel(); } }); ControlRow(_aiButton);
+            WithIcon(_skipButton, TftArt.Ui("icon_skip"));
+            _aiButton = Ui.Button("Ai", _controls, "AI", Ui.Secondary, () => { if (_aiOverlay != null) { _aiOverlay.Toggle(); RefreshAiLabel(); } }); ControlRow(_aiButton);
+            WithIcon(_aiButton, TftArt.Ui("icon_eye"));
+            BuildAiLegend();
             // -174 rơi đúng vào hàng hex trên cùng và đè lên quân. Dời sát dưới thanh HUD.
             // (Đã thử bọc trong một viên nền tối: nền hiện ra nhưng chữ không lên, và khi tên
             // đối thủ rỗng thì còn trơ lại một thanh đen — không đáng, nên giữ chữ có viền.)
             // Tên đối thủ nằm TRONG thanh HUD trên, ở chỗ nút "Sẵn sàng" của pha chuẩn bị (pha giao tranh
             // nút đó ẩn). Chỗ cũ (dưới thanh HUD, giữa màn) đè lên nhãn chế độ AI của hàng quân trên cùng.
             _opponent = Ui.Text("Opponent", safe, "", 26, PixelUi.GoldBright, TextAnchor.MiddleRight); _opponent.rectTransform.Place(.5f,1f,new Vector2(300,-10),new Vector2(440,50)); Ui.Emphasize(_opponent); Ui.Stroke(_opponent);
-            _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.5f,.5f,new Vector2(0,0),new Vector2(680,190)); // giữa bàn (bàn nay nằm giữa màn, không còn lệch .44)
+            _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.5f,.5f,new Vector2(0,0),new Vector2(680,224)); // giữa bàn (bàn nay nằm giữa màn, không còn lệch .44)
             OnTopOfBoard(_banner, 110);
             var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?BannerTint:new Color(.08f,.35f,.29f,.97f);banner.rectTransform.Stretch();
             // Gờ vàng 9-slice như mọi bảng khác – tấm phẳng không khung trông lạc lõng. ui_frame rỗng ruột nên chỉ vẽ
@@ -118,11 +134,17 @@ namespace Game.View.Tft
             rim.raycastTarget = false; rim.rectTransform.Stretch(); rim.rectTransform.offsetMin = new Vector2(-6, -6); rim.rectTransform.offsetMax = new Vector2(6, 6);
             // Chữ chiếm phần trên, nút "Chi tiết" nằm riêng ở dưới giữa – bản cũ để nút ở góc phải dưới, đè lên
             // dòng thứ ba ("Nhận: …") của băng-rôn PvE.
-            _bannerText=Ui.Text("Label",_banner,"",32,Color.white); _bannerText.rectTransform.Stretch(); _bannerText.rectTransform.offsetMin=new Vector2(24,64); _bannerText.rectTransform.offsetMax=new Vector2(-24,-14);
-            _bannerText.resizeTextForBestFit=true; _bannerText.resizeTextMinSize=20; _bannerText.resizeTextMaxSize=34; _bannerText.verticalOverflow=VerticalWrapMode.Truncate;
-            Ui.Emphasize(_bannerText); Ui.Stroke(_bannerText);
+            // Ba tầng: kết quả thật to theo màu (THẮNG vàng / THUA đỏ / HOÀ xám) – vạch màu cùng tông – dòng phụ
+            // (máu mất/gây, đối thủ, phần thưởng) cỡ chữ thường. Bản cũ dồn tất cả vào một khối chữ trắng 32 px.
+            _bannerTitle=PixelUi.Label("Title",_banner,"",PixelUi.TextRole.ScreenTitle,Color.white);
+            _bannerTitle.rectTransform.Place(.5f,1f,new Vector2(0,-12),new Vector2(620,64)); Ui.Stroke(_bannerTitle);
+            _bannerLine=Ui.Image("Line",_banner,Color.white); _bannerLine.raycastTarget=false;
+            _bannerLine.rectTransform.Place(.5f,1f,new Vector2(0,-80),new Vector2(360,4));
+            _bannerText=PixelUi.Label("Label",_banner,"",PixelUi.TextRole.Body,PixelUi.Ink); _bannerText.rectTransform.Stretch(); _bannerText.rectTransform.offsetMin=new Vector2(24,70); _bannerText.rectTransform.offsetMax=new Vector2(-24,-88);
+            _bannerText.resizeTextForBestFit=true; _bannerText.resizeTextMinSize=PixelUi.MinFontSize; _bannerText.resizeTextMaxSize=PixelUi.Size(PixelUi.TextRole.Body); _bannerText.verticalOverflow=VerticalWrapMode.Truncate;
+            Ui.Stroke(_bannerText);
             _detailButton=Ui.Button("Details",_banner,"",Ui.Secondary,ToggleDetails);
-            _detailButton.GetComponent<RectTransform>().anchorMin=new Vector2(.34f,.07f);_detailButton.GetComponent<RectTransform>().anchorMax=new Vector2(.66f,.33f);_detailButton.GetComponent<RectTransform>().offsetMin=_detailButton.GetComponent<RectTransform>().offsetMax=Vector2.zero;
+            _detailButton.GetComponent<RectTransform>().anchorMin=new Vector2(.32f,.07f);_detailButton.GetComponent<RectTransform>().anchorMax=new Vector2(.68f,.29f);_detailButton.GetComponent<RectTransform>().offsetMin=_detailButton.GetComponent<RectTransform>().offsetMax=Vector2.zero;
             BuildDetails(safe);
             _controls.gameObject.SetActive(false); _opponent.gameObject.SetActive(false); _banner.gameObject.SetActive(false);
             RefreshLanguage();
@@ -131,6 +153,7 @@ namespace Game.View.Tft
         private void RefreshLanguage()
         {
             if(_skipButton!=null)_skipButton.SetLabel(Localization.Get("tut_skip"));
+            for (int i = 0; i < _legendLabels.Count; i++) _legendLabels[i].text = AiDecisionOverlay.ModeLabel(LegendModes[i]);
             if(_detailButton!=null)_detailButton.SetLabel(Localization.Language==GameLanguage.Vietnamese?"Chi tiết":"Details");
             RefreshAiLabel();
         }
@@ -149,7 +172,42 @@ namespace Game.View.Tft
             RefreshAiLabel();
         }
 
-        private const int ControlPad = 8, ControlGap = 6, ControlRowHeight = 60, ControlWidth = 236;
+        private const int ControlPad = 8, ControlGap = 6, ControlRowHeight = 60, ControlWidth = 236, LegendRow = 30;
+        private static readonly int[] LegendModes = { (int)BrainMode.Engage, (int)BrainMode.Support, (int)BrainMode.Retreat };
+
+        /// <summary>Icon nhỏ ở mép trái nút, chữ lùi vào nhường chỗ.</summary>
+        private static void WithIcon(Button button, Sprite icon)
+        {
+            if (button == null || icon == null) return;
+            var image = PixelUi.Icon("Icon", button.transform, icon);
+            image.rectTransform.Place(0f, .5f, new Vector2(12, 2), new Vector2(30, 30));
+            var label = button.GetComponentInChildren<Text>();
+            if (label != null) label.rectTransform.offsetMin = new Vector2(46, label.rectTransform.offsetMin.y);
+        }
+
+        /// <summary>Chú giải huy hiệu chế độ AI trên sân (chỉ hiện khi lớp phủ AI bật).</summary>
+        private void BuildAiLegend()
+        {
+            _aiLegend = Ui.Rect("AiLegend", _controls);
+            _aiLegend.gameObject.AddComponent<LayoutElement>().preferredHeight = LegendRow * LegendModes.Length;
+            for (int i = 0; i < LegendModes.Length; i++)
+            {
+                var row = Ui.Rect("Mode" + i, _aiLegend);
+                row.anchorMin = new Vector2(0, 1); row.anchorMax = new Vector2(1, 1); row.pivot = new Vector2(.5f, 1);
+                row.offsetMin = new Vector2(0, -(i + 1) * LegendRow); row.offsetMax = new Vector2(0, -i * LegendRow);
+                var icon = PixelSharp.Apply(Ui.Image("Icon", row, Color.white, TftPlaceholderArt.AiMode(LegendModes[i])));
+                icon.raycastTarget = false; icon.rectTransform.Place(0f, .5f, new Vector2(8, 0), new Vector2(26, 26));
+                var text = PixelUi.Label("Text", row, "", PixelUi.TextRole.Caption, TftPlaceholderArt.AiModeColor(LegendModes[i]), TextAnchor.MiddleLeft);
+                text.rectTransform.Stretch(); text.rectTransform.offsetMin = new Vector2(42, 0);
+                _legendLabels.Add(text);
+            }
+        }
+
+        private void RefreshSpeed()
+        {
+            if (_speed1 != null) Ui.Focus(_speed1.targetGraphic, PlaybackSpeed < 2f);
+            if (_speed2 != null) Ui.Focus(_speed2.targetGraphic, PlaybackSpeed >= 2f);
+        }
 
         private static void ControlRow(Button button)
         {
@@ -161,13 +219,24 @@ namespace Game.View.Tft
         private void LayoutControls()
         {
             if (_controls == null) return;
-            int rows = 3 + (_showAiButton ? 1 : 0);
-            float height = ControlPad * 2 + rows * ControlRowHeight + (rows - 1) * ControlGap;
+            int rows = 2 + (_showAiButton ? 1 : 0);
+            bool legend = _showAiButton && _aiOverlay != null && _aiOverlay.Visible;
+            if (_aiLegend != null) _aiLegend.gameObject.SetActive(legend);
+            float height = ControlPad * 2 + rows * ControlRowHeight + (rows - 1) * ControlGap
+                           + (legend ? ControlGap + LegendRow * LegendModes.Length : 0);
             _controls.sizeDelta = new Vector2(ControlWidth, height);
         }
 
         private void RefreshAiLabel()
-        { if (_aiButton != null) _aiButton.SetLabel("AI " + (_aiOverlay != null && _aiOverlay.Visible ? "ON" : "OFF")); }
+        {
+            if (_aiButton == null) return;
+            bool on = _aiOverlay != null && _aiOverlay.Visible;
+            bool vi = Localization.Language == GameLanguage.Vietnamese;
+            _aiButton.SetLabel("AI: " + (on ? (vi ? "Bật" : "On") : (vi ? "Tắt" : "Off")));
+            Ui.Focus(_aiButton.targetGraphic, on);
+            LayoutControls();
+            RefreshSpeed();
+        }
 
         public void Play(CombatResult result, CombatSetup setupA, CombatSetup setupB, bool selfIsA = true, int damageToLoser = 0)
         {
@@ -209,7 +278,7 @@ namespace Game.View.Tft
 
         public bool IsFinished => _bannerShown;
 
-        public void SetSpeed(float speed) => PlaybackSpeed = speed >= 2f ? 2f : 1f;
+        public void SetSpeed(float speed) { PlaybackSpeed = speed >= 2f ? 2f : 1f; RefreshSpeed(); }
 
         public void Skip()
         {
@@ -228,16 +297,17 @@ namespace Game.View.Tft
             if (_banner == null || _result == null || _bannerShown) return;
             _bannerShown=true;
             int selfSide = _selfIsA ? 0 : 1;
-            string label = Localization.Get(_result.Winner < 0 ? "tft.draw" : _result.Winner == selfSide ? "tft.win" : "tft.lose");
+            bool won = _result.Winner == selfSide, draw = _result.Winner < 0;
+            Color tone = draw ? new Color(.78f, .8f, .86f) : won ? PixelUi.GoldBright : new Color(1f, .42f, .37f); // Danger quá tối trên nền băng-rôn
+            _bannerTitle.text = Localization.Get(draw ? "tft.draw" : won ? "tft.win" : "tft.lose");
+            _bannerTitle.color = tone;
+            _bannerLine.color = new Color(tone.r, tone.g, tone.b, .8f);
+            var parts = new List<string>();
             if (_damageToLoser > 0)
-            {
-                if (_result.Winner == selfSide)
-                    label += "  ·  " + (Localization.Language == GameLanguage.Vietnamese ? "Gây " : "Dealt ") + _damageToLoser + " HP";
-                else
-                    label += "  ·  -" + _damageToLoser + " HP";
-            }
-            if (_opponent != null && !string.IsNullOrEmpty(_opponent.text)) label += "\n" + _opponent.text;
-            if (!string.IsNullOrEmpty(_reward)) label += "\n" + (Localization.Language == GameLanguage.Vietnamese ? "Nhận: " : "Loot: ") + _reward;
+                parts.Add(won ? (Localization.Language == GameLanguage.Vietnamese ? "Gây " : "Dealt ") + _damageToLoser + " HP" : "-" + _damageToLoser + " HP");
+            if (_opponent != null && !string.IsNullOrEmpty(_opponent.text)) parts.Add(_opponent.text);
+            string label = string.Join("  ·  ", parts);
+            if (!string.IsNullOrEmpty(_reward)) label += (label.Length > 0 ? "\n" : "") + (Localization.Language == GameLanguage.Vietnamese ? "Nhận: " : "Loot: ") + _reward;
             _bannerText.text=label; _banner.gameObject.SetActive(true);
             string outcome=_result.Winner<0?"draw":_result.Winner==selfSide?"win":"loss";
             Feel.Result(_banner.parent as RectTransform,outcome);

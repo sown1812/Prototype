@@ -163,6 +163,41 @@ namespace Game.View.Tft
             }, new Vector2(0.5f, 0.5f), 100f);
         }
 
+        /// <summary>Màu của chế độ AI (BrainMode): Giao chiến cam đỏ, Hỗ trợ xanh lá, Rút lui xanh dương.</summary>
+        public static Color AiModeColor(int mode) =>
+            mode == (int)BrainMode.Support ? new Color(.36f, .86f, .42f) :
+            mode == (int)BrainMode.Retreat ? new Color(.42f, .72f, 1f) : new Color(1f, .46f, .24f);
+
+        /// <summary>
+        /// Huy hiệu tròn 13x13 cho chế độ AI của một quân: viền tối, vành màu chế độ, lòng tối, icon trắng 7x7
+        /// (kiếm / dấu cộng / mũi tên lùi). Thay cho nhãn chữ "Giao chiến" trắng không viền đè lên quân và thanh máu.
+        /// </summary>
+        public static Sprite AiMode(int mode)
+        {
+            string key = "aimode." + mode;
+            if (Cache.TryGetValue(key, out Sprite cached)) return cached;
+            string[] icon = mode == (int)BrainMode.Support
+                ? new[] { "..www..", "..www..", "wwwwwww", "wwwwwww", "wwwwwww", "..www..", "..www.." }
+                : mode == (int)BrainMode.Retreat
+                ? new[] { "...w...", "..ww...", ".wwwwww", "wwwwwww", ".wwwwww", "..ww...", "...w..." }
+                : new[] { ".....ww", "....www", "...www.", "w.www..", ".ww....", ".ww....", "w..w..." };
+            Color rim = AiModeColor(mode), edge = new Color(.08f, .08f, .12f), fill = new Color(.11f, .13f, .22f);
+            return Cache[key] = Make(key, 13, 13, pixels =>
+            {
+                for (int y = 0; y < 13; y++)
+                for (int x = 0; x < 13; x++)
+                {
+                    float d = Mathf.Sqrt((x - 6) * (x - 6) + (y - 6) * (y - 6));
+                    if (d <= 4.6f) pixels[y * 13 + x] = fill;
+                    else if (d <= 5.6f) pixels[y * 13 + x] = rim;
+                    else if (d <= 6.6f) pixels[y * 13 + x] = edge;
+                }
+                for (int r = 0; r < 7; r++)
+                for (int x = 0; x < 7; x++)
+                    if (icon[r][x] == 'w') pixels[(9 - r) * 13 + x + 3] = Color.white;
+            }, new Vector2(.5f, .5f), 65f);
+        }
+
         public static Sprite BoardHex(bool player) => Solid(player ? "board.player" : "board.enemy", 48, 56,
             player ? new Color(0.18f, 0.52f, 0.43f) : new Color(0.20f, 0.27f, 0.50f), true, "");
 

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Game.Logic.Tft;
 using UnityEngine;
 
@@ -7,21 +7,11 @@ namespace Game.View.Tft
     /// <summary>Presentation-only view of explainable brain decisions recorded in the combat log.</summary>
     public sealed class AiDecisionOverlay : MonoBehaviour
     {
-        private sealed class Marker { public CombatUnitView Source; public CombatUnitView Target; public LineRenderer Line; public TextMesh Label; public int Mode; }
+        private sealed class Marker { public CombatUnitView Source; public CombatUnitView Target; public LineRenderer Line; public SpriteRenderer Badge; public int Mode; }
         private readonly Dictionary<int, Marker> _markers = new Dictionary<int, Marker>();
         public bool Visible { get; private set; }
 
-        private HexLayout _layout;
-        /// <summary>Trần cho nhãn chế độ; float.MaxValue nghĩa là không tìm được lưới nên không kẹp.</summary>
-        private float _ceiling = float.MaxValue;
-
-        private void Awake()
-        {
-            Localization.Changed += RefreshLanguage;
-            // AiDecisionOverlay luôn nằm cùng GameObject với CombatPlayer và HexLayout (xem
-            // TftSceneBuilder và rig của TftPreviewTests), nên GetComponent là đủ.
-            _layout = GetComponent<HexLayout>();
-        }
+        private static Material _lineMaterial;
 
         public void SetVisible(bool visible)
         {
@@ -46,20 +36,19 @@ namespace Game.View.Tft
             line.numCapVertices = 2;
             line.sortingOrder = 70;
             line.useWorldSpace = true;
-            line.material = new Material(Shader.Find("Sprites/Default"));
+            if (_lineMaterial == null) _lineMaterial = new Material(Shader.Find("Sprites/Default"));
+            line.sharedMaterial = _lineMaterial;
             line.startColor = line.endColor = source.IsEnemy ? new Color(1f, 0.28f, 0.25f, 0.6f) : new Color(0.2f, 0.75f, 1f, 0.6f);
 
-            var labelObject = new GameObject("Mode");
-            labelObject.transform.SetParent(lineObject.transform, false);
-            var label = labelObject.AddComponent<TextMesh>();
-            label.text = ModeLabel(mode);
-            label.fontSize = 32;
-            label.characterSize = 0.052f;
-            label.anchor = TextAnchor.LowerCenter;
-            label.color = Color.white;
-            label.GetComponent<MeshRenderer>().sortingOrder = 71;
+            // Huy hiệu icon ở đầu trái thanh máu thay cho nhãn chữ: chữ trắng không viền đè lên quân, thanh máu và
+            // nhãn của quân bên cạnh (phải so le, lật xuống chân...). Ý nghĩa icon có chú giải dưới nút AI.
+            var badge = new GameObject("Mode").AddComponent<SpriteRenderer>();
+            badge.transform.SetParent(lineObject.transform, false);
+            badge.sprite = TftPlaceholderArt.AiMode(mode);
+            badge.sortingOrder = 71;
+            PixelSharp.Apply(badge);
 
-            var marker = new Marker { Source = source, Target = target, Line = line, Label = label, Mode = mode };
+            var marker = new Marker { Source = source, Target = target, Line = line, Badge = badge, Mode = mode };
             _markers.Add(source.Uid, marker);
             SetMarkerVisible(marker, Visible);
             Position(marker);
@@ -88,8 +77,8 @@ namespace Game.View.Tft
         /// <summary>Độ dài đoạn chỉ hướng; đủ thấy nhắm ai mà không kéo ngang bàn.</summary>
         private const float StubLength = 1.05f;
 
-        /// <summary>Chiều cao một dòng nhãn chế độ ở characterSize 0.052 – nhãn neo LowerCenter.</summary>
-        private const float LabelHeight = 0.22f;
+        /// <summary>Chỗ huy hiệu trong toạ độ local của quân: sát bên trái khối thanh máu (CombatUnitView BarWidth .88, BarsY .74).</summary>
+        private static readonly Vector3 BadgeLocal = new Vector3(-0.58f, 0.77f, 0f);
 
         private void Position(Marker marker)
         {
@@ -103,22 +92,13 @@ namespace Game.View.Tft
             Vector3 to = delta.magnitude > StubLength ? from + delta.normalized * StubLength : full;
             marker.Line.SetPosition(0, from);
             marker.Line.SetPosition(1, to);
-            // Quân ở hàng trên cùng: +0.58 đẩy nhãn vượt mép bàn và đè lên thanh tiêu đề vòng đấu.
-            // Trần dùng chung với chữ bay của CombatPlayer (hàng trên cùng − 0.15), trừ thêm một dòng
-            // vì nhãn neo LowerCenter nên chữ mọc lên trên điểm neo.
-            // Kẹp phẳng xuống trần thì MỌI nhãn hàng đầu dồn vào đúng một dòng và chồng lên nhau
-            // (đã thử, ảnh ra "Giao chiến Giao chiến" dính liền), nên lật xuống dưới quân thay vì kẹp.
-            // Hai quân cạnh nhau cùng hàng thì nhãn rộng gần bằng ô hex và dính vào nhau
-            // ("Giao chiếGiao chiến"). So le theo uid để hàng xóm không bao giờ cùng một dòng.
-            float stagger = (marker.Source.Uid % 2) * 0.24f;
-            Vector3 label = from + Vector3.up * (0.58f + stagger);
-            if (_ceiling == float.MaxValue && _layout != null)
-                _ceiling = _layout.CellToWorld(new Cell(0, HexLayout.Rows - 1)).y - 0.15f - LabelHeight;
-            if (label.y > _ceiling) label.y = from.y - 0.52f - stagger;
-            marker.Label.transform.position = label;
+            // Gắn theo khối thanh của chính quân đó (cùng tỉ lệ, cùng hàng) nên không bao giờ vượt mép bàn hay
+            // chồng lên huy hiệu của quân bên cạnh – không cần so le hay lật như nhãn chữ cũ.
+            marker.Badge.transform.position = marker.Source.transform.TransformPoint(BadgeLocal);
         }
 
-        private static string ModeLabel(int mode)
+        /// <summary>Tên chế độ cho chú giải (CombatPlayer) – trên sân chỉ hiện icon.</summary>
+        public static string ModeLabel(int mode)
         {
             bool vi = Localization.Language == GameLanguage.Vietnamese;
             switch ((BrainMode)mode)
@@ -129,12 +109,10 @@ namespace Game.View.Tft
             }
         }
 
-        private void RefreshLanguage() { foreach (var marker in _markers.Values) if (marker.Label != null) marker.Label.text=ModeLabel(marker.Mode); }
-
         private static void SetMarkerVisible(Marker marker, bool visible)
         {
             if (marker.Line != null) marker.Line.enabled = visible;
-            if (marker.Label != null) marker.Label.gameObject.SetActive(visible);
+            if (marker.Badge != null) marker.Badge.enabled = visible;
         }
 
         private void Remove(int sourceUid)
@@ -144,6 +122,6 @@ namespace Game.View.Tft
             _markers.Remove(sourceUid);
         }
 
-        private void OnDestroy() { Localization.Changed -= RefreshLanguage; Clear(); }
+        private void OnDestroy() => Clear();
     }
 }
