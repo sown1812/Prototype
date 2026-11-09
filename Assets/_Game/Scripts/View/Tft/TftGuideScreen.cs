@@ -12,7 +12,7 @@ namespace Game.View.Tft
     /// <summary>In-game compendium generated from the authoritative TFT catalog.</summary>
     public sealed class TftGuideScreen : MonoBehaviour
     {
-        private RectTransform _root, _panel, _list, _grid, _toolbar;
+        private RectTransform _root, _panel, _list, _grid, _toolbar, _viewport;
         private ScrollRect _scroll;
         private InputField _search;
         private Text _title, _empty;
@@ -40,7 +40,7 @@ namespace Game.View.Tft
 
             BuildToolbar();
 
-            var viewport = Ui.Rect("Viewport", _panel); viewport.anchorMin = new Vector2(.04f, .05f); viewport.anchorMax = new Vector2(.96f, .705f); viewport.offsetMin = viewport.offsetMax = Vector2.zero;
+            var viewport = _viewport = Ui.Rect("Viewport", _panel); viewport.anchorMin = new Vector2(.04f, .05f); viewport.anchorMax = new Vector2(.96f, .705f); viewport.offsetMin = viewport.offsetMax = Vector2.zero;
             // Vùng danh sách là nền CHÌM (ui_item_slot) để các thẻ ui_panel nổi lên trên.
             // Đừng gán sprite rồi tô màu: ui_panel/ui_item_slot là sprite ĐỤC, tint sẽ nhân ra gần đen.
             PixelUi.SkinPanel(viewport.gameObject.AddComponent<Image>(), TftArt.Ui("ui_item_slot"), PixelUi.Navy);
@@ -48,7 +48,7 @@ namespace Game.View.Tft
 
             _list = Content("ListContent", viewport);
             var vertical = _list.gameObject.AddComponent<VerticalLayoutGroup>();
-            vertical.padding = new RectOffset(16, 16, 14, 14); vertical.spacing = 8;
+            vertical.padding = new RectOffset(16, 16, 14, 14); vertical.spacing = 10;
             vertical.childControlHeight = true; vertical.childForceExpandHeight = false;
 
             _grid = Content("GridContent", viewport);
@@ -163,6 +163,8 @@ namespace Game.View.Tft
         {
             bool grid = _tab != 0;
             _toolbar.gameObject.SetActive(grid);
+            // Tab "Cách chơi" không có thanh tìm/lọc: kéo vùng nội dung lên chiếm chỗ đó thay vì để một dải trống.
+            _viewport.anchorMax = new Vector2(.96f, grid ? .705f : .775f);
             _list.gameObject.SetActive(!grid);
             _grid.gameObject.SetActive(grid);
             _scroll.content = grid ? _grid : _list;
@@ -235,11 +237,12 @@ namespace Game.View.Tft
 
         private void BuildHowTo()
         {
-            AddSection(L("1. Xây đội hình", "1. Build your team"), L("Mua tướng trong cửa hàng, kéo lên bàn và ghép 3 bản sao để nâng sao.", "Buy champions, drag them onto the board, and combine 3 copies to star up."));
-            AddSection(L("2. Quản lý vàng", "2. Manage gold"), L("Giữ vàng để nhận lợi tức, hoặc đổi cửa hàng và mua kinh nghiệm khi cần tăng sức mạnh.", "Save for interest, or reroll and buy experience when you need power now."));
-            AddSection(L("3. Kích hoạt tộc/hệ", "3. Activate traits"), L("Dùng nhiều tướng khác nhau cùng tộc hoặc hệ để mở các mốc cộng hưởng.", "Field unique champions sharing a trait to unlock synergy tiers."));
-            AddSection(L("4. Trang bị", "4. Items"), L("Kéo hai mảnh trang bị lên cùng một tướng để ghép thành trang bị hoàn chỉnh.", "Drag two components onto one champion to create a completed item."));
-            AddSection(L("5. Giao tranh", "5. Combat"), L("Tướng tự chiến đấu. Vị trí, tầm đánh và vai trò quyết định mục tiêu và khả năng sống sót.", "Champions fight automatically. Position, range, and role decide targeting and survival."));
+            var component = TftCatalog.Default.Items.FirstOrDefault(x => x.IsComponent);
+            AddSection(1, TftArt.Ui("icon_star"), L("Xây đội hình", "Build your team"), L("Mua tướng trong cửa hàng, kéo lên bàn và ghép 3 bản sao để nâng sao.", "Buy champions, drag them onto the board, and combine 3 copies to star up."));
+            AddSection(2, TftArt.Ui("icon_gold"), L("Quản lý vàng", "Manage gold"), L("Giữ vàng để nhận lợi tức, hoặc đổi cửa hàng và mua kinh nghiệm khi cần tăng sức mạnh.", "Save for interest, or reroll and buy experience when you need power now."));
+            AddSection(3, TftArt.Ui("icon_crown"), L("Kích hoạt tộc/hệ", "Activate traits"), L("Dùng nhiều tướng khác nhau cùng tộc hoặc hệ để mở các mốc cộng hưởng.", "Field unique champions sharing a trait to unlock synergy tiers."));
+            AddSection(4, component != null ? TftPlaceholderArt.Item(component) : null, L("Trang bị", "Items"), L("Kéo hai mảnh trang bị lên cùng một tướng để ghép thành trang bị hoàn chỉnh.", "Drag two components onto one champion to create a completed item."));
+            AddSection(5, TftArt.Ui("icon_pvp"), L("Giao tranh", "Combat"), L("Tướng tự chiến đấu. Vị trí, tầm đánh và vai trò quyết định mục tiêu và khả năng sống sót.", "Champions fight automatically. Position, range, and role decide targeting and survival."));
         }
 
         private void AddChampion(ChampionDef d) => AddGridCard(
@@ -262,7 +265,7 @@ namespace Game.View.Tft
         // 4 cột rộng thay vì 5 hẹp: quy ước U0 cấm chữ dưới 16 px, mà "Chiến Binh Long Tộc" trong ô 232 px
         // phải co xuống 12 px mới vừa. Ô 292 px cho tên nằm ở 16 px trở lên mà không cắt chữ.
         private const int Columns = 4, MaxFilters = 6;
-        private const float CellWidth = 292f, CellHeight = 158f;
+        private const float CellWidth = 292f, CellHeight = 200f;
 
         /// <summary>
         /// Thẻ trong lưới. KHÔNG gắn Button: thẻ chỉ để đọc, và TftResponsiveTests kiểm mọi Text nằm trong
@@ -270,42 +273,67 @@ namespace Game.View.Tft
         /// </summary>
         private void AddGridCard(string heading, string body, Sprite icon, int cost)
         {
-            var card = PixelUi.Panel("Card", _grid);
+            // Tướng: khung + ánh nền theo bậc giá như thẻ cửa hàng, chân dung to (sprite tướng có viền trong suốt
+            // rộng nên khung 54 px cũ chỉ còn hình ~25 px). Trang bị / tộc hệ: panel thường, icon 64 px.
+            bool champion = cost > 0;
+            var card = champion ? PixelUi.CardFrame("Card", _grid, cost) : PixelUi.Panel("Card", _grid);
             if (icon != null)
             {
                 var image = Ui.Image("Icon", card.transform, Color.white);
-                image.sprite = icon; image.preserveAspect = true; PixelSharp.Apply(image);
-                image.rectTransform.Place(0.5f, 1f, new Vector2(0, -8), new Vector2(54, 54));
+                image.sprite = icon; image.preserveAspect = true; image.raycastTarget = false; PixelSharp.Apply(image);
+                // Sprite tướng 96 px chỉ có nhân vật ở ~nửa dưới-giữa: phóng 132 px và cho mép trên vượt khung (phần đó
+                // trong suốt) để nhân vật thật to ~80 px mà chân vẫn đứng ngay trên tên.
+                image.rectTransform.Place(0.5f, 1f, new Vector2(0, champion ? 36 : -12), champion ? new Vector2(132, 132) : new Vector2(64, 64));
             }
-            if (cost > 0)
+            if (champion)
             {
-                var badge = PixelUi.Label("Cost", card.transform, cost.ToString(), PixelUi.TextRole.Caption, PixelUi.CostColor(cost), TextAnchor.MiddleRight);
+                var coin = PixelUi.Icon("Coin", card.transform, TftArt.Ui("icon_gold"));
+                coin.rectTransform.Place(1f, 1f, new Vector2(-40, -14), new Vector2(22, 22));
+                var badge = PixelUi.Label("Cost", card.transform, cost.ToString(), PixelUi.TextRole.Caption, PixelUi.GoldBright, TextAnchor.MiddleLeft);
                 Ui.Emphasize(badge); Ui.Stroke(badge);
-                badge.rectTransform.Place(1f, 1f, new Vector2(-8, -8), new Vector2(30, 26));
+                badge.rectTransform.Place(1f, 1f, new Vector2(-12, -12), new Vector2(26, 26));
             }
-            var name = PixelUi.Label("Name", card.transform, heading, PixelUi.TextRole.Body, PixelUi.GoldBright, TextAnchor.UpperCenter);
-            name.rectTransform.Place(0.5f, 1f, new Vector2(0, -66), new Vector2(CellWidth - 18, 44));
+            var name = PixelUi.Label("Name", card.transform, heading, PixelUi.TextRole.Body, champion ? Color.white : PixelUi.GoldBright, TextAnchor.UpperCenter);
+            name.rectTransform.Place(0.5f, 1f, new Vector2(0, champion ? -96 : -84), new Vector2(CellWidth - 18, champion ? 30 : 40));
+            if (champion) Ui.Stroke(name);
             name.resizeTextForBestFit = true; name.resizeTextMaxSize = PixelUi.Size(PixelUi.TextRole.Body);
             name.resizeTextMinSize = PixelUi.MinFontSize; // sàn 16 px: tên dài xuống dòng chứ không co nhỏ hơn
             name.verticalOverflow = VerticalWrapMode.Truncate;
             var info = PixelUi.Label("Info", card.transform, body, PixelUi.TextRole.Caption, PixelUi.MutedInk, TextAnchor.UpperCenter);
-            info.rectTransform.Place(0.5f, 0f, new Vector2(0, 8), new Vector2(CellWidth - 18, 52));
+            info.rectTransform.Place(0.5f, 0f, new Vector2(0, 10), new Vector2(CellWidth - 18, 52));
             info.resizeTextForBestFit = true; info.resizeTextMaxSize = PixelUi.Size(PixelUi.TextRole.Caption);
             info.resizeTextMinSize = PixelUi.MinFontSize;
             info.verticalOverflow = VerticalWrapMode.Truncate;
         }
 
-        private void AddSection(string heading, string body)
+        /// <summary>
+        /// Một bước trong "Cách chơi": ô số vàng – icon – tiêu đề + mô tả cỡ chữ thường. Bản cũ là dải 72 px chữ phụ
+        /// 18 px màu mờ, 5 dải chỉ lấp nửa khung và đọc như bảng chú thích.
+        /// </summary>
+        private void AddSection(int step, Sprite icon, string heading, string body)
         {
             // Không gán color: PixelUi.Panel đã đặt Color.white cho sprite đục, tô đè sẽ nhân ra đen.
             var card = PixelUi.Panel("Entry", _list);
-            var le = card.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 72;
+            var le = card.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 104;
+            var number = Ui.Surface("Step", card.transform, PixelUi.Gold);
+            number.raycastTarget = false; number.rectTransform.Place(0f, .5f, new Vector2(16, 0), new Vector2(64, 64));
+            var digit = PixelUi.Label("Digit", number.transform, step.ToString(), PixelUi.TextRole.Number, PixelUi.Navy);
+            digit.rectTransform.Stretch(); Ui.Emphasize(digit);
+            float textLeft = 96;
+            if (icon != null)
+            {
+                PixelUi.Icon("Icon", card.transform, icon).rectTransform.Place(0f, .5f, new Vector2(94, 0), new Vector2(44, 44));
+                textLeft = 154;
+            }
             var name = PixelUi.Label("Name", card.transform, heading, PixelUi.TextRole.Body, PixelUi.GoldBright, TextAnchor.UpperLeft);
             name.rectTransform.anchorMin = Vector2.zero; name.rectTransform.anchorMax = Vector2.one;
-            name.rectTransform.offsetMin = new Vector2(18, 34); name.rectTransform.offsetMax = new Vector2(-12, -8);
-            var info = PixelUi.Label("Info", card.transform, body, PixelUi.TextRole.Caption, PixelUi.MutedInk, TextAnchor.LowerLeft);
+            name.rectTransform.offsetMin = new Vector2(textLeft, 60); name.rectTransform.offsetMax = new Vector2(-16, -12);
+            Ui.Emphasize(name);
+            var info = PixelUi.Label("Info", card.transform, body, PixelUi.TextRole.Body, PixelUi.Ink, TextAnchor.UpperLeft);
             info.rectTransform.anchorMin = Vector2.zero; info.rectTransform.anchorMax = Vector2.one;
-            info.rectTransform.offsetMin = new Vector2(18, 7); info.rectTransform.offsetMax = new Vector2(-12, -32);
+            info.rectTransform.offsetMin = new Vector2(textLeft, 8); info.rectTransform.offsetMax = new Vector2(-16, -46);
+            info.resizeTextForBestFit = true; info.resizeTextMinSize = PixelUi.MinFontSize; info.resizeTextMaxSize = PixelUi.Size(PixelUi.TextRole.Body);
+            info.verticalOverflow = VerticalWrapMode.Truncate;
         }
 
         private void ApplyLayout()

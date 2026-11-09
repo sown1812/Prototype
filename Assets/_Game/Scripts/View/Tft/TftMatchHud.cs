@@ -151,8 +151,9 @@ namespace Game.View.Tft
                 {
                     var cell = Ui.Rect("Unit", team); cell.sizeDelta = new Vector2(40,40);
                     cell.gameObject.AddComponent<LayoutElement>().preferredWidth = 40;
-                    var icon = Ui.Image("Icon", cell, Color.white, TftPlaceholderArt.ChampionSprite(champion.Def.Id, TftArt.Database?.ChampionSprite(champion.Def.Id)));
-                    icon.preserveAspect = true; icon.rectTransform.Stretch();
+                    var icon = PixelSharp.Apply(Ui.Image("Icon", cell, Color.white, TftPlaceholderArt.ChampionSprite(champion.Def.Id, TftArt.Database?.ChampionSprite(champion.Def.Id))));
+                    // Viền trong suốt của sprite tướng chiếm gần nửa khung: cho ảnh tràn ra ngoài ô để nhân vật đủ to.
+                    icon.preserveAspect = true; icon.rectTransform.Stretch(); icon.rectTransform.offsetMin = new Vector2(-10, -6); icon.rectTransform.offsetMax = new Vector2(10, 14);
                     var stars = Ui.Text("Stars", cell, new string('★', champion.Star), 16, PixelUi.GoldBright);
                     stars.rectTransform.anchorMin = new Vector2(0,0); stars.rectTransform.anchorMax = new Vector2(1,.34f); stars.rectTransform.offsetMin = stars.rectTransform.offsetMax = Vector2.zero; Ui.Stroke(stars);
                 }
@@ -174,20 +175,22 @@ namespace Game.View.Tft
                 var slot = Ui.Rect("Podium" + places[i], podium);
                 slot.anchorMin = new Vector2(i / 3f + .01f, 0); slot.anchorMax = new Vector2((i + 1) / 3f - .01f, 1); slot.offsetMin = slot.offsetMax = Vector2.zero;
 
-                // Bệ vàng / bạc / đồng thay cho ba khối gần như đen (sprite panel nhân màu NavyRaised ra đen).
-                var block = PixelUi.Panel("Block", slot); block.color = PodiumColors[places[i] - 1];
+                // Bệ vàng / bạc / đồng. KHÔNG dùng PixelUi.Panel: ui_panel là sprite đục, tô màu lên thì vàng/bạc/đồng
+                // bị nhân thành gần đen (ba khối tối chỉ còn viền màu). ui_surface sáng nên tô ra đúng màu.
+                var block = Ui.Surface("Block", slot, PodiumColors[places[i] - 1]); block.raycastTarget = false;
                 block.rectTransform.anchorMin = Vector2.zero; block.rectTransform.anchorMax = new Vector2(1,height); block.rectTransform.offsetMin = block.rectTransform.offsetMax = Vector2.zero;
-                var rank = Ui.Text("Rank", block.transform, "#" + places[i], places[i] == 1 ? 38 : 30, Color.white);
-                rank.rectTransform.Stretch(); Ui.Emphasize(rank); Ui.Stroke(rank); // chữ trắng viền tối đọc được trên bệ sáng
+                // Hạng ở nửa trên bệ, tên người chơi ở nửa dưới – tên nằm TRÊN bệ thì avatar to không còn chỗ.
+                var rank = Ui.Text("Rank", block.transform, "#" + places[i], places[i] == 1 ? 40 : 32, Color.white);
+                rank.rectTransform.Stretch(); rank.rectTransform.offsetMin = new Vector2(0, 26); Ui.Emphasize(rank); Ui.Stroke(rank); // chữ trắng viền tối đọc được trên bệ sáng
+                var name = Ui.Text("Name", block.transform, DisplayName(p.Id), 20, Color.white, TextAnchor.LowerCenter);
+                name.rectTransform.Stretch(); name.rectTransform.offsetMin = new Vector2(6, 6); name.rectTransform.offsetMax = new Vector2(-6, 0);
+                name.resizeTextForBestFit = true; name.resizeTextMinSize = 16; name.resizeTextMaxSize = 20; Ui.Stroke(name);
 
+                int faceSize = places[i] == 1 ? 88 : 70;
                 var face = Ui.Rect("Face", slot);
                 face.anchorMin = new Vector2(.5f,height); face.anchorMax = new Vector2(.5f,height); face.pivot = new Vector2(.5f,0);
-                face.sizeDelta = new Vector2(56,56); face.anchoredPosition = new Vector2(0,6);
+                face.sizeDelta = new Vector2(faceSize,faceSize); face.anchoredPosition = new Vector2(0,4);
                 Avatar(face, p, Vector2.zero, Vector2.one);
-
-                var name = Ui.Text("Name", slot, DisplayName(p.Id), 20, Color.white);
-                name.rectTransform.anchorMin = new Vector2(0,height); name.rectTransform.anchorMax = new Vector2(1,height); name.rectTransform.pivot = new Vector2(.5f,0);
-                name.rectTransform.sizeDelta = new Vector2(0,24); name.rectTransform.anchoredPosition = new Vector2(0,68); Ui.Stroke(name);
             }
         }
 
