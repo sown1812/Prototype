@@ -10,7 +10,7 @@ namespace Game.EditorTools
     {
         private static readonly Dictionary<string, Vector2Int> UiSizes = new Dictionary<string, Vector2Int>
         {
-            { "ui_panel", new Vector2Int(48,48) }, { "ui_frame", new Vector2Int(48,48) },
+            { "ui_panel", new Vector2Int(48,48) }, { "ui_panel_lite", new Vector2Int(48,48) }, { "ui_frame", new Vector2Int(48,48) },
             { "ui_button", new Vector2Int(48,24) }, { "ui_button_plain", new Vector2Int(24,16) },
             { "ui_surface", new Vector2Int(16,16) }, { "ui_card_frame", new Vector2Int(48,64) },
             { "ui_item_slot", new Vector2Int(32,32) }, { "ui_trait_badge", new Vector2Int(32,32) },

@@ -276,7 +276,7 @@ namespace Game.View.Tft
             // Tướng: khung + ánh nền theo bậc giá như thẻ cửa hàng, chân dung to (sprite tướng có viền trong suốt
             // rộng nên khung 54 px cũ chỉ còn hình ~25 px). Trang bị / tộc hệ: panel thường, icon 64 px.
             bool champion = cost > 0;
-            var card = champion ? PixelUi.CardFrame("Card", _grid, cost) : PixelUi.Panel("Card", _grid);
+            var card = champion ? PixelUi.CardFrame("Card", _grid, cost) : PixelUi.PanelLite("Card", _grid);
             if (icon != null)
             {
                 var image = Ui.Image("Icon", card.transform, Color.white);
@@ -313,7 +313,7 @@ namespace Game.View.Tft
         private void AddSection(int step, Sprite icon, string heading, string body)
         {
             // Không gán color: PixelUi.Panel đã đặt Color.white cho sprite đục, tô đè sẽ nhân ra đen.
-            var card = PixelUi.Panel("Entry", _list);
+            var card = PixelUi.PanelLite("Entry", _list);
             var le = card.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 104;
             var number = Ui.Surface("Step", card.transform, PixelUi.Gold);
             number.raycastTarget = false; number.rectTransform.Place(0f, .5f, new Vector2(16, 0), new Vector2(64, 64));

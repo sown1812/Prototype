@@ -132,6 +132,10 @@ namespace Game.View.Tft
         public static Image Panel(string name, Transform parent, Sprite uiPanel = null)
             => Sliced(name, parent, uiPanel != null ? uiPanel : TftArt.Ui("ui_panel"), new Color(0.11f, 0.16f, 0.24f, 0.96f));
 
+        /// <summary>Panel không ornament (ui_panel_lite) cho ô con/danh sách; thiếu sprite thì quay về ui_panel.</summary>
+        public static Image PanelLite(string name, Transform parent)
+            => Sliced(name, parent, TftArt.Ui("ui_panel_lite") ?? TftArt.Ui("ui_panel"), new Color(0.11f, 0.16f, 0.24f, 0.96f));
+
         /// <summary>Dark TFT window with a separate gold pixel rim and inset body.</summary>
         public static Image FramedPanel(string name, Transform parent)
         {

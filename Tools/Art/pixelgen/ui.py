@@ -71,6 +71,16 @@ def ui_panel():
     return cv
 
 
+def ui_panel_lite():
+    """Panel nhẹ cho ô con (hàng người chơi, thẻ cẩm nang, bảng nhỏ): khung vàng-gỗ như ui_panel nhưng KHÔNG có giá
+    góc/ngọc – lặp 8 hàng ngọc trong một danh sách thì rối mắt, ornament chỉ dành cho khung lớn."""
+    cv = frame(48, 48, [E['navy'], GOLD, GOLD_DK, WOOD_DK, E['navy']], PANEL_IN, 3)
+    bevel(cv, 5, 5, 42, 42, hx('2f3858'), hx('1b2036'))
+    bevel(cv, 1, 1, 46, 46, E['yellow'], hx('8a5220'))
+    rivets(cv, [(3, 3), (43, 3), (3, 43), (43, 43)], E['grey_lt'])
+    return cv
+
+
 def ui_frame():
     # Khung vàng-gỗ rỗng ruột, đặt chồng lên panel giấy (ParchmentPanel).
     cv = ui_panel()

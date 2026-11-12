@@ -33,7 +33,7 @@ namespace Game.View.Tft
         private static readonly Color WinStreakInk = new Color(.97f, .46f, .13f);
         private static readonly Color LossStreakInk = new Color(.38f, .75f, 1f);
 
-        private sealed class PlayerRow { public Button Button; public Image Panel, Hp, AvatarBg, Portrait; public Text Avatar, Name, HpText, Streak; }
+        private sealed class PlayerRow { public Button Button; public Image Panel, Accent, Hp, AvatarBg, Portrait; public Text Avatar, Name, HpText, Streak; }
 
         public void Build(Transform parent, Action ready, Action<int> view, Action own, Action replay, Action menu, Action pauseAction)
         {
@@ -71,7 +71,7 @@ namespace Game.View.Tft
             for (int i = 0; i < 8; i++) CreateRow(list, i);
 
             _watch = Ui.Rect("SpectatorBanner", _root); _watch.anchorMin = new Vector2(.3f,.84f); _watch.anchorMax = new Vector2(.72f,.9f); _watch.offsetMin = _watch.offsetMax = Vector2.zero;
-            PixelUi.Panel("WatchPanel", _watch).rectTransform.Stretch();
+            PixelUi.PanelLite("WatchPanel", _watch).rectTransform.Stretch();
             _watchText = Ui.Text("Label", _watch, "", 22, Color.white); _watchText.rectTransform.anchorMin = Vector2.zero; _watchText.rectTransform.anchorMax = new Vector2(.72f,1); _watchText.rectTransform.offsetMin = _watchText.rectTransform.offsetMax = Vector2.zero;
             _ownButton = Ui.Button("OwnBoard", _watch, "", Ui.Secondary, () => _own?.Invoke()); _ownButton.GetComponent<RectTransform>().anchorMin = new Vector2(.72f,.1f); _ownButton.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.9f); _ownButton.GetComponent<RectTransform>().offsetMin = _ownButton.GetComponent<RectTransform>().offsetMax = Vector2.zero;
 
@@ -144,7 +144,7 @@ namespace Game.View.Tft
             foreach (Transform child in list) Destroy(child.gameObject);
             foreach (TftPlayer p in match.Players.OrderBy(p => p.Placement))
             {
-                var row = PixelUi.Panel("Place" + p.Placement, list); row.color=p.Id == 0 ? new Color(.45f,.34f,.08f,1f) : PixelUi.NavyRaised;
+                var row = PixelUi.PanelLite("Place" + p.Placement, list); row.color=p.Id == 0 ? new Color(.45f,.34f,.08f,1f) : PixelUi.NavyRaised;
                 var le = row.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 48;
                 var rank = Ui.Text("Rank", row.transform, "#" + p.Placement, 20, PixelUi.GoldBright, TextAnchor.MiddleLeft);
                 rank.rectTransform.anchorMin = new Vector2(0,0); rank.rectTransform.anchorMax = new Vector2(.07f,1); rank.rectTransform.offsetMin = new Vector2(16,0); rank.rectTransform.offsetMax = Vector2.zero;
@@ -245,7 +245,12 @@ namespace Game.View.Tft
 
         private void CreateRow(Transform parent, int id)
         {
-            var panel = PixelUi.Panel("Player" + id, parent);panel.color=PixelUi.NavyRaised;
+            // Panel giữ nguyên màu sprite (sprite đục: tô màu nhân ra gần đen). Trạng thái hàng (mình / đang xem /
+            // đối thủ / đã bị loại) thể hiện bằng vạch màu ở mép trái + màu chữ, không bằng việc nhuộm cả hàng.
+            var panel = PixelUi.PanelLite("Player" + id, parent);panel.color=Color.white;
+            var accent = Ui.Image("Accent", panel.transform, Color.clear); accent.raycastTarget = false;
+            accent.rectTransform.anchorMin = new Vector2(0, 0); accent.rectTransform.anchorMax = new Vector2(0, 1);
+            accent.rectTransform.offsetMin = new Vector2(0, 6); accent.rectTransform.offsetMax = new Vector2(8, -6); // nằm trên viền trái như một thẻ đánh dấu
             var button = panel.gameObject.AddComponent<Button>(); button.targetGraphic = panel; int captured = id; button.onClick.AddListener(() => _view?.Invoke(captured));
             var avatarBg = Ui.Ellipse("Avatar", panel.transform, AvatarColors[id]); avatarBg.rectTransform.anchorMin = new Vector2(.02f,.18f); avatarBg.rectTransform.anchorMax = new Vector2(.27f,.82f); avatarBg.rectTransform.offsetMin = avatarBg.rectTransform.offsetMax = Vector2.zero;
             var avatar = Ui.Text("Initial", avatarBg.transform, NamesEn[id].Substring(0,1), 22, Color.white); avatar.rectTransform.Stretch();
@@ -259,7 +264,8 @@ namespace Game.View.Tft
             var hp = Ui.Surface("Hp", hpTrack.transform, PixelUi.Success); hp.rectTransform.Stretch(); hp.rectTransform.pivot = new Vector2(0,.5f);
             var hpText = Ui.Text("HpText", panel.transform, "", 17, Color.white, TextAnchor.MiddleRight); hpText.rectTransform.anchorMin = new Vector2(.76f,.06f); hpText.rectTransform.anchorMax = new Vector2(.97f,.46f); hpText.rectTransform.offsetMin = hpText.rectTransform.offsetMax = Vector2.zero;
             var streak = Ui.Text("Streak", panel.transform, "", 17, PixelUi.GoldBright, TextAnchor.MiddleRight); streak.rectTransform.anchorMin = new Vector2(.78f,.5f); streak.rectTransform.anchorMax = new Vector2(.97f,.95f); streak.rectTransform.offsetMin = streak.rectTransform.offsetMax = Vector2.zero;
-            _rows.Add(new PlayerRow { Button=button, Panel=panel, Hp=hp, AvatarBg=avatarBg, Portrait=portrait, Avatar=avatar, Name=name, HpText=hpText, Streak=streak });
+            accent.transform.SetAsLastSibling(); // vạch trạng thái vẽ trên cùng, đè cả avatar
+            _rows.Add(new PlayerRow { Button=button, Panel=panel, Accent=accent, Hp=hp, AvatarBg=avatarBg, Portrait=portrait, Avatar=avatar, Name=name, HpText=hpText, Streak=streak });
         }
 
         private static void UpdateRow(PlayerRow row, TftPlayer p, int id, int viewId, int opponentId, Func<TftPlayer,int> shownHp)
@@ -277,7 +283,8 @@ namespace Game.View.Tft
             // Chuỗi thắng cam "+3", chuỗi thua xanh "-2"; bản cũ dùng emoji 🔥/❄ không có trong font.
             row.Streak.text = p.Streak == 0 ? "" : (p.Streak > 0 ? "+" : "") + p.Streak;
             row.Streak.color = p.Streak > 0 ? WinStreakInk : LossStreakInk;
-            row.Panel.color = p.Placement > 0 ? new Color(.1f,.1f,.1f,.42f) : id == 0 ? new Color(.48f,.36f,.08f,.96f) : id == viewId ? new Color(.12f,.35f,.34f,.96f) : id == opponentId ? new Color(.38f,.10f,.10f,.96f) : new Color(.08f,.13f,.15f,.92f);
+            row.Panel.color = p.Placement > 0 ? new Color(.55f,.55f,.6f,.75f) : Color.white;
+            row.Accent.color = p.Placement > 0 ? Color.clear : id == 0 ? PixelUi.GoldBright : id == viewId ? new Color(.35f,.85f,.8f) : id == opponentId ? PixelUi.BoardEnemy : Color.clear;
             row.Button.interactable = p.Placement == 0;
         }
 

@@ -93,7 +93,7 @@ namespace Game.View.Tft
             // số sát thương bay lên ở nửa sân địch. Dồn về cột trái (dưới nút Tạm dừng), chỗ duy nhất trống
             // ở cả hai cỡ canvas logic (1920×1080 và 2147×966 của màn 2400×1080).
             _controls = Ui.Rect("TftCombatControls", safe); _controls.Place(0f, 1f, new Vector2(108,-108), new Vector2(228,124));
-            var controlsPanel = PixelUi.Panel("Panel", _controls); controlsPanel.rectTransform.Stretch();
+            var controlsPanel = PixelUi.PanelLite("Panel", _controls); controlsPanel.rectTransform.Stretch();
             // Nền không phải một hàng của VerticalLayoutGroup – thiếu dòng này nó co thành dải mỏng ở đầu cột.
             controlsPanel.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             // Lưới 2×2 cứng (ô 103×53) cắt nhãn tiếng Việt "Bỏ qua" thành "Bỏ" và để trống một ô

@@ -60,7 +60,7 @@ def gen_items():
 
 def gen_ui():
     out = [save('ui', k, icons.icon(24, fn)) for k, fn in icons.ICONS.items()]
-    for name in ('ui_panel', 'ui_frame', 'ui_button', 'ui_button_plain', 'ui_surface', 'ui_card_frame', 'ui_item_slot',
+    for name in ('ui_panel', 'ui_panel_lite', 'ui_frame', 'ui_button', 'ui_button_plain', 'ui_surface', 'ui_card_frame', 'ui_item_slot',
                  'ui_trait_badge', 'ui_banner', 'ui_bar'):
         out.append(save('ui', name, getattr(ui, name)()))
     return out

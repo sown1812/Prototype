@@ -173,6 +173,7 @@ namespace Game.EditorTools
                 switch (Key(path))
                 {
                     case "ui_panel":
+                    case "ui_panel_lite":
                     case "ui_frame": border = new Vector4(12, 12, 12, 12); break;
                     case "ui_button":
                     case "ui_card_frame": border = new Vector4(8, 8, 8, 8); break;
