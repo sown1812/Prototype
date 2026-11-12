@@ -205,6 +205,12 @@ class Sim:
     def ffa_side(self, rng):
         r = float(rng.uniform(-1.0, 1.0))            # tài nguyên: đội giàu mua quân đắt hơn
         base = np.exp(1.2 * r * (self.cost - 3.0))
+        # bot theo đuổi một tag chính (như bot TFT xếp đội theo tộc/hệ); greedy chọn tag mạnh thật
+        tags2 = sorted({t for c in self.units for t in c.tags if t.endswith("@2")})
+        tw = (np.exp(1.5 * np.array([self.beta[t] + self.beta[t[:-2] + "@4"] for t in tags2]))
+              if self.greedy else np.ones(len(tags2)))
+        main = tags2[int(rng.choice(len(tags2), p=tw / tw.sum()))]
+        base = base * np.array([4.0 if main in c.tags else 1.0 for c in self.units])
         chosen = _softmax_pick(rng, self._weights(base), 6)
         x = {self.units[i].id: 1 for i in chosen}
         count: dict[str, int] = {}

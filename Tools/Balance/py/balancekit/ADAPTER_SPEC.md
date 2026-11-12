@@ -35,6 +35,7 @@ Lõi nối thêm lệnh con và tham số vào cuối `command`:
   - cùng overrides + `S`, `N` → `records.jsonl` **giống từng byte**;
   - `simulate(S, N)` = nối `simulate(S, k)` với `simulate(S + k, N − k)` (chạy song song, chia nhỏ được).
 - Record ghi theo thứ tự seed tăng dần. JSON in với thứ tự khoá cố định.
+- Seed có thể lớn tới ít nhất 2³¹ − 1 (lõi dùng các khối 1.000.000, 4.000.000, 100.000.000 – `balancekit/seeds.py`).
 
 ## 3. `schema.json`
 

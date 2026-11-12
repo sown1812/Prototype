@@ -136,6 +136,9 @@ Giới hạn ghi trong báo cáo: chỉ có **một game thật**; Toy chứng m
 | Yếu | Δ < −4 |
 
   Điều kiện dán nhãn: ≥ 300 lượt, CI 95% không chứa 0 **sau hiệu chỉnh Benjamini–Hochberg**.
+- Đã cài (G1): nhóm `kind` có tổng trọng số cố định mỗi phe (vd luôn 6 quân) chỉ xác định tới một hằng số → Δ so với trung bình
+  theo tỉ lệ dùng; lệch đồng đều theo biến kiểm soát (mọi quân đắt cùng mạnh) bị coi là thiết kế. Phạt L2 mặc định λ = 1;
+  co rút Bayes thực nghiệm là tuỳ chọn (ablation trong `reports/bk-g1/`: ít nhãn oan hơn nhưng bỏ sót nhiều hơn).
 - Chỉ số hệ thống: lấy từ `metrics.json` của adapter + **độ đa dạng** do lõi tính = exp(entropy) của thành phần/tag chiếm ưu thế ở phe thắng.
 
 ### 5.2 Quy trách nhiệm
@@ -245,7 +248,9 @@ Nếu trễ: cắt theo thứ tự G9 → G8 phần HTML (giữ `report.md`) →
 - `balancekit` (lõi) **không** đọc file trong `Assets/`, không chứa id/tên thành phần của game nào; mọi thứ qua adapter.
 - Luật/engine nằm trong `Logic` (C# thuần, `IRandom`, có test). Adapter C# chỉ chuyển đổi dữ liệu, không thêm luật.
 - Không sửa `TftCatalog.Default` / `EffectNumbers` / `configs/base.json` để thử; luôn dùng overrides. Chỉ chép số sau khi người duyệt.
-- Mọi so sánh hai θ: cùng bộ seed. Quy ước seed: 1–3 phát triển, 4+ báo cáo, 100+ holdout.
+- Mọi so sánh hai θ: cùng bộ seed. Ván i dùng seed S+i nên các lần chạy chỉ độc lập khi dải seed không chồng nhau: dùng khối
+  `balancekit/seeds.py` – phát triển `dev(k)` = 1.000.000 + k·10⁶ (k < 3), báo cáo `report(k)` = 4.000.000 + k·10⁶,
+  holdout `holdout(k)` = 100.000.000 + k·10⁶. (Quy ước cũ "1–3 / 4+ / 100+" sai: các lần chạy trùng gần hết ván.)
 - Mọi con số đưa vào báo cáo kèm: game, bộ seed, số trận, chính sách, CI.
 - Đổi luật giao tranh/ngẫu nhiên → `/smoke-check full`; đổi số liệu TFT → `/balance-check` trước và sau.
 

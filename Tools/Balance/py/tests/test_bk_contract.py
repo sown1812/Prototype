@@ -181,7 +181,7 @@ class CoreIsGameAgnostic(unittest.TestCase):
         for f in core:
             for ln, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
                 code = line.split("#", 1)[0]
-                if f.name == "__main__.py" and ("toy-deck" in code or "adapters.toy" in code):
+                if f.name == "__main__.py" and ("projects/toy-" in code or "adapters.toy" in code):
                     continue  # ví dụ lệnh trong docstring trợ giúp
                 for pat in self.FORBIDDEN:
                     if re.search(pat, code, re.IGNORECASE):

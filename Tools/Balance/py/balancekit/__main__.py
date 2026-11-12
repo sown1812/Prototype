@@ -4,6 +4,7 @@
   python -m balancekit check-adapter --cmd "{python} -m balancekit.adapters.toy --preset deck"
   python -m balancekit describe --project ../projects/toy-deck.toml [--overrides f.json]
   python -m balancekit simulate --project ../projects/toy-deck.toml --seed 1000 --n 2000 --out ../runs/x [--overrides f] [--policy p]
+  python -m balancekit measure  --project ../projects/toy-ffa.toml --seed 4000000 --n 10000 [--out ../runs/toy-ffa-measure] [--records DIR]
 
 Chạy từ Tools/Balance/py (hoặc đặt thư mục đó vào PYTHONPATH). Chỉ cần numpy.
 """
@@ -17,8 +18,10 @@ from pathlib import Path
 
 from .adapter import AdapterClient, AdapterError, Project
 from .conformance import check_adapter, format_checks
+from .measure import measure, write_outputs
 from .overrides import load_overrides
 from .schema import SchemaError
+from .seeds import report
 
 
 def _client(a) -> tuple[AdapterClient, str]:
@@ -58,6 +61,15 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--overrides")
     s.add_argument("--policy")
 
+    m = sub.add_parser("measure", help="G1: đo Δ đã khử nhiễu + nhãn + chỉ số hệ thống")
+    target(m)
+    m.add_argument("--seed", type=int, default=report(0), help="mặc định seeds.report(0) = 4.000.000")
+    m.add_argument("--n", type=int, default=2000)
+    m.add_argument("--overrides")
+    m.add_argument("--policy")
+    m.add_argument("--out", help="mặc định ../runs/<game>-measure-s<seed>")
+    m.add_argument("--records", help="dùng records.jsonl + metrics.json có sẵn trong thư mục này, không mô phỏng lại")
+
     a = ap.parse_args(argv)
     client, name = _client(a)
     try:
@@ -75,6 +87,8 @@ def main(argv: list[str] | None = None) -> int:
                 client.describe()
                 print(json.dumps(client.describe_raw(ov), ensure_ascii=False, indent=1))
                 return 0
+            if a.command == "measure":
+                return _measure(a, client, ov, name)
             r = client.simulate(a.seed, a.n, ov, a.policy, a.out)
             recs = r.records(client.schema)
             print(f"{a.n} ván → {len(recs)} record → {r.records_path}")
@@ -83,6 +97,37 @@ def main(argv: list[str] | None = None) -> int:
     except (AdapterError, SchemaError) as e:
         print(f"balancekit: {e}", file=sys.stderr)
         return 2
+
+
+def _measure(a, client: AdapterClient, ov, name: str) -> int:
+    from .adapter import SimResult
+
+    schema = client.schema
+    out = Path(a.out or Path(__file__).resolve().parents[2] / "runs" / f"{schema.game}-measure-s{a.seed}")
+    if a.records:
+        d = Path(a.records)
+        metrics = json.loads((d / "metrics.json").read_text(encoding="utf-8"))
+        res = SimResult(d / "records.jsonl", metrics, metrics.get("effective") or {})
+    else:
+        res = client.simulate(a.seed, a.n, ov, a.policy, out)
+    recs = res.records(schema)
+    if a.policy:
+        recs = [r for r in recs if all(s.policy in (None, a.policy) for s in r.sides)]
+    labels = {}
+    if a.project:
+        labels = Project.load(a.project).settings.get("labels", {})
+    m = measure(schema, recs, res.metrics, labels)
+    meta = {"seed": res.metrics.get("seed"), "ván": res.metrics.get("n"),
+            "chính sách": a.policy or res.metrics.get("policy") or schema.default_policy,
+            "overrides": a.overrides or "không"}
+    write_outputs(m, out, schema.title, meta)
+    flagged = sorted(m.flagged(), key=lambda c: -abs(c.delta))
+    print(f"{name}: {len(recs)} record → {out / 'report.md'}")
+    for c in flagged:
+        print(f"  {c.label:4s} {c.id:16s} Δ {c.delta:+.1f} [{c.lo:+.1f}, {c.hi:+.1f}]  (thô {c.raw - 50:+.1f}, n {c.n})")
+    if not flagged:
+        print("  không có thành phần OP/Yếu")
+    return 0
 
 
 if __name__ == "__main__":

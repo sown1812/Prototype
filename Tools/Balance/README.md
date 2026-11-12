@@ -1,6 +1,6 @@
 # Tools/Balance – công cụ tự cân bằng
 
-Thiết kế tổng hiện hành: **`AUTO_BALANCE.md`** – BalanceKit, bộ công cụ tự cân bằng dùng chung nhiều game (lõi `py/balancekit/`, adapter TFT trong `BalanceSim`, Toy trong Python; đang xây theo `ROADMAP_TFT.md` M11). Bắt đầu nhanh: `cd py && python -m balancekit check-adapter --project ../projects/toy-deck.toml`; test lõi `python -m unittest discover -s tests -p "test_bk_*.py"`; viết adapter cho game mới: `py/balancekit/ADAPTER_SPEC.md`. Các lệnh dưới đây là công cụ cũ, sẽ thành phần ruột của adapter TFT. Thiết kế bản SAP cũ: `Docs/legacy-sap/BALANCE_AI.md`. Làn sở hữu: LOGIC.
+Thiết kế tổng hiện hành: **`AUTO_BALANCE.md`** – BalanceKit, bộ công cụ tự cân bằng dùng chung nhiều game (lõi `py/balancekit/`, adapter TFT trong `BalanceSim`, Toy trong Python; đang xây theo `ROADMAP_TFT.md` M11). Bắt đầu nhanh: `cd py && python -m balancekit check-adapter --project ../projects/toy-deck.toml`; test lõi `python -m unittest discover -s tests -p "test_bk_*.py"`; đo `python -m balancekit measure --project ../projects/toy-ffa.toml --n 10000` (nghiệm thu: `python -m experiments.bk_g1_toy` → `reports/bk-g1/`); viết adapter cho game mới: `py/balancekit/ADAPTER_SPEC.md`. Các lệnh dưới đây là công cụ cũ, sẽ thành phần ruột của adapter TFT. Thiết kế bản SAP cũ: `Docs/legacy-sap/BALANCE_AI.md`. Làn sở hữu: LOGIC.
 
 ## Bản TFT (M5) – `run`
 Chạy ván 8 bot (`TftMatch` + `TftBot`) song song bằng đúng code Logic; ván i dùng seed `seed + i`, cùng tham số → cùng kết quả.
