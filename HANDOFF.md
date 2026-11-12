@@ -12,11 +12,10 @@
 
 ## 2026-11-13 — Chốt lại phạm vi: BalanceKit dùng chung nhiều game, AI tướng đóng băng (mọi làn)
 - Thay mục 2026-11-12 bên dưới. Lõi đồ án là **bộ công cụ tự cân bằng không gắn game nào** (BalanceKit, `AUTO_BALANCE.md`,
-  `ROADMAP_TFT.md` M11 G0–G9); mỗi game nối vào qua adapter. Thử trên 3 game: Toy, Super Auto Pets cũ, Pixel Beast Tactics.
+  `ROADMAP_TFT.md` M11 G0–G9); mỗi game nối vào qua adapter. Thử trên Pixel Beast Tactics + game Toy (Python). Không làm adapter SAP.
 - **AI tướng L0/L1/L2 + RL: đóng băng**, không phải lõi. Không sửa `RlBrain`, `UtilityBrain`, model `combat-l2.json` nữa.
 - **VIEW:** bỏ task màn "Balance report" trong Unity (thay bằng `report.html` của BalanceKit). Ghi chú AB0 ở mục dưới vẫn đúng
   (nay là G2): số kỹ năng/tộc-hệ/đồ sẽ đi theo `TftCatalog` của trận. Ưu tiên VIEW không đổi: Android + kênh thử kín trước 09/12.
-- **SAP cũ được dùng lại** làm game thử nghiệm thứ hai qua `BalanceSim adapter sap`: không xoá code SAP trong `Logic/` và `BalanceSim`.
 
 ## 2026-11-12 — Đổi trọng tâm đồ án: hệ thống tự cân bằng (mọi làn)
 - Trọng tâm mới: **hệ thống tự cân bằng** – thiết kế ở `AUTO_BALANCE.md`, việc ở `ROADMAP_TFT.md` M11 (AB0–AB9). Game là môi trường

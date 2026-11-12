@@ -1,0 +1,6 @@
+# BalanceKit project – game Toy cấu hình "ffa" (có đáp án, xem py/balancekit/adapters/toy.py)
+name = "toy-ffa"
+
+[adapter]
+command = ["{python}", "-m", "balancekit.adapters.toy", "--preset", "ffa"]
+cwd = "../py"

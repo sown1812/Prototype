@@ -1,0 +1,223 @@
+"""schema.json của adapter: đọc, kiểm luật (ADAPTER_SPEC.md mục 3) và truy vấn. Không biết game nào."""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+BK_VERSION = 1
+OUTCOME_KINDS = ("duel", "ffa")
+CONSTRAINT_TYPES = ("order", "tie")
+DEFAULT_LIMITS = {"max_step_pct": 10.0, "max_drift_pct": 25.0, "max_components_per_round": 4}
+
+
+class SchemaError(ValueError):
+    """Schema sai luật; `errors` là danh sách mọi lỗi tìm được (không dừng ở lỗi đầu)."""
+
+    def __init__(self, errors: list[str]):
+        super().__init__("; ".join(errors))
+        self.errors = errors
+
+
+@dataclass(frozen=True)
+class Component:
+    id: str
+    kind: str
+    tags: tuple[str, ...] = ()
+    label: str = ""
+
+
+@dataclass(frozen=True)
+class Param:
+    id: str
+    component: str
+    value: float
+    min: float
+    max: float
+    step: float
+    locked: bool = False
+    group: str = ""
+
+
+@dataclass(frozen=True)
+class Constraint:
+    type: str
+    params: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Metric:
+    id: str
+    label: str = ""
+    target: tuple[float, float] | None = None
+
+
+@dataclass
+class Schema:
+    game: str
+    title: str
+    components: list[Component]
+    params: list[Param]
+    constraints: list[Constraint]
+    limits: dict
+    covariates: list[str]
+    metrics: list[Metric]
+    policies: list[str]
+    default_policy: str
+    outcomes: list[str]
+    capabilities: list[str] = field(default_factory=list)
+    raw: dict = field(default_factory=dict, repr=False)
+
+    def __post_init__(self):
+        self._components = {c.id: c for c in self.components}
+        self._params = {p.id: p for p in self.params}
+
+    def component(self, cid: str) -> Component:
+        return self._components[cid]
+
+    def param(self, pid: str) -> Param:
+        return self._params[pid]
+
+    def has_component(self, cid: str) -> bool:
+        return cid in self._components
+
+    def has_param(self, pid: str) -> bool:
+        return pid in self._params
+
+    def values(self) -> dict[str, float]:
+        """θ hiện tại của schema (θ₀ nếu describe không có overrides)."""
+        return {p.id: p.value for p in self.params}
+
+    def params_of(self, cid: str) -> list[Param]:
+        return [p for p in self.params if p.component == cid]
+
+    def unlocked(self) -> list[Param]:
+        return [p for p in self.params if not p.locked]
+
+
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def parse_schema(doc: dict) -> Schema:
+    """Kiểm toàn bộ luật rồi dựng `Schema`; sai → `SchemaError` liệt kê mọi lỗi."""
+    err: list[str] = []
+    if not isinstance(doc, dict):
+        raise SchemaError(["schema phải là một object JSON"])
+    if doc.get("bk_version") != BK_VERSION:
+        err.append(f"bk_version phải là {BK_VERSION} (nhận {doc.get('bk_version')!r})")
+    game = doc.get("game")
+    if not isinstance(game, str) or not game:
+        err.append("game phải là chuỗi khác rỗng")
+
+    comps: list[Component] = []
+    seen: set[str] = set()
+    for i, c in enumerate(doc.get("components") or []):
+        cid = c.get("id") if isinstance(c, dict) else None
+        if not isinstance(cid, str) or not cid:
+            err.append(f"components[{i}]: id phải là chuỗi khác rỗng")
+            continue
+        if cid in seen:
+            err.append(f"component trùng id: {cid}")
+        seen.add(cid)
+        tags = c.get("tags") or []
+        if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
+            err.append(f"component {cid}: tags phải là danh sách chuỗi")
+            tags = []
+        comps.append(Component(cid, str(c.get("kind") or ""), tuple(tags), str(c.get("label") or "")))
+    if not comps:
+        err.append("components rỗng")
+    for c in comps:
+        for t in c.tags:
+            if t not in seen:
+                err.append(f"component {c.id}: tag {t} không phải id thành phần")
+            elif t == c.id:
+                err.append(f"component {c.id}: tự gắn tag chính nó")
+
+    params: list[Param] = []
+    pseen: set[str] = set()
+    for i, p in enumerate(doc.get("params") or []):
+        if not isinstance(p, dict):
+            err.append(f"params[{i}] không phải object")
+            continue
+        pid = p.get("id")
+        if not isinstance(pid, str) or not pid:
+            err.append(f"params[{i}]: id phải là chuỗi khác rỗng")
+            continue
+        if pid in pseen:
+            err.append(f"param trùng id: {pid}")
+        pseen.add(pid)
+        if p.get("component") not in seen:
+            err.append(f"param {pid}: component {p.get('component')!r} không tồn tại")
+        bad = [k for k in ("value", "min", "max", "step") if not _num(p.get(k))]
+        if bad:
+            err.append(f"param {pid}: {', '.join(bad)} phải là số hữu hạn")
+            continue
+        if not p["min"] <= p["value"] <= p["max"]:
+            err.append(f"param {pid}: value {p['value']} ngoài [{p['min']}, {p['max']}]")
+        if p["step"] <= 0:
+            err.append(f"param {pid}: step phải > 0")
+        params.append(Param(pid, p["component"], float(p["value"]), float(p["min"]), float(p["max"]),
+                            float(p["step"]), bool(p.get("locked", False)), str(p.get("group") or "")))
+    if not params:
+        err.append("params rỗng")
+
+    cons: list[Constraint] = []
+    for i, c in enumerate(doc.get("constraints") or []):
+        t = c.get("type") if isinstance(c, dict) else None
+        ids = c.get("params") if isinstance(c, dict) else None
+        if t not in CONSTRAINT_TYPES:
+            err.append(f"constraints[{i}]: type phải thuộc {CONSTRAINT_TYPES}")
+            continue
+        if not isinstance(ids, list) or len(ids) < 2:
+            err.append(f"constraints[{i}]: cần ≥ 2 tham số")
+            continue
+        missing = [x for x in ids if x not in pseen]
+        if missing:
+            err.append(f"constraints[{i}]: tham số không tồn tại {missing}")
+        cons.append(Constraint(t, tuple(ids)))
+
+    limits = dict(DEFAULT_LIMITS)
+    for k, v in (doc.get("limits") or {}).items():
+        if k not in DEFAULT_LIMITS:
+            err.append(f"limits: khoá lạ {k}")
+        elif not _num(v) or v <= 0:
+            err.append(f"limits.{k} phải là số > 0")
+        else:
+            limits[k] = v
+
+    covs = []
+    for i, c in enumerate(doc.get("covariates") or []):
+        cid = c.get("id") if isinstance(c, dict) else None
+        if not isinstance(cid, str) or not cid or cid in covs:
+            err.append(f"covariates[{i}]: id thiếu hoặc trùng")
+            continue
+        covs.append(cid)
+
+    metrics = []
+    for i, m in enumerate(doc.get("metrics") or []):
+        mid = m.get("id") if isinstance(m, dict) else None
+        if not isinstance(mid, str) or not mid:
+            err.append(f"metrics[{i}]: id thiếu")
+            continue
+        tg = m.get("target")
+        if tg is not None and not (isinstance(tg, list) and len(tg) == 2 and all(_num(x) for x in tg) and tg[0] <= tg[1]):
+            err.append(f"metric {mid}: target phải là [min, max] hoặc null")
+            tg = None
+        metrics.append(Metric(mid, str(m.get("label") or ""), tuple(tg) if tg else None))
+
+    policies = doc.get("policies") or []
+    if not policies or not all(isinstance(p, str) and p for p in policies) or len(set(policies)) != len(policies):
+        err.append("policies phải là danh sách ≥ 1 chuỗi không trùng")
+        policies = [str(p) for p in policies] or ["default"]
+    default_policy = doc.get("default_policy", policies[0])
+    if default_policy not in policies:
+        err.append(f"default_policy {default_policy!r} không thuộc policies")
+
+    outcomes = doc.get("outcomes") or []
+    if not outcomes or any(o not in OUTCOME_KINDS for o in outcomes):
+        err.append(f"outcomes phải là tập con khác rỗng của {OUTCOME_KINDS}")
+
+    if err:
+        raise SchemaError(err)
+    return Schema(game, str(doc.get("title") or game), comps, params, cons, limits, covs, metrics,
+                  list(policies), default_policy, list(outcomes), list(doc.get("capabilities") or []), raw=doc)

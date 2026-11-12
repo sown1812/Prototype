@@ -19,7 +19,7 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 
 > **Trọng tâm (chốt lại 2026-11-12, bản 2): bộ công cụ tự cân bằng dùng chung cho nhiều game – mục M11 và `AUTO_BALANCE.md`.**
 > Lõi đồ án là **tự cân bằng**, không phải AI điều khiển tướng: M7 dừng phát triển. Công cụ (BalanceKit) không gắn với game nào,
-> mỗi game nối vào qua adapter; tính tổng quát chứng minh trên 3 game (Toy có đáp án, Super Auto Pets cũ, Pixel Beast Tactics).
+> mỗi game nối vào qua adapter; tính tổng quát chứng minh trên Pixel Beast Tactics + game Toy có đáp án (3 cấu hình). Không làm game thật thứ hai.
 > Game TFT, online (M8) và UI là môi trường thử nghiệm / phần phụ. Thứ tự ưu tiên tới hạn nộp:
 > M11 G0→G8 › M9 kênh thử kín Google Play (trước 09/12) › M10 báo cáo › phần còn lại của UI.
 > Đổi trọng tâm cần thầy hướng dẫn đồng ý (tên đề tài trên phiếu giao nhiệm vụ vẫn là bản cũ).
@@ -144,15 +144,15 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 ## M11 – BalanceKit: bộ công cụ tự cân bằng dùng chung – **trọng tâm đồ án** (tuần 8–13)
 Thiết kế, hợp đồng adapter, câu hỏi nghiên cứu, ngưỡng và tiêu chí đạt: `AUTO_BALANCE.md` (mục số trong ngoặc).
 Lõi ở `Tools/Balance/py/balancekit/` (Python, không biết game nào); adapter C# trong `BalanceSim`. Làn LOGIC trừ khi ghi khác.
-- [ ] [LOGIC] G0 – Hợp đồng adapter: `ADAPTER_SPEC.md`, đọc/kiểm `schema.json` + `records.jsonl`, `balancekit check-adapter`, adapter **Toy** có đáp án, khung CLI. Test quét: lõi không chứa gì riêng game. (§3, §4)
+- [x] [LOGIC] G0 – Hợp đồng adapter: `py/balancekit/ADAPTER_SPEC.md` (bk_version 1: gọi qua tiến trình con, seed S+i cho ván i, `effective` để kiểm override), `schema/records/overrides/adapter/conformance.py`, `python -m balancekit check-adapter` (C1–C8), adapter **Toy** 3 cấu hình `pick/deck/ffa` có đáp án (`truth()`), `projects/toy-*.toml`. Lõi chỉ cần numpy; test `unittest` 14/14 (cả 3 cấu hình qua C1–C7; `ffa` tái hiện bẫy thiên lệch sống sót: β = 0 mà quân giá 5 vào top-4 > 58%; quét lõi không chứa gì riêng game). Toy ~750 ván/giây (`ffa`) – ~1900 (`deck`). (§3, §4)
 - [ ] [LOGIC] G1 – Đo: Bradley–Terry + biến kiểm soát (duel + ffa), CI cụm, Benjamini–Hochberg, nhãn OP/Theo dõi/Yếu, chỉ số hệ thống. Trên Toy: Δ khớp đáp án (tương quan ≥ 0,95). (§5.1)
 - [ ] [LOGIC] G2 – Adapter **TFT**: AB0 bảng số theo catalog của trận (`TftCatalog` giữ `AbilityNumbers/TraitNumbers/ItemNumbers`, engine hết dùng `*.Default`, `CatalogOverrides` từ JSON; test: mặc định cho nhật ký giống hệt bản cũ, override đổi đúng số, hai catalog song song không lẫn) + `BalanceSim adapter tft describe|simulate`. (§3, §4)
   - [x] AB0 xong 13/11: `TftCatalog.AbilityNumbers/TraitNumbers/ItemNumbers`, `CombatSimulator.Run(..., catalog)`, `CatalogOverrides.Parse/Apply/Enumerate`; 150 ván (17.247 trận) cho `games.jsonl` giống hệt từng byte; 7 test `CatalogOverridesTests`. Còn: `adapter tft describe|simulate`.
 - [ ] [LOGIC] G3 – Kiểm định chung V1–V10 (chạy trên mọi adapter, bỏ qua mục adapter không hỗ trợ) → `Tools/Balance/reports/bk-validate/`. (§5.4)
 - [ ] [LOGIC] G4 – Quy trách nhiệm: tương tác thành phần × tag, độ đàn hồi tham số bằng CRN. V6 đạt trên Toy + TFT. (§5.2)
 - [ ] [LOGIC] G5 – Tối ưu greedy có hãm / CMA-ES / Bayes cùng giao diện, ràng buộc lấy từ schema. V7 đạt trên Toy + TFT. (§5.3)
-- [ ] [LOGIC] G6 – Adapter **SAP** (bản Super Auto Pets cũ: `BalanceConfig` + `Simulator.cs`); ghi số dòng + số giờ tốn để trả lời "áp dụng cho game mới tốn bao nhiêu". (§4)
-- [ ] [LOGIC] G7 – Thực nghiệm: V6/V7 trên 3 game (RQ4), so 3 bộ tối ưu (RQ3), đề xuất + holdout cho TFT (RQ1, RQ5) → `reports/bk-rq*/`; người duyệt quyết định chép số TFT, ghi nhật ký cuối `GAME_DESIGN_TFT.md`.
+- ~~G6 – Adapter SAP~~ – bỏ (2026-11-13), không làm game thật thứ hai.
+- [ ] [LOGIC] G7 – Thực nghiệm: V6/V7 trên TFT + 3 cấu hình Toy (RQ4), so 3 bộ tối ưu (RQ3), đề xuất + holdout cho TFT (RQ1, RQ5) → `reports/bk-rq*/`; người duyệt quyết định chép số TFT, ghi nhật ký cuối `GAME_DESIGN_TFT.md`.
 - [ ] [LOGIC] G8 – `report.html` chung cho mọi game + hướng dẫn viết adapter. (§7)
 - [ ] [LOGIC] G9 – (nếu kịp) surrogate lọc ứng viên; đối chiếu telemetry online TFT.
 - [ ] Báo cáo: viết lại chương 2, 3, 5, 6, 7 theo trọng tâm mới (chương 1 đã sửa theo bản 2 ngày 2026-11-13) – sườn ở `Docs/report/outline.md`.

@@ -1,0 +1,6 @@
+# BalanceKit project – game Toy cấu hình "pick" (có đáp án, xem py/balancekit/adapters/toy.py)
+name = "toy-pick"
+
+[adapter]
+command = ["{python}", "-m", "balancekit.adapters.toy", "--preset", "pick"]
+cwd = "../py"

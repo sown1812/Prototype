@@ -1,7 +1,7 @@
 # Quy tắc chung cho mọi agent (Claude Code, Codex)
 
-Dự án (đồ án tốt nghiệp): **BalanceKit – bộ công cụ tự cân bằng tham số dùng chung cho nhiều game**, dựa trên mô phỏng, thống kê và tối ưu – thiết kế gốc ở `AUTO_BALANCE.md` (trọng tâm từ 2026-11-12, đọc trước khi làm bất kỳ việc gì thuộc `Tools/Balance/`). Lõi `Tools/Balance/py/balancekit/` không được chứa gì riêng của một game; mọi thứ riêng game nằm trong adapter (TFT, SAP trong `BalanceSim`; Toy trong Python).
-Môi trường thử nghiệm là game auto-battler kiểu TFT, 2D pixel art trên Unity 6 (Pixel Beast Tactics) – luật và số liệu ở `GAME_DESIGN_TFT.md`. Game là một trong ba game thử nghiệm của công cụ (cùng Toy và bản Super Auto Pets cũ). **AI điều khiển tướng (L0/L1/L2, RL) đã đóng băng, không phải lõi đồ án** – không sửa, không huấn luyện thêm; bot Dễ/Thường/Khó + L1 chỉ là chính sách chơi thử của adapter TFT.
+Dự án (đồ án tốt nghiệp): **BalanceKit – bộ công cụ tự cân bằng tham số dùng chung cho nhiều game**, dựa trên mô phỏng, thống kê và tối ưu – thiết kế gốc ở `AUTO_BALANCE.md` (trọng tâm từ 2026-11-12, đọc trước khi làm bất kỳ việc gì thuộc `Tools/Balance/`). Lõi `Tools/Balance/py/balancekit/` không được chứa gì riêng của một game; mọi thứ riêng game nằm trong adapter (TFT trong `BalanceSim`; Toy trong Python).
+Môi trường thử nghiệm là game auto-battler kiểu TFT, 2D pixel art trên Unity 6 (Pixel Beast Tactics) – luật và số liệu ở `GAME_DESIGN_TFT.md`. Game là game thật duy nhất để thử công cụ (cùng game Toy có đáp án). **AI điều khiển tướng (L0/L1/L2, RL) đã đóng băng, không phải lõi đồ án** – không sửa, không huấn luyện thêm; bot Dễ/Thường/Khó + L1 chỉ là chính sách chơi thử của adapter TFT.
 Lộ trình ở `ROADMAP_TFT.md` (việc chính: mục M11) – chỉ làm task được giao, xong thì đánh dấu [x]. (Tài liệu bản kiểu Super Auto Pets cũ nằm ở `Docs/legacy-sap/`, chỉ để tham khảo; `Docs/legacy-sap/BALANCE_AI.md` có bài học kiểm định dùng lại được.)
 
 ## Phân làn

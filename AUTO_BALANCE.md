@@ -5,8 +5,9 @@
 >   hệ thống không cần nó để chạy (mục 6).
 > - **Sản phẩm chính là một bộ công cụ hoàn chỉnh, không gắn với game nào** (tên làm việc: **BalanceKit**). Mọi thứ riêng của
 >   một game nằm trong **adapter**; lõi chỉ biết dữ liệu dạng chung (thành phần, tham số, trận, kết quả).
-> - Tính tổng quát phải **chứng minh bằng thực nghiệm**: cùng lõi, không sửa một dòng, chạy trên **3 game có cấu trúc khác nhau**
->   (mục 4). Pixel Beast Tactics (`GAME_DESIGN_TFT.md`) là game thử nghiệm chính, không phải game duy nhất.
+> - Tính tổng quát phải **chứng minh bằng thực nghiệm**: cùng lõi, không sửa một dòng, chạy trên game thật Pixel Beast Tactics
+>   (`GAME_DESIGN_TFT.md`) **và** game Toy có đáp án ở 3 cấu hình cấu trúc khác nhau (mục 4).
+>   **Không làm game thật thứ hai** (quyết định 2026-11-13: bỏ adapter Super Auto Pets).
 >
 > Thay bản 1 cùng ngày (6 tầng gắn riêng TFT, AI tướng làm người chơi giả bắt buộc). Bản Super Auto Pets: `Docs/legacy-sap/BALANCE_AI.md`
 > (bộ V1–V10, greedy + đồng thuận đã kiểm định ở đó – dùng lại ý). Nghiên cứu liên quan: `Docs/report/related-work-balance.md`.
@@ -41,8 +42,8 @@ không tạo lệch mới, và đứng vững trên seed chưa dùng. Công cụ
 - **RQ1 – Đo:** Bradley–Terry có biến kiểm soát phát hiện thành phần lệch chính xác hơn tỉ lệ thắng / top-4 thô bao nhiêu?
 - **RQ2 – Quy trách nhiệm:** công cụ có chỉ đúng thành phần và tham số gốc khi lệch được cài có chủ đích không?
 - **RQ3 – Tối ưu:** cùng ngân sách mô phỏng, greedy có hãm / CMA-ES / tối ưu Bayes đạt hàm lỗi bao nhiêu, đổi bao nhiêu tham số?
-- **RQ4 – Tổng quát:** cùng lõi, không sửa code lõi, có đạt bộ kiểm định (cài lệch V6, khôi phục V7) trên cả 3 game không?
-  Viết một adapter mới tốn bao nhiêu (số dòng, số giờ)?
+- **RQ4 – Tổng quát:** cùng lõi, không sửa code lõi, có đạt bộ kiểm định (cài lệch V6, khôi phục V7) trên TFT và cả 3 cấu hình Toy không?
+  Viết một adapter tốn bao nhiêu (số dòng, số giờ – đo trên adapter TFT và Toy)?
 - **RQ5 – Kiểm chứng:** bản đề xuất cho Pixel Beast Tactics có giảm lệch trên holdout mà không hỏng chỉ số hệ thống?
   (Phụ, nếu adapter có nhiều mức chính sách: kết luận có giữ nguyên giữa mức yếu / chuẩn / giỏi không.)
 
@@ -61,14 +62,14 @@ không tạo lệch mới, và đứng vững trên seed chưa dùng. Công cụ
                             │ schema.json, records.jsonl,   │ overrides.json, seeds, policy
                             │ metrics.json                  ▼
             ┌───────────── Giao thức adapter (tiến trình con, JSON – viết bằng ngôn ngữ nào cũng được) ──────────────┐
-            │  TFT: BalanceSim adapter tft (C#)  │  SAP: BalanceSim adapter sap (C#)  │  Toy: python (đáp án biết trước) │
+            │  TFT: BalanceSim adapter tft (C#, game thật)    │    Toy: python (đáp án biết trước, 3 cấu hình)        │
             └────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Nguyên tắc:
 - **Lõi không import code game, không có tên tướng/tộc/hệ nào trong code lõi.** Có test kiểm tra (quét import + chạy toàn bộ
   test lõi chỉ với adapter Toy).
-- **Một nguồn luật duy nhất cho mỗi game:** adapter gọi đúng code của game (TFT, SAP: link thẳng `Logic`), không viết lại luật.
+- **Một nguồn luật duy nhất cho mỗi game:** adapter gọi đúng code của game (TFT: link thẳng `Logic`), không viết lại luật.
 - **Tất định + CRN:** cùng θ + seed → cùng `records.jsonl` từng byte; so hai θ luôn dùng cùng bộ seed. Adapter phải đảm bảo.
 - Lõi viết bằng Python (tận dụng `py/balance/stats.py`, `optimize.py`; Optuna, `cma`). Mô phỏng nặng nằm ở adapter.
 
@@ -106,15 +107,17 @@ mỗi thành phần xuất hiện đủ. Adapter mới qua được lệnh này 
 
 ---
 
-## 4. Ba game thử nghiệm (bằng chứng tổng quát – RQ4)
+## 4. Game thử nghiệm (bằng chứng tổng quát – RQ4)
 
 | Adapter | Cấu trúc | Thành phần | Kết quả | Vì sao chọn |
 |---|---|---|---|---|
-| **Toy** (Python, `balancekit/adapters/toy.py`) | 1v1 và FFA, cấu hình được | N thành phần có sức mạnh thật biết trước + tương tác theo tag | duel / ffa | **Có đáp án**: kiểm lõi đúng tuyệt đối, test đơn vị nhanh, chạy CI |
-| **SAP** (`BalanceSim adapter sap`, bản Super Auto Pets cũ) | 4 người, đội 5 quân theo hàng, kỹ năng kích hoạt | ~quân + kỹ năng | ffa theo ván, duel theo trận | Game thật thứ hai, cấu trúc khác hẳn; số đã ở `configs/*.json` |
+| **Toy `pick`** (Python, `balancekit/adapters/toy.py`) | 1v1, mỗi phe chọn 1 nhân vật (kiểu game đối kháng/MOBA chọn tướng) | 16 nhân vật | duel | **Có đáp án**; dạng đơn giản nhất |
+| **Toy `deck`** | 1v1, mỗi phe một bộ 8 thành phần từ 24 (kiểu thẻ bài) + tag tương tác | 24 thành phần + 6 tag | duel | Có đáp án; có tương tác, có biến kiểm soát |
+| **Toy `ffa`** | 8 người, đội theo tag, có biến tài nguyên gây thiên lệch sống sót | 30 thành phần + 8 tag | ffa (hạng) | Có đáp án; tái hiện cái bẫy của TFT ở quy mô nhỏ |
 | **TFT** (`BalanceSim adapter tft`, Pixel Beast Tactics) | 8 người, bàn lục giác, tộc/hệ, trang bị | 30 tướng, 24 mốc tộc/hệ, 15 đồ ghép | duel theo trận PvP, ffa theo ván | Game chính, khó nhất, dùng cho RQ1–RQ3, RQ5 |
 
-Đo chi phí viết adapter (dòng code, giờ) cho SAP và Toy để trả lời "áp dụng cho game mới tốn bao nhiêu".
+Đo chi phí viết adapter (dòng code, giờ) cho TFT và Toy để trả lời "áp dụng cho game mới tốn bao nhiêu".
+Giới hạn ghi trong báo cáo: chỉ có **một game thật**; Toy chứng minh lõi không phụ thuộc cấu trúc game, không thay được game thật thứ hai.
 
 ---
 
@@ -145,7 +148,7 @@ mỗi thành phần xuất hiện đủ. Adapter mới qua được lệnh này 
 - Ràng buộc chỉ lấy từ `schema.json` (mục 3). Chạm giới hạn mà vẫn lệch → nhãn **"cần sửa thiết kế"**.
 - Cùng giao diện `Optimizer.propose(state) → θ`, cùng ngân sách **số trận mô phỏng**:
   1. **Greedy có hãm (đường cơ sở):** Δp = −0,6·Δ/e; giữ nếu L giảm ≥ min-gain trên cùng seed; đồng thuận 3 lần chạy khác seed.
-     Chuyển logic từ `BalanceSim/AutoBalance.cs` (SAP) sang Python, bỏ phần riêng SAP.
+     Chuyển ý từ `BalanceSim/AutoBalance.cs` (bản SAP cũ) sang Python, bỏ phần riêng SAP.
   2. **CMA-ES** trên vector tham số của các thành phần bị gắn nhãn (khung ở `py/balance/optimize.py`).
   3. **Tối ưu Bayes** (Optuna TPE): mỗi lần đánh giá đắt → mô hình thay thế chọn điểm thử tiếp.
 - Hai tầng đánh giá nếu adapter có `--pairs`: vòng trong nhanh (chỉ trận ghép sẵn), vòng ngoài ván đầy đủ đo Δ.
@@ -181,15 +184,17 @@ max |Δ| và độ lệch chuẩn Δ giảm, đa dạng không giảm quá 10%, 
 
 ---
 
-## 7. Đầu ra và lệnh (đề xuất – chốt khi làm G0, cập nhật lại mục này)
+## 7. Đầu ra và lệnh (G0 đã có `check-adapter`, `describe`, `simulate`; các lệnh khác là đề xuất)
 
 ```bash
-cd Tools/Balance/py
-uv run balancekit check-adapter --game tft                 # hợp chuẩn adapter (V1 + schema + overrides)
-uv run balancekit measure  --game tft --n 2000 --seed 4    # Δ + nhãn + chỉ số hệ thống → runs/<game>-measure/
-uv run balancekit validate --game sap --suite all          # V1–V10 → runs/<game>-validate/
-uv run balancekit balance  --game tft --optimizer greedy|cmaes|bayes --budget 20000 --seed 1
-uv run balancekit report   ../runs/tft-balance-b1          # report.md + report.html (đọc được không cần Unity)
+cd Tools/Balance/py                                         # lõi chỉ cần Python ≥ 3.11 + numpy (không cần uv)
+python -m balancekit check-adapter --project ../projects/toy-deck.toml   # C1–C8 hợp chuẩn adapter   [G0 ✔]
+python -m balancekit simulate --project ../projects/toy-ffa.toml --seed 1000 --n 2000 --out ../runs/x  [G0 ✔]
+python -m balancekit measure  --project ../projects/tft.toml --n 2000 --seed 4   # Δ + nhãn + chỉ số hệ thống (G1)
+python -m balancekit validate --project ../projects/toy-ffa.toml --suite all     # V1–V10 (G3)
+python -m balancekit balance  --project ../projects/tft.toml --optimizer greedy|cmaes|bayes --budget 20000 --seed 1  (G5)
+python -m balancekit report   ../runs/tft-balance-b1          # report.md + report.html (G8)
+python -m unittest discover -s tests -p "test_bk_*.py"       # test lõi
 ```
 Game khai báo trong `Tools/Balance/projects/<game>.toml` (lệnh adapter, ngưỡng nhãn, trọng số hàm lỗi, seed).
 Đầu ra `runs/<game>-<lệnh>-<tên>/`: `report.md`, `report.html`, `proposal.json` (overrides đề xuất), `records.jsonl`.
@@ -209,9 +214,8 @@ Làn LOGIC trừ khi ghi khác. Mỗi mục xong: test, đánh dấu ở `ROADMA
 | G3 | Kiểm định 5.4 V1–V10 chung | `balancekit/validate.py` | chạy trên Toy + TFT, báo cáo `reports/bk-validate/` |
 | G4 | Quy trách nhiệm 5.2 | `balancekit/attribute.py` | V6 đạt trên Toy + TFT (precision/recall) |
 | G5 | Tối ưu 5.3: greedy + CMA-ES + Bayes, ràng buộc từ schema | `balancekit/optimize/` | V7 đạt trên Toy + TFT; bảng RQ3 |
-| G6 | Adapter **SAP**: `describe` từ `BalanceConfig`, `simulate` từ `Simulator.cs` | `BalanceSim/Adapters/Sap*.cs` | `check-adapter` đạt; ghi số dòng + số giờ đã tốn |
-| G7 | Thực nghiệm: V6/V7 trên 3 game (RQ4), so 3 bộ tối ưu (RQ3), đề xuất + holdout cho TFT (RQ1, RQ5) | – | `reports/bk-rq*/`; người duyệt quyết định chép số TFT, ghi nhật ký cuối `GAME_DESIGN_TFT.md` |
-| G8 | Báo cáo HTML chung (bảng Δ, trước/sau, hội tụ, nhãn "cần sửa thiết kế") + hướng dẫn viết adapter | `balancekit/report.py`, `ADAPTER_SPEC.md` | mở được `report.html` cho cả 3 game |
+| G7 | Thực nghiệm: V6/V7 trên TFT + 3 cấu hình Toy (RQ4), so 3 bộ tối ưu (RQ3), đề xuất + holdout cho TFT (RQ1, RQ5) | – | `reports/bk-rq*/`; người duyệt quyết định chép số TFT, ghi nhật ký cuối `GAME_DESIGN_TFT.md` |
+| G8 | Báo cáo HTML chung (bảng Δ, trước/sau, hội tụ, nhãn "cần sửa thiết kế") + hướng dẫn viết adapter | `balancekit/report.py`, `ADAPTER_SPEC.md` | mở được `report.html` cho TFT và Toy |
 | G9 | (nếu kịp) Surrogate lọc ứng viên; đối chiếu telemetry online TFT | `balancekit/surrogate.py` | có/không surrogate cùng ngân sách |
 
 **Ngoài phạm vi:** mọi việc thêm cho AI tướng (RL, brain mới, huấn luyện lại L2); LLM advisor; tự chép số vào code;
@@ -228,12 +232,12 @@ cân bằng kinh tế / tỉ lệ cửa hàng (chỉ theo dõi qua chỉ số h�
 | 9 | 18–24/11 | G1, G2 |
 | 10 | 25/11–01/12 | G3, G4 |
 | 11 | 02–08/12 | G5 · **song song: game lên kênh thử kín Google Play trước 09/12** |
-| 12 | 09–15/12 | G6, G7 |
+| 12 | 09–15/12 | G7 |
 | 13 | 16–22/12 | G7, G8 (G9 nếu dư) |
 | 14–16 | 23/12–12/01 | Viết báo cáo, slide, video demo |
 
-Nếu trễ: cắt theo thứ tự G9 → G8 phần HTML (giữ `report.md`) → Bayes trong G5 (giữ greedy + CMA-ES). **Không cắt G6**: thiếu game
-thật thứ hai thì không chứng minh được tính tổng quát.
+Nếu trễ: cắt theo thứ tự G9 → G8 phần HTML (giữ `report.md`) → Bayes trong G5 (giữ greedy + CMA-ES).
+(G6 – adapter SAP – đã bỏ ngày 2026-11-13; số G giữ nguyên để không lệch tham chiếu.)
 
 ---
 
@@ -249,7 +253,7 @@ thật thứ hai thì không chứng minh được tính tổng quát.
 | Phần cũ | Vai trò mới |
 |---|---|
 | Engine tất định TFT, `BalanceSim run`, `combat-eval --real` | Nền của adapter TFT (`simulate`, `--pairs`) |
-| Bản SAP: `Simulator.cs`, `BalanceConfig`, `AutoBalance.cs`, `Validation.cs`, `py/balance/*` (đóng băng) | Adapter SAP + mã/bài học chuyển vào lõi (greedy + đồng thuận, sai số cụm, SplitMix64) |
+| Bản SAP: `AutoBalance.cs`, `Validation.cs`, `py/balance/*` (đóng băng) | Chỉ lấy ý/mã chuyển vào lõi (greedy + đồng thuận, sai số cụm); không làm adapter SAP |
 | Bot Dễ/Thường/Khó, AI L1 | Chính sách của adapter TFT |
 | AI L0/L2, RL, thí nghiệm M10 | Đóng băng; trình bày ngắn cho đúng phiếu giao nhiệm vụ |
 | Cân bằng tay lượt 1–2 (`tft-balance-v1.md`, `-v2-hard.md`) | Đường cơ sở "cân bằng thủ công"; ví dụ thiên lệch sống sót cho RQ1 |

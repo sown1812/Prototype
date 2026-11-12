@@ -1,0 +1,6 @@
+# BalanceKit project – game Toy cấu hình "deck" (có đáp án, xem py/balancekit/adapters/toy.py)
+name = "toy-deck"
+
+[adapter]
+command = ["{python}", "-m", "balancekit.adapters.toy", "--preset", "deck"]
+cwd = "../py"
