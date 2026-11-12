@@ -537,11 +537,14 @@ namespace Game.View.Tft
 
             _traitPanel = Ui.Rect("TraitPanel", _hud);
             _traitPanel.anchorMin = new Vector2(0f, 0f); _traitPanel.anchorMax = new Vector2(0f, 1f); _traitPanel.pivot = new Vector2(0f, .5f);
-            _traitPanel.offsetMin = new Vector2(18, 372); _traitPanel.offsetMax = new Vector2(18 + TraitPanelWidth, -100);
+            _traitPanel.offsetMin = new Vector2(18, TraitPanelBottom); _traitPanel.offsetMax = new Vector2(18 + TraitPanelWidth, -100);
             PixelUi.Panel("Background", _traitPanel).rectTransform.Stretch();
             _itemBench = Ui.Rect("ItemBench", _hud);
-            _itemBench.Place(0f, 0f, new Vector2(18, 226), new Vector2(306, 132));
+            _itemBench.Place(0f, 0f, new Vector2(18, 226), new Vector2(306, ItemBenchHeight));
             PixelUi.Panel("Background", _itemBench).rectTransform.Stretch();
+            // Nhãn cho kho trang bị: trước đây chỉ là một lưới ô trống, người mới không biết đây là chỗ để mảnh trang bị rơi vào.
+            var benchTitle = PixelUi.Label("Title", _itemBench, Localization.Get("tft.items"), PixelUi.TextRole.Caption, PixelUi.GoldBright, TextAnchor.MiddleLeft);
+            benchTitle.rectTransform.Place(0f, 1f, new Vector2(20, -8), new Vector2(200, 24)); Ui.Emphasize(benchTitle);
 
             _rerollButton = MakeAction("Reroll", Localization.Get("tft.reroll"), new Vector2(-ColumnX, 8), "icon_reroll", () => { if (!_readOnly) Execute(new TftSavedCommand("reroll"), _shop.Reroll); }, ColumnWidth, TftRules.RerollCost, "D");
             _xpButton = MakeAction("BuyXp", Localization.Get("tft.buy_xp"), new Vector2(-ColumnX, -58), "icon_xp", () => { if (!_readOnly) Execute(new TftSavedCommand("xp"), _shop.BuyXp); }, ColumnWidth, TftRules.XpBuyCost, "F");
@@ -561,11 +564,11 @@ namespace Game.View.Tft
         private const float ShopBarWidth = 1260f, CardWidth = 152f, CardPitch = 162f, ColumnWidth = 196f;
         private const float ColumnX = ShopBarWidth / 2f - 10f - ColumnWidth / 2f;
 
-        private const float TraitPanelWidth = 236f, TraitPanelTop = 100f, TraitPanelBottom = 372f;
+        private const float TraitPanelWidth = 236f, TraitPanelTop = 100f, TraitPanelBottom = 400f, ItemBenchHeight = 160f;
 
         private void CreateItemSlot(int slot)
         {
-            var frame = new Vector2(8 + slot % 5 * 58, -8 - slot / 5 * 60);
+            var frame = new Vector2(8 + slot % 5 * 58, -36 - slot / 5 * 60);
             PixelUi.Slot("SlotFrame_" + slot, _itemBench).rectTransform.Place(0f, 1f, frame, new Vector2(52, 52));
             var image = Ui.Image("Item_" + slot, _itemBench, new Color(1, 1, 1, 0.1f));
             image.rectTransform.Place(0f, 1f, frame + new Vector2(4, -4), new Vector2(44, 44));
