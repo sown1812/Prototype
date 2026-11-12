@@ -29,7 +29,7 @@ namespace Game.View.Tft
         private RectTransform _traitPanel;
         private RectTransform _itemBench;
         private Text _gold;
-        private Text _level;
+        private Text _level, _xpText;
         private Text _interest;
         private Text _odds;
         private Image _xpFill;
@@ -500,12 +500,16 @@ namespace Game.View.Tft
             // Kinh tế nằm TRONG thanh cửa hàng (UI_ROADMAP S4): cột trái = cấp + EXP + hai nút mua, cột phải =
             // vàng + lãi + tỉ lệ cửa hàng + Khoá. Bản cũ là một bảng nổi ở giữa-dưới, bị ràng buộc ba phía
             // và luôn đè lên hàng chờ.
-            _level = Ui.Text("Level", _shopBar, "", 20, PixelUi.Ink, TextAnchor.MiddleLeft);
-            _level.rectTransform.Place(0.5f, 0.5f, new Vector2(-ColumnX, 76), new Vector2(ColumnWidth, 28));
+            // Cấp to và vàng; EXP là thanh dày có số nằm TRONG thanh (bản cũ: 10 px vạch xanh + số dính vào chữ cấp).
+            _level = Ui.Text("Level", _shopBar, "", 24, PixelUi.GoldBright, TextAnchor.MiddleLeft);
+            _level.rectTransform.Place(0.5f, 0.5f, new Vector2(-ColumnX + 10, 74), new Vector2(ColumnWidth - 10, 30)); // lệch vào: ngọc góc khung ở sát mép trên-trái
             Ui.Emphasize(_level); PixelUi.PixelShadow(_level);
-            var xpTrack = Ui.Surface("XpTrack", _shopBar, new Color(0,0,0,.5f));
-            xpTrack.rectTransform.Place(0.5f, 0.5f, new Vector2(-ColumnX, 54), new Vector2(ColumnWidth, 10));
+            var xpTrack = Ui.Surface("XpTrack", _shopBar, new Color(0.03f,0.04f,0.09f,.95f));
+            xpTrack.rectTransform.Place(0.5f, 0.5f, new Vector2(-ColumnX, 52), new Vector2(ColumnWidth, 20));
             _xpFill = Ui.Surface("XpFill", xpTrack.transform, new Color(.25f,.65f,.95f)); _xpFill.rectTransform.Stretch(); _xpFill.rectTransform.pivot=new Vector2(0,.5f);
+            _xpFill.rectTransform.offsetMin = new Vector2(2, 2); _xpFill.rectTransform.offsetMax = new Vector2(-2, -2);
+            _xpText = Ui.Text("XpText", xpTrack.transform, "", PixelUi.MinFontSize, Color.white); _xpText.rectTransform.Stretch();
+            _xpText.resizeTextForBestFit = false; _xpText.verticalOverflow = VerticalWrapMode.Overflow; Ui.Stroke(_xpText);
 
             var economy = Ui.Rect("Economy", _shopBar);
             economy.Place(0.5f, 0.5f, new Vector2(ColumnX, 38), new Vector2(ColumnWidth, 108));
@@ -661,8 +665,8 @@ namespace Game.View.Tft
             _gold.text = (_economyIcon ? "" : "● ") + _player.Gold;
             int interest = TftEconomy.Interest(_player.Gold);
             _interest.text = "+" + interest + "  " + new string('●',interest) + new string('○',5-interest);
-            _level.text = _player.Level >= TftRules.MaxLevel ? $"{Localization.Get("tft.level")} {_player.Level}"
-                : $"{Localization.Get("tft.level")} {_player.Level}  ·  {_player.Xp}/{_player.XpToNext}";
+            _level.text = $"{Localization.Get("tft.level")} {_player.Level}";
+            _xpText.text = _player.Level >= TftRules.MaxLevel ? "MAX" : $"{_player.Xp}/{_player.XpToNext}";
             _xpFill.rectTransform.anchorMax = new Vector2(_player.Level >= TftRules.MaxLevel ? 1 : Mathf.Clamp01(_player.Xp/(float)Mathf.Max(1,_player.XpToNext)),1);
             _odds.text = string.Join(" ", new[]{1,2,3,4,5}.Select(cost => $"<color=#{ColorUtility.ToHtmlStringRGB(PixelUi.CostColor(cost))}>{TftRules.ShopOdds(_player.Level,cost)}%</color>"));
             _odds.supportRichText = true;

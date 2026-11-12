@@ -84,6 +84,18 @@ namespace Game.View.Tft
             layout.padding = new RectOffset(36, 36, 28, 28); layout.spacing = 12;
             layout.childControlHeight = true; layout.childForceExpandHeight = false;
 
+            // Ruy-băng đỏ thẫm sau tên game, hai đuôi thò ra vùng đệm của khung: tên game thành một biển hiệu thay vì
+            // dòng chữ trần trên nền xanh. Không tham gia layout (ignoreLayout) và nằm dưới chữ (tạo trước).
+            var ribbon = PixelUi.SkinPanel(Ui.Image("Ribbon", _panel, Color.white), TftArt.Ui("ui_banner"), Color.clear);
+            if (ribbon.sprite != null)
+            {
+                ribbon.color = new Color(.62f, .16f, .21f, 1f); ribbon.raycastTarget = false;
+                ribbon.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                ribbon.rectTransform.anchorMin = new Vector2(0, 1); ribbon.rectTransform.anchorMax = new Vector2(1, 1);
+                ribbon.rectTransform.pivot = new Vector2(.5f, 1);
+                ribbon.rectTransform.sizeDelta = new Vector2(-16, 80); ribbon.rectTransform.anchoredPosition = new Vector2(0, -22);
+            }
+            else Destroy(ribbon.gameObject);
             _titleLabel=Label(_panel, PixelUi.TextRole.ScreenTitle, 70);
             _titleLabel.color=PixelUi.GoldBright;_titleLabel.alignment=TextAnchor.MiddleCenter;PixelUi.PixelShadow(_titleLabel);
             _continueButton = Ui.Button("ContinueOffline", _panel, L("TIẾP TỤC VÁN", "CONTINUE MATCH"), new Color(.55f,.38f,.12f), () => _continue?.Invoke());

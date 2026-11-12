@@ -35,11 +35,39 @@ def rivets(cv, pts, c=GOLD):
         cv.put(x + 1, y + 1, dark(c, 0.15))
 
 
+def _corner_ornament(cv, w, h):
+    """Giá góc vàng + ngọc xanh ở 4 góc. Toàn bộ nằm trong 12 px mép (= spriteBorder 24 ở mật độ 2), nên 9-slice
+    kéo khung to nhỏ thế nào ornament vẫn nguyên: hai nhánh L dài 10 px bám cạnh, ngọc 3x3 ở đỉnh góc."""
+    bright, mid, deep = E['yellow'], GOLD, hx('8a5220')
+    gem, gem_hi, gem_lo = hx('3a86d8'), hx('9fd4ff'), hx('1c4a8c')
+    for sx, sy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        def X(x): return x if sx == 0 else w - 1 - x
+        def Y(y): return y if sy == 0 else h - 1 - y
+        # nhánh L: dải sáng 2 px dày + bóng 1 px (bám cạnh trong của viền vàng)
+        for i in range(2, 11):
+            cv.put(X(i), Y(2), bright); cv.put(X(i), Y(3), mid)
+            cv.put(X(2), Y(i), bright); cv.put(X(3), Y(i), mid)
+        for i in range(4, 11):
+            cv.put(X(i), Y(4), deep); cv.put(X(4), Y(i), deep)
+        # ngọc: khối 3x3 viền tối, lõi xanh, điểm sáng
+        for dx in range(2, 7):
+            for dy in range(2, 7):
+                if abs(dx - 4) + abs(dy - 4) <= 3:
+                    cv.put(X(dx), Y(dy), E['navy'])
+        for dx in range(3, 6):
+            for dy in range(3, 6):
+                cv.put(X(dx), Y(dy), gem)
+        cv.put(X(3), Y(3), gem_hi); cv.put(X(5), Y(5), gem_lo)
+
+
 def ui_panel():
     cv = frame(48, 48, [E['navy'], GOLD, GOLD_DK, WOOD_DK, E['navy']], PANEL_IN, 3)
     bevel(cv, 5, 5, 42, 42, hx('2f3858'), hx('1b2036'))
     bevel(cv, 1, 1, 46, 46, E['yellow'], hx('8a5220'))
-    rivets(cv, [(3, 3), (43, 3), (3, 43), (43, 43)], E['grey_lt'])
+    # Vạch dát vàng mảnh bên trong khung (dưới bevel xanh): cho cảm giác viền kép như khung tranh.
+    inlay = hx('6e5a3a')
+    cv.flat(rect(7, 7, 40, 7) | rect(7, 40, 40, 40) | rect(7, 7, 7, 40) | rect(40, 7, 40, 40), inlay)
+    _corner_ornament(cv, 48, 48)
     return cv
 
 

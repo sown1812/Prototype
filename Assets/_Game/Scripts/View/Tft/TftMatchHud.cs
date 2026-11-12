@@ -17,7 +17,8 @@ namespace Game.View.Tft
         private static readonly Color[] AvatarColors = { new Color(.25f,.48f,.7f), new Color(.2f,.65f,.38f), new Color(.43f,.28f,.62f), new Color(.77f,.27f,.18f), new Color(.65f,.47f,.18f), new Color(.45f,.32f,.2f), new Color(.56f,.25f,.65f), new Color(.18f,.56f,.62f) };
 
         private RectTransform _root, _top, _players, _watch, _result;
-        private Text _round, _timer, _watchText, _resultTitle;
+        private Text _round, _timer, _watchText, _resultTitle, _stageNumber;
+        private Image _resultRibbon;
         private Image _timerFill;
         private Button _ready, _pauseButton, _ownButton, _replayButton, _menuButton;
         private readonly List<PlayerRow> _rows = new List<PlayerRow>();
@@ -43,7 +44,15 @@ namespace Game.View.Tft
             // Nới ra .22–.78 (1075 px) thì cả hai vừa, và đo theo nhãn tiếng Việt chứ không phải tiếng Anh.
             _top = Ui.Rect("TopHud", _root); _top.anchorMin = new Vector2(.22f, 1); _top.anchorMax = new Vector2(.78f, 1); _top.pivot = new Vector2(.5f, 1); _top.sizeDelta = new Vector2(0, 70);
             PixelUi.Panel("TopPanel", _top).rectTransform.Stretch();
-            _round = Ui.Text("Round", _top, "", 28, Color.white, TextAnchor.MiddleLeft); _round.rectTransform.anchorMin = new Vector2(0, .25f); _round.rectTransform.anchorMax = new Vector2(.45f, 1); _round.rectTransform.offsetMin = new Vector2(24, 0); _round.rectTransform.offsetMax = Vector2.zero;
+            _round = Ui.Text("Round", _top, "", 28, Color.white, TextAnchor.MiddleLeft); _round.rectTransform.anchorMin = new Vector2(0, .25f); _round.rectTransform.anchorMax = new Vector2(.45f, 1); _round.rectTransform.offsetMin = new Vector2(122, 0); _round.rectTransform.offsetMax = Vector2.zero;
+            // Biển số vòng "2-5" to, nền vàng như huy hiệu: người chơi liếc là biết đang ở đâu trong ván, không phải
+            // đọc cả chuỗi "Vòng 2-5 · PvP · Chuẩn bị". Dòng chữ bên cạnh chỉ còn loại vòng + pha.
+            var stagePlate = Ui.Surface("StagePlate", _top, PixelUi.Gold); stagePlate.raycastTarget = false;
+            stagePlate.rectTransform.Place(0f, .5f, new Vector2(14, 0), new Vector2(98, 50));
+            var stageInner = Ui.Surface("Inner", stagePlate.transform, PixelUi.Navy); stageInner.raycastTarget = false;
+            stageInner.rectTransform.Stretch(); stageInner.rectTransform.offsetMin = new Vector2(3, 3); stageInner.rectTransform.offsetMax = new Vector2(-3, -3);
+            _stageNumber = PixelUi.Label("Stage", stagePlate.transform, "", PixelUi.TextRole.Number, PixelUi.GoldBright);
+            _stageNumber.rectTransform.Stretch(); Ui.Emphasize(_stageNumber); PixelUi.PixelShadow(_stageNumber);
             _round.horizontalOverflow = HorizontalWrapMode.Overflow; // thà tràn còn hơn xuống dòng đè dòng dưới
             var track = Ui.Surface("TimerTrack", _top, new Color(0,0,0,.35f)); track.rectTransform.anchorMin = new Vector2(.28f,.12f); track.rectTransform.anchorMax = new Vector2(.72f,.27f); track.rectTransform.offsetMin = track.rectTransform.offsetMax = Vector2.zero;
             _timerFill = Ui.Surface("TimerFill", track.transform, PixelUi.Success); _timerFill.rectTransform.Stretch(); _timerFill.rectTransform.pivot = new Vector2(0,.5f);
@@ -103,7 +112,9 @@ namespace Game.View.Tft
         {
             if (match == null) return;
             string phase = prep ? L("Chuẩn bị", "Prep") : L("Giao tranh", "Combat");
-            _round.text = string.Format(L("Vòng {0}-{1} · {2} · {3}", "Round {0}-{1} · {2} · {3}"), match.Stage, match.StageRound, match.IsPveRound ? "PvE" : "PvP", phase);
+            _stageNumber.text = match.Stage + "-" + match.StageRound;
+            _round.text = (match.IsPveRound ? "PvE" : "PvP") + " · " + phase;
+            _round.color = prep ? Color.white : new Color(1f, .62f, .5f); // giao tranh ngả đỏ cam, chuẩn bị trắng
             bool timed = prep && totalSeconds > 0;
             _timer.gameObject.SetActive(timed); _timerFill.transform.parent.gameObject.SetActive(timed);
             if (timed)
@@ -122,6 +133,11 @@ namespace Game.View.Tft
             SetMode(false, false, true);
             int place = match.PlayerById(0).Placement;
             _resultTitle.text = place == 1 ? L("CHIẾN THẮNG", "VICTORY") : string.Format(L("BẠN VỀ HẠNG {0}", "YOU PLACED #{0}"), place);
+            if (_resultRibbon != null && _resultRibbon.sprite != null)
+            {
+                _resultRibbon.color = place == 1 ? new Color(.78f, .55f, .12f) : place <= 3 ? new Color(.34f, .42f, .62f) : new Color(.30f, .24f, .36f);
+                _resultTitle.color = Color.white; // chữ trắng đọc được trên mọi màu ruy-băng
+            }
             BuildPodium(match);
 
             var list = _result.Find("ResultPanel/Standings");
@@ -270,8 +286,20 @@ namespace Game.View.Tft
             _result = Ui.Rect("ResultScreen", _root); _result.Stretch();
             // Nền tối phủ cả CANVAS, không chỉ SafeArea: ở 2400×1080 có tai thỏ, bản cũ để lộ một dải 120 px
             // bên trái và chỉ ~12 px bên phải nên trông lệch.
-            var resultScrim = Ui.Image("Scrim", _result, new Color(.02f,.05f,.06f,.94f)); resultScrim.rectTransform.Stretch(); FullBleed.Apply(resultScrim.rectTransform);
+            var resultScrim = Ui.Image("Scrim", _result, new Color(.03f,.05f,.10f,.96f)); resultScrim.rectTransform.Stretch(); FullBleed.Apply(resultScrim.rectTransform);
+            // Hai vầng sáng vàng đồng tâm sau bảng (nền gần đen phẳng cũ làm màn kết thúc trông như đã tắt máy).
+            foreach (var halo in new[] { new Vector2(1500, 900), new Vector2(1060, 640) })
+            {
+                var glow = Ui.Ellipse("Halo", _result, new Color(1f, .78f, .3f, .07f));
+                glow.raycastTarget = false; glow.rectTransform.Place(.5f, .5f, Vector2.zero, halo);
+            }
             var panel = PixelUi.FramedPanel("ResultPanel", _result).rectTransform; panel.anchorMin = new Vector2(.18f,.06f); panel.anchorMax = new Vector2(.82f,.94f); panel.offsetMin = panel.offsetMax = Vector2.zero;
+            // Ruy-băng sau tiêu đề: vàng khi hạng 1, xanh đá khi không (ShowResult tô màu).
+            _resultRibbon = PixelUi.SkinPanel(Ui.Image("Ribbon", panel, Color.white), TftArt.Ui("ui_banner"), Color.clear);
+            _resultRibbon.raycastTarget = false;
+            _resultRibbon.rectTransform.anchorMin = new Vector2(0, .855f); _resultRibbon.rectTransform.anchorMax = new Vector2(1, .995f);
+            _resultRibbon.rectTransform.offsetMin = new Vector2(-6, 0); _resultRibbon.rectTransform.offsetMax = new Vector2(6, 0);
+            if (_resultRibbon.sprite == null) _resultRibbon.color = Color.clear;
             _resultTitle = Ui.Text("Title", panel, "", 38, PixelUi.GoldBright); _resultTitle.rectTransform.anchorMin = new Vector2(.05f,.87f); _resultTitle.rectTransform.anchorMax = new Vector2(.95f,.98f); _resultTitle.rectTransform.offsetMin = _resultTitle.rectTransform.offsetMax = Vector2.zero; Ui.Emphasize(_resultTitle);PixelUi.PixelShadow(_resultTitle);
             // Bục hạng 1–3 dựng bằng avatar + bệ, không dùng emoji huy chương: font Baloo 2 không có glyph
             // 🥇🥈🥉 nên bản cũ chỉ ra một khoảng trống giữa tiêu đề và bảng xếp hạng.
