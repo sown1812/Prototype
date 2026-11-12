@@ -359,7 +359,7 @@ namespace Game.Logic.Tft
                 foreach (var (id, cell) in CreepWave(Round)) creeps.Add(Catalog.FindCreep(id), cell);
                 var c = new CombatRecord(p.Id, -1, -1, "", CombatSetup.FromBoard(p), creeps);
                 c.Result = CombatSimulator.Run(c.SetupA, creeps, BrainOf(p.Id), CreepBrain,
-                    new SeededRandom(_random.Next(int.MaxValue)), RecordAllEvents || !p.IsBot);
+                    new SeededRandom(_random.Next(int.MaxValue)), RecordAllEvents || !p.IsBot, Catalog);
                 if (c.Result.Winner != 0) c.DamageToA = TftRules.StageDamage(Round) + c.Result.SurvivorStarsB;
                 report.Combats.Add(c);
                 RollLoot(p, report);
@@ -400,7 +400,7 @@ namespace Game.Logic.Tft
                 CombatSetup.FromBoard(a), CombatSetup.FromBoard(b));
             bool record = RecordAllEvents || !a.IsBot || !ghost && !b.IsBot;
             c.Result = CombatSimulator.Run(c.SetupA, c.SetupB, BrainOf(a.Id), BrainOf(b.Id),
-                new SeededRandom(_random.Next(int.MaxValue)), record);
+                new SeededRandom(_random.Next(int.MaxValue)), record, Catalog);
 
             // Hoà (hết giờ): cả hai thua, mỗi bên mất máu theo số sao còn sống của bên kia.
             int stage = TftRules.StageDamage(Round);

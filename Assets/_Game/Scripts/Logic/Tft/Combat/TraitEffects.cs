@@ -16,7 +16,7 @@ namespace Game.Logic.Tft
                 tiers[s.Trait.Id] = s.ActiveThreshold >= 4 ? 2 : s.ActiveThreshold >= 2 ? 1 : 0;
             int T(string id) => tiers.TryGetValue(id, out int t) ? t : 0;
 
-            var n = TraitNumbers.Default;
+            var n = c.TraitN;
             // Số của tộc/hệ ở bậc hiện tại: "_self" cho tướng thuộc tộc/hệ, "_team" cho tướng khác cùng phe.
             int Tier(string id, string key) => n.Tier(id, key, T(id));
 
@@ -80,8 +80,6 @@ namespace Game.Logic.Tft
     /// <summary>15 hiệu ứng trang bị ghép (GAME_DESIGN_TFT.md mục 6). Chỉ số cộng dồn đã nằm ở ChampionInstance.</summary>
     internal static class ItemEffects
     {
-        private static readonly ItemNumbers N = ItemNumbers.Default;
-
         public static ItemFx FlagOf(string id)
         {
             switch (id)
@@ -104,50 +102,50 @@ namespace Game.Logic.Tft
             }
         }
 
-        public static void ApplyStatic(CombatUnit u)
+        public static void ApplyStatic(Combat c, CombatUnit u)
         {
-            if ((u.Items & ItemFx.Greatblade) != 0) u.DamageDealtPctBase += N.Value("greatblade", "damage_dealt");
-            if ((u.Items & ItemFx.Spellblade) != 0) u.LifestealBase += N.Value("spellblade", "lifesteal");
-            if ((u.Items & ItemFx.ManaEdge) != 0) u.ManaPerAttack += N.Value("mana_edge", "mana_per_attack");
-            if ((u.Items & ItemFx.WizardHat) != 0) u.AbilityPower += N.Value("wizard_hat", "ability_power");
-            if ((u.Items & ItemFx.SteelShield) != 0) u.DamageReductionBase += N.Value("steel_shield", "reduction");
+            if ((u.Items & ItemFx.Greatblade) != 0) u.DamageDealtPctBase += c.ItemN.Value("greatblade", "damage_dealt");
+            if ((u.Items & ItemFx.Spellblade) != 0) u.LifestealBase += c.ItemN.Value("spellblade", "lifesteal");
+            if ((u.Items & ItemFx.ManaEdge) != 0) u.ManaPerAttack += c.ItemN.Value("mana_edge", "mana_per_attack");
+            if ((u.Items & ItemFx.WizardHat) != 0) u.AbilityPower += c.ItemN.Value("wizard_hat", "ability_power");
+            if ((u.Items & ItemFx.SteelShield) != 0) u.DamageReductionBase += c.ItemN.Value("steel_shield", "reduction");
         }
 
         public static void OnBattleStart(Combat c, CombatUnit u)
         {
             if ((u.Items & ItemFx.Amulet) == 0) return;
-            c.AddShield(u, N.Value("amulet", "shield"), CombatSimulator.TimeLimitMs);
-            u.CcImmuneUntil = N.Value("amulet", "cc_immune_ms");
+            c.AddShield(u, c.ItemN.Value("amulet", "shield"), CombatSimulator.TimeLimitMs);
+            u.CcImmuneUntil = c.ItemN.Value("amulet", "cc_immune_ms");
             c.Status(u, StatusKind.CcImmune, u.CcImmuneUntil);
         }
 
         public static void OnAttackHit(Combat c, CombatUnit u, CombatUnit t, int dmg)
         {
-            if ((u.Items & ItemFx.ArcaneCrossbow) != 0) c.DealDamage(u, t, N.Value("arcane_crossbow", "magic_on_hit"), DamageType.Magic, false, false);
+            if ((u.Items & ItemFx.ArcaneCrossbow) != 0) c.DealDamage(u, t, c.ItemN.Value("arcane_crossbow", "magic_on_hit"), DamageType.Magic, false, false);
             if ((u.Items & ItemFx.Stormbow) != 0)
             {
                 var next = c.NearestEnemyTo(u.Side, t.Cell, t);
-                if (next != null && Cell.Distance(t.Cell, next.Cell) <= N.Value("stormbow", "radius"))
-                    c.DealDamage(u, next, dmg * N.Value("stormbow", "splash") / 100, DamageType.Physical, false, false);
+                if (next != null && Cell.Distance(t.Cell, next.Cell) <= c.ItemN.Value("stormbow", "radius"))
+                    c.DealDamage(u, next, dmg * c.ItemN.Value("stormbow", "splash") / 100, DamageType.Physical, false, false);
             }
         }
 
         public static void OnDamaged(Combat c, CombatUnit t, CombatUnit src, bool isAttack)
         {
             if (isAttack && src != null && src.IsAlive && (t.Items & ItemFx.ThornMail) != 0)
-                c.DealDamage(t, src, N.Value("thorn_mail", "reflect"), DamageType.Magic, false, false);
-            if ((t.Items & ItemFx.GuardianSword) != 0 && !t.GuardianSwordUsed && t.IsAlive && t.Hp * 100 < t.MaxHp * N.Value("guardian_sword", "threshold"))
+                c.DealDamage(t, src, c.ItemN.Value("thorn_mail", "reflect"), DamageType.Magic, false, false);
+            if ((t.Items & ItemFx.GuardianSword) != 0 && !t.GuardianSwordUsed && t.IsAlive && t.Hp * 100 < t.MaxHp * c.ItemN.Value("guardian_sword", "threshold"))
             {
                 t.GuardianSwordUsed = true;
-                c.AddShield(t, t.MaxHp * N.Value("guardian_sword", "shield_max_hp") / 100, N.Value("guardian_sword", "shield_ms"));
+                c.AddShield(t, t.MaxHp * c.ItemN.Value("guardian_sword", "shield_max_hp") / 100, c.ItemN.Value("guardian_sword", "shield_ms"));
             }
         }
 
         public static void OnCast(Combat c, CombatUnit u)
         {
-            if ((u.Items & ItemFx.Scepter) != 0) c.AddMana(u, N.Value("scepter", "mana_on_cast"));
+            if ((u.Items & ItemFx.Scepter) != 0) c.AddMana(u, c.ItemN.Value("scepter", "mana_on_cast"));
             if ((u.Items & ItemFx.SwiftCharm) != 0)
-                c.Buff(u, BuffKind.AttackSpeedPct, N.Value("swift_charm", "attack_speed"), N.Value("swift_charm", "duration_ms"), StatusKind.AttackSpeed);
+                c.Buff(u, BuffKind.AttackSpeedPct, c.ItemN.Value("swift_charm", "attack_speed"), c.ItemN.Value("swift_charm", "duration_ms"), StatusKind.AttackSpeed);
         }
     }
 }

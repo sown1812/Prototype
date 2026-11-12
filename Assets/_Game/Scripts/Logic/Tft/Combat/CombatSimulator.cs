@@ -63,10 +63,12 @@ namespace Game.Logic.Tft
         /// <summary>Từ đây sát thương +25% mỗi giây (cộng dồn) và hồi máu giảm một nửa, để trận dứt điểm.</summary>
         public const int OvertimeStartMs = 30000;
 
+        /// <param name="catalog">Bộ số hiệu ứng (kỹ năng, tộc/hệ, trang bị) dùng cho trận; null = <see cref="TftCatalog.Default"/>.
+        /// Chỉ số gốc của tướng đã nằm trong <see cref="ChampionInstance"/> của đội hình.</param>
         public static CombatResult Run(CombatSetup a, CombatSetup b, IUnitBrain brainA, IUnitBrain brainB, IRandom random,
-            bool recordEvents = true)
+            bool recordEvents = true, TftCatalog catalog = null)
         {
-            var combat = new Combat(a, b, brainA, brainB, random, recordEvents);
+            var combat = new Combat(a, b, brainA, brainB, random, recordEvents, catalog ?? TftCatalog.Default);
             return combat.Run();
         }
     }
@@ -98,9 +100,18 @@ namespace Game.Logic.Tft
         public int NowMs { get; private set; }
         public IReadOnlyList<CombatUnit> Units => _units;
         internal IRandom Random => _random;
+        /// <summary>Bảng số của catalog trận (AbilityBook, TraitEffects, ItemEffects đọc qua đây, không đọc <c>*.Default</c>).</summary>
+        internal readonly AbilityNumbers AbilityN;
+        internal readonly TraitNumbers TraitN;
+        internal readonly ItemNumbers ItemN;
+        private readonly int _rangerStepMs;
 
-        public Combat(CombatSetup a, CombatSetup b, IUnitBrain brainA, IUnitBrain brainB, IRandom random, bool record)
+        public Combat(CombatSetup a, CombatSetup b, IUnitBrain brainA, IUnitBrain brainB, IRandom random, bool record, TftCatalog catalog)
         {
+            AbilityN = catalog.AbilityNumbers;
+            TraitN = catalog.TraitNumbers;
+            ItemN = catalog.ItemNumbers;
+            _rangerStepMs = Math.Max(CombatSimulator.TickMs, TraitN.Get("ranger", "step_ms", 1));
             _brains = new[] { brainA, brainB };
             _random = random;
             _events = record ? new List<CombatEvent>(512) : null;
@@ -143,7 +154,7 @@ namespace Game.Logic.Tft
                     u.AttackSpeedPct += item.AttackSpeedPct;
                     u.Items |= ItemEffects.FlagOf(item.Id);
                 }
-                ItemEffects.ApplyStatic(u);
+                ItemEffects.ApplyStatic(this, u);
                 u.Mana = Math.Min(ch.ManaStart, u.ManaMax);
             }
             else
@@ -242,7 +253,7 @@ namespace Game.Logic.Tft
             u.NextAttackCrit = false;
             int dmg = crit ? u.AttackDmg * u.CritDamagePct / 100 : u.AttackDmg;
             AddMana(u, u.ManaPerAttack);
-            if ((u.Items & ItemFx.Windblade) != 0) u.AttackSpeedPct += ItemNumbers.Default.Value("windblade", "attack_speed_per_hit");
+            if ((u.Items & ItemFx.Windblade) != 0) u.AttackSpeedPct += ItemN.Value("windblade", "attack_speed_per_hit");
 
             int travel = 0;
             if (u.Range > 1)
@@ -288,11 +299,11 @@ namespace Game.Logic.Tft
                 if (!u.IsAlive) continue;
                 if (u.RegenPctPerSecond > 0) Heal(u, u, u.MaxHp * u.RegenPctPerSecond / 100);
                 if (u.ManaPerSecond > 0) AddMana(u, u.ManaPerSecond);
-                if (u.RangerStepPct > 0 && NowMs % TraitNumbers.Default.Get("ranger", "step_ms", 1) == 0) u.AttackSpeedPct += u.RangerStepPct;
+                if (u.RangerStepPct > 0 && NowMs % _rangerStepMs == 0) u.AttackSpeedPct += u.RangerStepPct;
                 if (NowMs <= u.BurnUntil && u.BurnPerSecond > 0) DealDamage(Find(u.BurnSource), u, u.BurnPerSecond, DamageType.Magic, false, false);
                 if ((u.Items & ItemFx.FlameCloak) != 0 && u.IsAlive)
-                    foreach (var e in EnemiesWithin(u.Side, u.Cell, ItemNumbers.Default.Value("flame_cloak", "radius")))
-                        DealDamage(u, e, ItemNumbers.Default.Value("flame_cloak", "burn_per_second"), DamageType.Magic, false, false);
+                    foreach (var e in EnemiesWithin(u.Side, u.Cell, ItemN.Value("flame_cloak", "radius")))
+                        DealDamage(u, e, ItemN.Value("flame_cloak", "burn_per_second"), DamageType.Magic, false, false);
             }
         }
 

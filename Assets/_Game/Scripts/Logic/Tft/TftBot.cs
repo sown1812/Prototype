@@ -290,7 +290,7 @@ namespace Game.Logic.Tft
                     for (int sd = 0; sd < Profile.ScoutSeeds; sd++)
                     {
                         var r = CombatSimulator.Run(mine, enemySetups[e], new RuleBrain(), new RuleBrain(),
-                            new SeededRandom(seedBase + e * 7 + sd), false);
+                            new SeededRandom(seedBase + e * 7 + sd), false, match.Catalog);
                         // Thắng + số sao mình còn sống, thua − số sao địch còn sống: phân biệt cả thắng/thua sát nút.
                         score += r.Winner == 0 ? 100 + r.SurvivorStarsA : r.Winner == 1 ? -100 - r.SurvivorStarsB : 0;
                     }

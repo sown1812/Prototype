@@ -65,6 +65,33 @@ namespace Game.Logic.Tft
         /// <summary>Số ở bậc <paramref name="level"/>; khoá không có là lỗi lập trình (bảng và code luật lệch nhau).</summary>
         public int Get(string id, string key, int level) =>
             _byKey.TryGetValue(id + "/" + key, out var v) ? v.At(level) : throw new KeyNotFoundException(id + "/" + key);
+
+        /// <summary>Mọi id hiệu ứng theo thứ tự khai báo.</summary>
+        public IEnumerable<string> Ids => _byId.Keys;
+
+        /// <summary>Chép toàn bộ bảng <paramref name="src"/> (mảng riêng, để <see cref="Set"/> trên bản chép không đụng bản gốc).</summary>
+        protected void CopyFrom(EffectTable src)
+        {
+            foreach (var kv in src._byId) Add(kv.Key, (EffectValue[])kv.Value.Clone());
+        }
+
+        /// <summary>
+        /// Thay số của một khoá (giữ nguyên loại). <paramref name="values"/> có 1 phần tử (áp cho mọi bậc) hoặc đúng số bậc của khoá.
+        /// Chỉ gọi trên bản chép (<c>CatalogOverrides</c>), không gọi trên bảng <c>Default</c>.
+        /// </summary>
+        internal void Set(string id, string key, IReadOnlyList<int> values)
+        {
+            if (!_byKey.TryGetValue(id + "/" + key, out var old)) throw new KeyNotFoundException(id + "/" + key);
+            int n = old.Values.Count;
+            if (values == null || (values.Count != 1 && values.Count != n))
+                throw new System.ArgumentException(id + "/" + key + ": cần 1 hoặc " + n + " số");
+            var arr = new int[n];
+            for (int i = 0; i < n; i++) arr[i] = values.Count == 1 ? values[0] : values[i];
+            var v = new EffectValue(key, old.Kind, arr);
+            var list = _byId[id];
+            for (int i = 0; i < list.Length; i++) if (list[i].Key == key) list[i] = v;
+            _byKey[id + "/" + key] = v;
+        }
     }
 
     /// <summary>
@@ -74,6 +101,11 @@ namespace Game.Logic.Tft
     public sealed class AbilityNumbers : EffectTable
     {
         public static readonly AbilityNumbers Default = new AbilityNumbers();
+
+        private AbilityNumbers(AbilityNumbers src) { CopyFrom(src); }
+
+        /// <summary>Bản chép độc lập để ghi đè số (xem <c>CatalogOverrides</c>).</summary>
+        public AbilityNumbers Clone() => new AbilityNumbers(this);
 
         private static EffectValue V(string key, ValueKind kind, params int[] v) => new EffectValue(key, kind, v.Length == 1 ? new[] { v[0], v[0], v[0] } : v);
 
@@ -127,6 +159,11 @@ namespace Game.Logic.Tft
     {
         public static readonly TraitNumbers Default = new TraitNumbers();
 
+        private TraitNumbers(TraitNumbers src) { CopyFrom(src); }
+
+        /// <summary>Bản chép độc lập để ghi đè số (xem <c>CatalogOverrides</c>).</summary>
+        public TraitNumbers Clone() => new TraitNumbers(this);
+
         private static EffectValue V(string key, ValueKind kind, int tier1, int tier2) => new EffectValue(key, kind, tier1, tier2);
 
         private TraitNumbers()
@@ -153,6 +190,11 @@ namespace Game.Logic.Tft
     public sealed class ItemNumbers : EffectTable
     {
         public static readonly ItemNumbers Default = new ItemNumbers();
+
+        private ItemNumbers(ItemNumbers src) { CopyFrom(src); }
+
+        /// <summary>Bản chép độc lập để ghi đè số (xem <c>CatalogOverrides</c>).</summary>
+        public ItemNumbers Clone() => new ItemNumbers(this);
 
         private static EffectValue V(string key, ValueKind kind, int value) => new EffectValue(key, kind, value);
 

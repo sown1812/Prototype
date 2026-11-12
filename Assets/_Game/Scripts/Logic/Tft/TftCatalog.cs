@@ -5,6 +5,8 @@ namespace Game.Logic.Tft
     /// <summary>
     /// Nguồn số liệu duy nhất của 30 tướng, 12 tộc/hệ, 20 trang bị, 3 quái (GAME_DESIGN_TFT.md mục 4–6).
     /// Client, server và BalanceSim đều đọc từ đây; ScriptableObject phía Data chỉ giữ id + sprite.
+    /// Mỗi catalog giữ bảng số hiệu ứng riêng (kỹ năng, tộc/hệ, trang bị); engine giao tranh đọc số qua catalog của trận,
+    /// nên nhiều bộ số (vd từ <see cref="CatalogOverrides"/>) chạy song song được mà không lẫn nhau.
     /// </summary>
     public sealed class TftCatalog
     {
@@ -12,6 +14,12 @@ namespace Game.Logic.Tft
         public IReadOnlyList<TraitDef> Traits { get; }
         public IReadOnlyList<ItemDef> Items { get; }
         public IReadOnlyList<CreepDef> Creeps { get; }
+        /// <summary>Số kỹ năng 1★/2★/3★ của catalog này.</summary>
+        public AbilityNumbers AbilityNumbers { get; }
+        /// <summary>Số tộc/hệ theo mốc của catalog này.</summary>
+        public TraitNumbers TraitNumbers { get; }
+        /// <summary>Số hiệu ứng trang bị ghép của catalog này.</summary>
+        public ItemNumbers ItemNumbers { get; }
 
         private readonly Dictionary<string, ChampionDef> _champions = new Dictionary<string, ChampionDef>();
         private readonly Dictionary<string, TraitDef> _traits = new Dictionary<string, TraitDef>();
@@ -20,8 +28,12 @@ namespace Game.Logic.Tft
         private readonly Dictionary<string, ItemDef> _recipes = new Dictionary<string, ItemDef>();
 
         public TftCatalog(IReadOnlyList<ChampionDef> champions, IReadOnlyList<TraitDef> traits,
-            IReadOnlyList<ItemDef> items, IReadOnlyList<CreepDef> creeps)
+            IReadOnlyList<ItemDef> items, IReadOnlyList<CreepDef> creeps,
+            AbilityNumbers abilityNumbers = null, TraitNumbers traitNumbers = null, ItemNumbers itemNumbers = null)
         {
+            AbilityNumbers = abilityNumbers ?? AbilityNumbers.Default;
+            TraitNumbers = traitNumbers ?? TraitNumbers.Default;
+            ItemNumbers = itemNumbers ?? ItemNumbers.Default;
             Champions = champions;
             Traits = traits;
             Items = items;
