@@ -1,0 +1,78 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương \ref{chapter:Introduction} đã chỉ ra rằng AI điều khiển tướng quyết định chất lượng giao tranh trong auto-battler và đặt mục tiêu xây dựng một trò chơi kèm thư viện AI có thể so sánh được. Chương này khảo sát các trò chơi cùng thể loại để xác định vòng lặp chơi nào đã được người chơi chấp nhận, cách các trò chơi đó xử lý giao tranh và AI, và những điểm Pixel Beast Tactics cần làm khác. Phần \ref{section:2.1} so sánh năm trò chơi tiêu biểu, phần \ref{section:2.2} tổng hợp yêu cầu chức năng, và phần \ref{section:2.3} trình bày yêu cầu phi chức năng.
+
+\section{Khảo sát hiện trạng}
+\label{section:2.1}
+
+Đồ án chọn năm trò chơi có lối chơi gần với Pixel Beast Tactics nhất. Ba trò chơi thương mại lớn là Teamfight Tactics, Dota Underlords và Hearthstone Battlegrounds; hai trò chơi còn lại là Super Auto Pets, đại diện cho biến thể giao tranh tuyến tính, và Pokémon Auto Chess, dự án mã nguồn mở duy nhất cho phép đọc cách AI giao tranh được viết.
+
+\subsection{Teamfight Tactics}
+
+Teamfight Tactics (TFT) do Riot Games phát hành năm 2019, chạy trên máy tính và điện thoại \cite{tft}. Tám người chơi mua tướng từ cửa hàng năm ô dùng chung một kho, ghép ba bản giống nhau để nâng sao, kích hoạt tộc/hệ khi có đủ số tướng cùng loại và ghép hai thành phần thành một trang bị. Bàn cờ là lưới lục giác, mỗi bên bốn hàng. Kinh tế dựa trên vàng cơ bản, lãi theo số vàng đang giữ và thưởng chuỗi thắng hoặc thua, nên người chơi phải cân nhắc giữa tiêu vàng để mạnh ngay và giữ vàng để có lãi. Riot cập nhật bộ tướng theo mùa và cân bằng số liệu dựa trên thống kê trận của người chơi \cite{riottftset1}.
+
+Trong giao tranh, người chơi không ra lệnh. Theo quan sát khi chơi, tướng đánh mục tiêu gần nhất, di chuyển tới khi vào tầm và dùng kỹ năng khi đầy năng lượng; các ngoại lệ như sát thủ nhảy ra tuyến sau được gắn vào từng tướng. Riot không công bố chi tiết thuật toán điều khiển tướng. TFT là hình mẫu về chiều sâu chiến thuật của pha chuẩn bị, nhưng dung lượng cài đặt lớn và yêu cầu kết nối mạng liên tục.
+
+\subsection{Dota Underlords}
+
+Dota Underlords do Valve phát hành năm 2019 \cite{underlords}, kế thừa trực tiếp bản mod Auto Chess. Vòng lặp chơi gần giống TFT nhưng bàn cờ là lưới vuông 8 $\times$ 8 và có chế độ chơi với bot ngoại tuyến. Valve đã ngừng phát triển nội dung mới cho trò chơi. Underlords cho thấy chế độ chơi với máy là cần thiết để người chơi mới làm quen, và bot pha chuẩn bị có thể dùng heuristic đơn giản theo tộc/hệ mà vẫn tạo được thử thách.
+
+\subsection{Hearthstone Battlegrounds}
+
+Hearthstone Battlegrounds của Blizzard \cite{hsbg} giữ khung tám người, cửa hàng và nâng cấp ba bản giống nhau, nhưng thay bàn cờ bằng một hàng tối đa bảy lá bài. Giao tranh diễn ra theo lượt: các lá bài lần lượt tấn công từ trái sang phải vào một mục tiêu ngẫu nhiên của đối thủ. Vì không có vị trí hai chiều và không có di chuyển, AI giao tranh gần như không tồn tại; chiều sâu chiến thuật dồn hết vào việc chọn lá bài và thứ tự xếp.
+
+\subsection{Super Auto Pets}
+
+Super Auto Pets của Team Wood Games \cite{superautopets} đơn giản hoá thể loại hơn nữa: đội gồm năm con vật xếp thành một hàng, con đứng đầu đánh con đứng đầu của đối phương cho tới khi một bên hết quân. Người chơi đấu bất đồng bộ với đội hình đã lưu của người khác, nên không cần chờ đủ tám người. Trò chơi có đồ hoạ đơn giản, ván ngắn và chạy tốt trên điện thoại cấu hình thấp. Phiên bản đầu của đồ án này được xây dựng theo mô hình Super Auto Pets; khi chuyển sang bàn cờ lục giác, đồ án giữ lại tinh thần ván ngắn và đội hình đã lưu để đánh bóng khi số người chơi lẻ.
+
+\subsection{Pokémon Auto Chess}
+
+Pokémon Auto Chess \cite{pokemonautochess} là dự án phi thương mại mã nguồn mở, chạy trên trình duyệt, theo vòng lặp của TFT với nhân vật Pokémon. Mã nguồn cho thấy AI giao tranh là luật cố định: tướng bám mục tiêu hiện tại, khi mục tiêu chết hoặc ra khỏi tầm thì chọn địch gần nhất, di chuyển từng ô về phía mục tiêu và dùng kỹ năng ngay khi đầy năng lượng. Đây là cách tiếp cận tiêu biểu của thể loại và được đồ án dùng làm mức AI cơ sở L0.
+
+\subsection{So sánh và đánh giá}
+
+Bảng \ref{table:2.1} tổng hợp các điểm khác biệt chính. Ô ``AI giao tranh'' ghi cách tướng chọn hành động trong trận dựa trên mã nguồn công khai hoặc quan sát khi chơi.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{2.6cm}|p{1.9cm}|p{1.9cm}|p{2.4cm}|p{2.6cm}|}
+\hline
+\textbf{Trò chơi} & \textbf{Nền tảng} & \textbf{Bàn cờ} & \textbf{Chơi với máy} & \textbf{AI giao tranh} \\ \hline
+Teamfight Tactics & PC, di động & Lục giác & Không (chỉ luyện tập) & Luật theo tướng, không công bố \\ \hline
+Dota Underlords & PC, di động & Vuông 8 $\times$ 8 & Có & Luật theo tướng \\ \hline
+Hearthstone Battlegrounds & PC, di động & Một hàng 7 ô & Không & Mục tiêu ngẫu nhiên, theo lượt \\ \hline
+Super Auto Pets & PC, di động & Một hàng 5 ô & Bất đồng bộ & Đầu hàng đánh đầu hàng \\ \hline
+Pokémon Auto Chess & Trình duyệt & Lục giác & Có & Luật cố định, mã nguồn mở \\ \hline
+\textbf{Pixel Beast Tactics} & Android & Lục giác 7 $\times$ 8 & Có, 3 mức & 3 mức: luật, BT + Utility, học tăng cường \\ \hline
+\end{tabular}
+\caption{So sánh Pixel Beast Tactics với các trò chơi auto-battler tiêu biểu}
+\label{table:2.1}
+\end{table}
+
+Từ bảng so sánh có thể rút ra ba nhận xét. Thứ nhất, vòng lặp tám người, cửa hàng dùng chung kho, nâng sao, tộc/hệ và trang bị ghép đã được người chơi chấp nhận rộng rãi, nên Pixel Beast Tactics giữ nguyên khung này thay vì thiết kế lại luật cốt lõi. Thứ hai, ở các trò chơi có bàn cờ hai chiều, AI giao tranh vẫn là luật đơn giản và không phân biệt rõ hành vi theo vai trò. Đây là khoảng trống mà đồ án nhắm tới: tướng đỡ đòn che cho đồng đội, tướng đánh xa giữ khoảng cách, sát thủ nhắm tuyến sau, trợ thủ hồi máu đúng lúc. Thứ ba, chế độ chơi với máy ngoại tuyến có giá trị với người chơi mới và với người chơi trên điện thoại có mạng không ổn định.
+
+Điểm mạnh của Pixel Beast Tactics so với các trò chơi trên vì thế không nằm ở số lượng nội dung, vốn khó cạnh tranh với sản phẩm thương mại, mà ở hai điểm. Một là trò chơi nhẹ, chơi được ngoại tuyến trên điện thoại tầm trung với giao tranh có hành vi theo vai trò. Hai là toàn bộ AI có ba mức có thể bật tắt và so sánh, kèm lớp phủ hiển thị mục tiêu và chế độ của từng tướng, giúp người chơi nhìn thấy AI đang nghĩ gì.
+
+\section{Tổng quan yêu cầu chức năng}
+\label{section:2.2}
+
+Yêu cầu chức năng được chia theo hai sản phẩm đã nêu ở phần \ref{section:1.2}. Với người chơi, trò chơi phải cho phép bắt đầu một ván với máy, chọn mức khó của bot (Dễ, Thường, Khó) và mức AI điều khiển tướng (L0, L1, L2). Trong pha chuẩn bị, người chơi mua tướng từ cửa hàng năm ô, đổi cửa hàng với giá 2 vàng, khoá cửa hàng, mua kinh nghiệm, bán tướng, kéo thả tướng giữa hàng chờ và bàn cờ, và kéo trang bị lên tướng. Trò chơi tự gộp ba bản giống nhau thành bản nâng sao, tự ghép hai thành phần trang bị, và hiển thị tộc/hệ đang kích hoạt cùng mốc kế tiếp. Khi chạm giữ vào tướng, trang bị hoặc tộc/hệ, trò chơi hiện bảng thông tin chi tiết.
+
+Trong pha giao tranh, trò chơi phát lại trận đấu với hiệu ứng đi, đánh, đạn bay, số sát thương, thanh máu, thanh năng lượng và kỹ năng; người chơi có thể tăng tốc $\times$2, bỏ qua trận và bật lớp phủ hiển thị mục tiêu của AI. Sau mỗi vòng, danh sách tám người chơi cập nhật máu và thứ hạng; người chơi có thể xem bàn cờ của người khác. Khi ván kết thúc, trò chơi hiện màn kết quả với hạng từ 1 đến 8. Với chế độ trực tuyến, người chơi tìm trận nhanh hoặc tạo phòng riêng bằng mã sáu ký tự, kết nối lại được nếu rớt mạng và xem trận của người khác sau khi bị loại. Trò chơi có cài đặt âm lượng và đổi ngôn ngữ Việt/Anh.
+
+Với nhà phát triển, thư viện AI phải cung cấp một giao diện chung để engine giao tranh gọi bất kỳ mức AI nào cho từng phe. Công cụ mô phỏng phải chạy được ván tám bot và các bộ đề cặp đội hình mà không cần Unity, xuất báo cáo tỉ lệ thắng có khoảng tin cậy, điểm Elo, thời gian mỗi quyết định và độ dài trận. Môi trường học tăng cường phải bọc đúng engine giao tranh của trò chơi để mô hình học được triển khai thẳng vào game mà không lệch luật.
+
+\section{Yêu cầu phi chức năng}
+\label{section:2.3}
+
+Yêu cầu quan trọng nhất là tính tất định của giao tranh: cùng đội hình, cùng seed và cùng mức AI phải cho nhật ký sự kiện giống hệt nhau trên client Android, máy chủ và công cụ mô phỏng. Yêu cầu này loại trừ phép tính dấu phẩy động trong luật chơi và mọi nguồn ngẫu nhiên ngoài bộ sinh số có seed. Hai phe phải công bằng, tức là trong các trận gương (hai đội giống nhau), tỉ lệ thắng của mỗi phe xấp xỉ 50\%.
+
+Về hiệu năng, engine phải chạy đủ nhanh để thực nghiệm hàng nghìn trận trong vài phút và để môi trường học tăng cường đạt hàng nghìn bước mỗi giây. Mỗi quyết định của AI phải đủ rẻ để chạy trên điện thoại và máy chủ; đồ án đặt ngưỡng dưới 100 $\mu$s mỗi quyết định. Trò chơi phải đạt tối thiểu 30 khung hình mỗi giây trên điện thoại Android tầm trung có 4 GB RAM.
+
+Về khả năng sử dụng, giao diện phải hiển thị đúng ở nhiều tỉ lệ màn hình ngang, không có chữ tràn hay chồng lên nhau ở cả hai ngôn ngữ, và mọi thao tác trong pha chuẩn bị phải làm được bằng một ngón tay. Về độ tin cậy của chế độ trực tuyến, máy chủ phải kiểm tra hợp lệ mọi thao tác của người chơi, chống gửi tin nhắn dồn dập, và cho phép người chơi vào lại ván trong thời gian rớt mạng. Về khả năng bảo trì, mọi số liệu cân bằng phải nằm ở một nguồn duy nhất để giao diện và engine không lệch nhau.
+
+Chương này đã khảo sát năm trò chơi cùng thể loại, cho thấy khung luật tám người với cửa hàng, nâng sao và tộc/hệ đã được kiểm chứng, trong khi AI giao tranh vẫn chủ yếu là luật đơn giản. Từ đó, đồ án xác định yêu cầu chức năng cho trò chơi và cho thư viện AI, cùng yêu cầu phi chức năng mà nổi bật nhất là tính tất định. Chương \ref{chapter:Methodology} sẽ trình bày các thuật toán được chọn để đáp ứng những yêu cầu này.
+
+\end{document}

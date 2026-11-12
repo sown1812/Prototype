@@ -1,0 +1,14 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+\begin{center}
+    \Large{\textbf{ABSTRACT}}\\
+\end{center}
+\vspace{1cm}
+
+Auto-battlers are strategy games in which players buy champions and arrange them on a board, while the fights themselves play out automatically. Because the player gives no orders during a fight, its quality depends on the artificial intelligence (AI) that controls each champion. Games in the genre usually rely on simple fixed rules such as attacking the nearest enemy, which makes champion behaviour predictable and weakens the meaning of positioning. Developers also have little public data for choosing between hand-written AI techniques and learned policies for this problem.
+
+This thesis builds Pixel Beast Tactics, a 2D pixel-art auto-battler for Android phones that supports up to eight online players as well as games against bots. The game rules and the combat engine are written in plain C\# and simulate fights deterministically in 50 ms ticks; the same code runs in the Unity client, the ASP.NET Core server and a batch simulation tool. On top of this core, three levels of champion AI share one interface: L0 follows fixed rules, L1 combines a Behavior Tree with Utility AI for four roles, and L2 is a neural-network policy trained with PPO.
+
+The thesis makes three contributions. First, the deterministic engine lets the server simulate a fight while clients only replay its event log, and runs about 4,600 fights per second on a single CPU core for experiments. Second, the training of L2 shows that PPO from random initialisation stalls at a 38.6\% win rate against the fixed-rule AI, and only surpasses it when initialised by imitating L1 with DAgger before PPO fine-tuning. Third, on a held-out benchmark the ranking is L2 > L1 > L0 (Elo 1129, 1080 and 1000); L2 wins 58.9\% of fights against L1, yet both reach the top four of an eight-player game equally often (77.6\% and 77.9\%). This shows that the training objective must match how the game scores a win, here the number of surviving champion stars.
+
+\end{document}

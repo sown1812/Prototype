@@ -1,0 +1,64 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương \ref{chapter:Related_works} đã xác định hai nhóm yêu cầu: tướng phải hành động theo vai trò trên bàn cờ lục giác, và giao tranh phải tất định để đánh giá được bằng mô phỏng. Chương này trình bày ngắn gọn các thuật toán đồ án sử dụng để đáp ứng những yêu cầu đó, theo thứ tự từ tầng thấp lên tầng cao: tìm đường trên lưới lục giác (phần \ref{section:3.1}), Behavior Tree và Utility AI cho mức AI L1 (phần \ref{section:3.2} và \ref{section:3.3}), học tăng cường và học bắt chước cho mức AI L2 (phần \ref{section:3.4} và \ref{section:3.5}), các phương pháp thống kê dùng để đánh giá (phần \ref{section:3.6}), và cuối cùng là các nền tảng phần mềm ngoài Unity (phần \ref{section:3.7}). Với mỗi thuật toán, chương nêu phương án thay thế và lý do lựa chọn.
+
+\section{Lưới lục giác và tìm đường}
+\label{section:3.1}
+
+Lưới lục giác có ưu điểm là mọi ô kề nhau đều cách đều tâm, nên không có sự lệch giữa đi thẳng và đi chéo như lưới vuông. Patel \cite{patelhex} tổng hợp các hệ toạ độ cho lưới lục giác: toạ độ lệch (offset) thuận tiện để lưu bàn cờ hình chữ nhật, còn toạ độ trục (axial) hoặc lập phương (cube) thuận tiện để tính khoảng cách và láng giềng. Đồ án lưu bàn cờ theo toạ độ lệch kiểu ``odd-r'' với lục giác đỉnh nhọn, và chuyển sang toạ độ trục khi cần tính khoảng cách.
+
+Để tướng đi tới mục tiêu, engine cần tìm bước đi kế tiếp trên đường ngắn nhất, có tránh các ô đang bị tướng khác chiếm. Thuật toán A* \cite{hart1968} tìm đường ngắn nhất bằng cách mở rộng ô có tổng chi phí đã đi và ước lượng còn lại nhỏ nhất. Khi mọi bước đi có cùng chi phí và hàm ước lượng bằng 0, A* trở thành tìm kiếm theo chiều rộng (BFS). Bàn cờ của đồ án chỉ có 56 ô và mọi bước cùng chi phí, nên đồ án dùng BFS với thứ tự duyệt láng giềng cố định: thuật toán đơn giản hơn, vẫn cho đường ngắn nhất, và thứ tự cố định bảo đảm tính tất định. Một hàm ước lượng chấp nhận được như khoảng cách lục giác chỉ giúp xét ít ô hơn chứ không đổi độ dài đường đi; với 56 ô, khác biệt này không đáng kể. Phần \ref{section:5.6} trình bày bài kiểm thử so sánh trực tiếp với một cài đặt A* tham chiếu.
+
+\section{Behavior Tree}
+\label{section:3.2}
+
+Behavior Tree (cây hành vi) là cấu trúc điều khiển dạng cây, được phổ biến trong công nghiệp trò chơi từ Halo 2 \cite{isla2005} và được Colledanchise và Ögren hệ thống hoá \cite{colledanchise2018}. Mỗi lần ra quyết định, cây được ``tick'' từ gốc; mỗi nút trả về Thành công, Thất bại hoặc Đang chạy. Nút lá gồm nút điều kiện (kiểm tra trạng thái) và nút hành động. Nút ghép gồm Sequence, chạy lần lượt các con cho tới khi có con thất bại, và Selector, chạy lần lượt cho tới khi có con thành công. Nút trang trí (decorator) bọc một con duy nhất để đảo kết quả hoặc chỉ cho chạy khi điều kiện đúng.
+
+So với máy trạng thái hữu hạn (FSM), cây hành vi không cần khai báo các cạnh chuyển trạng thái: thứ tự ưu tiên được thể hiện qua thứ tự các nhánh con của Selector, nên thêm một hành vi mới chỉ cần chèn một nhánh. Với bốn vai trò tướng có phần lớn hành vi giống nhau và chỉ khác vài nhánh, tính mô-đun này giúp các cây dùng chung nút lá. Đồ án dùng cây hành vi làm tầng ``làm gì'' của mức AI L1: chọn giữa đánh kẻ khiêu khích, dùng kỹ năng, đánh, lùi một ô, tiến tới mục tiêu hay xử lý khi bị chặn đường.
+
+\section{Utility AI}
+\label{section:3.3}
+
+Utility AI chọn hành động hoặc đối tượng bằng cách chấm điểm từng phương án theo nhiều yếu tố (consideration) rồi chọn phương án có điểm cao nhất \cite{mark2009}. Mỗi yếu tố được chuẩn hoá về cùng thang đo, có thể qua một đường cong phản hồi, rồi nhân với trọng số. Ưu điểm của cách tiếp cận này là xử lý tốt các tình huống có nhiều yếu tố cạnh tranh nhau, chẳng hạn một địch ở gần nhưng máu trâu so với một địch ở xa nhưng sắp chết, điều mà cây quyết định nhị phân phải tách thành rất nhiều nhánh.
+
+Đồ án dùng Utility AI làm tầng ``với ai, khi nào'' của mức AI L1, gắn vào nút lá ChọnMụcTiêu và DùngKỹNăng của cây hành vi. Mỗi vai trò có một bộ trọng số riêng cho các yếu tố như khoảng cách, đã trong tầm, phần máu đã mất, tuyến sau, số đồng minh cùng nhắm, che chắn đồng minh và ưu tiên hạ gục. Cách kết hợp Behavior Tree cho cấu trúc và Utility AI cho lựa chọn là mô hình lai thường gặp trong trò chơi thương mại \cite{graham2014}.
+
+\section{Học tăng cường và PPO}
+\label{section:3.4}
+
+Học tăng cường mô hình hoá bài toán ra quyết định như một quá trình Markov: tại mỗi bước, tác tử nhận quan sát, chọn hành động theo chính sách $\pi_\theta$, nhận phần thưởng, và mục tiêu là cực đại tổng phần thưởng có chiết khấu $\sum_t \gamma^t r_t$ \cite{sutton2018}. Các phương pháp gradient chính sách cập nhật trực tiếp tham số $\theta$ của mạng nơ-ron theo hướng tăng xác suất các hành động có lợi thế (advantage) dương.
+
+Proximal Policy Optimization (PPO) \cite{schulman2017} giới hạn mức thay đổi của chính sách sau mỗi lần cập nhật bằng cách cắt tỉ lệ $r_t(\theta) = \pi_\theta(a_t|s_t)/\pi_{\theta_\text{old}}(a_t|s_t)$ trong khoảng $[1-\epsilon, 1+\epsilon]$:
+\begin{equation}
+L^{CLIP}(\theta) = \mathbb{E}_t\left[\min\left(r_t(\theta)\hat{A}_t,\ \text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t\right)\right]
+\end{equation}
+PPO ổn định, ít siêu tham số và có cài đặt sẵn đáng tin cậy, nên được dùng rộng rãi cho bài toán có không gian hành động rời rạc. Các phương án thay thế như DQN cần bộ nhớ phát lại lớn và kém ổn định khi nhiều tác tử cùng học, còn các thuật toán đa tác tử chuyên biệt phức tạp hơn mức cần thiết của đồ án.
+
+Hai kỹ thuật bổ sung được dùng cùng PPO. Mặt nạ hành động (action masking) gán xác suất 0 cho các hành động không hợp lệ, chẳng hạn đánh một địch ngoài tầm hay bước vào ô đã có người; Huang và Ontañón \cite{huang2022} chỉ ra cách này hiệu quả hơn hẳn việc phạt hành động sai. Chia sẻ tham số (parameter sharing) cho mọi tướng dùng chung một chính sách, mỗi tướng là một tác tử ra quyết định độc lập từ quan sát của riêng nó, cách làm đã được dùng trong OpenAI Five \cite{berner2019}. Đồ án dùng PPO với mặt nạ hành động và chia sẻ tham số để huấn luyện mức AI L2.
+
+\section{Học bắt chước và DAgger}
+\label{section:3.5}
+
+Học bắt chước (behavior cloning) huấn luyện chính sách bằng học có giám sát trên các cặp (quan sát, hành động) thu được từ một ``thầy'' \cite{pomerleau1989}. Nhược điểm của cách này là lệch phân phối: khi chính sách học trò mắc lỗi nhỏ, nó đi vào những trạng thái mà thầy chưa từng gặp, và lỗi tích luỹ dần. DAgger \cite{ross2011} khắc phục bằng cách lặp: cho học trò tự chạy, ghi lại các trạng thái nó gặp, hỏi thầy hành động đúng tại các trạng thái đó, gộp vào tập dữ liệu rồi huấn luyện lại.
+
+Khởi tạo chính sách bằng học bắt chước rồi tinh chỉnh bằng học tăng cường là cách AlphaStar dùng để vượt qua giai đoạn khám phá ngẫu nhiên tốn kém \cite{vinyals2019}. Đồ án dùng mức AI L1 làm thầy, học bắt chước kết hợp hai vòng DAgger để khởi tạo L2, sau đó tinh chỉnh bằng PPO. Phần \ref{section:6.3} trình bày lý do cần bước khởi tạo này.
+
+\section{Phương pháp đánh giá}
+\label{section:3.6}
+
+Tỉ lệ thắng giữa hai mức AI được ước lượng từ một số hữu hạn trận, nên cần khoảng tin cậy. Đồ án dùng khoảng Wilson \cite{wilson1927}, vốn cho kết quả chính xác hơn khoảng chuẩn khi tỉ lệ gần 0 hoặc 1 và khi số mẫu vừa phải. Với $n$ trận, tỉ lệ thắng quan sát $\hat{p}$ và $z = 1{,}96$ cho mức tin cậy 95\%, khoảng Wilson là
+\begin{equation}
+\frac{\hat{p} + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat{p}(1-\hat{p})}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}
+\end{equation}
+
+Để xếp hạng nhiều mức AI trên một thang chung, đồ án dùng hệ điểm Elo \cite{elo1978}: chênh lệch điểm $D$ ứng với xác suất thắng kỳ vọng $1/(1 + 10^{-D/400})$. Điểm Elo được ước lượng từ toàn bộ kết quả vòng tròn, lấy L0 làm mốc 1000. Elo cũng được dùng làm điểm xếp hạng của người chơi trong chế độ trực tuyến.
+
+\section{Nền tảng phần mềm}
+\label{section:3.7}
+
+Ngoài Unity 6 dùng để xây dựng client, đồ án dùng bốn nền tảng phục vụ trực tiếp các yêu cầu ở Chương \ref{chapter:Related_works}. Máy chủ trực tuyến viết bằng ASP.NET Core với WebSocket \cite{aspnetcore}, cho phép tham chiếu trực tiếp thư viện luật chơi C\# của client; phương án dùng Node.js hoặc dịch vụ như Photon sẽ buộc phải viết lại luật bằng ngôn ngữ khác hoặc tin tưởng client. Phía huấn luyện dùng Python với Stable-Baselines3 \cite{raffin2021} và bản mở rộng MaskablePPO trên nền PyTorch \cite{pytorch}; đồ án không dùng Unity ML-Agents như dự kiến ban đầu vì môi trường huấn luyện không cần Unity, và giao tiếp trực tiếp với engine C\# qua JSON-lines nhanh hơn chạy một tiến trình Unity không giao diện. Mô hình sau huấn luyện được xuất sang ONNX \cite{onnx} để đối chiếu với cài đặt suy luận bằng C\# thuần của đồ án.
+
+Chương này đã trình bày các thuật toán nền tảng của đồ án ở mức khái niệm: BFS trên lưới lục giác cho di chuyển, Behavior Tree và Utility AI cho mức AI L1, PPO với mặt nạ hành động cùng học bắt chước và DAgger cho mức AI L2, và khoảng Wilson cùng điểm Elo cho đánh giá. Chương \ref{chapter:GameDesign} tiếp theo mô tả trò chơi được xây dựng trên nền các kỹ thuật này.
+
+\end{document}

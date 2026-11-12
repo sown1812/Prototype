@@ -1,7 +1,7 @@
 # GAME DESIGN – bản TFT (v2, chốt 2026-10-25)
 
 Thay thế toàn bộ luật kiểu Super Auto Pets. Chủ đề **fantasy chung**, đồ họa **2D pixel art**, chạy **Android (Google Play) + web**, màn hình **ngang**.
-Trọng tâm đồ án: **AI điều khiển tướng trong giao tranh** (3 mức). Cân bằng chỉ còn mô phỏng + thống kê, bỏ LightGBM / CMA-ES / LLM.
+Trọng tâm đồ án (từ 2026-11-12): **hệ thống tự cân bằng** – `AUTO_BALANCE.md`. Game này là môi trường thử nghiệm; AI điều khiển tướng (mục 7) là AI bình thường của thể loại, dùng làm người chơi giả nhiều mức kỹ năng.
 Task: `ROADMAP_TFT.md`. Đồ họa: `ART_PROMPTS_PIXEL.md`.
 
 Số liệu dưới đây là mặc định để bắt đầu; làn LOGIC được chỉnh khi chơi thử, ghi lại thay đổi ở cuối file.
@@ -139,7 +139,7 @@ Lắp thành phần thứ hai lên tướng đang có một thành phần thì t
 | amulet | flask+vest | Bùa Hộ Mệnh / Amulet | đầu trận khiên 300, miễn choáng 4 giây |
 | steel_shield | vest+vest | Khiên Thép / Steel Shield | giảm 10% sát thương nhận |
 
-## 7. AI điều khiển tướng (trọng tâm đồ án)
+## 7. AI điều khiển tướng (đóng băng từ 2026-11-12 – không phải lõi đồ án; adapter cân bằng chỉ dùng L1 cố định, xem `AUTO_BALANCE.md` §6)
 
 Giao diện chung (C# thuần trong Logic):
 ```
@@ -166,7 +166,7 @@ Heuristic, không học máy: chọn đội hình mục tiêu theo tộc/hệ t�
 
 - **Giữ:** `IRandom`/`SeededRandom`, `Rating` (Elo), server (`Connection`, `RoomManager`, `ProfileStore`, `Telemetry`, kết nối lại, xem trận), `OnlineSession`, `Localization`, `Feel`/`Fx`, `AudioSettingsView`, khuôn `BalanceSim` + `RlServer`.
 - **Thay mới:** `UnitDef`/`UnitInstance`, `PlayerState`, `ShopLogic`, `BattleSimulator`, `Abilities` (Zodiac), `Match` (4 người), `GameLoop`, `BotPlayer`, `SearchAgent`, `GhostPool`, `OpponentGenerator`, view chuẩn bị/giao tranh.
-- **Đóng băng:** công cụ cân bằng B3/B5/B6/B7/B9 (LightGBM, autobalance, LLM, CMA-ES). `BalanceSim` chỉ còn chạy ván 8 bot và xuất thống kê.
+- **Đóng băng:** công cụ cân bằng B3/B5/B6/B7/B9 (LightGBM, autobalance, LLM, CMA-ES). `BalanceSim` chỉ còn chạy ván 8 bot và xuất thống kê. Riêng B5 đề xuất mở lại dưới dạng mới cho TFT ở mục 11 (bản nháp, chờ duyệt).
 
 ## 10. Hiển thị
 
@@ -174,6 +174,67 @@ Heuristic, không học máy: chọn đội hình mục tiêu theo tộc/hệ t�
 - Kích thước pixel: tướng/quái **48 × 48**, ô lục giác **48 × 56**, icon trang bị **32 × 32**, icon tộc/hệ **24 × 24**, hiệu ứng 16–32, nền 960 × 540.
 - Animation tướng bằng code: nhún khi đứng, nghiêng + nảy khi đi, lao tới (đổi sang sprite đánh) khi đánh, nháy trắng + rung khi trúng đòn, mờ dần khi chết; tướng địch lật ngang.
 - Màu viền khung tướng theo giá: 1 xám · 2 xanh lá · 3 xanh dương · 4 tím · 5 vàng (tô màu bằng code trên một khung xám).
+
+## 11. Tự cân bằng bằng mô phỏng (bản nháp 2026-11-09 – **đã thay bằng `AUTO_BALANCE.md`**, giữ dưới đây để tham khảo)
+
+Mở lại B5 (autobalance) dưới dạng mới cho TFT. Công cụ **chỉ đề xuất**: xuất số đề xuất và báo cáo, người duyệt mới chép vào `TftCatalog` và ghi nhật ký cuối file. Nghiên cứu liên quan và nguồn: `Docs/report/related-work-balance.md`.
+Quy trình gồm 4 bước. Mỗi bước giải quyết một vấn đề: ① thế nào là cao → ② thành phần nào gây ra → ③ chỉnh bao nhiêu → ④ kiểm chứng ở mọi mức kỹ năng.
+
+### 11.1 Dữ liệu
+- Mỗi trận PvP (bỏ PvE và trận đánh bóng) ghi một dòng. Mỗi bên gồm: tướng + sao, trang bị trên từng tướng, mốc tộc/hệ đang kích hoạt, cấp, **giá trị đội** (tổng vàng: giá × 1/3/9 theo sao + 3 vàng mỗi thành phần đồ). Thêm vòng, bên thắng và mức kỹ năng hai bên. Lấy từ `CombatRecord.SetupA/SetupB` sau `EndPrep()`.
+- Ván i dùng seed `seed + i` (CRN): cấu hình gốc và cấu hình chỉnh được so trên cùng bộ ván.
+- Tham số chỉnh được: chỉ số `ChampionDef` (máu, công, tốc đánh, giáp, kháng phép, AP, năng lượng), `EffectValue` của kỹ năng / tộc-hệ / trang bị. Mỗi lần thử dựng **bản sao catalog có ghi đè** (`overrides.json`) và đưa vào qua `TftMatchSettings.Catalog`. Không sửa `TftCatalog.Default`.
+
+### 11.2 ① Đo: thế nào là "cao"
+- **Không dùng top-4 thô để kết luận.** Top-4 thô lệch do "sống sót": tướng 5 vàng đạt 76–80% chủ yếu vì đội sống lâu mới có (`tft-balance-v2-hard.md`).
+- **Chỉ số chính Δ:** hồi quy logistic Bradley–Terry trên từng trận, P(A thắng) = σ(β·(φ(A) − φ(B))). Đặc trưng φ gồm: số lượng mỗi tướng (có thêm hệ số theo sao), mỗi mốc tộc/hệ, mỗi trang bị ghép, **giá trị đội, cấp, vòng** (biến kiểm soát). Phạt L2, sai số cluster theo ván. Hệ số được quy ra Δ = thay đổi tỉ lệ thắng (điểm %) so với đội trung bình **cùng giá trị**. Mục tiêu Δ = 0 cho mọi thành phần.
+- **Ngưỡng.** Dải không đối xứng, theo kiểu LoL: phía yếu chặt hơn.
+
+| Nhãn | Điều kiện Δ | Ghi chú |
+|---|---|---|
+| OP | Δ > +5 | hoặc Δ > +3 khi tỉ lệ dùng ≥ 2 lần trung bình nhóm |
+| Theo dõi | +3 < Δ ≤ +5 hoặc −4 ≤ Δ < −2 | chỉ báo cáo, không chỉnh |
+| Yếu | Δ < −4 | |
+
+  Để được dán nhãn OP hoặc Yếu, thành phần còn phải thoả: có ≥ 300 lượt, CI 95% không chứa 0 **sau hiệu chỉnh Benjamini–Hochberg** trên toàn bộ phép thử (khoảng 30 tướng + 24 mốc + 20 đồ).
+- **Chỉ số hệ thống** (không gắn với một thành phần): số vòng trung bình, tỉ lệ hoà PvP, độ dài giao tranh, tỉ lệ đội có tướng 3★, độ đa dạng đội hạng nhất (exp entropy của cặp tộc/hệ mốc cao nhất). Mục tiêu lấy theo mục 1 và 3.
+
+### 11.3 ② Quy trách nhiệm: thành phần nào, thông số nào
+- **Tầng 1, thành phần.** Thêm số hạng tương tác tướng × mốc tộc/hệ của chính tướng đó. Nếu tướng chỉ lệch khi tộc/hệ của nó kích hoạt thì đề xuất sửa tộc/hệ. Một tướng OP nằm trong mốc OP thì xử lý mốc trước, tướng để vòng sau.
+- **Tầng 2, thông số.** Với mỗi thành phần bị gắn nhãn, đo **độ đàn hồi** e = ΔWR / Δp cho từng thông số của nó. Đổi ±10% rồi chạy `combat-eval` trên bộ đề cặp đội thật (`--real`), đối xứng, cùng seed, ≥ 300 cặp có chứa thành phần đó. Kèm phần sát thương, hồi máu, thời gian sống từ log giao tranh để giải thích. Chọn thông số có |e| lớn và **giữ được vai trò** (ràng buộc ở 11.4).
+
+### 11.4 ③ Định lượng: chỉnh bao nhiêu
+- **Mức chỉnh:** Δp = −0,6 × Δ / e. Hệ số hãm 0,6 để tránh "balance thrashing" (giảm hạng S thành không chơi nổi) vì meta sẽ tự dịch chuyển sau khi chỉnh.
+- **Giới hạn:** mỗi vòng ±10% một thông số, tổng ±25% so với số gốc. Làm tròn: máu 5, công 1, AP 5, tốc đánh 0,05, giáp/kháng 5, `EffectValue` 1 đơn vị của nó. Mỗi lần chạy đổi tối đa **4 thành phần**. Ưu tiên giảm cái OP hơn là tăng phần còn lại.
+- **Ràng buộc vai trò:** giữ thứ tự máu và công giữa các hệ theo `TftCatalog.ClassBase` (nhật ký 2026-10-26), giữ tầm đánh và giá. Thành phần có `"locked": true` thì không được đổi. Thành phần chạm giới hạn mà vẫn lệch được gắn **"cần sửa thiết kế"**.
+- **Hàm lỗi:** L = Σ wᵢ·Δᵢ² + λ₁·max(0, D₀ − D) + λ₂·Σ|p − p₀|/p₀ + phạt khi chỉ số hệ thống ra ngoài mục tiêu. Trong đó wᵢ tỉ lệ với số lượt và D là độ đa dạng.
+- **Vòng lặp** (dùng lại greedy của `AutoBalance.cs`): áp thay đổi → chạy lại cùng seed → giữ nếu L giảm ≥ `min-gain`. Nếu không, thử riêng thay đổi lệch nhất. Vẫn không thì bỏ và không thử lại thay đổi đó. Hai tầng:
+  - Vòng trong: `combat-eval`, chỉ đo giao tranh, nhanh.
+  - Vòng ngoài: 1000 ván 8 bot Thường (khoảng 6 giây), đo Δ đầy đủ.
+  - Tối đa 6 vòng.
+
+### 11.5 ④ Kiểm chứng: người chơi giỏi và người chơi kém
+- **Holdout:** seed khác hẳn seed dùng khi chỉnh, 2000 ván, so cấu hình gốc với cấu hình đề xuất.
+- **Ma trận kỹ năng:** chạy lại ở bot Dễ / Thường / Khó × brain L0 / L1 (L2 nếu đủ thời gian). Xuất bảng thành phần × mức kỹ năng và **độ phụ thuộc kỹ năng** = Δ_Khó − Δ_Dễ.
+  - Mức chuẩn là Thường + L1, phải đạt ngưỡng 11.2.
+  - Dễ và Khó được nới thêm 2 điểm %.
+  - Độ phụ thuộc kỹ năng cao được chấp nhận nếu Δ_Khó vẫn chưa tới ngưỡng OP.
+- **Tiêu chí đạt (so với gốc, trên holdout):**
+  - Số thành phần OP/Yếu giảm, và **không có thành phần mới bị gắn nhãn**.
+  - max |Δ| giảm, độ lệch chuẩn của Δ giảm.
+  - Độ đa dạng không giảm quá 10%.
+  - Chỉ số hệ thống vẫn trong mục tiêu.
+- **Phép thử khôi phục (kiểm tra chính công cụ):** cố ý tăng một tướng thêm 20% công và máu. Công cụ phải gắn nhãn đúng tướng đó, không gắn nhãn oan tướng khác, và đề xuất đưa nó về trong ±5% so với số gốc.
+
+### 11.6 Đầu ra, giới hạn, ngoài phạm vi
+- Lệnh `BalanceSim tft-balance` xuất vào `runs/tft-balance-<tên>/`:
+  - `report.md`: bảng Δ trước/sau, ma trận kỹ năng, nhật ký các vòng, danh sách "cần sửa thiết kế".
+  - `overrides.json`: số đề xuất.
+  - `fights.jsonl`: dữ liệu từng trận.
+- **Giới hạn:**
+  - Bot chọn đội theo heuristic tộc/hệ, không theo meta, và chơi không giống người (theo bài học của King). Vì vậy tỉ lệ dùng và Δ là của bot.
+  - Kết quả cần đối chiếu với chơi thử (`Docs/survey/`) hoặc telemetry trước khi chép số.
+- **Ngoài phạm vi:** LightGBM, CMA-ES, LLM advisor (vẫn đóng băng); tự chép số vào `TftCatalog` / `Data`; cân bằng kinh tế và tỉ lệ cửa hàng (chỉ theo dõi qua chỉ số hệ thống).
 
 ## Nhật ký thay đổi số liệu
 - 2026-10-25: bản đầu.

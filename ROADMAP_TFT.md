@@ -1,11 +1,11 @@
-# ROADMAP v2 – auto-battler kiểu TFT, pixel 2D, AI tướng (2026-10-25)
+# ROADMAP v2 – auto-battler kiểu TFT, pixel 2D (2026-10-25) · trọng tâm từ 2026-11-12: bộ công cụ tự cân bằng (M11)
 
 Thay `Docs/legacy-sap/ROADMAP.md` (bản kiểu Super Auto Pets, đã xong). Luật và số liệu: `GAME_DESIGN_TFT.md`. Đồ họa: `ART_PROMPTS_PIXEL.md`.
 Quy tắc làn vẫn theo `AGENTS.md`; thêm hai nhãn **[ART]** (người dùng + ChatGPT) và **[STORE]** (người dùng, Google Play Console).
 
 **Giao diện:** kế hoạch chi tiết hiện hành là `UI_ROADMAP.md` (U0–U7), mở rộng và thay cho mục C9 của `CODEX_TASKS_TFT.md`. Trạng thái UI đọc ở đó, không đọc ở C9.
 
-Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, hạn cuối **12/01/2027**. Hiện tại là **tuần 6** (28/10–03/11); tuần 7 bắt đầu 04/11.
+Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, hạn cuối **12/01/2027**. Hiện tại là **tuần 8** (11/11–17/11).
 
 | Tuần | Ngày | Tuần | Ngày |
 |---|---|---|---|
@@ -17,9 +17,16 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 | 10 | 25/11–01/12 | 16 | 06/01–12/01 |
 
 
-> **Ưu tiên (2026-10-26): làm xong bản chơi offline với máy trước** (M6 C9, cân bằng, M7/M10 thí nghiệm AI). Phần online còn lại (M8 deploy, C7) tạm dừng tới khi offline xong.
+> **Trọng tâm (chốt lại 2026-11-12, bản 2): bộ công cụ tự cân bằng dùng chung cho nhiều game – mục M11 và `AUTO_BALANCE.md`.**
+> Lõi đồ án là **tự cân bằng**, không phải AI điều khiển tướng: M7 dừng phát triển. Công cụ (BalanceKit) không gắn với game nào,
+> mỗi game nối vào qua adapter; tính tổng quát chứng minh trên 3 game (Toy có đáp án, Super Auto Pets cũ, Pixel Beast Tactics).
+> Game TFT, online (M8) và UI là môi trường thử nghiệm / phần phụ. Thứ tự ưu tiên tới hạn nộp:
+> M11 G0→G8 › M9 kênh thử kín Google Play (trước 09/12) › M10 báo cáo › phần còn lại của UI.
+> Đổi trọng tâm cần thầy hướng dẫn đồng ý (tên đề tài trên phiếu giao nhiệm vụ vẫn là bản cũ).
 
-**Test:** chỉ viết cho luật lõi (cửa hàng, nâng sao, tộc/hệ, trang bị, giao tranh tất định) và thuật toán AI. Không viết test cho từng getter.
+> **Ưu tiên (2026-10-26, trước khi đổi trọng tâm): làm xong bản chơi offline với máy trước** (M6 C9, cân bằng, M7/M10 thí nghiệm AI). Phần online còn lại (M8 deploy, C7) tạm dừng tới khi offline xong.
+
+**Test:** chỉ viết cho luật lõi (cửa hàng, nâng sao, tộc/hệ, trang bị, giao tranh tất định), thuật toán AI và lõi BalanceKit (đo, kiểm định, tối ưu, hợp đồng adapter). Không viết test cho từng getter.
 
 ---
 
@@ -93,7 +100,7 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 - [ ] [ART] Order nhóm J (15 hiệu ứng kỹ năng) và K (8 avatar người chơi) trong tuần 9.
 - [ ] [ART] Nhóm M – 30 icon kỹ năng cho bảng thông tin tướng (nếu kịp, tuần 10).
 
-## M7 – AI tướng: trọng tâm đồ án (tuần 9–13)
+## M7 – AI tướng (tuần 9–13) – *đóng băng từ 2026-11-12: không phải lõi đồ án, không làm thêm việc nào. Adapter TFT dùng bot Dễ/Thường/Khó + L1 cố định làm chính sách chơi thử (`AUTO_BALANCE.md` §6)*
 - [x] [LOGIC] `UtilityBrain` (L1): cây hành vi nhỏ chọn chế độ + chấm điểm mục tiêu/ô đứng theo vai trò; trọng số theo vai trò trong data. Thắng L0 58.1% (Wilson 54.7–61.5%), Elo +57, 15 µs/quyết định; số hạng quyết định là ưu tiên hạ gục (sát thương/giây ÷ máu hiệu dụng).
 - [x] [LOGIC] L1 dùng **Behavior Tree tường minh** như phiếu giao nhiệm vụ yêu cầu (Nội dung 4, tuần 9): tập nút `BtSelector` / `BtSequence` / `BtInverter` / `BtGuard` / `BtCondition` / `BtAction` trong `Combat/BehaviorTree.cs`, mỗi vai trò một cây (`UtilityBrain.TreeFor`), `Describe()` in cây cho báo cáo. Utility AI giữ nguyên vai trò chấm điểm mục tiêu/ô. Đã chứng minh **không đổi hành vi**: 1200 trận (275.292 event, L1vL0 / L0vL1 / L1vL1, đội 1–8 tướng, sao 1–3) cho nhật ký giống hệt bản trước khi tách nút → mọi số đo L1/L2 cũ còn giá trị.
 - [x] [LOGIC] Khoá tính tối ưu của tìm đường: phiếu ghi "A* trên lưới lục giác", bàn chi phí đều nên BFS = A* heuristic 0; `Pathfinder_StepLiesOnAShortestPath_SameAsAStar` so trực tiếp với một A* tham chiếu trên 400 bàn ngẫu nhiên (có cả bàn bị chặn hẳn).
@@ -130,9 +137,28 @@ Lịch theo phiếu giao nhiệm vụ: tuần 1 bắt đầu **23/09/2026**, h�
 
 ## M10 – Thử nghiệm, đánh giá, báo cáo (tuần 12–16)
 - [x] [LOGIC] Chạy thí nghiệm AI đầy đủ (L0 vs L1 vs L2, theo vai trò, cỡ đội, sao, hành vi, đội hình thật, ván 8 người), xuất bảng và biểu đồ cho báo cáo: `BalanceSim ai-experiments` + `py/combat/plots.py` → `Tools/Balance/reports/m10-ai/` (seed 4: Elo L1 1080, L2 1129; L2 thắng L1 59% / 55% trên đội thật; ván 8 người ghế L1 / L2 top-4 77,9% / 77,6%, đối chứng 50%).
-- [ ] Chơi thử với người thật: phiếu khảo sát (Google Form) so cảm nhận AI L1 và L2, độ khó, độ vui; tổng hợp kết quả.
+- [ ] Chơi thử với người thật: phiếu khảo sát (Google Form) về độ khó, độ vui, đội hình nào thấy mạnh/yếu (để đối chiếu nhãn của BalanceKit – G9); câu hỏi so AI L1/L2 chỉ giữ nếu phiếu đã phát.
 - [ ] Telemetry trận online: so tỉ lệ top-4 thực tế với mô phỏng.
 - [ ] Viết báo cáo đồ án, slide, video demo.
+
+## M11 – BalanceKit: bộ công cụ tự cân bằng dùng chung – **trọng tâm đồ án** (tuần 8–13)
+Thiết kế, hợp đồng adapter, câu hỏi nghiên cứu, ngưỡng và tiêu chí đạt: `AUTO_BALANCE.md` (mục số trong ngoặc).
+Lõi ở `Tools/Balance/py/balancekit/` (Python, không biết game nào); adapter C# trong `BalanceSim`. Làn LOGIC trừ khi ghi khác.
+- [ ] [LOGIC] G0 – Hợp đồng adapter: `ADAPTER_SPEC.md`, đọc/kiểm `schema.json` + `records.jsonl`, `balancekit check-adapter`, adapter **Toy** có đáp án, khung CLI. Test quét: lõi không chứa gì riêng game. (§3, §4)
+- [ ] [LOGIC] G1 – Đo: Bradley–Terry + biến kiểm soát (duel + ffa), CI cụm, Benjamini–Hochberg, nhãn OP/Theo dõi/Yếu, chỉ số hệ thống. Trên Toy: Δ khớp đáp án (tương quan ≥ 0,95). (§5.1)
+- [ ] [LOGIC] G2 – Adapter **TFT**: AB0 bảng số theo catalog của trận (`TftCatalog` giữ `AbilityNumbers/TraitNumbers/ItemNumbers`, engine hết dùng `*.Default`, `CatalogOverrides` từ JSON; test: mặc định cho nhật ký giống hệt bản cũ, override đổi đúng số, hai catalog song song không lẫn) + `BalanceSim adapter tft describe|simulate`. (§3, §4)
+  - [x] AB0 xong 13/11: `TftCatalog.AbilityNumbers/TraitNumbers/ItemNumbers`, `CombatSimulator.Run(..., catalog)`, `CatalogOverrides.Parse/Apply/Enumerate`; 150 ván (17.247 trận) cho `games.jsonl` giống hệt từng byte; 7 test `CatalogOverridesTests`. Còn: `adapter tft describe|simulate`.
+- [ ] [LOGIC] G3 – Kiểm định chung V1–V10 (chạy trên mọi adapter, bỏ qua mục adapter không hỗ trợ) → `Tools/Balance/reports/bk-validate/`. (§5.4)
+- [ ] [LOGIC] G4 – Quy trách nhiệm: tương tác thành phần × tag, độ đàn hồi tham số bằng CRN. V6 đạt trên Toy + TFT. (§5.2)
+- [ ] [LOGIC] G5 – Tối ưu greedy có hãm / CMA-ES / Bayes cùng giao diện, ràng buộc lấy từ schema. V7 đạt trên Toy + TFT. (§5.3)
+- [ ] [LOGIC] G6 – Adapter **SAP** (bản Super Auto Pets cũ: `BalanceConfig` + `Simulator.cs`); ghi số dòng + số giờ tốn để trả lời "áp dụng cho game mới tốn bao nhiêu". (§4)
+- [ ] [LOGIC] G7 – Thực nghiệm: V6/V7 trên 3 game (RQ4), so 3 bộ tối ưu (RQ3), đề xuất + holdout cho TFT (RQ1, RQ5) → `reports/bk-rq*/`; người duyệt quyết định chép số TFT, ghi nhật ký cuối `GAME_DESIGN_TFT.md`.
+- [ ] [LOGIC] G8 – `report.html` chung cho mọi game + hướng dẫn viết adapter. (§7)
+- [ ] [LOGIC] G9 – (nếu kịp) surrogate lọc ứng viên; đối chiếu telemetry online TFT.
+- [ ] Báo cáo: viết lại chương 2, 3, 5, 6, 7 theo trọng tâm mới (chương 1 đã sửa theo bản 2 ngày 2026-11-13) – sườn ở `Docs/report/outline.md`.
+
+> Bỏ khỏi M11 so với bản 1 (2026-11-12): AB1–AB7 gắn riêng TFT (gộp vào G1–G7 dạng chung), ma trận kỹ năng L0/L1/L2,
+> màn "Balance report" trong Unity (thay bằng `report.html`).
 
 ## Ngoài phạm vi (chỉ làm nếu dư thời gian)
 - Lõi nâng cấp (augment), băng chuyền tướng, trang phục/hiệu ứng trang trí, iOS, 3D.

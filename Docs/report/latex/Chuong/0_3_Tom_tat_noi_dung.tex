@@ -1,0 +1,21 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+\begin{center}
+    \Large{\textbf{TÓM TẮT NỘI DUNG ĐỒ ÁN}}\\
+\end{center}
+\vspace{1cm}
+
+Auto-battler là thể loại trò chơi chiến thuật trong đó người chơi mua tướng, xếp đội hình trên bàn cờ, còn giao tranh diễn ra tự động. Vì người chơi không điều khiển trực tiếp, chất lượng trận đấu phụ thuộc vào trí tuệ nhân tạo (AI) điều khiển từng tướng. Các trò chơi cùng thể loại thường dùng luật cố định đơn giản như đánh địch gần nhất, khiến hành vi tướng dễ đoán và làm giảm ý nghĩa của việc sắp xếp đội hình. Đồng thời, nhà phát triển có ít số liệu công khai để lựa chọn giữa các kỹ thuật AI viết tay và AI học máy cho bài toán này.
+
+Đồ án xây dựng Pixel Beast Tactics, một trò chơi auto-battler 2D pixel art cho điện thoại Android, cho phép tối đa tám người chơi trực tuyến hoặc chơi với máy. Lõi luật chơi và engine giao tranh được viết bằng C\# thuần, mô phỏng tất định theo tick 50 ms, dùng chung cho client Unity, máy chủ ASP.NET Core và công cụ mô phỏng hàng loạt. Trên lõi này, đồ án cài đặt ba mức AI điều khiển tướng dùng chung một giao diện: L0 dùng luật cố định, L1 kết hợp Behavior Tree với Utility AI theo bốn vai trò, và L2 là chính sách mạng nơ-ron học tăng cường bằng PPO.
+
+Đóng góp chính của đồ án gồm ba phần. Thứ nhất, engine giao tranh tất định cho phép server mô phỏng và client chỉ phát lại nhật ký sự kiện, đồng thời chạy khoảng 4.600 trận mỗi giây trên một nhân CPU để phục vụ thực nghiệm. Thứ hai, quy trình huấn luyện L2 cho thấy PPO khởi tạo ngẫu nhiên kẹt ở 38,6\% tỉ lệ thắng trước AI luật cố định, và chỉ vượt lên khi khởi tạo bằng học bắt chước L1 kết hợp DAgger rồi tinh chỉnh bằng PPO. Thứ ba, thực nghiệm trên bộ đề độc lập cho thứ hạng L2 > L1 > L0 (Elo 1129, 1080, 1000); L2 thắng L1 58,9\% số trận giao tranh nhưng hai mức hoà nhau về tỉ lệ vào top-4 trong ván tám người (77,6\% và 77,9\%). Kết quả này cho thấy thước đo huấn luyện phải khớp với cách trò chơi tính điểm, ở đây là số sao tướng còn sống của bên thắng.
+
+\begin{flushright}
+Sinh viên thực hiện\\
+\begin{tabular}{@{}c@{}}
+\textit{(Ký và ghi rõ họ tên)}
+\end{tabular}
+\end{flushright}
+
+\end{document}

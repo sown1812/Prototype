@@ -1,0 +1,231 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương \ref{chapter:Methodology} đã trình bày các thuật toán mà đồ án sử dụng. Chương này mô tả trò chơi Pixel Beast Tactics từ góc nhìn thiết kế, với mục tiêu để người chưa từng chơi vẫn hình dung được một ván diễn ra như thế nào. Phần \ref{section:4.1} giới thiệu bản sắc, trụ cột và phong cách đồ hoạ; phần \ref{section:4.2} mô tả lối chơi; phần \ref{section:4.3} trình bày chi tiết cơ chế; các phần tiếp theo mô tả luồng màn hình, phản hồi cho người chơi, điều khiển và nhân vật. Các hình trong chương là sơ đồ thiết kế; ảnh chụp sản phẩm hoàn chỉnh được trình bày ở Chương \ref{chapter:Experiment}.
+
+\section{Tổng quan trò chơi}
+\label{section:4.1}
+
+\subsection{Tên trò chơi}
+
+Trò chơi có tên Pixel Beast Tactics\footnote{Phiếu giao nhiệm vụ dùng tên làm việc ``Pixel Gambit''; tên được đổi khi chuẩn bị trang cửa hàng Google Play để tránh trùng với ứng dụng đã có.} \canbosung{xác nhận lý do đổi tên}. Ba từ trong tên lần lượt nói lên phong cách đồ hoạ pixel, dàn nhân vật gồm thú nhân, rồng và các tộc giả tưởng, và thể loại chiến thuật. Tên có 19 ký tự, gõ được không dấu, dùng chung cho bản tiếng Việt và tiếng Anh.
+
+\subsection{Bản sắc của trò chơi}
+
+Bản sắc (mantra) của trò chơi là: \textit{một auto-battler pixel bỏ túi, nơi mỗi tướng tự chiến đấu đúng vai trò của mình}. Câu này dẫn dắt các quyết định thiết kế theo hai hướng. ``Bỏ túi'' nghĩa là ván ngắn, chơi được bằng một tay trên điện thoại, chạy ngoại tuyến khi đấu với máy. ``Đúng vai trò'' nghĩa là phần đầu tư lớn nhất của đồ án nằm ở AI giao tranh: tướng đỡ đòn phải đứng chắn, tướng đánh xa phải giữ khoảng cách, sát thủ phải tìm tuyến sau, trợ thủ phải hồi máu đúng lúc.
+
+\subsection{Trụ cột trò chơi}
+
+Trò chơi có ba trụ cột. Trụ cột thứ nhất là \textit{quyết định nhiều, ván ngắn}: mỗi vòng chuẩn bị chỉ 30 giây nhưng người chơi phải chọn giữa mua tướng, đổi cửa hàng, mua kinh nghiệm hay giữ vàng lấy lãi. Trụ cột thứ hai là \textit{đọc được trận đấu}: dù giao tranh diễn ra tự động, người chơi phải nhìn ra vì sao mình thắng hay thua, nên mọi hành động đều có hiệu ứng rõ ràng và có lớp phủ cho biết mỗi tướng đang nhắm ai. Trụ cột thứ ba là \textit{mỗi vai trò một việc}: bốn vai trò có hành vi khác nhau rõ rệt để việc đặt tướng ở hàng trước hay hàng sau thực sự có ý nghĩa.
+
+Các trụ cột này được dùng để cân nhắc khi thiết kế. Chẳng hạn, đồ án từng thử cho tướng giữ năng lượng 1,5 giây để chờ thời điểm dùng kỹ năng tốt hơn; cách này hợp với trụ cột ``mỗi vai trò một việc'' nhưng làm trận chậm và khó đọc, đồng thời mô phỏng cho thấy tỉ lệ thắng giảm 1–2\%. Thời gian giữ cuối cùng được rút xuống 400 ms.
+
+\subsection{Khẩu hiệu}
+
+Khẩu hiệu của trò chơi là \textit{``Xếp đúng chỗ, tướng tự biết đánh''} (tiếng Anh: \textit{``Place them right. They know how to fight.''}). Khẩu hiệu nhấn mạnh rằng người chơi chịu trách nhiệm về chiến lược, còn chiến thuật trong trận thuộc về AI.
+
+\subsection{Thể loại và nền tảng}
+
+Pixel Beast Tactics thuộc thể loại auto-battler, một nhánh của chiến thuật thời gian thực trong đó người chơi chỉ điều khiển pha chuẩn bị. Trò chơi chạy trên điện thoại Android, màn hình ngang, hỗ trợ chạm và kéo thả; trên máy tính có thêm phím tắt. Có hai chế độ: chơi với bảy bot ngoại tuyến và chơi trực tuyến tối đa tám người, bot lấp các ghế còn trống.
+
+\subsection{Phong cách đồ hoạ}
+
+Trò chơi dùng phong cách pixel art 2D gợi nhớ các trò chơi 16-bit, nhìn từ trên xuống theo góc nghiêng nhẹ. Độ phân giải tham chiếu là 960 $\times$ 540, phóng nguyên lần lên 1920 $\times$ 1080 để mỗi điểm ảnh gốc luôn là một khối vuông đều. Tướng và quái có kích thước 48 $\times$ 48 điểm ảnh (bản chi tiết 96 $\times$ 96), ô lục giác 48 $\times$ 56, biểu tượng trang bị 32 $\times$ 32. Mọi ảnh dùng chung bảng màu Endesga 32 \cite{endesga32} và độ trong suốt nhị phân, nên nhân vật từ nhiều nguồn vẫn thống nhất về màu sắc. Ảnh gốc được sinh bằng công cụ tạo ảnh, sau đó chạy qua công cụ pixel hoá của đồ án để tách nền, thu về lưới điểm ảnh đích và ép về bảng màu.
+
+Hoạt ảnh được làm bằng mã thay vì vẽ từng khung: tướng nhún nhẹ khi đứng, nghiêng và nảy khi đi, lao tới khi đánh, nháy trắng và rung khi trúng đòn, mờ dần khi bị hạ. Cách làm này giảm khối lượng vẽ xuống một ảnh đứng và một ảnh đánh cho mỗi tướng, phù hợp phạm vi của một đồ án cá nhân. Viền thẻ tướng đổi màu theo giá từ 1 đến 5 vàng: xám, xanh lá, xanh dương, tím, vàng.
+
+\section{Lối chơi}
+\label{section:4.2}
+
+\subsection{Ấn tượng ban đầu}
+
+Ván đầu tiên mở ra trên một khoảng sân cỏ có bàn cờ lục giác đặt giữa, nửa trên màu xanh lam là sân đối thủ, nửa dưới màu cát là sân của người chơi. Người chơi có 5 vàng, cấp 1, và cửa hàng ở cạnh dưới màn hình bày năm thẻ tướng giá 1 vàng. Vòng 1-1 là vòng đánh quái nên không có áp lực: người chơi chạm vào một thẻ, chiếc thẻ biến mất và một hiệp sĩ cầm khiên xuất hiện ở hàng chờ. Khi hết giờ, trò chơi tự đưa tướng lên sân, hai con Chất Nhờn xanh nhảy ra ở phía đối diện, và hiệp sĩ tiến lên đánh chúng. Thắng vòng này, người chơi nhận một thành phần trang bị đầu tiên, một thanh kiếm nhỏ rơi xuống hàng trang bị.
+
+Trong năm phút đầu, người chơi lần lượt khám phá các cơ chế chính khi chúng xuất hiện tự nhiên. Ở vòng thứ hai hoặc thứ ba, cửa hàng ra một bản thứ hai rồi bản thứ ba của cùng một tướng; khi mua bản thứ ba, ba tướng nhập làm một, loé sáng và hiện hai ngôi sao trên đầu, máu và sức đánh tăng gần gấp đôi. Khi đặt hai tướng cùng tộc Vương Quốc lên sân, bảng tộc/hệ bên trái sáng lên mốc 2/4 và thông báo cả hai tướng được thêm 20\% máu. Kéo thanh kiếm lên một tướng, chỉ số công của tướng tăng; kéo thêm thanh kiếm thứ hai, hai thành phần ghép thành Đại Đao. Tới vòng 2-1, đối thủ là một người chơi khác: hai đội hình đầy đủ lao vào nhau, các mũi tên bay qua bàn cờ, số sát thương bật lên, và người chơi bắt đầu thấy rằng cung thủ đứng hàng sau lùi lại khi bị áp sát, còn hiệp sĩ đứng chắn trước mặt.
+
+Cảm xúc mà năm phút đầu hướng tới là sự tò mò và cảm giác ``mình hiểu được''. Người chơi không phải đọc hướng dẫn dài; mỗi cơ chế xuất hiện cùng một phản hồi hình ảnh và một dòng mô tả ngắn khi chạm giữ.
+
+\subsection{Mục tiêu}
+
+Mục tiêu của mỗi ván là trở thành người cuối cùng còn máu trong tám người. Mỗi người bắt đầu với 100 máu; mỗi lần thua một trận giao tranh, người chơi mất một lượng máu bằng mức sát thương của vòng cộng với tổng số sao các tướng đối thủ còn sống. Người bị loại sớm nhất xếp hạng 8. Theo cách tính của thể loại, lọt vào top 4 được xem là một ván tốt. Trong chế độ trực tuyến, hạng cuối ván được quy đổi thành điểm Elo của người chơi.
+
+\subsection{Diễn tiến và luồng trò chơi}
+
+Một ván gồm khoảng 25 đến 35 vòng, mỗi vòng trải qua năm bước như Hình \ref{fig:4.1}. Đầu vòng, người chơi nhận vàng và kinh nghiệm, cửa hàng được làm mới. Pha chuẩn bị kéo dài 30 giây khi chơi trực tuyến, không giới hạn khi chơi với máy. Sau đó trò chơi ghép cặp người chơi với một đối thủ ngẫu nhiên, tránh gặp lại hai đối thủ gần nhất; nếu số người còn lại lẻ, người thừa đánh với đội hình đã lưu của một người khác. Giao tranh diễn ra tối đa 30 giây cộng 10 giây hiệp phụ, rồi bên thua bị trừ máu.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Hinhve/vong_lap_van.png}
+    \caption{Vòng lặp một vòng đấu trong Pixel Beast Tactics}
+    \label{fig:4.1}
+\end{figure}
+
+Các vòng được đánh số theo giai đoạn: ba vòng đầu 1-1, 1-2, 1-3 là vòng đánh quái (PvE), sau đó mỗi giai đoạn có sáu vòng và vòng cuối mỗi giai đoạn (2-6, 3-6, \ldots) là vòng đánh quái. Vòng đánh quái rơi thành phần trang bị hoặc vàng. Diễn tiến của ván chia làm ba nhịp. Đầu ván (giai đoạn 1–2), người chơi chọn hướng tộc/hệ dựa trên những tướng rẻ có được, cân nhắc giữ chuỗi thắng hay chịu thua để tiết kiệm vàng lấy lãi. Giữa ván (giai đoạn 3–4), người chơi lên cấp 6–7 để mở thêm chỗ trên sân và tỉ lệ ra tướng 3–4 vàng, ghép trang bị cho tướng chủ lực. Cuối ván (giai đoạn 5 trở đi), sát thương mỗi trận thua lên tới 12 máu cộng số sao địch còn sống, nên mỗi trận quyết định sống còn; người chơi dồn vàng để lên cấp 8–9 và tìm tướng 5 vàng hoặc tướng 3 sao.
+
+\section{Cơ chế của trò chơi}
+\label{section:4.3}
+
+\subsection{Luật vòng đấu}
+
+Bảng \ref{table:4.1} tóm tắt các thông số của vòng lặp ván. Luật hoà đáng chú ý: nếu hết 40 giây mà hai đội còn quân, cả hai bên đều bị tính thua và cùng mất máu theo số sao bên kia còn sống. Hiệp phụ từ giây thứ 30 tăng sát thương thêm 25\% mỗi giây và giảm nửa lượng hồi máu để trận đấu luôn có kết quả.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{4.2cm}|p{9.3cm}|}
+\hline
+\textbf{Thông số} & \textbf{Giá trị} \\ \hline
+Số người chơi & 8 (thiếu thì bot lấp chỗ) \\ \hline
+Máu khởi đầu & 100 \\ \hline
+Bàn cờ & Lục giác đỉnh nhọn, 7 cột $\times$ 4 hàng mỗi bên, cả trận 7 $\times$ 8 \\ \hline
+Hàng chờ & 9 ô tướng và 10 ô trang bị \\ \hline
+Pha chuẩn bị & 30 giây (trực tuyến), không giới hạn (chơi với máy) \\ \hline
+Giao tranh & Tối đa 30 giây + 10 giây hiệp phụ \\ \hline
+Vòng đánh quái & 1-1, 1-2, 1-3 và vòng cuối mỗi giai đoạn \\ \hline
+Sát thương khi thua & Theo vòng (vòng 4–8: 2; 9–14: 5; 15–20: 8; từ 21: 12) + tổng số sao tướng địch còn sống \\ \hline
+Ghép cặp & Ngẫu nhiên, tránh hai đối thủ gần nhất; lẻ người thì đánh bóng \\ \hline
+Kết thúc & Người cuối cùng còn máu thắng; xếp hạng theo thứ tự bị loại \\ \hline
+\end{tabular}
+\caption{Thông số vòng lặp ván đấu}
+\label{table:4.1}
+\end{table}
+
+\subsection{Mô hình bàn cờ}
+
+Bàn cờ gồm 56 ô lục giác đỉnh nhọn xếp thành 7 cột và 8 hàng, mỗi người chơi xếp tướng vào bốn hàng của mình. Toạ độ được lưu theo kiểu lệch hàng lẻ; mỗi ô có sáu láng giềng theo một thứ tự cố định. Để hai phe công bằng, sân của phe B được quay 180° quanh tâm bàn cờ: ô $(c, r)$ của phe B nằm ở vị trí $(6-c,\ 7-r)$ trên bàn chung. Phép quay này là đối xứng tâm chính xác trên lưới 7 $\times$ 8, nên một đội hình đặt ở phe A hay phe B đều có hình dạng giống hệt so với đối thủ.
+
+\subsection{Kinh tế, cấp và cửa hàng}
+
+Mỗi vòng người chơi nhận 5 vàng cơ bản, cộng lãi 1 vàng cho mỗi 10 vàng đang giữ (tối đa 5), cộng thưởng chuỗi thắng hoặc chuỗi thua (2–3 trận: +1, 4 trận: +2, từ 5 trận: +3), và thêm 1 vàng nếu thắng trận PvP. Cơ chế lãi tạo ra lựa chọn trung tâm của kinh tế: giữ từ 50 vàng trở lên để có lãi tối đa, hay tiêu ngay để mạnh hơn và giữ máu. Đổi cửa hàng tốn 2 vàng, khoá cửa hàng miễn phí.
+
+Cấp người chơi quyết định số tướng tối đa trên sân: cấp $n$ cho phép $n$ tướng. Người chơi tự nhận 2 kinh nghiệm mỗi vòng và mua thêm 4 kinh nghiệm với giá 4 vàng; số kinh nghiệm cần để lên các cấp từ 2 tới 9 lần lượt là 2, 2, 6, 10, 20, 36, 56, 80. Cấp cũng quyết định tỉ lệ xuất hiện tướng theo giá trong cửa hàng, như Bảng \ref{table:4.2}.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\textbf{Cấp} & \textbf{1 vàng} & \textbf{2 vàng} & \textbf{3 vàng} & \textbf{4 vàng} & \textbf{5 vàng} \\ \hline
+1–2 & 100 & 0 & 0 & 0 & 0 \\ \hline
+3 & 75 & 25 & 0 & 0 & 0 \\ \hline
+4 & 55 & 30 & 15 & 0 & 0 \\ \hline
+5 & 45 & 33 & 20 & 2 & 0 \\ \hline
+6 & 30 & 40 & 25 & 5 & 0 \\ \hline
+7 & 19 & 30 & 35 & 15 & 1 \\ \hline
+8 & 18 & 25 & 32 & 22 & 3 \\ \hline
+9 & 10 & 20 & 25 & 35 & 10 \\ \hline
+\end{tabular}
+\caption{Tỉ lệ xuất hiện tướng theo giá trong cửa hàng (\%)}
+\label{table:4.2}
+\end{table}
+
+Cửa hàng có năm ô và rút tướng từ một kho dùng chung cho cả phòng. Mỗi tướng có số bản giới hạn theo giá: 29, 22, 18, 12 và 10 bản cho các mức giá 1 đến 5. Tướng đang bày trong cửa hàng của ai cũng bị rút khỏi kho, và tướng của người bị loại được trả về kho. Kho dùng chung tạo ra tương tác gián tiếp giữa người chơi: nếu nhiều người cùng theo một tộc, tướng của tộc đó trở nên khan hiếm.
+
+\subsection{Nâng sao và bán tướng}
+
+Ba bản giống nhau của một tướng 1 sao tự gộp thành một tướng 2 sao, ba bản 2 sao gộp thành 3 sao; việc gộp xét cả hàng chờ lẫn sân, tướng giữ lại là bản đang ở trên sân và mang theo toàn bộ trang bị của các bản bị gộp. Người chơi được mua tướng ngay cả khi hàng chờ đầy nếu lần mua đó tạo ra một lần gộp. Mỗi sao nhân máu và công lên 1,8 lần, và kỹ năng có ba mức số liệu theo sao. Giá bán bằng giá mua với tướng 1 sao, $3 \times \text{giá} - 1$ với tướng 2 sao (riêng tướng giá 1 bán được 3 vàng) và $9 \times \text{giá} - 1$ với tướng 3 sao; trang bị trên tướng bị bán quay về hàng chờ trang bị.
+
+\subsection{Tộc và hệ}
+
+Mỗi tướng thuộc một tộc và một hệ. Trò chơi có sáu tộc và sáu hệ, mỗi loại đúng năm tướng, kích hoạt ở mốc 2 và mốc 4 tướng khác nhau trên sân. Tộc mang tính chất phòng thủ hoặc hỗ trợ cả đội, còn hệ gắn với vai trò chiến đấu. Bảng \ref{table:4.3} liệt kê hiệu ứng của từng tộc/hệ sau hai lượt cân bằng bằng mô phỏng.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{2.6cm}|p{5.2cm}|p{5.2cm}|}
+\hline
+\textbf{Tộc/hệ} & \textbf{Mốc 2} & \textbf{Mốc 4} \\ \hline
+Vương Quốc & Tướng Vương Quốc +20\% máu & Cả đội +20\% máu \\ \hline
+Rừng Thiêng & Tướng Rừng Thiêng hồi 2\% máu/giây & 3\%, cả đội 1\% \\ \hline
+Tử Linh & Địch $-$10 giáp và kháng phép & $-$20 \\ \hline
+Long Tộc & Tướng Long Tộc +25 kháng phép, +15 AP & +60 kháng phép, +40 AP \\ \hline
+Thú Nhân & Tướng Thú Nhân +20\% tốc đánh & Cả đội +35\%, Thú Nhân +45\% \\ \hline
+Người Lùn & Tướng Người Lùn nhận khiên 250 & Khiên 350 \\ \hline
+Hộ Vệ & Hộ Vệ +25 giáp & Cả đội +10, Hộ Vệ +40 \\ \hline
+Đấu Sĩ & Đấu Sĩ +30\% máu & +70\% \\ \hline
+Xạ Thủ & Mỗi 3 giây +10\% tốc đánh, cộng dồn & +25\% mỗi lần \\ \hline
+Pháp Sư & Pháp Sư +25 AP & +60 AP \\ \hline
+Sát Thủ & Nhảy ra sau tuyến địch đầu trận, +20\% chí mạng & +25\% chí mạng, +10\% sát thương chí mạng \\ \hline
+Trợ Thủ & Cả đội +20 kháng phép & +45, đồng minh hồi 4 năng lượng/giây \\ \hline
+\end{tabular}
+\caption{Hiệu ứng của sáu tộc và sáu hệ}
+\label{table:4.3}
+\end{table}
+
+\subsection{Trang bị}
+
+Có năm thành phần trang bị: Kiếm Sắt (+10 công), Cung Gỗ (+10\% tốc đánh), Gậy Phép (+10 sức mạnh phép), Bình Năng Lượng (+15 năng lượng khởi đầu) và Giáp Xích (+20 giáp, +20 kháng phép). Lắp thành phần thứ hai lên một tướng đang có một thành phần thì hai món tự ghép thành một trong 15 đồ ghép, mang tổng chỉ số của hai thành phần cộng một hiệu ứng riêng; ví dụ Kiếm Phép (Kiếm Sắt + Gậy Phép) hút máu 20\% mọi sát thương, Bùa Hộ Mệnh (Bình Năng Lượng + Giáp Xích) cho khiên 300 và miễn choáng 4 giây đầu trận. Mỗi tướng mang tối đa ba món. Danh sách đầy đủ ở Phụ lục \ref{appendix:A}.
+
+\subsection{Mô hình giao tranh}
+
+Giao tranh được mô phỏng theo tick 50 ms. Mọi giá trị máu, sát thương và thời gian là số nguyên, mọi yếu tố ngẫu nhiên như chí mạng đi qua một bộ sinh số có seed. Mỗi tướng có các chỉ số máu, công, sức mạnh phép (AP), tốc đánh, giáp, kháng phép, tầm đánh tính bằng ô, năng lượng khởi đầu và tối đa, tỉ lệ chí mạng 25\% với hệ số 140\%, và tốc chạy 500 ms mỗi ô. Sát thương có ba loại: vật lý bị giảm bởi giáp, phép bị giảm bởi kháng phép, và chuẩn không bị giảm. Sát thương nhận vào được tính bằng
+\begin{equation}
+\text{sát thương nhận} = \text{sát thương} \times \frac{100}{100 + \text{giáp (hoặc kháng phép)}}
+\end{equation}
+
+Tướng nhận 10 năng lượng mỗi đòn đánh và 1 năng lượng cho mỗi 1\% máu tối đa bị mất (tối đa 15 mỗi lần trúng đòn). Khi đầy năng lượng, tướng dùng kỹ năng rồi năng lượng về 0. Trạng thái gồm choáng, khiêu khích, khiên, thiêu đốt, hồi máu, giảm sát thương, tăng tốc đánh và miễn khống chế. Tướng di chuyển từng ô và giữ chỗ ô đích ngay khi bắt đầu bước, nên hai tướng không bao giờ đứng chung một ô.
+
+Mỗi tick, hai phe hành động xen kẽ và phe đi trước đổi luân phiên; thứ tự duyệt hướng khi tìm đường cũng xoay theo phe. Ba quy tắc này cùng với phép quay sân bảo đảm hai phe công bằng: trên các trận gương, phe A thắng 47–49\% và phe B thắng 48–52\%, phần còn lại là hoà. Kết quả mỗi trận là một nhật ký sự kiện (xuất hiện, di chuyển, đánh, đạn bay, sát thương, hồi máu, khiên, năng lượng, dùng kỹ năng, trạng thái, bị hạ, kết thúc) mà giao diện dùng để phát lại.
+
+\subsection{AI điều khiển tướng}
+
+Mỗi tướng thuộc một trong bốn vai trò suy ra từ hệ: đỡ đòn (Hộ Vệ, Đấu Sĩ), đánh xa (Xạ Thủ, Pháp Sư), sát thủ và trợ thủ. Bảng \ref{table:4.4} mô tả hành vi mong muốn của từng vai trò, là đầu vào để thiết kế mức AI L1.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{2.3cm}|p{11.2cm}|}
+\hline
+\textbf{Vai trò} & \textbf{Hành vi mong muốn} \\ \hline
+Đỡ đòn & Tiến lên giữ tuyến, ưu tiên địch đang áp sát đồng minh tuyến sau hoặc đánh đồng minh thấp máu \\ \hline
+Đánh xa & Đứng ở tầm đánh tối đa, dồn sát thương vào mục tiêu dễ hạ, lùi một ô khi bị cận chiến áp sát lúc đang hồi đòn \\ \hline
+Sát thủ & Nhảy ra sau tuyến địch, ưu tiên tướng tuyến sau máu thấp và có giá trị cao \\ \hline
+Trợ thủ & Đứng gần đồng minh, dùng kỹ năng hồi máu hoặc tạo khiên khi đồng minh dưới 60\% máu \\ \hline
+\end{tabular}
+\caption{Hành vi mong muốn của bốn vai trò}
+\label{table:4.4}
+\end{table}
+
+Engine gọi AI mỗi khi một tướng rảnh, và AI trả về một trong bốn loại hành động: đứng yên, đánh một mục tiêu, bước một ô theo một trong sáu hướng, hoặc dùng kỹ năng lên một mục tiêu. Engine lo phần thời gian, tầm đánh và năng lượng; hành động không hợp lệ bị loại. Người chơi chọn mức AI cho ván đấu ở màn chơi với máy: L0 luật cố định, L1 Behavior Tree kết hợp Utility AI, L2 học tăng cường. Thiết kế chi tiết của L1 và L2 được trình bày ở phần \ref{section:6.2} và \ref{section:6.3}.
+
+\subsection{Bot đối thủ}
+
+Bảy đối thủ khi chơi với máy là bot heuristic. Bot chọn đội hình mục tiêu theo tộc/hệ từ những tướng đang có, lên cấp theo một đường cong định sẵn, giữ lãi 50 vàng từ giữa ván, ghép trang bị cho tướng chủ lực và xếp tướng đỡ đòn ở hàng trước, tướng đánh xa ở hàng sau. Ba mức khó khác nhau ở bộ tham số: bot Dễ chọn tướng nhiễu hơn và lên cấp chậm, bot Khó trước mỗi trận thử năm đến sáu phương án xếp đội hình bằng mô phỏng với đội của ba đối thủ mạnh nhất rồi chọn phương án thắng nhiều nhất. Đo trên 2000 ván, một ghế bot Thường đặt giữa bảy bot Dễ, Thường và Khó lần lượt vào top 4 ở 75,7\%, 50\% và 30,7\% số ván.
+
+\section{Luồng màn hình}
+\label{section:4.4}
+
+Hình \ref{fig:4.2} mô tả quan hệ giữa các màn hình. Sau màn khởi động, người chơi vào menu chính, từ đó mở màn hướng dẫn, màn cài đặt, hoặc bắt đầu chơi. Màn chơi với máy cho chọn mức bot và mức AI; màn trực tuyến cho tìm trận nhanh hoặc nhập mã phòng riêng. Trong ván, trò chơi luân phiên giữa màn chuẩn bị và màn giao tranh. Từ màn chuẩn bị, người chơi mở được menu tạm dừng (chỉ dừng thật khi chơi với máy) và bảng thông tin tướng, trang bị, tộc/hệ. Khi bị loại hoặc thắng, trò chơi chuyển sang màn kết quả hiện hạng 1–8; khi chơi trực tuyến, người bị loại có thể ở lại xem trận của người khác.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Hinhve/luong_man_hinh.png}
+    \caption{Luồng màn hình của Pixel Beast Tactics}
+    \label{fig:4.2}
+\end{figure}
+
+Các tuỳ chọn gồm âm lượng nhạc và hiệu ứng, ngôn ngữ Việt hoặc Anh, tốc độ phát lại giao tranh $\times$1 hoặc $\times$2, và bật tắt lớp phủ AI. Ván chơi với máy được lưu tự động sau mỗi thao tác để người chơi có thể thoát và tiếp tục sau.
+
+\section{Phản hồi cho người chơi}
+\label{section:4.5}
+
+Vì người chơi không điều khiển giao tranh, phản hồi là kênh duy nhất để họ hiểu trận đấu. Trong giao tranh, mỗi đòn đánh có số sát thương bật lên với màu theo loại (vật lý, phép, chuẩn, chí mạng), tướng trúng đòn nháy trắng và rung nhẹ, thanh máu và thanh năng lượng trên đầu tướng cập nhật liên tục, và khi tướng dùng kỹ năng thì tên kỹ năng hiện phía trên kèm hiệu ứng. Lớp phủ AI vẽ đường từ mỗi tướng tới mục tiêu nó đang nhắm và nhãn chế độ như ``Giao chiến'', ``Hỗ trợ'' hay ``Rút lui'', giúp người chơi thấy vì sao một tướng lại chạy vòng qua bàn cờ.
+
+Trong pha chuẩn bị, khi kéo một tướng, các ô hợp lệ sáng lên còn ô không hợp lệ bị làm tối. Khi một lần mua sẽ tạo ra tướng nâng sao, thẻ trong cửa hàng được đánh dấu trước; khi gộp sao, tướng nảy lên và loé vàng. Bảng tộc/hệ hiện số tướng đang có so với mốc kế tiếp. Sau mỗi vòng, thanh máu trong danh sách người chơi tụt dần thay vì nhảy số, và biểu ngữ đầu vòng cho biết vòng tiếp theo là PvP hay đánh quái.
+
+\section{Điều khiển}
+\label{section:4.6}
+
+Trên điện thoại, mọi thao tác dùng một ngón tay: chạm thẻ cửa hàng để mua, kéo tướng giữa hàng chờ và bàn cờ để xếp, kéo tướng thả vào thanh cửa hàng để bán, kéo trang bị thả lên tướng để lắp, và chạm giữ vào tướng, trang bị hoặc tộc/hệ để xem thông tin. Trên máy tính, ngoài chuột, trò chơi có các phím tắt quen thuộc của thể loại: \texttt{D} đổi cửa hàng, \texttt{F} mua kinh nghiệm, \texttt{E} bán tướng dưới con trỏ, \texttt{W} chuyển tướng dưới con trỏ giữa hàng chờ và bàn cờ, \texttt{Esc} mở menu tạm dừng. Mỗi phím tắt đi qua cùng một hàm kiểm tra với nút bấm và kéo thả, nên không thể làm được thao tác mà giao diện không cho phép.
+
+\section{Nhân vật và kẻ địch}
+\label{section:4.7}
+
+Người chơi không điều khiển một nhân vật cụ thể mà được đại diện bởi một ảnh đại diện chọn từ tám ảnh có sẵn; bảy bot có tên và ảnh đại diện cố định như Hiệp Sĩ, Tiên Tộc hay Thuyền Trưởng để người chơi nhớ đối thủ trong ván. Trò chơi không có cốt truyện; bối cảnh giả tưởng chỉ là chất liệu để đặt tên và tạo hình cho tướng.
+
+Dàn tướng gồm 30 tướng chia năm mức giá với số lượng 8, 7, 6, 5 và 4. Mỗi tướng có một kỹ năng riêng với ba mức số liệu theo sao, và mỗi kỹ năng khai báo kiểu chọn mục tiêu (một mục tiêu, vùng, hàng thẳng, địch máu thấp nhất, địch xa nhất, nơi địch đông nhất, đồng minh thấp máu, bản thân) để AI biết cách dùng. Ví dụ, Hiệp Sĩ Khiên (1 vàng, Vương Quốc, Hộ Vệ) nhận khiên và khiêu khích địch kề bên trong 2 giây; Kiếm Khách Ánh Trăng (3 vàng, Rừng Thiêng, Sát Thủ) lướt ra sau lưng địch máu thấp nhất và chém hai lần; Pháo Thủ (5 vàng, Người Lùn, Xạ Thủ) bắn pháo nổ vùng lớn vào nơi địch đứng đông nhất. Danh sách đầy đủ ở Phụ lục \ref{appendix:A}.
+
+Chỉ số gốc của tướng được suy ra từ hệ rồi tăng 15\% máu và công cho mỗi bậc giá. Hộ Vệ và Đấu Sĩ có máu cao nhất, Xạ Thủ và Pháp Sư có tầm 4 ô nhưng máu thấp, Sát Thủ có công và tốc đánh cao, Trợ Thủ có tầm 3 ô. Các vòng đánh quái dùng ba loại quái: Chất Nhờn yếu xuất hiện ở các vòng đầu, Sói Hoang nhanh và Golem Đá trâu xuất hiện từ giai đoạn 2; số lượng quái tăng dần theo giai đoạn.
+
+Chương này đã mô tả Pixel Beast Tactics từ bản sắc, lối chơi tới cơ chế chi tiết. Trò chơi giữ khung luật quen thuộc của thể loại, còn trọng tâm thiết kế nằm ở giao tranh tất định, công bằng hai phe, và hành vi theo bốn vai trò. Chương \ref{chapter:Experiment} sẽ trình bày cách các thiết kế này được hiện thực và sản phẩm đạt được.
+
+\end{document}

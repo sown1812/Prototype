@@ -1,0 +1,209 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương này trình bày bốn đóng góp chính của đồ án. Phần \ref{section:6.1} trình bày engine giao tranh tất định, nền tảng cho cả chơi trực tuyến công bằng lẫn đánh giá AI bằng mô phỏng. Phần \ref{section:6.2} trình bày mức AI L1 kết hợp Behavior Tree và Utility AI theo vai trò tướng. Phần \ref{section:6.3} trình bày quá trình huấn luyện mức AI L2, trong đó học tăng cường từ đầu thất bại và cần học bắt chước để khởi tạo. Phần \ref{section:6.4} trình bày thực nghiệm so sánh ba mức AI trên nhiều bộ đề, bao gồm cả chỉ số của ván chơi thật.
+
+\section{Engine giao tranh tất định dùng chung cho trò chơi, máy chủ và thực nghiệm}
+\label{section:6.1}
+
+\subsection{Đặt vấn đề}
+
+Trong auto-battler, người chơi không điều khiển giao tranh, nên kết quả trận phải được người chơi tin là công bằng. Ở chế độ trực tuyến, nếu mỗi client tự mô phỏng trận, chỉ một sai khác nhỏ trong thứ tự xử lý hay phép làm tròn cũng khiến hai người chơi thấy hai kết quả khác nhau. Mặt khác, mục tiêu so sánh các mức AI ở Chương \ref{chapter:Introduction} đòi hỏi chạy hàng chục nghìn trận, và mỗi trận phải tái lập được để kiểm tra lại khi một kết quả bất thường. Hai yêu cầu này cùng dẫn tới một đòi hỏi: với cùng đội hình, cùng bộ não AI và cùng seed, engine phải cho ra đúng một chuỗi sự kiện, trên mọi nền tảng.
+
+\subsection{Giải pháp}
+
+Engine được viết trong lõi C\# thuần (phần \ref{section:5.2}) và tuân theo bốn quy tắc. Thứ nhất, thời gian được rời rạc hoá thành các tick 50 ms; mọi thời lượng như tốc độ đánh, thời gian di chuyển một ô (500 ms) hay hiệu ứng choáng đều là số nguyên mili giây, và trận kết thúc ở 40 giây. Thứ hai, mọi chỉ số và phép tính sát thương dùng số nguyên, tránh sai khác dấu phẩy động giữa các bộ xử lý; ngoại lệ duy nhất là mạng nơ-ron của L2, chỉ dùng để chọn hành động có điểm cao nhất. Thứ ba, mọi nguồn ngẫu nhiên, từ chí mạng tới né tránh, đi qua một \texttt{IRandom} có seed, và mọi danh sách cần sắp xếp đều có khoá phụ là mã định danh tướng để thứ tự không phụ thuộc cài đặt của hàm sắp xếp. Thứ tư, trong mỗi tick hai phe hành động xen kẽ từng tướng một, và phe đi trước đổi sau mỗi tick, nên không phe nào luôn ra tay trước.
+
+Kết quả của engine là một nhật ký sự kiện gồm 14 loại: xuất hiện, di chuyển, đánh, đạn bay, sát thương, hồi máu, khiên, năng lượng, dùng kỹ năng, bắt đầu và kết thúc hiệu ứng, chết, kết thúc trận, và quyết định AI. Client không mô phỏng lại mà chỉ phát nhật ký này thành hoạt ảnh, nên điều người chơi thấy luôn khớp với kết quả máy chủ tính. Sự kiện quyết định AI ghi lại mục tiêu và chế độ mỗi khi bộ não đổi ý; đây là dữ liệu của lớp phủ AI ở Hình \ref{fig:5.2}. Nhờ nhật ký, bảng chi tiết trận ở Hình \ref{fig:5.3} cũng được tính hoàn toàn từ dữ liệu có sẵn, không cần thêm luồng dữ liệu riêng.
+
+\subsection{Kết quả}
+
+Tính tất định được kiểm tra bằng kiểm thử tự động (Bảng \ref{table:5.3}) và được dùng trong thực tế phát triển. Khi viết lại mức AI L1 thành Behavior Tree tường minh (phần \ref{section:6.2}), 1200 trận với tổng cộng 275.292 sự kiện cho nhật ký giống hệt bản trước, chứng minh việc tái cấu trúc không đổi hành vi. Cùng một engine chạy trong client Unity, máy chủ ASP.NET Core và công cụ \texttt{BalanceSim}; công cụ này mô phỏng 1000 ván tám người cùng toàn bộ thực nghiệm của phần \ref{section:6.4} trong khoảng 2,4 phút. Nhật ký sau khi nén có kích thước khoảng 22 KB mỗi trận, đủ nhỏ để máy chủ gửi qua mạng di động.
+
+\section{AI giao tranh L1: Behavior Tree kết hợp Utility AI theo vai trò}
+\label{section:6.2}
+
+\subsection{Đặt vấn đề}
+
+Phần lớn auto-battler dùng một luật chung cho mọi tướng: đánh địch gần nhất, hết tầm thì tiến lại. Với luật này, mức AI L0 của đồ án, xạ thủ đứng yên khi bị áp sát, sát thủ lao vào tướng đỡ đòn dày máu, và trợ thủ không bảo vệ đồng minh. Vai trò ghi trên thẻ tướng vì vậy không thể hiện trong giao tranh, trái với trụ cột ``mỗi tướng tự chiến đấu đúng vai trò'' ở Chương \ref{chapter:GameDesign}. Thách thức là thêm hành vi theo vai trò mà vẫn giữ AI đọc được, chỉnh được và rẻ về tính toán.
+
+\subsection{Giải pháp}
+
+Đồ án tách quyết định của mỗi tướng thành hai câu hỏi. Câu hỏi ``làm gì'' do Behavior Tree trả lời. Mỗi vai trò có một cây riêng ghép từ cùng một bộ nút lá. Hình \ref{fig:6.1} là cây của vai trò đánh xa gồm 23 nút. Selector gốc xét lần lượt các nhánh theo thứ tự ưu tiên: bị khiêu khích thì đánh kẻ khiêu khích; đủ năng lượng và kỹ năng có mục tiêu tốt thì dùng kỹ năng; có địch quá gần và đòn đánh đang hồi thì lùi một ô (kite); mục tiêu trong tầm thì đánh; còn lại thì tiến về mục tiêu, và nếu bị chặn đường thì đổi mục tiêu. Cây của tướng đỡ đòn và sát thủ không có nhánh lùi; cây của trợ thủ có thêm nhánh đứng gần đồng minh yếu. Bộ não cũng báo chế độ hiện tại, gồm Giao chiến, Rút lui và Hỗ trợ, để hiển thị trên lớp phủ AI.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Hinhve/cay_hanh_vi_ranged.png}
+    \caption{Behavior Tree của vai trò đánh xa trong mức AI L1}
+    \label{fig:6.1}
+\end{figure}
+
+Câu hỏi ``với ai'' do Utility AI trả lời, gắn vào nút ChọnMụcTiêu và DùngKỹNăng. Mỗi địch được chấm điểm bằng tổng có trọng số của các yếu tố: khoảng cách, đã trong tầm, phần máu đã mất, đứng ở tuyến sau, số đồng minh đang cùng nhắm, giữ mục tiêu cũ, đang đe doạ đồng minh, giá trị tướng (theo giá và số sao), và hạ gục được ngay bằng một đòn. Bảng \ref{table:6.1} cho thấy trọng số khác nhau theo vai trò. Tướng đỡ đòn ưu tiên che chắn đồng minh; sát thủ ưu tiên tuyến sau và địch yếu máu; tướng đánh xa ưu tiên địch yếu máu và tập trung hoả lực. Yếu tố hạ gục có trọng số rất lớn ở mọi vai trò, vì kết liễu một địch sớm làm giảm sát thương nhận vào của cả đội. Để tránh đổi mục tiêu liên tục, yếu tố giữ mục tiêu cũ cộng thêm điểm cho mục tiêu hiện tại, và mỗi quyết định có hiệu lực tối thiểu 400 ms.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|r|r|r|r|}
+\hline
+\textbf{Yếu tố} & \textbf{Đỡ đòn} & \textbf{Đánh xa} & \textbf{Sát thủ} & \textbf{Trợ thủ} \\ \hline
+Khoảng cách (gần hơn) & 12 & 8 & 12 & 10 \\ \hline
+Đã trong tầm & 100 & 100 & 100 & 100 \\ \hline
+Phần máu đã mất & 10 & 25 & 30 & 15 \\ \hline
+Ở tuyến sau & 0 & 5 & 30 & 0 \\ \hline
+Đồng minh cùng nhắm & 0 & 8 & 5 & 5 \\ \hline
+Giữ mục tiêu cũ & 20 & 15 & 25 & 15 \\ \hline
+Đe doạ đồng minh & 25 & 5 & 0 & 20 \\ \hline
+Giá trị tướng & 1 & 2 & 2 & 1 \\ \hline
+Hạ gục ngay & 250 & 250 & 250 & 250 \\ \hline
+\end{tabular}
+\caption{Trọng số Utility AI chọn mục tiêu theo vai trò}
+\label{table:6.1}
+\end{table}
+
+\subsection{Kết quả}
+
+Trên bộ đề 300 cặp đội ngẫu nhiên, L1 thắng L0 63,0\% (khoảng tin cậy 95\%: 60,3--65,7\%), trên đội hình thật do bot xây là 72,3\%. Hành vi khác biệt rõ theo vai trò (phần \ref{section:6.4}): tỉ lệ tướng đánh xa sống tới cuối trận tăng từ 38,1\% lên 47,3\%, tướng đỡ đòn từ 16,0\% lên 26,9\%. Mỗi quyết định tốn khoảng 7 $\mu$s. Việc tách cây và bảng trọng số cũng giúp chỉnh AI dễ dàng: thêm hành vi lùi cho trợ thủ chỉ là chèn một nhánh, và mọi thay đổi được kiểm chứng bằng cùng bộ đề mô phỏng.
+
+\section{AI giao tranh L2: học tăng cường khởi tạo bằng học bắt chước}
+\label{section:6.3}
+
+\subsection{Đặt vấn đề}
+
+Mức L1 do con người thiết kế, nên bị giới hạn bởi những tình huống người thiết kế nghĩ tới. Mục tiêu của L2 là để tướng tự học cách hành động từ kết quả trận, với hai ràng buộc: chạy trong cùng engine C\# tất định, và đủ nhẹ để chạy trên điện thoại. Thử nghiệm đầu tiên dùng PPO từ đầu, 5 triệu bước với giáo trình tăng dần từ 1 đấu 1 lên 8 đấu 8, kết thúc ở mức thắng L0 chỉ 38,6\% và L1 28,9\%, kém cả luật đơn giản nhất. Phân tích cho thấy hai nguyên nhân. Chính sách học được kiểu ``lượn'' trong lúc đòn đánh hồi, đi lại gấp sáu lần L0 mà không đánh nhiều hơn, vì đi lại không bị phạt và đôi khi tránh được đạn. Quan sát ban đầu gồm 173 số thiếu công, tốc đánh và giáp của địch, nên mạng không thể học kiểu nhắm ``hạ gục được ngay'' vốn là yếu tố mạnh nhất của L1.
+
+\subsection{Giải pháp}
+
+\textbf{Mô hình.} Mỗi lần một tướng rảnh, chính sách nhận quan sát 218 số gồm chỉ số của bản thân, bốn đồng minh và bốn địch gần nhất, toạ độ đã quay theo phe để hai phe dùng chung một chính sách. Đầu ra là 20 hành động: giữ nguyên, đánh một trong bốn địch, bước theo một trong sáu hướng, tiến tới một trong bốn địch, dùng kỹ năng lên một trong bốn địch, và dùng kỹ năng với mục tiêu tự chọn; hành động không hợp lệ bị loại bằng mặt nạ. Mạng là MLP hai lớp ẩn 128 nút với hàm kích hoạt tanh, như Hình \ref{fig:6.2}, với khoảng 47 nghìn tham số. Môi trường huấn luyện là chính \texttt{BalanceSim} chạy ở chế độ phục vụ, giao tiếp với Python qua JSON-lines; mỗi bước là một quyết định của một tướng, và mọi tướng trong một trận dùng chung chính sách.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Hinhve/mang_chinh_sach_l2.png}
+    \caption{Mạng chính sách của mức AI L2}
+    \label{fig:6.2}
+\end{figure}
+
+\textbf{Khởi tạo bằng học bắt chước.} Để vượt qua giai đoạn khám phá ngẫu nhiên, chính sách được khởi tạo bằng học bắt chước L1 trên một triệu mẫu, đạt mức khớp với thầy 85\%. Hai vòng DAgger bổ sung tổng cộng ba triệu mẫu từ các trạng thái do chính học trò tạo ra. Bản bắt chước này thắng L0 55,2\% và L1 45,0\%: đã vượt L0 nhưng vẫn kém thầy, đúng như dự đoán của học bắt chước. Song song, quan sát được bổ sung chỉ số tuyệt đối, và hành động giữ nguyên được kéo dài tới khi đòn đánh hồi xong để không làm trễ nhịp đánh.
+
+\textbf{Tinh chỉnh bằng PPO qua nhiều phiên bản.} Từ bản khởi tạo, PPO với learning rate nhỏ, hệ số entropy 0,003 và một phần trận tự đấu cải thiện chính sách. Hình \ref{fig:6.3} so sánh đường cong học của PPO từ đầu và PPO sau khởi tạo, cùng các phiên bản tiếp theo. Mỗi phiên bản sửa một vấn đề phát hiện qua đánh giá:
+bản v5 tăng hệ số chiết khấu từ 0,99 lên 0,998 vì một trận có khoảng 172 quyết định của một phe, trong khi với 0,99 phần thưởng cuối trận chỉ còn khoảng 18\% trọng số ở đầu trận, và cân lại tỉ lệ đối thủ cùng cỡ đội cho khớp với lúc đánh giá;
+bản v6 thêm đối thủ L0;
+bản v7, phiên bản cuối, giải quyết một khoảng cách quan trọng giữa đấu trận và ván thật. Bản v6 đã thắng L1 trong đấu trận, nhưng trong ván tám người, ghế dùng L2 vào top~4 chỉ 71,5\% so với 77\% của ghế L1. Nguyên nhân là ván thật trừ máu người thua theo số sao còn sống của bên thắng, nên thắng đậm quan trọng, trong khi phần thưởng của L2 chỉ là thắng hoặc thua. Bản v7 thêm phần thưởng $\pm 0{,}5$ nhân phần sao còn sống của bên thắng và lấy một nửa số trận từ 40.000 cặp đội hình thật trích từ 400 ván bot.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Hinhve/duong_cong_huan_luyen.png}
+    \caption{Đường cong huấn luyện: PPO từ đầu so với PPO khởi tạo bằng học bắt chước (trái), các phiên bản v5 đến v7 (phải)}
+    \label{fig:6.3}
+\end{figure}
+
+\textbf{Chọn checkpoint và suy luận trên thiết bị.} Đường cong học không đơn điệu: PPO thường tốt lên rồi trôi xuống. Vì vậy checkpoint được chọn bằng đánh giá định kỳ trên một bộ đề riêng (seed 1 và 3), và số liệu báo cáo đo trên một bộ đề khác chưa từng dùng để chọn (seed 4). Một bài học từ v7 là checkpoint tốt nhất theo ván tám người (5 triệu bước) không phải checkpoint tốt nhất theo đấu trận (11 triệu bước), nên checkpoint cuối cùng được chọn theo chỉ số của trò chơi. Mô hình được xuất thành tệp trọng số JSON và chạy bằng một cài đặt lan truyền xuôi viết bằng C\# thuần, không cần thư viện suy luận; kết quả được đối chiếu với ONNX trên 1000 quan sát ngẫu nhiên, lệch logit tối đa $6{,}7 \times 10^{-6}$ và cùng hành động ở cả 1000 trường hợp.
+
+\subsection{Kết quả}
+
+Bảng \ref{table:6.2} tóm tắt các phiên bản chính. Từ một chính sách kém cả L0, quy trình học bắt chước, DAgger và PPO tinh chỉnh tạo ra một chính sách thắng L1 58,9\% trên bộ đề kiểm tra độc lập, với chi phí 34 $\mu$s mỗi quyết định. Phần \ref{section:6.4} phân tích chi tiết kết quả này.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|p{6cm}|r|r|}
+\hline
+\textbf{Bản} & \textbf{Cách học} & \textbf{vs L0} & \textbf{vs L1} \\ \hline
+v1 & PPO từ đầu, 5 triệu bước & 38,6\% & 28,9\% \\ \hline
+bc2 & Học bắt chước L1 + 2 vòng DAgger & 55,2\% & 45,0\% \\ \hline
+v2 & bc2 + PPO, checkpoint 2,1 triệu bước & 54,7\% & 51,6\% \\ \hline
+v5 & + $\gamma$ = 0,998, giảm dần learning rate, cân lại đối thủ & 60,0\% & 59,4\% \\ \hline
+v7 & + thưởng thắng đậm, học trên đội hình thật & 66,0\% & 58,9\% \\ \hline
+\end{tabular}
+\caption{Các phiên bản chính của mức AI L2 (đội ngẫu nhiên 8 tướng; v1, bc2 đo trên seed 1; v2 seed 2; v5 seed 3; v7 seed 4)}
+\label{table:6.2}
+\end{table}
+
+\section{Thực nghiệm so sánh ba mức AI trên nhiều bộ đề}
+\label{section:6.4}
+
+\subsection{Đặt vấn đề}
+
+So sánh AI trong auto-battler khó hơn trò chơi đối kháng hai người, vì kết quả trận phụ thuộc mạnh vào đội hình: một đội mạnh hơn hẳn sẽ thắng bất kể AI nào điều khiển. Ngoài ra, tỉ lệ thắng một trận chưa chắc phản ánh giá trị trong ván thật, nơi điều quan trọng là thứ hạng cuối ván. Một phép so sánh đáng tin cần loại bỏ ảnh hưởng của đội hình, có khoảng tin cậy, tách bộ đề chọn mô hình khỏi bộ đề báo cáo, và đo cả ở mức ván chơi.
+
+\subsection{Giải pháp}
+
+Đồ án xây dựng lệnh \texttt{ai-experiments} trong \texttt{BalanceSim} chạy bảy thực nghiệm trên cùng bộ đề seed 4. Để loại bỏ ảnh hưởng của đội hình, mỗi cặp đội và mỗi cặp bộ não được đánh bốn trận đối xứng: mỗi bộ não lần lượt điều khiển cả hai đội ở cả hai phe; trận hoà tính nửa điểm. Kết quả được báo cáo kèm khoảng tin cậy Wilson 95\% và điểm Elo với L0 làm mốc 1000. Bảy thực nghiệm gồm: (A) đấu vòng tròn trên 300 cặp đội ngẫu nhiên 8 tướng 2 sao; (B) theo cỡ đội từ 1 tới 8 tướng; (C) theo số sao; (D) nâng bộ não cho một vai trò, các tướng khác giữ L0; (E) thống kê hành vi theo vai trò; (F) ván tám người đầy đủ, 1000 ván, bốn ghế dùng bộ não thử và bốn ghế dùng L0; (G) đấu trên 300 cặp đội hình thật trích từ trận PvP của các ván bot.
+
+\subsection{Kết quả}
+
+Hình \ref{fig:6.4} cho thấy thứ hạng L2 > L1 > L0 trên đội ngẫu nhiên, với Elo lần lượt 1129, 1080 và 1000. L2 thắng L1 58,9\% (56,1--61,7\%), khoảng tin cậy không chứa 50\%. Trên đội hình thật (Hình \ref{fig:6.5}), lợi thế của AI so với L0 lớn hơn hẳn: 72,3\% với L1 và 73,5\% với L2, so với 63,0\% và 66,0\% trên đội ngẫu nhiên. Đội hình thật có trang bị, có tướng 3 sao và hai bên thường lệch số tướng, nên chọn đúng mục tiêu và giữ tướng sống càng có giá trị. Điều này cho thấy bộ đề đội ngẫu nhiên đánh giá thấp tác dụng của AI, và mọi con số cần được báo cáo kèm bộ đề tương ứng.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/fig_a_round_robin.png}
+        \caption{Đội ngẫu nhiên}
+        \label{fig:6.4}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/fig_g_real_boards.png}
+        \caption{Đội hình thật do bot xây}
+        \label{fig:6.5}
+    \end{subfigure}
+    \caption{Tỉ lệ thắng giữa các cặp mức AI, 1200 trận mỗi cặp, khoảng tin cậy Wilson 95\%}
+    \label{fig:6.4-5}
+\end{figure}
+
+Ở mức ván tám người (Hình \ref{fig:6.6}), ghế dùng L1 vào top~4 77,9\% và ghế dùng L2 77,6\%, so với 49,6\% của nhóm đối chứng L0 đấu L0. Như vậy L2 ngang L1 ở chỉ số của ván thật, dù hơn L1 khi đấu trực tiếp. Hai kết quả không mâu thuẫn: trong thực nghiệm F, đối thủ của cả hai đều là L0, và cả L1 lẫn L2 đều thắng L0 với cách biệt lớn trên đội thật (72,3\% và 73,5\%), nên thứ hạng cuối ván của chúng gần như bão hoà. Các bản L2 trước v7 có kết quả kém hơn L1 ở chỉ số này (v5: 66,4\%, v6: 71,5\%), và chính việc đo chỉ số ván thật đã giúp phát hiện và sửa vấn đề thắng đậm ở phần \ref{section:6.3}.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/fig_f_full_game.png}
+        \caption{Ván tám người: tỉ lệ vào top~4}
+        \label{fig:6.6}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/fig_b_team_size.png}
+        \caption{Theo cỡ đội}
+        \label{fig:6.7}
+    \end{subfigure}
+    \caption{Kết quả ở mức ván chơi và theo cỡ đội}
+    \label{fig:6.6-7}
+\end{figure}
+
+Hình \ref{fig:6.7} cho thấy AI càng có giá trị khi đội càng đông: ở 1 đấu 1, ba mức AI gần như ngang nhau (khoảng 50\%), vì gần như không có lựa chọn mục tiêu; ở 8 tướng, L2 thắng L0 70,6\% và L1 63,0\%. Thực nghiệm D củng cố nhận xét này: nâng bộ não cho riêng một vai trò chỉ tăng tỉ lệ thắng tối đa 3--4 điểm phần trăm, trong khi nâng cả đội đạt 62--67\%. Lợi ích của AI đến từ sự phối hợp của cả đội chứ không từ một vai trò riêng lẻ.
+
+Bảng \ref{table:6.3} trích thống kê hành vi ở thực nghiệm E. L1 di chuyển nhiều hơn L0 khoảng bốn lần nhưng đánh ít đòn hơn, cái giá của việc lùi và đổi vị trí. L2 di chuyển nhiều nhất, khoảng một bước mỗi giây, nhưng vẫn giữ nhịp đánh gần bằng L0, và có tỉ lệ sống tới cuối trận cao nhất ở mọi vai trò. Đây là hành vi mà luật thủ công khó đạt: L2 học được cách di chuyển trong lúc đòn đánh đang hồi mà không làm trễ đòn tiếp theo.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|r|r|r|}
+\hline
+\textbf{Vai trò} & \textbf{Mức AI} & \textbf{Sống tới cuối} & \textbf{Bước đi/giây} & \textbf{Đòn đánh/giây} \\ \hline
+\multirow{3}{*}{Đỡ đòn} & L0 & 16,0\% & 0,20 & 0,65 \\ \cline{2-5}
+ & L1 & 26,9\% & 0,76 & 0,51 \\ \cline{2-5}
+ & L2 & 33,5\% & 0,97 & 0,62 \\ \hline
+\multirow{3}{*}{Đánh xa} & L0 & 38,1\% & 0,13 & 0,79 \\ \cline{2-5}
+ & L1 & 47,3\% & 0,47 & 0,73 \\ \cline{2-5}
+ & L2 & 50,5\% & 1,05 & 0,73 \\ \hline
+\multirow{3}{*}{Sát thủ} & L0 & 6,2\% & 0,54 & 0,73 \\ \cline{2-5}
+ & L1 & 9,9\% & 0,97 & 0,57 \\ \cline{2-5}
+ & L2 & 16,4\% & 1,00 & 0,69 \\ \hline
+\multirow{3}{*}{Trợ thủ} & L0 & 28,2\% & 0,20 & 0,71 \\ \cline{2-5}
+ & L1 & 42,7\% & 0,59 & 0,65 \\ \cline{2-5}
+ & L2 & 48,8\% & 1,04 & 0,66 \\ \hline
+\end{tabular}
+\caption{Hành vi theo vai trò khi đấu với L0 (300 cặp $\times$ 2 trận, chỉ tính phe của bộ não được đo)}
+\label{table:6.3}
+\end{table}
+
+Về chi phí, mỗi quyết định tốn 0,5 $\mu$s với L0, 7,1 $\mu$s với L1 và 34 $\mu$s với L2. Một trận tám đấu tám có vài trăm quyết định, nên ngay cả L2 cũng chỉ tốn vài mili giây cho cả trận, đủ cho điện thoại và cho máy chủ phục vụ nhiều phòng. Toàn bộ thực nghiệm chạy trong 2,4 phút và tái lập được bằng một lệnh duy nhất (Phụ lục \ref{appendix:B}).
+
+Thực nghiệm có ba giới hạn. Khoảng tin cậy Wilson coi các trận là độc lập, trong khi bốn trận đối xứng của cùng một cặp đội có tương quan, nên khoảng thật rộng hơn một chút. Trong thực nghiệm F, bốn ghế cùng bộ não chia nhau bốn chỗ top~4 nên không độc lập; nhóm đối chứng đạt 49,6\% cho thấy không có thiên lệch hệ thống. Cuối cùng, đội hình thật do bot xây chứ chưa phải do người chơi xây; khảo sát cảm nhận của người chơi về các mức AI là bước tiếp theo \canbosung{kết quả khảo sát người chơi nếu kịp thực hiện}.
+
+Chương này đã trình bày bốn đóng góp của đồ án: engine giao tranh tất định làm nền cho chơi trực tuyến công bằng và cho thực nghiệm quy mô lớn; mức AI L1 kết hợp Behavior Tree và Utility AI theo vai trò; mức AI L2 huấn luyện bằng học bắt chước, DAgger và PPO, vượt L1 khi đấu trực tiếp; và phương pháp thực nghiệm đối xứng nhiều bộ đề, cho thấy kết luận về AI phụ thuộc vào bộ đề và cần được đo ở cả mức ván chơi. Chương \ref{chapter:conclusion} tổng kết đồ án và nêu hướng phát triển.
+
+\end{document}

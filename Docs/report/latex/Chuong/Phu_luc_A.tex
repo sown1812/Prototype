@@ -1,0 +1,96 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Phụ lục này liệt kê số liệu thiết kế chi tiết của Pixel Beast Tactics, bổ sung cho phần \ref{section:4.3}. Mọi số liệu được lấy từ lớp \texttt{TftCatalog} của lõi luật chơi, là nguồn duy nhất cho cả engine giao tranh lẫn giao diện.
+
+\section{Danh sách tướng}
+
+Bảng \ref{table:A.1} liệt kê 30 tướng theo giá. Mỗi tướng thuộc một tộc và một hệ; vai trò AI được suy ra từ hệ: Hộ Vệ và Đấu Sĩ là đỡ đòn, Xạ Thủ và Pháp Sư là đánh xa, Sát Thủ là sát thủ, Trợ Thủ là trợ thủ. Máu và công của tướng tăng 15\% mỗi bậc giá so với chỉ số gốc của hệ; tầm đánh, giáp, kháng phép và năng lượng giữ theo hệ.
+
+\begin{longtable}{|r|p{2.9cm}|c|p{1.8cm}|p{1.5cm}|p{1.4cm}|p{2.8cm}|}
+\caption{Danh sách 30 tướng}
+\label{table:A.1} \\
+\hline
+\textbf{STT} & \textbf{Tướng} & \textbf{Giá} & \textbf{Tộc} & \textbf{Hệ} & \textbf{Vai trò} & \textbf{Kỹ năng} \\ \hline
+\endfirsthead
+\hline
+\textbf{STT} & \textbf{Tướng} & \textbf{Giá} & \textbf{Tộc} & \textbf{Hệ} & \textbf{Vai trò} & \textbf{Kỹ năng} \\ \hline
+\endhead
+1 & Báo Đen & 1 & Thú Nhân & Sát Thủ & Sát thủ & Vồ Chí Mạng \\ \hline
+2 & Rồng Con & 1 & Long Tộc & Pháp Sư & Đánh xa & Hơi Thở Rồng Non \\ \hline
+3 & Vệ Binh Lùn & 1 & Người Lùn & Hộ Vệ & Đỡ đòn & Thế Thủ Đá Tảng \\ \hline
+4 & Thợ Mìn Lùn & 1 & Người Lùn & Sát Thủ & Sát thủ & Bom Hẹn Giờ \\ \hline
+5 & Hiệp Sĩ Khiên & 1 & Vương Quốc & Hộ Vệ & Đỡ đòn & Khiên Thách Đấu \\ \hline
+6 & Cung Thủ Hoàng Gia & 1 & Vương Quốc & Xạ Thủ & Đánh xa & Loạt Tên Xuyên Phá \\ \hline
+7 & Tinh Linh Rừng & 1 & Rừng Thiêng & Trợ Thủ & Trợ thủ & Lộc Rừng Che Chở \\ \hline
+8 & Chiến Binh Xương & 1 & Tử Linh & Đấu Sĩ & Đỡ đòn & Nhát Chém Hút Máu \\ \hline
+9 & Người Sói & 2 & Thú Nhân & Đấu Sĩ & Đỡ đòn & Cuồng Nộ Sói \\ \hline
+10 & Kỵ Sĩ Rồng & 2 & Long Tộc & Hộ Vệ & Đỡ đòn & Giáng Long Trấn Áp \\ \hline
+11 & Thầy Rune & 2 & Người Lùn & Trợ Thủ & Trợ thủ & Rune Hộ Mệnh \\ \hline
+12 & Pháp Sư Cung Đình & 2 & Vương Quốc & Pháp Sư & Đánh xa & Nổ Phép Diện Rộng \\ \hline
+13 & Du Hiệp Tiên & 2 & Rừng Thiêng & Xạ Thủ & Đánh xa & Mũi Tên Xuyên Tuyến \\ \hline
+14 & Người Cây & 2 & Rừng Thiêng & Đấu Sĩ & Đỡ đòn & Vỏ Cây Kiên Cố \\ \hline
+15 & Cung Thủ Xương & 2 & Tử Linh & Xạ Thủ & Đánh xa & Mũi Tên Âm Hỏa \\ \hline
+16 & Cung Thủ Cáo & 3 & Thú Nhân & Xạ Thủ & Đánh xa & Mưa Tên Cáo \\ \hline
+17 & Pháp Sư Thú Tộc & 3 & Thú Nhân & Trợ Thủ & Trợ thủ & Trống Trận Thú Tộc \\ \hline
+18 & Chiến Binh Long Tộc & 3 & Long Tộc & Đấu Sĩ & Đỡ đòn & Liên Hoàn Long Trảo \\ \hline
+19 & Đấu Sĩ Giác Đấu & 3 & Vương Quốc & Đấu Sĩ & Đỡ đòn & Cú Đấm Choáng Váng \\ \hline
+20 & Kiếm Khách Ánh Trăng & 3 & Rừng Thiêng & Sát Thủ & Sát thủ & Trảm Nguyệt Ảnh \\ \hline
+21 & Ma Cà Rồng & 3 & Tử Linh & Sát Thủ & Sát thủ & Khát Máu \\ \hline
+22 & Rồng Bóng Đêm & 4 & Long Tộc & Sát Thủ & Sát thủ & Tập Kích Bóng Tối \\ \hline
+23 & Thợ Rèn Rune & 4 & Người Lùn & Pháp Sư & Đánh xa & Tia Rune Xuyên Thấu \\ \hline
+24 & Thánh Nữ & 4 & Vương Quốc & Trợ Thủ & Trợ thủ & Ân Phúc Hồi Sinh \\ \hline
+25 & Kỵ Sĩ Tử Thần & 4 & Tử Linh & Hộ Vệ & Đỡ đòn & Hào Quang Tử Khí \\ \hline
+26 & Vua Tử Linh & 4 & Tử Linh & Pháp Sư & Đánh xa & Tia Chớp Lan Truyền \\ \hline
+27 & Vua Sư Tử & 5 & Thú Nhân & Hộ Vệ & Đỡ đòn & Tiếng Gầm Vương Giả \\ \hline
+28 & Rồng Cổ Đại & 5 & Long Tộc & Trợ Thủ & Trợ thủ & Chúc Phúc Cổ Đại \\ \hline
+29 & Pháo Thủ & 5 & Người Lùn & Xạ Thủ & Đánh xa & Pháo Chùm \\ \hline
+30 & Đại Tư Tế Rừng & 5 & Rừng Thiêng & Pháp Sư & Đánh xa & Bão Gai Trói Buộc \\ \hline
+\end{longtable}
+
+\section{Trang bị}
+
+Có năm thành phần, mỗi thành phần cộng một chỉ số như Bảng \ref{table:A.2}. Hai thành phần bất kỳ ghép thành một trong 15 đồ ghép ở Bảng \ref{table:A.3}; đồ ghép giữ tổng chỉ số của hai thành phần và có thêm một hiệu ứng riêng.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|p{4cm}|p{8cm}|}
+\hline
+\textbf{Thành phần} & \textbf{Chỉ số} \\ \hline
+Kiếm Sắt & +10 Công. \\ \hline
+Cung Gỗ & +10\% Tốc Đánh. \\ \hline
+Gậy Phép & +10 Sức Mạnh Phép Thuật. \\ \hline
+Bình Năng Lượng & +15 Năng Lượng khởi đầu. \\ \hline
+Giáp Xích & +20 Giáp và +20 Kháng Phép. \\ \hline
+\end{tabular}
+\caption{Năm thành phần trang bị}
+\label{table:A.2}
+\end{table}
+
+\begin{longtable}{|p{3.3cm}|p{4.6cm}|p{6cm}|}
+\caption{Mười lăm đồ ghép}
+\label{table:A.3} \\
+\hline
+\textbf{Đồ ghép} & \textbf{Công thức} & \textbf{Hiệu ứng thêm} \\ \hline
+\endfirsthead
+\hline
+\textbf{Đồ ghép} & \textbf{Công thức} & \textbf{Hiệu ứng thêm} \\ \hline
+\endhead
+Đại Đao & Kiếm Sắt + Kiếm Sắt & +20\% sát thương gây ra. \\ \hline
+Song Kiếm Gió & Kiếm Sắt + Cung Gỗ & Mỗi đòn đánh tăng 5\% Tốc Đánh. \\ \hline
+Kiếm Phép & Kiếm Sắt + Gậy Phép & Hút máu 20\% từ mọi sát thương. \\ \hline
+Lưỡi Năng Lượng & Kiếm Sắt + Bình Năng Lượng & Đòn đánh cho thêm 5 Năng Lượng. \\ \hline
+Kiếm Hộ Thân & Kiếm Sắt + Giáp Xích & Dưới 40\% Máu nhận Khiên một lần. \\ \hline
+Cung Bão & Cung Gỗ + Cung Gỗ & Đòn đánh nảy sang một địch gần. \\ \hline
+Nỏ Phép & Cung Gỗ + Gậy Phép & Đòn đánh gây thêm sát thương phép. \\ \hline
+Bùa Tốc & Cung Gỗ + Bình Năng Lượng & Dùng kỹ năng xong tăng Tốc Đánh. \\ \hline
+Giáp Gai & Cung Gỗ + Giáp Xích & Phản sát thương phép khi bị đánh. \\ \hline
+Mũ Phù Thủy & Gậy Phép + Gậy Phép & +40 Sức Mạnh Phép Thuật. \\ \hline
+Quyền Trượng & Gậy Phép + Bình Năng Lượng & Dùng kỹ năng hồi 15 Năng Lượng. \\ \hline
+Áo Choàng Lửa & Gậy Phép + Giáp Xích & Thiêu đốt kẻ địch kề bên. \\ \hline
+Ngọc Khởi Nguyên & Bình Năng Lượng + Bình Năng Lượng & +30 Năng Lượng khởi đầu. \\ \hline
+Bùa Hộ Mệnh & Bình Năng Lượng + Giáp Xích & Đầu trận nhận Khiên và miễn choáng. \\ \hline
+Khiên Thép & Giáp Xích + Giáp Xích & Giảm 10\% sát thương nhận. \\ \hline
+\end{longtable}
+
+\end{document}

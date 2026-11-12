@@ -1,0 +1,49 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Phụ lục này trình bày các lệnh tái lập số liệu ở Chương \ref{chapter:SolutionAndContribution}. Mọi lệnh chạy từ thư mục gốc của kho mã nguồn; công cụ mô phỏng cần .NET SDK, mã huấn luyện cần Python 3.11 và trình quản lý gói uv.
+
+\section{Kiểm thử lõi}
+
+Bộ kiểm thử lõi chạy được mà không cần Unity:
+
+\begin{lstlisting}[language=bash, basicstyle=\ttfamily\small, breaklines=true]
+dotnet test Tools/Balance/LogicTests
+\end{lstlisting}
+
+\section{Thực nghiệm so sánh ba mức AI}
+
+Lệnh sau chạy cả bảy thực nghiệm A đến G ở phần \ref{section:6.4} trên bộ đề seed 4, với mô hình L2 hiện dùng, và ghi bảng số, tệp CSV cùng hình vẽ vào thư mục báo cáo. Thời gian chạy khoảng 2,4 phút trên máy tính xách tay.
+
+\begin{lstlisting}[language=bash, basicstyle=\ttfamily\small, breaklines=true]
+cd Tools/Balance/BalanceSim
+dotnet run -c Release -- ai-experiments --seed 4 --pairs 300 --games 1000
+\end{lstlisting}
+
+\section{Huấn luyện mức AI L2}
+
+Các lệnh dưới đây tái lập các phiên bản chính ở Bảng \ref{table:6.2}. Môi trường huấn luyện tự khởi động \texttt{BalanceSim} ở chế độ phục vụ.
+
+\begin{lstlisting}[language=bash, basicstyle=\ttfamily\small, breaklines=true]
+cd Tools/Balance/BalanceSim && dotnet build -c Release
+cd ../py
+# v1: PPO tu dau
+uv run python -m combat.train --name v1 --steps 5000000 --envs 32
+# bc2: hoc bat chuoc L1 + 2 vong DAgger
+uv run python -m combat.bc --name bc2 --samples 1000000 --dagger 2
+# v2: PPO tinh chinh tu bc2
+uv run python -m combat.train --name v2 --resume ../runs/combat-bc2/model.zip --lr 1e-4 --ent 0.003 --steps 5000000 --start-progress 0.25
+# v7: hoc tren doi hinh that, thuong thang dam
+uv run python -m combat.train --name v7 --resume ../runs/combat-v6/model.zip --init-policy ../models/combat-l2-v6.json --lr 5e-5 --lr-final 1e-5 --ent 0.003 --gamma 0.998 --self-play 0.15 --rule-share 0.45 --late-sizes "8:0.4,5:0.25,3:0.2,2:0.15" --max-star 3 --real-share 0.5 --margin 0.5 --steps 12000000 --pool-every 1000000 --start-progress 0.25 --eval-pairs 0
+# chon checkpoint
+uv run python -m combat.select ../runs/combat-v7 --baseline ../models/combat-l2-v6.json --pairs 400 --real 200 --every 2
+\end{lstlisting}
+
+Đối chiếu cài đặt suy luận C\# với ONNX trên 1000 quan sát ngẫu nhiên:
+
+\begin{lstlisting}[language=bash, basicstyle=\ttfamily\small, breaklines=true]
+cd Tools/Balance/BalanceSim
+dotnet run -c Release -- rl-check
+\end{lstlisting}
+
+\end{document}

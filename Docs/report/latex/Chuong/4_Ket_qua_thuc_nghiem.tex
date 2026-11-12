@@ -1,0 +1,247 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+Chương \ref{chapter:GameDesign} đã mô tả trò chơi ở mức thiết kế. Chương này trình bày cách thiết kế đó được hiện thực: các thông số kỹ thuật (phần \ref{section:5.1}), kiến trúc tách lõi luật chơi khỏi giao diện và máy chủ (phần \ref{section:5.2}), thiết kế chi tiết của engine giao tranh, giao thức mạng và lưu trữ (phần \ref{section:5.3}), công cụ và kết quả xây dựng (phần \ref{section:5.4}), sản phẩm qua các màn hình chính (phần \ref{section:5.5}), kiểm thử (phần \ref{section:5.6}) và triển khai (phần \ref{section:5.7}).
+
+\section{Tổng quan kỹ thuật}
+\label{section:5.1}
+
+Client được phát triển bằng Unity 6 (phiên bản 6000.3) với Universal Render Pipeline 2D, giao diện dựng bằng uGUI và hệ thống nhập liệu Input System. Camera Pixel Perfect giữ độ phân giải tham chiếu 960 $\times$ 540 và phóng nguyên lần, mọi ảnh pixel được nhập với bộ lọc Point và không nén để giữ cạnh sắc. Bản Android được biên dịch bằng IL2CPP cho kiến trúc ARM64, khoá màn hình ngang. Yêu cầu tối thiểu dự kiến là Android 8.0 với 3 GB RAM; mục tiêu hiệu năng là 30 khung hình mỗi giây trên máy tầm trung 4 GB RAM \canbosung{số đo FPS, dung lượng APK và máy thử thực tế}.
+
+Mỗi trận giao tranh có tối đa 16 tướng cùng đạn bay và hiệu ứng, nên số đối tượng hiển thị đồng thời không lớn. Chi phí đáng kể nằm ở AI: với mức L2, mỗi quyết định của một tướng là một lần lan truyền xuôi qua mạng nơ-ron 218 $\times$ 128 $\times$ 128 $\times$ 20. Như trình bày ở phần \ref{section:6.4}, chi phí đo được là khoảng 34 $\mu$s mỗi quyết định, nhỏ hơn nhiều so với một khung hình 33 ms.
+
+\section{Thiết kế kiến trúc}
+\label{section:5.2}
+
+\subsection{Lựa chọn kiến trúc phần mềm}
+
+Hệ thống dùng kiến trúc client–server với máy chủ có thẩm quyền: máy chủ giữ trạng thái ván, kiểm tra mọi thao tác và tự mô phỏng giao tranh, client chỉ gửi thao tác và hiển thị. Bên trong mỗi chương trình, đồ án tách phần luật chơi thành một lõi thuần, không phụ thuộc Unity, không đọc đồng hồ hệ thống, không dùng bộ sinh số ngẫu nhiên toàn cục. Phần giao diện chỉ gọi lõi và hiển thị, không tự tính luật. Cách tách này tương ứng với mô hình MVC: lõi Logic là Model, các lớp View của Unity vừa là View vừa là Controller nhận thao tác chạm và kéo thả.
+
+Lựa chọn này xuất phát trực tiếp từ yêu cầu tất định ở phần \ref{section:2.3}. Vì lõi không phụ thuộc Unity, cùng một mã nguồn được biên dịch vào ba chương trình: client Unity, máy chủ ASP.NET Core và công cụ mô phỏng hàng loạt chạy trên .NET. Nhờ vậy, kết quả thực nghiệm AI đo trên công cụ mô phỏng phản ánh đúng hành vi trong trò chơi, và mô hình học tăng cường huấn luyện trên engine nào thì chạy trên đúng engine đó.
+
+\subsection{Thiết kế tổng quan}
+
+Hình \ref{fig:5.1} mô tả các khối chính và quan hệ phụ thuộc. Gói \texttt{Game.Logic} ở tầng dưới cùng chứa luật chơi (\texttt{TftMatch}, \texttt{TftShop}, \texttt{TftCatalog}), engine giao tranh (\texttt{CombatSimulator}), ba mức AI và bot. Gói \texttt{Game.Net} định nghĩa giao thức mạng và chỉ phụ thuộc \texttt{Game.Logic}. Phía trên có ba chương trình độc lập: client Unity gồm \texttt{Game.View} và \texttt{Game.Data}, máy chủ \texttt{GameServer}, và công cụ \texttt{BalanceSim}. Ba chương trình này không phụ thuộc lẫn nhau; chúng chỉ trao đổi qua WebSocket (client và máy chủ) hoặc qua tệp (trọng số mô hình L2 do công cụ huấn luyện xuất ra được chép vào dữ liệu của client và máy chủ).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Hinhve/kien_truc_tong_the.png}
+    \caption{Kiến trúc tổng thể và quan hệ phụ thuộc giữa các khối}
+    \label{fig:5.1}
+\end{figure}
+
+Quy tắc phụ thuộc được ràng buộc bằng cấu trúc assembly của Unity: \texttt{Game.Logic} không tham chiếu \texttt{UnityEngine}, nên mọi vi phạm như gọi \texttt{UnityEngine.Random} trong luật chơi sẽ gây lỗi biên dịch. Mọi nguồn ngẫu nhiên đi qua giao diện \texttt{IRandom} với cài đặt có seed.
+
+\section{Thiết kế chi tiết}
+\label{section:5.3}
+
+\subsection{Engine giao tranh}
+
+Lớp trung tâm của engine là \texttt{CombatSimulator}, nhận hai đội hình (\texttt{CombatSetup}), hai bộ não AI và một bộ sinh số ngẫu nhiên, trả về \texttt{CombatResult} gồm phe thắng, số tướng và số sao còn sống, thời lượng và nhật ký sự kiện. Mỗi tướng trong trận là một \texttt{CombatUnit} mang chỉ số đã cộng tộc/hệ và trang bị, trạng thái hiện tại (rảnh, đi, vung đòn, niệm phép, choáng), năng lượng và danh sách hiệu ứng. Bộ não AI cài đặt giao diện \texttt{IUnitBrain} với một phương thức duy nhất \texttt{Decide(self, state)} trả về một \texttt{UnitAction}. Ba lớp \texttt{RuleBrain}, \texttt{UtilityBrain} và \texttt{RlBrain} cài đặt giao diện này, nên engine không biết và không cần biết đang chạy mức AI nào. Các hiệu ứng tộc/hệ và trang bị được gắn vào engine qua các móc sự kiện đầu trận, khi đánh trúng, khi bị đánh, khi dùng kỹ năng và mỗi giây. Phần \ref{section:6.1} trình bày cách engine bảo đảm tính tất định.
+
+\subsection{Giao thức mạng}
+
+Client và máy chủ trao đổi tin nhắn JSON qua WebSocket tại điểm cuối \texttt{/tft}. Luồng một ván như sau. Client gửi \texttt{hello} kèm khoá hồ sơ và, nếu đang kết nối lại, mã phiên cũ; máy chủ trả \texttt{welcome} kèm mã phiên mới. Người chơi vào sảnh tìm trận nhanh, hoặc tạo phòng riêng và nhận mã sáu ký tự để bạn bè nhập. Khi đủ tám người hoặc hết thời gian chờ, bot lấp các ghế trống và ván bắt đầu. Trong pha chuẩn bị, mỗi thao tác của người chơi (mua, bán, đổi cửa hàng, xếp tướng, lắp đồ) là một tin nhắn mà máy chủ kiểm tra bằng đúng các hàm của \texttt{TftShop} rồi gửi lại trạng thái. Hết giờ chuẩn bị, máy chủ mô phỏng mọi trận và gửi tin \texttt{combat} chứa nhật ký đã nén thành mảng số phẳng, khoảng 22 KB mỗi trận. Client phát lại xong thì gửi \texttt{combat\_done}; máy chủ chờ mọi người hoặc hết thời lượng trận cộng 5 giây rồi chuyển vòng. Cuối ván, tin \texttt{game\_over} mang bảng xếp hạng và điểm Elo trước và sau.
+
+Máy chủ giới hạn mỗi kết nối 20 tin nhắn mỗi giây, cho phép dồn tối đa 40; kết nối gửi liên tục quá 200 tin bị bỏ sẽ bị ngắt. Khi người chơi rớt mạng, đội hình của họ vẫn tham gia giao tranh và họ được coi là đã sẵn sàng; kết nối lại bằng mã phiên khôi phục trạng thái và trận đang diễn ra.
+
+\subsection{Lưu trữ dữ liệu}
+
+Trò chơi không dùng hệ quản trị cơ sở dữ liệu. Số liệu tướng, tộc/hệ, trang bị và kỹ năng nằm trong mã của \texttt{TftCatalog} và các bảng số hiệu ứng, là nguồn duy nhất cho cả engine lẫn văn bản mô tả trên giao diện. Phía client, ván chơi với máy được lưu thành tệp JSON trên thiết bị sau mỗi thao tác, cùng với cài đặt người chơi. Phía máy chủ, hồ sơ người chơi (định danh công khai là mười ký tự đầu của mã băm SHA-256 từ khoá hồ sơ, điểm Elo, bậc, số ván), lịch sử 1000 ván gần nhất và dữ liệu đo từ xa của từng ván được ghi thành tệp JSON và JSON-lines, ghi đè nguyên tử sau mỗi ván. Lượng dữ liệu nhỏ và không có truy vấn phức tạp nên tệp là đủ; khi số người chơi tăng, phần này có thể chuyển sang một cơ sở dữ liệu mà không ảnh hưởng tới lõi.
+
+\section{Xây dựng ứng dụng}
+\label{section:5.4}
+
+\subsection{Thư viện và công cụ sử dụng}
+
+Bảng \ref{table:5.1} liệt kê các công cụ và thư viện chính.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{4.3cm}|p{4.2cm}|p{5cm}|}
+\hline
+\textbf{Mục đích} & \textbf{Công cụ} & \textbf{Địa chỉ} \\ \hline
+Engine trò chơi & Unity 6000.3 & \url{https://unity.com} \\ \hline
+Ngôn ngữ lõi, máy chủ, mô phỏng & C\#, .NET & \url{https://dotnet.microsoft.com} \\ \hline
+Máy chủ trực tuyến & ASP.NET Core, WebSocket & \url{https://learn.microsoft.com/aspnet/core} \\ \hline
+Kiểm thử đơn vị & NUnit, Unity Test Framework & \url{https://nunit.org} \\ \hline
+Huấn luyện học tăng cường & Python 3.11, PyTorch, Stable-Baselines3, sb3-contrib & \url{https://stable-baselines3.readthedocs.io} \\ \hline
+Môi trường học & Gymnasium & \url{https://gymnasium.farama.org} \\ \hline
+Đối chiếu mô hình & ONNX & \url{https://onnx.ai} \\ \hline
+Xử lý ảnh pixel & Python, Pillow & \url{https://python-pillow.org} \\ \hline
+Biểu đồ thực nghiệm & Matplotlib & \url{https://matplotlib.org} \\ \hline
+Đóng gói máy chủ & Docker & \url{https://www.docker.com} \\ \hline
+Phát hành & Google Play Console & \url{https://play.google.com/console} \\ \hline
+Quản lý mã nguồn & Git & \url{https://git-scm.com} \\ \hline
+\end{tabular}
+\caption{Danh sách thư viện và công cụ sử dụng}
+\label{table:5.1}
+\end{table}
+
+\subsection{Kết quả đạt được}
+
+Sản phẩm của đồ án gồm bốn thành phần: bản cài đặt Android của trò chơi, máy chủ trực tuyến đóng gói bằng Docker, công cụ mô phỏng \texttt{BalanceSim} cùng mã huấn luyện Python, và mô hình L2 dưới dạng tệp trọng số JSON. Bảng \ref{table:5.2} thống kê quy mô mã nguồn theo thành phần, không tính mã sinh tự động và thư viện bên ngoài.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|p{6.5cm}|r|r|}
+\hline
+\textbf{Thành phần} & \textbf{Số tệp} & \textbf{Số dòng} \\ \hline
+Lõi luật chơi, engine, AI (\texttt{Game.Logic}) & 52 & 7.649 \\ \hline
+Giao thức mạng (\texttt{Game.Net}) & 3 & 1.234 \\ \hline
+Giao diện Unity (\texttt{Game.View}, \texttt{Game.Data}, Editor) & 103 & 16.940 \\ \hline
+Kiểm thử lõi (\texttt{Game.Logic.Tests}) & 20 & 2.622 \\ \hline
+Máy chủ và client kiểm thử & 10 & 2.621 \\ \hline
+Công cụ mô phỏng \texttt{BalanceSim} & 15 & 3.267 \\ \hline
+Huấn luyện học tăng cường (Python) & 6 & 850 \\ \hline
+Công cụ xử lý ảnh (Python) & 12 & 3.565 \\ \hline
+\textbf{Tổng} & \textbf{221} & \textbf{38.748} \\ \hline
+\end{tabular}
+\caption{Thống kê mã nguồn}
+\label{table:5.2}
+\end{table}
+
+Về nội dung, trò chơi có 30 tướng với 30 kỹ năng ba mức, 12 tộc/hệ, 5 thành phần và 15 đồ ghép, 3 loại quái, 3 mức bot và 3 mức AI. Thư mục ảnh pixel gồm 196 ảnh cho tướng, quái, trang bị, biểu tượng tộc/hệ, ô bàn cờ, hiệu ứng và giao diện. \canbosung{dung lượng APK/AAB sau khi build}
+
+\section{Sản phẩm}
+\label{section:5.5}
+
+Phần này trình bày trò chơi theo mức độ quan trọng của chức năng, bắt đầu từ giao tranh, vốn là nơi người chơi dành nhiều thời gian quan sát nhất.
+
+\subsection{Giao tranh}
+
+Hình \ref{fig:5.2} là một trận PvP ở vòng 2-5. Bàn cờ chiếm phần giữa màn hình, đội của người chơi ở nửa dưới màu cát, đội đối thủ ``Người Lùn'' ở nửa trên màu xanh lam. Mỗi tướng có thanh máu màu xanh (đồng minh) hoặc đỏ (đối thủ), thanh năng lượng màu lam bên dưới và số sao phía trên. Số sát thương như ``236!'' bật lên trên đầu tướng trúng đòn, dấu chấm than chỉ đòn chí mạng. Lớp phủ AI đang bật: các đường mảnh nối mỗi tướng với mục tiêu của nó, và nhãn ``Giao chiến'' hay ``Hỗ trợ'' cho biết chế độ hiện tại. Trong hình, cung thủ ở góc trên vừa dùng kỹ năng ``Loạt Tên Xuyên Phá'', tên kỹ năng hiện ngay trên đầu. Bên trái là các nút tốc độ $\times$1, $\times$2, bỏ qua trận và bật tắt lớp phủ AI; bên phải là danh sách tám người chơi với máu và mức thay đổi so với vòng trước.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{Hinhve/man_01-combat.jpg}
+    \caption{Màn giao tranh với lớp phủ AI hiển thị mục tiêu và chế độ của từng tướng}
+    \label{fig:5.2}
+\end{figure}
+
+Khi trận kết thúc, một bảng thông báo thắng hoặc thua kèm phần thưởng, và nút ``Chi tiết'' mở bảng thống kê như Hình \ref{fig:5.3}. Bảng liệt kê từng tướng của hai đội với sát thương gây ra, sát thương nhận vào và lượng hồi máu. Trong ví dụ, Cung Thủ Hoàng Gia 2 sao của đối thủ gây 1025 sát thương, gấp đôi tướng mạnh nhất của người chơi, cho thấy người chơi nên ưu tiên một tướng đỡ đòn hoặc một sát thủ để xử lý tuyến sau của đối phương.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{Hinhve/man_05-combat-details.jpg}
+    \caption{Bảng chi tiết trận với sát thương gây ra, nhận vào và hồi máu của từng tướng}
+    \label{fig:5.3}
+\end{figure}
+
+\subsection{Pha chuẩn bị}
+
+Hình \ref{fig:5.4} là màn chuẩn bị ở cùng vòng. Thanh dưới cùng là cửa hàng với năm thẻ tướng; mỗi thẻ có ảnh tướng, tộc và hệ, tên và giá, viền màu theo giá. Bên trái thanh là cấp hiện tại (cấp 6, 2/36 kinh nghiệm), nút Đổi tướng (2 vàng) và Mua EXP (4 vàng); bên phải là số vàng, lãi dự kiến, tỉ lệ ra tướng theo giá ở cấp hiện tại và nút Khoá. Góc trái trên là bảng tộc/hệ: Xạ Thủ và Sát Thủ đã đạt mốc 2/4 nên được tô sáng. Bên dưới là hàng trang bị với ba thành phần đang chờ lắp. Con số ``6/6'' trên bàn cờ cho biết người chơi đã dùng hết chỗ trên sân ở cấp 6.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{Hinhve/man_02-prep-mid.jpg}
+    \caption{Màn chuẩn bị với cửa hàng, bảng tộc/hệ, hàng trang bị và danh sách người chơi}
+    \label{fig:5.4}
+\end{figure}
+
+Khi người chơi kéo một tướng, các ô hợp lệ trên sân và hàng chờ chuyển màu xanh lá, và thanh cửa hàng chuyển màu đỏ với dòng chữ ``Bán · +2 vàng'' để báo rằng thả tướng vào đó sẽ bán nó, như Hình \ref{fig:5.5}. Chạm giữ vào một tướng mở bảng thông tin như Hình \ref{fig:5.6}, gồm tộc, hệ, các chỉ số máu (HP), công (AD), sức mạnh phép (AP), tốc đánh (AS), giáp (ARM), kháng phép (MR), tầm (RNG), năng lượng và tên kỹ năng.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/man_03-drag-champion.jpg}
+        \caption{Kéo tướng: ô hợp lệ sáng xanh, cửa hàng thành vùng bán}
+        \label{fig:5.5}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/man_04-bubble-champion.jpg}
+        \caption{Chạm giữ để xem chỉ số và kỹ năng của tướng}
+        \label{fig:5.6}
+    \end{subfigure}
+    \caption{Các tương tác chính trong pha chuẩn bị}
+    \label{fig:5.5-6}
+\end{figure}
+
+\subsection{Kết thúc vòng, xem bàn người khác và kết quả ván}
+
+Sau mỗi trận, bảng kết quả vòng hiện ``Thắng'' hoặc ``Thua'' cùng phần thưởng, ví dụ một Kiếm Sắt và 3 vàng như Hình \ref{fig:5.7}. Trong pha chuẩn bị, người chơi có thể bấm vào tên một người khác trong danh sách bên phải để xem bàn cờ và hàng chờ của họ như Hình \ref{fig:5.8}: dải ``Đang xem: Tiên Tộc'' xuất hiện trên bàn cờ, bảng tộc/hệ chuyển sang của người đó, và nút ``Về bàn mình'' đưa người chơi trở lại. Tính năng này giúp người chơi theo dõi đối thủ đang theo tộc/hệ nào để tránh tranh tướng trong kho chung.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/man_07-banner-pve.jpg}
+        \caption{Kết quả vòng và phần thưởng}
+        \label{fig:5.7}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Hinhve/man_08-spectate.jpg}
+        \caption{Xem bàn cờ của người chơi khác}
+        \label{fig:5.8}
+    \end{subfigure}
+    \caption{Kết quả vòng và xem bàn người chơi khác}
+    \label{fig:5.7-8}
+\end{figure}
+
+Khi ván kết thúc, màn kết quả ở Hình \ref{fig:5.9} hiện bục ba hạng đầu với ảnh đại diện, rồi bảng xếp hạng đủ tám người với máu còn lại; người thắng được hiện kèm đội hình cuối cùng và số sao từng tướng. Người chơi chọn ``Chơi lại'' hoặc ``Về menu''.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{Hinhve/man_06-result.jpg}
+    \caption{Màn kết quả ván với bục ba hạng đầu và bảng xếp hạng tám người}
+    \label{fig:5.9}
+\end{figure}
+
+\canbosung{ảnh menu chính, màn chọn mức bot/mức AI và màn chơi trực tuyến sau khi giao diện mới hoàn thiện}
+
+\section{Kiểm thử}
+\label{section:5.6}
+
+Đồ án kiểm thử ở ba tầng. Tầng thứ nhất là kiểm thử đơn vị cho lõi luật chơi và AI, viết bằng NUnit và chạy được cả trong Unity lẫn bằng \texttt{dotnet test} không cần Unity. Tầng thứ hai là kiểm thử giao diện trong Unity, dựng các màn hình ở nhiều kích thước và hai ngôn ngữ để phát hiện chữ tràn và vùng chồng nhau. Tầng thứ ba là kiểm thử tích hợp máy chủ bằng chương trình client giả lập nhiều người chơi.
+
+\subsection{Kiểm thử lõi luật chơi và AI}
+
+Bộ kiểm thử lõi có 157 trường hợp, tập trung vào các luật mà một lỗi nhỏ sẽ làm sai cả ván. Bảng \ref{table:5.3} trình bày một số trường hợp tiêu biểu cho ba chức năng quan trọng nhất: cửa hàng và nâng sao, engine giao tranh, và AI.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|p{2.3cm}|p{6.7cm}|p{4.3cm}|}
+\hline
+\textbf{Chức năng} & \textbf{Trường hợp kiểm thử} & \textbf{Kết quả mong đợi} \\ \hline
+\multirow{3}{2.3cm}{Cửa hàng, nâng sao} & Mua bản thứ ba của một tướng khi hàng chờ đã đầy & Được mua, ba bản gộp thành 2 sao \\ \cline{2-3}
+ & Gộp ba bản 2 sao, một bản đang trên sân mang trang bị & Bản trên sân thành 3 sao, giữ toàn bộ trang bị \\ \cline{2-3}
+ & Bán tướng 2 sao giá 1 & Nhận 3 vàng, tướng về kho \\ \hline
+\multirow{4}{2.3cm}{Engine giao tranh} & Chạy cùng đội hình, cùng seed hai lần & Hai nhật ký sự kiện giống hệt \\ \cline{2-3}
+ & 20 seed ngẫu nhiên, kiểm tra vị trí sau mỗi tick & Không có hai tướng chung một ô \\ \cline{2-3}
+ & Đội 3 sao đấu đội 1 sao cùng tướng & Đội 3 sao thắng \\ \cline{2-3}
+ & Mỗi trong 30 tướng ở trận thử & Kỹ năng được dùng ít nhất một lần \\ \hline
+\multirow{3}{2.3cm}{AI} & Selector dừng ở con thành công đầu tiên, Sequence dừng ở con thất bại đầu tiên & Đúng thứ tự dừng \\ \cline{2-3}
+ & Cây của bốn vai trò & Nhánh lùi chỉ có ở đánh xa và trợ thủ \\ \cline{2-3}
+ & Bước BFS so với A* tham chiếu trên 400 bàn ngẫu nhiên & Bước luôn nằm trên một đường ngắn nhất \\ \hline
+\end{tabular}
+\caption{Một số trường hợp kiểm thử tiêu biểu}
+\label{table:5.3}
+\end{table}
+
+Các trường hợp được thiết kế theo hai kỹ thuật. Kỹ thuật phân vùng tương đương và giá trị biên được dùng cho cửa hàng và kinh tế (hàng chờ đầy, đủ hoặc thiếu đúng 1 vàng, cấp tối đa). Kỹ thuật kiểm thử thuộc tính được dùng cho engine và tìm đường: thay vì so với một kết quả cố định, bài kiểm thử sinh nhiều đầu vào ngẫu nhiên và kiểm tra một tính chất luôn phải đúng, như tính tất định hay không có hai tướng chung ô. Riêng việc tái cấu trúc AI L1 thành Behavior Tree tường minh được kiểm chứng bằng kiểm thử hồi quy trên nhật ký: 1200 trận với 275.292 sự kiện cho kết quả giống hệt bản trước khi tái cấu trúc. Toàn bộ 157 trường hợp đều đạt.
+
+\subsection{Kiểm thử giao diện}
+
+Bộ kiểm thử giao diện có 53 trường hợp, trong đó các bài quan trọng nhất dựng tám trạng thái màn hình ở ba kích thước và hai ngôn ngữ, chụp lại thành 48 ảnh và kiểm tra các vùng giao diện của màn chuẩn bị nằm trong màn hình và không chồng nhau. Kết quả lần chạy gần nhất có một trường hợp chưa đạt: ở độ phân giải 2048 $\times$ 1536 (tỉ lệ 4:3), thanh cửa hàng chồng lên danh sách người chơi. Lỗi này chỉ xuất hiện ở tỉ lệ màn hình máy tính bảng và đang được xử lý \canbosung{cập nhật kết quả sau khi sửa}.
+
+\subsection{Kiểm thử máy chủ}
+
+Chương trình \texttt{TestClient} giả lập người chơi kết nối tới máy chủ thật. Kịch bản tám người chơi hết một ván thực hiện khoảng 2000 thao tác, không có thao tác bị từ chối sai, không có lỗi máy chủ, và mọi trận nhận được đều giải mã và kiểm tra đúng. Các kịch bản rớt mạng và vào lại ở vòng 4, phòng riêng bằng mã với bot lấp năm chỗ, gửi dồn 300 tin nhắn, và dùng AI mức L2 trên máy chủ đều đạt. Kịch bản tải chạy bốn phòng tám người song song: máy chủ dùng 6,4 giây CPU, tức khoảng 1,6 giây CPU cho mỗi ván; với một ván thật kéo dài khoảng 25 phút, tải này không đáng kể. \canbosung{kiểm thử tải 5 phòng $\times$ 8 người trên VPS 2 vCPU/4 GB theo phiếu giao nhiệm vụ}
+
+\section{Triển khai}
+\label{section:5.7}
+
+Bản chơi với máy không cần máy chủ: người chơi cài tệp APK hoặc tải từ Google Play và chơi ngoại tuyến. Bản Android được đóng gói dạng AAB, ký bằng khoá tải lên và dùng dịch vụ ký ứng dụng của Google Play, tên gói \url{com.sonnn.pixelbeasttactics}. Trang cửa hàng đã có biểu tượng, ảnh bìa, tám ảnh chụp mỗi ngôn ngữ, mô tả tiếng Việt và tiếng Anh, chính sách quyền riêng tư và khai báo an toàn dữ liệu. Theo quy định của Google Play với tài khoản nhà phát triển cá nhân mới, ứng dụng phải qua kênh thử nghiệm kín với tối thiểu 12 người thử liên tục 14 ngày trước khi phát hành chính thức \canbosung{ngày lên kênh thử kín, số người thử, đường dẫn cửa hàng}.
+
+Máy chủ được đóng gói bằng Docker, đọc cấu hình qua tham số dòng lệnh hoặc biến môi trường: cổng, thời gian chờ sảnh, thời gian chuẩn bị, mức bot, mức AI điều khiển tướng và đường dẫn tệp mô hình L2, thư mục dữ liệu. Máy chủ cần một thư mục ghi được để lưu hồ sơ và lịch sử; trên các dịch vụ không có ổ đĩa bền, dữ liệu sẽ mất khi khởi động lại, nên cần gắn ổ đĩa hoặc dùng VPS. Kết nối từ client đi qua \texttt{wss://} với chứng chỉ TLS. \canbosung{địa chỉ máy chủ, cấu hình VPS và số liệu vận hành sau khi triển khai}
+
+Chương này đã trình bày phần hiện thực của Pixel Beast Tactics, từ kiến trúc tách lõi luật chơi thuần C\# dùng chung cho client, máy chủ và công cụ mô phỏng, tới sản phẩm trò chơi và kết quả kiểm thử. Những phần khó nhất trong quá trình hiện thực, gồm engine tất định, hai mức AI L1 và L2 và thực nghiệm so sánh, được trình bày chi tiết ở Chương \ref{chapter:SolutionAndContribution}.
+
+\end{document}

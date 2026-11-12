@@ -1,0 +1,22 @@
+\documentclass[../DoAn.tex]{subfiles}
+\begin{document}
+
+\section{Kết luận}
+
+Đồ án đặt ra hai mục tiêu ở Chương \ref{chapter:Introduction}: xây dựng một trò chơi auto-battler hoàn chỉnh trên điện thoại cho người chơi, và xây dựng, so sánh ba mức AI điều khiển tướng cho người phát triển. So với các auto-battler thương mại được khảo sát ở Chương \ref{chapter:Related_works}, Pixel Beast Tactics có quy mô nội dung nhỏ hơn nhiều, nhưng khác biệt ở chỗ AI điều khiển tướng là một thành phần được công bố, chọn được và đo được: người chơi bật lớp phủ để thấy mỗi tướng đang nhắm ai và vì sao, chọn mức AI cho cả ván, và mọi kết luận về AI đều tái lập được bằng một lệnh.
+
+Về sản phẩm trò chơi, đồ án đã hoàn thành vòng lặp đầy đủ của thể loại với 30 tướng, 12 tộc/hệ, 20 trang bị, ba mức bot đối thủ, chơi ngoại tuyến với máy và chơi trực tuyến tám người qua máy chủ có thẩm quyền, cùng giao diện tiếng Việt và tiếng Anh. Về AI, đồ án đã xây dựng ba mức: L0 theo luật đơn giản, L1 kết hợp Behavior Tree và Utility AI theo vai trò, L2 là mạng nơ-ron huấn luyện bằng học bắt chước, DAgger và PPO. Trên bộ đề kiểm tra độc lập, thứ hạng là L2 > L1 > L0 với Elo 1129, 1080 và 1000; L2 thắng L1 58,9\%; ở mức ván tám người, cả L1 và L2 đều đưa người chơi vào top~4 khoảng 78\% so với 50\% của L0.
+
+Những đóng góp chính của đồ án gồm: engine giao tranh tất định viết bằng C\# thuần, dùng chung cho client, máy chủ và công cụ mô phỏng; mô hình AI L1 tách quyết định ``làm gì'' và ``với ai'' giữa Behavior Tree và Utility AI; quy trình huấn luyện L2 cho thấy học tăng cường từ đầu thất bại trong bài toán này và cách khắc phục bằng khởi tạo học bắt chước, phần thưởng theo chỉ số của trò chơi và học trên đội hình thật; và phương pháp thực nghiệm đối xứng trên nhiều bộ đề, cho thấy kết luận về AI phụ thuộc vào bộ đề và cần được đo ở cả mức ván chơi.
+
+Đồ án còn một số hạn chế. Thứ nhất, khảo sát cảm nhận của người chơi về các mức AI chưa được thực hiện, nên đồ án mới chứng minh L2 thắng nhiều hơn chứ chưa chứng minh người chơi thấy L2 hay hơn. Thứ hai, ứng dụng chưa phát hành chính thức trên Google Play do quy định thử nghiệm kín với tài khoản cá nhân mới, và máy chủ chưa được vận hành với người chơi thật. Thứ ba, bot đối thủ dùng luật mua bán cố định theo độ khó, chưa có hành vi giống người như bám một đội hình theo thông tin của đối thủ. Thứ tư, mô hình L2 phải được huấn luyện lại khi số liệu cân bằng thay đổi nhiều, và suy luận dùng số thực dấu phẩy động nên tính tất định giữa các kiến trúc bộ xử lý chưa được kiểm chứng riêng cho L2. \canbosung{cập nhật hạn chế sau khi có khảo sát và phát hành}
+
+Qua đồ án, em rút ra hai bài học. Bài học thứ nhất là kiến trúc quyết định khả năng đánh giá: việc tách lõi luật chơi tất định ngay từ đầu là điều kiện để chạy hàng chục nghìn trận, huấn luyện học tăng cường và chơi trực tuyến công bằng trên cùng một mã nguồn. Bài học thứ hai là chỉ số đánh giá phải gắn với mục tiêu của trò chơi: một mô hình thắng nhiều trận hơn vẫn có thể kém hơn trong ván thật, và chỉ khi đo đúng chỉ số của ván chơi mới phát hiện và sửa được vấn đề.
+
+\section{Hướng phát triển}
+
+Trong thời gian tới, việc cần làm trước tiên là hoàn thiện những phần còn dang dở: thực hiện khảo sát người chơi so sánh cảm nhận về L1 và L2 theo phương pháp mù, phát hành ứng dụng qua kênh thử nghiệm kín lên Google Play, triển khai máy chủ trên VPS và kiểm thử tải với nhiều phòng đồng thời. Song song, cần đo hiệu năng trên các điện thoại tầm trung thực tế và tối ưu những điểm nghẽn nếu có.
+
+Về dài hạn, có ba hướng mở rộng. Hướng thứ nhất là áp dụng học tăng cường cho tầng chiến lược: một tác tử quyết định mua, bán, lên cấp và xếp đội hình, thay cho bot theo luật, để bot có hành vi đa dạng và giống người hơn. Hướng thứ hai là dùng engine tất định và các tác tử AI để tự động hoá cân bằng: chạy mô phỏng sau mỗi thay đổi số liệu để phát hiện tướng, tộc/hệ hoặc trang bị quá mạnh trước khi phát hành, theo hướng các nghiên cứu về cân bằng trò chơi dựa trên mô phỏng. Hướng thứ ba là mở rộng nội dung theo mùa với bộ tướng và tộc/hệ mới, kèm chế độ xếp hạng và bảng xếp hạng trực tuyến, để giữ chân người chơi lâu dài.
+
+\end{document}

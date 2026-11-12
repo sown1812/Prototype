@@ -1,5 +1,31 @@
 # HANDOFF
 
+## 2026-11-13 — AB0 xong: bảng số theo catalog của trận (LOGIC → VIEW, BalanceSim)
+- `TftCatalog` có thêm `AbilityNumbers`, `TraitNumbers`, `ItemNumbers` (bảng số của catalog đó). Engine giao tranh không còn đọc
+  `*.Default`; `CombatSimulator.Run(a, b, brainA, brainB, random, recordEvents = true, TftCatalog catalog = null)` (null = mặc định).
+  `TftMatch` và `TftBot` (dò đội hình) tự truyền `match.Catalog`.
+- `CatalogOverrides.Apply(TftCatalog, string json)` → catalog mới, bản gốc không đổi. Đường dẫn: `ability|trait|item/<id>/<khoá>`
+  (1 số hoặc mảng đủ bậc), `champion/<id>/<stat>`, `item_stat/<id>/<stat>`, `creep/<id>/<stat>`; JSON phẳng hoặc lồng. `Enumerate(catalog)`
+  liệt kê mọi tham số + giá trị (dùng cho schema của adapter). Đường dẫn sai → `ArgumentException`.
+- **VIEW:** `AbilityNumbers.Default`… vẫn còn và vẫn đúng với game thường. Mô tả kỹ năng/tộc-hệ/đồ trong trận nên đổi dần sang
+  `match.Catalog.AbilityNumbers` (v.v.) để khớp khi chạy catalog ghi đè; không gấp.
+
+## 2026-11-13 — Chốt lại phạm vi: BalanceKit dùng chung nhiều game, AI tướng đóng băng (mọi làn)
+- Thay mục 2026-11-12 bên dưới. Lõi đồ án là **bộ công cụ tự cân bằng không gắn game nào** (BalanceKit, `AUTO_BALANCE.md`,
+  `ROADMAP_TFT.md` M11 G0–G9); mỗi game nối vào qua adapter. Thử trên 3 game: Toy, Super Auto Pets cũ, Pixel Beast Tactics.
+- **AI tướng L0/L1/L2 + RL: đóng băng**, không phải lõi. Không sửa `RlBrain`, `UtilityBrain`, model `combat-l2.json` nữa.
+- **VIEW:** bỏ task màn "Balance report" trong Unity (thay bằng `report.html` của BalanceKit). Ghi chú AB0 ở mục dưới vẫn đúng
+  (nay là G2): số kỹ năng/tộc-hệ/đồ sẽ đi theo `TftCatalog` của trận. Ưu tiên VIEW không đổi: Android + kênh thử kín trước 09/12.
+- **SAP cũ được dùng lại** làm game thử nghiệm thứ hai qua `BalanceSim adapter sap`: không xoá code SAP trong `Logic/` và `BalanceSim`.
+
+## 2026-11-12 — Đổi trọng tâm đồ án: hệ thống tự cân bằng (mọi làn)
+- Trọng tâm mới: **hệ thống tự cân bằng** – thiết kế ở `AUTO_BALANCE.md`, việc ở `ROADMAP_TFT.md` M11 (AB0–AB9). Game là môi trường
+  thử nghiệm; AI tướng L0/L1/L2 và bot chỉ là người chơi giả – không mở rộng trừ khi task ghi rõ.
+- **LOGIC sắp đổi (AB0):** `AbilityNumbers/TraitNumbers/ItemNumbers.Default` không còn đọc trực tiếp trong engine; số đi theo
+  `TftCatalog` của trận. **VIEW:** mô tả kỹ năng/tộc-hệ/đồ nên đọc qua catalog đang dùng thay vì `*.Default` khi API mới có;
+  sẽ ghi tên API chính xác ở đây khi AB0 xong. Bộ số mặc định không đổi nên UI hiện tại vẫn đúng.
+- VIEW: ưu tiên còn lại là build Android + kênh thử kín Google Play trước 09/12 (M9). Màn "Balance report" chỉ làm nếu dư thời gian.
+
 ## 2026-11-03 — UI: sàn khớp lưới, thanh cửa hàng gộp kinh tế, trang chủ có cảnh (VIEW)
 - **Sàn đấu trường lệch lưới là lỗi View, không phải art.** `TftScenery` đặt `arena_bg` ở x = 1.6 và cho bám `camera.y`;
   art vẽ với tâm ảnh = gốc thế giới nên nay đứng yên ở (0, 0). `Tft.unity` còn lưu `HexLayout.origin (-4.85, -2.2)`
@@ -585,3 +611,11 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
   - `Store/screenshots/{vi,en}/` 8 ảnh 1920×1080 mỗi ngôn ngữ (**mới**) — `Tools/Art/pick_store_screenshots.py`, lấy từ `.utmp/tft-screens/1920x1080/` và tự soát giới hạn của Play.
 - **Việc còn lại cho làn VIEW:** `menu` và `splash` **không có trong bộ ảnh nộp**, vì ảnh trong `.utmp/` chụp lúc 23:16 ngày 2026-11-03 — trước khi đổi tên — nên còn in tên cũ. Chạy lại `TftPreviewTests` rồi thêm `menu` vào `SHOTS` của script là xong.
 - **Một điểm lệch cần ai đó quyết:** icon là **hiệp sĩ người**, còn tên game và ảnh bìa nói về **thú**. Brief yêu cầu icon và ảnh bìa cùng chủ thể.
+
+# 2026-11-04 — Phím tắt kiểu TFT ở màn chuẩn bị (Claude, VIEW)
+- **Phím:** `D` đổi tướng · `F` mua EXP · `E` bán tướng dưới con trỏ · `W` chuyển tướng dưới con trỏ: hàng chờ → ô trống đầu tiên của bàn (`TftMatch.FreeCell`, tầm đánh ≤ 1 vào hàng trước), bàn → ô trống đầu tiên của hàng chờ · `Esc` mở/đóng menu tạm dừng.
+- Mọi phím đi cùng đường với nút/kéo-thả (`Execute`, `TftShop.Check*`/`Sell`/`Move`, phát `CommandSucceeded` nên lưu ván và online vẫn đúng). Bị bỏ qua khi: xem hộ người khác, tạm dừng (`CombatPlayer.Paused`), HUD chuẩn bị ẩn, đang gõ vào `InputField`, đang kéo tướng/trang bị (riêng E/W).
+- **API mới:** `TftPrepController.SellAt(Location)`, `MoveAcross(Location)`, `static Func<Key,bool> KeyOverride` (test tiêm phím); `UiEntrance.EscapeTaken` / `EscapeConsumedFrame` để Esc của hộp thoại con (cài đặt…) không đồng thời bật/tắt tạm dừng.
+- Nút Đổi tướng/Mua EXP có nhãn phím `D`/`F` ở góc trên-trái (ẩn khi `Application.isMobilePlatform`).
+- Test: `Game.View.Tests.TftHotkeyTests` (3 test, PlayMode qua `EnterPlayMode`). `Game.View.Tests.asmdef` thêm tham chiếu `Unity.InputSystem`.
+- **Lỗi có sẵn, không do thay đổi này:** `TftResponsiveTests.PrepRegionsStayInsideAndDoNotOverlap` fail ở 2048×1536 – thanh cửa hàng chồng danh sách người chơi.
