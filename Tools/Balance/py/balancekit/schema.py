@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 BK_VERSION = 1
 OUTCOME_KINDS = ("duel", "ffa")
 CONSTRAINT_TYPES = ("order", "tie")
+BASELINES = ("auto", "mean", "absent")
 DEFAULT_LIMITS = {"max_step_pct": 10.0, "max_drift_pct": 25.0, "max_components_per_round": 4}
 
 
@@ -65,6 +66,7 @@ class Schema:
     default_policy: str
     outcomes: list[str]
     capabilities: list[str] = field(default_factory=list)
+    baselines: dict[str, str] = field(default_factory=dict)  # kind → "mean" | "absent" (thiếu = tự quyết)
     raw: dict = field(default_factory=dict, repr=False)
 
     def __post_init__(self):
@@ -213,6 +215,20 @@ def parse_schema(doc: dict) -> Schema:
     if default_policy not in policies:
         err.append(f"default_policy {default_policy!r} không thuộc policies")
 
+    baselines: dict[str, str] = {}
+    kinds_seen = {c.kind for c in comps}
+    for i, k in enumerate(doc.get("kinds") or []):
+        kid = k.get("id") if isinstance(k, dict) else None
+        if kid not in kinds_seen:
+            err.append(f"kinds[{i}]: id {kid!r} không phải kind của thành phần nào")
+            continue
+        b = k.get("baseline", "auto")
+        if b not in BASELINES:
+            err.append(f"kinds[{i}]: baseline phải thuộc {BASELINES}")
+            continue
+        if b != "auto":
+            baselines[kid] = b
+
     outcomes = doc.get("outcomes") or []
     if not outcomes or any(o not in OUTCOME_KINDS for o in outcomes):
         err.append(f"outcomes phải là tập con khác rỗng của {OUTCOME_KINDS}")
@@ -220,4 +236,4 @@ def parse_schema(doc: dict) -> Schema:
     if err:
         raise SchemaError(err)
     return Schema(game, str(doc.get("title") or game), comps, params, cons, limits, covs, metrics,
-                  list(policies), default_policy, list(outcomes), list(doc.get("capabilities") or []), raw=doc)
+                  list(policies), default_policy, list(outcomes), list(doc.get("capabilities") or []), baselines, raw=doc)

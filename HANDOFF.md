@@ -1,5 +1,11 @@
 # HANDOFF
 
+## 2026-11-13 — G2: adapter BalanceKit cho TFT (LOGIC, không ảnh hưởng VIEW)
+- `dotnet BalanceSim.dll adapter tft describe|simulate --seed S --n N --out DIR [--overrides F] [--policy easy|normal|hard]`
+  (`Tools/Balance/BalanceSim/Adapters/TftAdapter.cs`). Project: `Tools/Balance/projects/tft.toml`.
+- Đo: `cd Tools/Balance/py && python -m balancekit measure --project ../projects/tft.toml --n 2000`.
+- Không đổi file nào trong `Assets/`.
+
 ## 2026-11-13 — AB0 xong: bảng số theo catalog của trận (LOGIC → VIEW, BalanceSim)
 - `TftCatalog` có thêm `AbilityNumbers`, `TraitNumbers`, `ItemNumbers` (bảng số của catalog đó). Engine giao tranh không còn đọc
   `*.Default`; `CombatSimulator.Run(a, b, brainA, brainB, random, recordEvents = true, TftCatalog catalog = null)` (null = mặc định).

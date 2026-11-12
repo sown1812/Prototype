@@ -113,13 +113,17 @@ def _measure(a, client: AdapterClient, ov, name: str) -> int:
     recs = res.records(schema)
     if a.policy:
         recs = [r for r in recs if all(s.policy in (None, a.policy) for s in r.sides)]
-    labels = {}
+    labels, kinds = {}, None
     if a.project:
-        labels = Project.load(a.project).settings.get("labels", {})
+        settings = Project.load(a.project).settings
+        labels = settings.get("labels", {})
+        kinds = (settings.get("measure") or {}).get("kinds")
+    if kinds:  # vd TFT chỉ đo theo trận PvP, record ffa (cả ván) chỉ để tham khảo
+        recs = [r for r in recs if r.kind in kinds]
     m = measure(schema, recs, res.metrics, labels)
     meta = {"seed": res.metrics.get("seed"), "ván": res.metrics.get("n"),
             "chính sách": a.policy or res.metrics.get("policy") or schema.default_policy,
-            "overrides": a.overrides or "không"}
+            "overrides": a.overrides or "không", "loại record": ", ".join(kinds) if kinds else "tất cả"}
     write_outputs(m, out, schema.title, meta)
     flagged = sorted(m.flagged(), key=lambda c: -abs(c.delta))
     print(f"{name}: {len(recs)} record → {out / 'report.md'}")

@@ -62,6 +62,7 @@ Lõi nối thêm lệnh con và tham số vào cuối `command`:
   "policies": ["normal", "greedy"],
   "default_policy": "normal",
   "outcomes": ["duel"],
+  "kinds": [{"id": "card", "baseline": "mean"}],
   "capabilities": []
 }
 ```
@@ -78,6 +79,7 @@ Lõi nối thêm lệnh con và tham số vào cuối `command`:
 | `metrics` | chỉ số hệ thống của ván; `target` = `[min, max]` hoặc `null`. |
 | `policies` | ≥ 1; `default_policy` thuộc danh sách. Chính sách = cách bot chơi (vd Dễ/Thường/Khó). |
 | `outcomes` | tập con của `["duel", "ffa"]`: loại record adapter sẽ ghi. |
+| `kinds` | tuỳ chọn. `baseline` của mỗi `kind`: `"mean"` – Δ so với thành phần trung bình cùng nhóm (tướng so với tướng, mốc 2 so với mốc 2: mục tiêu cân bằng thông thường); `"absent"` – Δ so với không có (phần thưởng mà thiết kế muốn bằng 0); `"auto"`/thiếu – `"mean"` nếu mọi phe luôn cùng tổng trọng số của nhóm, ngược lại `"absent"`. Phần sức mạnh "đúng thiết kế" khác nhau giữa các thành phần (vd tướng đắt mạnh hơn) nên đưa vào biến kiểm soát, hoặc tách thành `kind` khác nhau. |
 
 ## 4. Overrides
 

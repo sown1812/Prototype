@@ -3,9 +3,9 @@
 Mô hình Bradley–Terry so cặp:  P(phe i thắng j) = σ(b₀ + β·(x_i − x_j) + γ·(cov_i − cov_j)).
 - duel: một cặp mỗi record (hoà = 0,5); ffa: mọi cặp phe khác nhau trong ván, y theo hạng, trọng số 1/(số phe − 1)
   để mỗi phe góp cỡ một lần so sánh. Sai số chuẩn theo cụm = seed ván.
-- Δ của thành phần = 100·(σ(c) − 0,5) với c = β đã quy về "so với thành phần trung bình":
-  nhóm `kind` mà mọi phe có cùng tổng trọng số (vd luôn đúng 6 quân, 8 thẻ, 1 nhân vật) chỉ xác định được tới một hằng
-  số → trừ trung bình theo tỉ lệ dùng trong nhóm; nhóm còn lại (vd mốc tag, có hoặc không) so với "không có".
+- Δ của thành phần = 100·(σ(c) − 0,5) với c = β quy về mốc so sánh của nhóm `kind` (schema `kinds[].baseline`):
+  "mean" = so với thành phần trung bình cùng nhóm (theo tỉ lệ dùng), "absent" = so với không có. Không khai báo thì tự quyết:
+  nhóm mà mọi phe có cùng tổng trọng số (vd luôn 6 quân, 1 nhân vật) chỉ xác định được tới một hằng số → "mean"; còn lại "absent".
 - Biến kiểm soát hấp thụ phần sức mạnh "đúng thiết kế" (vd giá trị đội). Hệ quả không tránh được: lệch đồng đều theo
   đúng biến kiểm soát (mọi quân đắt cùng mạnh lên) bị coi là thiết kế – ghi trong báo cáo.
 """
@@ -176,6 +176,7 @@ def measure(schema: Schema, records: list[Record], adapter_metrics: dict | None 
     for kind, idx in kinds.items():
         tot = F[:, idx].sum(axis=1)
         const = bool(tot.mean() > 0 and tot.std() <= 1e-9 * max(tot.mean(), 1.0))
+        const = {"mean": True, "absent": False}.get(schema.baselines.get(kind), const)
         centered_kind[kind] = const
         use = F[:, idx].sum(axis=0)
         pi = use / use.sum() if use.sum() > 0 else np.zeros(len(idx))

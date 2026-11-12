@@ -1,0 +1,10 @@
+# BalanceKit project – Pixel Beast Tactics (adapter C# trong BalanceSim; build trước: cd BalanceSim && dotnet build -c Release)
+name = "tft"
+
+[adapter]
+command = ["dotnet", "BalanceSim/bin/Release/net9.0/BalanceSim.dll", "adapter", "tft"]
+cwd = ".."
+
+[measure]
+# Đo sức mạnh trên từng trận PvP (cặp đội thật cùng vòng). Record "ffa" (đội cuối + hạng) giữ cho chỉ số ván và so sánh top-4 thô.
+kinds = ["duel"]
