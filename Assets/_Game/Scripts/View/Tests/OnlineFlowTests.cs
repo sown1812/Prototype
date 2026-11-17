@@ -92,7 +92,11 @@ namespace Game.View.Tests
             Assert.That(Button(view.Prep, "Ready").GetComponentInChildren<Text>().text, Is.EqualTo("Unready"));
             Button(view.Prep, "Ready").onClick.Invoke();
             Assert.That(fake.Readies, Is.EqualTo(2));
-            fake.DefsMatch = false; yield return null;
+            // EditMode không chạy MonoBehaviour.Update; cảnh báo lệch dữ liệu cũng được cập nhật mỗi khi nhận state mới,
+            // nên đẩy một state (giữ trạng thái đã sẵn sàng) thay vì chờ một frame Update.
+            fake.DefsMatch = false;
+            var mismatched = State("Prep", 11, players); mismatched.ready = true; mismatched.players[0].ready = true; fake.Emit(mismatched);
+            yield return null;
             Assert.That(view.GetComponentsInChildren<Text>().Any(t => t.text == Localization.Get("data_mismatch")), Is.True);
             yield return Capture("online-prep-English");
             var a = new BattleUnit(0, BattleSide.A, _db.Find("ant").ToDef(), 2, 2);
