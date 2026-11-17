@@ -1,6 +1,7 @@
 """schema.json của adapter: đọc, kiểm luật (ADAPTER_SPEC.md mục 3) và truy vấn. Không biết game nào."""
 from __future__ import annotations
 
+import fnmatch
 import math
 from dataclasses import dataclass, field
 
@@ -8,6 +9,9 @@ BK_VERSION = 1
 OUTCOME_KINDS = ("duel", "ffa")
 CONSTRAINT_TYPES = ("order", "tie")
 BASELINES = ("auto", "mean", "absent")
+METRIC_GROUPS = ("system", "feel")   # system: chỉ số hệ thống có mục tiêu; feel: proxy cảm nhận người chơi (AUTO_BALANCE.md §5.5)
+METRIC_BETTER = ("higher", "lower")
+CAPABILITIES = ("mixed_policies", "pairs", "clone")  # khả năng tuỳ chọn đã biết; lạ thì bỏ qua (adapter mới hơn lõi)
 DEFAULT_LIMITS = {"max_step_pct": 10.0, "max_drift_pct": 25.0, "max_components_per_round": 4}
 
 
@@ -37,6 +41,7 @@ class Param:
     step: float
     locked: bool = False
     group: str = ""
+    power: int = 0   # +1: lớn hơn → mạnh hơn; −1: ngược lại; 0: không khai báo (V6 không dùng)
 
 
 @dataclass(frozen=True)
@@ -50,6 +55,8 @@ class Metric:
     id: str
     label: str = ""
     target: tuple[float, float] | None = None
+    group: str = "system"
+    better: str | None = None   # chiều "tốt hơn" của chỉ số cảm nhận khi chưa có target: bản đề xuất không được xấu đi
 
 
 @dataclass
@@ -94,6 +101,22 @@ class Schema:
 
     def unlocked(self) -> list[Param]:
         return [p for p in self.params if not p.locked]
+
+    def has(self, capability: str) -> bool:
+        return capability in self.capabilities
+
+    def tunable(self, kinds: list[str] | None = None) -> list[Param]:
+        """Tham số tối ưu được phép đổi: chưa khoá và thuộc thành phần có `kind` khớp một mẫu (fnmatch, vd "unit_*").
+        `kinds` rỗng/None = mọi tham số chưa khoá. Thành phần ngoài phạm vi vẫn được đo, chỉ không bị chỉnh.
+        Mẫu không khớp `kind` nào là lỗi (thường do gõ sai) → ValueError."""
+        if not kinds:
+            return self.unlocked()
+        all_kinds = {c.kind for c in self.components}
+        bad = [k for k in kinds if not fnmatch.filter(all_kinds, k)]
+        if bad:
+            raise ValueError(f"[tune].kinds không khớp kind nào: {bad} (có: {sorted(all_kinds)})")
+        ok = {c.id for c in self.components if any(fnmatch.fnmatchcase(c.kind, k) for k in kinds)}
+        return [p for p in self.params if not p.locked and p.component in ok]
 
 
 def _num(v) -> bool:
@@ -158,8 +181,11 @@ def parse_schema(doc: dict) -> Schema:
             err.append(f"param {pid}: value {p['value']} ngoài [{p['min']}, {p['max']}]")
         if p["step"] <= 0:
             err.append(f"param {pid}: step phải > 0")
+        if p.get("power", 0) not in (-1, 0, 1) or isinstance(p.get("power"), bool):
+            err.append(f"param {pid}: power phải là 1, -1 hoặc không có")
         params.append(Param(pid, p["component"], float(p["value"]), float(p["min"]), float(p["max"]),
-                            float(p["step"]), bool(p.get("locked", False)), str(p.get("group") or "")))
+                            float(p["step"]), bool(p.get("locked", False)), str(p.get("group") or ""),
+                            int(p.get("power", 0)) if p.get("power", 0) in (-1, 0, 1) else 0))
     if not params:
         err.append("params rỗng")
 
@@ -205,7 +231,15 @@ def parse_schema(doc: dict) -> Schema:
         if tg is not None and not (isinstance(tg, list) and len(tg) == 2 and all(_num(x) for x in tg) and tg[0] <= tg[1]):
             err.append(f"metric {mid}: target phải là [min, max] hoặc null")
             tg = None
-        metrics.append(Metric(mid, str(m.get("label") or ""), tuple(tg) if tg else None))
+        grp = m.get("group", "system")
+        if grp not in METRIC_GROUPS:
+            err.append(f"metric {mid}: group phải thuộc {METRIC_GROUPS}")
+            grp = "system"
+        better = m.get("better")
+        if better is not None and better not in METRIC_BETTER:
+            err.append(f"metric {mid}: better phải là {METRIC_BETTER} hoặc không có")
+            better = None
+        metrics.append(Metric(mid, str(m.get("label") or ""), tuple(tg) if tg else None, grp, better))
 
     policies = doc.get("policies") or []
     if not policies or not all(isinstance(p, str) and p for p in policies) or len(set(policies)) != len(policies):

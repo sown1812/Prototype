@@ -13,15 +13,15 @@ from __future__ import annotations
 
 import json
 import math
-from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import numpy as np
 
+from .feel import CORE_FEEL, core_feel
 from .records import Record
 from .schema import Schema
-from .stats import Z95, benjamini_hochberg, entropy, fit_pairs, norm_p_two_sided, sigmoid
+from .stats import Z95, benjamini_hochberg, fit_pairs, norm_p_two_sided, sigmoid
 
 DEFAULT_LABELS = {
     "op": 5.0,              # Δ > +5 → OP
@@ -56,6 +56,18 @@ class ComponentStat:
 
 
 @dataclass
+class InteractionStat:
+    """Số hạng thành phần × tag: γ > 0 = thành phần mạnh hơn khi tag bật (log-odds)."""
+    component: str
+    tag: str
+    gamma: float
+    se: float
+    p: float
+    n: int               # số lượt phe có cả hai
+    significant: bool    # sau BH, chỉ tính cặp có n ≥ min_n
+
+
+@dataclass
 class Measurement:
     game: str
     records: int
@@ -69,6 +81,8 @@ class Measurement:
     labels: dict = field(default_factory=lambda: dict(DEFAULT_LABELS))
     converged: bool = True
     shrink: dict = field(default_factory=dict)  # kind → {tau, lambda} khi co rút Bayes thực nghiệm
+    seat_se: float = 0.0                  # sai số chuẩn của hệ số chặn (V2 công bằng ghế)
+    interactions: list = field(default_factory=list)  # InteractionStat khi measure(interactions=...)
 
     def by_id(self) -> dict[str, ComponentStat]:
         return {c.id: c for c in self.components}
@@ -129,27 +143,18 @@ def _label(delta: float, sig: bool, n: int, usage: float, mean_usage: float, L: 
     return ""
 
 
-def _diversity(schema: Schema, records: list[Record]) -> float:
-    """exp(entropy) của 'chữ ký' phe thắng: tag nặng nhất (nếu schema có tag), không thì thành phần nặng nhất."""
-    tag_ids = {t for c in schema.components for t in c.tags}
-    sig = Counter()
-    for r in records:
-        winners = ([r.sides[r.winner]] if r.kind == "duel" and r.winner is not None
-                   else [s for s, k in zip(r.sides, r.ranks or ()) if k == 1])
-        for s in winners:
-            pool = {c: w for c, w in s.x.items() if c in tag_ids} or s.x
-            if pool:
-                sig[max(sorted(pool), key=lambda c: pool[c])] += 1
-    return float(math.exp(entropy(sig.values()))) if sig else float("nan")
-
-
 def measure(schema: Schema, records: list[Record], adapter_metrics: dict | None = None,
-            labels: dict | None = None, l2: float | str = 1.0) -> Measurement:
+            labels: dict | None = None, l2: float | str = 1.0, exclude: set[str] | None = None,
+            interactions: list[tuple[str, str]] | None = None) -> Measurement:
     """l2 mặc định 1.0 (phạt nhẹ, chỉ để xác định nhóm có tổng cố định). Trên game kiểm thử có đáp án cho F1 nhãn tốt nhất
     (reports/bk-g1: 15 đúng, 1 oan, 0 bỏ sót trên 3 cấu hình); nhãn oan hiếm còn lại bị chặn ở tầng đồng thuận nhiều seed.
     l2 = "auto": co rút Bayes thực nghiệm – lần 1 phạt nhẹ, ước lượng độ phân tán thật τ² của từng `kind`
     (τ² = trung bình β̂² − trung bình se², trên thành phần đủ dữ liệu), lần 2 phạt λ = 1/τ². Thành phần ít dữ liệu
-    bị kéo về 0 theo đúng mức thiếu thông tin (chặn nhãn oan do nhiễu); thành phần nhiều dữ liệu gần như không đổi."""
+    bị kéo về 0 theo đúng mức thiếu thông tin (chặn nhãn oan do nhiễu); thành phần nhiều dữ liệu gần như không đổi.
+    exclude: thành phần không tính vào mốc "trung bình cùng nhóm" (V6: thành phần bị cài lệch không được kéo mốc của
+    các thành phần khác).
+    interactions: danh sách (thành phần, tag) thêm số hạng x_thành phần·x_tag vào mô hình (G4, §5.2). Khi đó Δ của thành phần là
+    sức mạnh KHI KHÔNG có tag đó (tag bật = Δ + số hạng tương tác), kết quả ở `Measurement.interactions`."""
     L = dict(DEFAULT_LABELS, **(labels or {}))
     comp_ids = [c.id for c in schema.components]
     index = {c: k for k, c in enumerate(comp_ids)}
@@ -157,20 +162,25 @@ def measure(schema: Schema, records: list[Record], adapter_metrics: dict | None 
     F, I, J, Y, W, G = _pairs(records, index, covs)
     if len(I) == 0:
         raise ValueError("không có cặp nào để đo")
+    inter = [(c, t) for c, t in (interactions or []) if c in index and t in index]
+    if inter:   # cột chỉ báo "có cả hai" nằm sau biến kiểm soát
+        extra = np.stack([((F[:, index[c]] > 0) & (F[:, index[t]] > 0)).astype(float) for c, t in inter], axis=1)
+        F = np.hstack([F, extra])
 
     # chuẩn hoá biến kiểm soát cho ổn định số (hệ số quy lại đơn vị gốc khi báo cáo)
     nc = len(comp_ids)
-    mu_cov = F[:, nc:].mean(axis=0) if covs else np.zeros(0)
-    sd_cov = F[:, nc:].std(axis=0) if covs else np.zeros(0)
+    nk = len(covs)
+    mu_cov = F[:, nc:nc + nk].mean(axis=0) if covs else np.zeros(0)
+    sd_cov = F[:, nc:nc + nk].std(axis=0) if covs else np.zeros(0)
     sd_cov[sd_cov == 0] = 1.0
     if covs:
-        F[:, nc:] = (F[:, nc:] - mu_cov) / sd_cov
+        F[:, nc:nc + nk] = (F[:, nc:nc + nk] - mu_cov) / sd_cov
 
     # quy về trung bình trong nhóm kind có tổng trọng số cố định mỗi phe
     kinds: dict[str, list[int]] = {}
     for c in schema.components:
         kinds.setdefault(c.kind, []).append(index[c.id])
-    p_all = 1 + nc + len(covs)
+    p_all = 1 + nc + nk + len(inter)
     contrasts = {}
     centered_kind = {}
     for kind, idx in kinds.items():
@@ -179,6 +189,8 @@ def measure(schema: Schema, records: list[Record], adapter_metrics: dict | None 
         const = {"mean": True, "absent": False}.get(schema.baselines.get(kind), const)
         centered_kind[kind] = const
         use = F[:, idx].sum(axis=0)
+        if exclude:
+            use = use * np.array([comp_ids[k] not in exclude for k in idx])
         pi = use / use.sum() if use.sum() > 0 else np.zeros(len(idx))
         for k in idx:
             c = np.zeros(p_all)
@@ -190,7 +202,7 @@ def measure(schema: Schema, records: list[Record], adapter_metrics: dict | None 
     count = (F[:, :nc] > 0).sum(axis=0)
     shrink: dict[str, dict] = {}
     if l2 == "auto":
-        fit = fit_pairs(F, I, J, Y, W, G, np.concatenate([[0.0], np.ones(nc), np.zeros(len(covs))]))
+        fit = fit_pairs(F, I, J, Y, W, G, np.concatenate([[0.0], np.ones(nc), np.zeros(nk), np.ones(len(inter))]))
         lam_c = np.ones(nc)
         for kind, idx in kinds.items():
             ok = [k for k in idx if count[k] >= L["min_n"]]
@@ -200,9 +212,9 @@ def measure(schema: Schema, records: list[Record], adapter_metrics: dict | None 
             tau2 = max(float(np.mean(est[:, 0] ** 2) - np.mean(est[:, 1] ** 2)), 0.02 ** 2)
             lam_c[idx] = 1.0 / tau2
             shrink[kind] = {"tau": math.sqrt(tau2), "lambda": 1.0 / tau2}
-        fit = fit_pairs(F, I, J, Y, W, G, np.concatenate([[0.0], lam_c, np.zeros(len(covs))]))
+        fit = fit_pairs(F, I, J, Y, W, G, np.concatenate([[0.0], lam_c, np.zeros(nk), np.ones(len(inter))]))
     else:
-        fit = fit_pairs(F, I, J, Y, W, G, np.concatenate([[0.0], np.full(nc, float(l2)), np.zeros(len(covs))]))
+        fit = fit_pairs(F, I, J, Y, W, G, np.concatenate([[0.0], np.full(nc, float(l2)), np.zeros(nk), np.full(len(inter), float(l2))]))
 
     # có mặt, tỉ lệ thắng cặp thô
     present = F[:, :nc] > 0
@@ -252,16 +264,31 @@ def measure(schema: Schema, records: list[Record], adapter_metrics: dict | None 
         out.append(ComponentStat(**s))
 
     system = {}
-    targets = {m.id: m.target for m in schema.metrics}
+    declared = {m.id: m for m in schema.metrics}
     for mid, v in ((adapter_metrics or {}).get("metrics") or {}).items():
-        tg = targets.get(mid)
+        d = declared.get(mid)
+        tg = d.target if d else None
         system[mid] = {"value": v, "target": list(tg) if tg else None,
-                       "ok": None if (tg is None or v is None) else bool(tg[0] <= v <= tg[1])}
-    system["diversity"] = {"value": _diversity(schema, records), "target": None, "ok": None}
+                       "ok": None if (tg is None or v is None) else bool(tg[0] <= v <= tg[1]),
+                       "group": d.group if d else "system", "better": d.better if d else None, "label": d.label if d else mid}
+    for mid, v in core_feel(schema, records, out).items():   # chỉ số cảm nhận do lõi tính từ records
+        if v is None or (isinstance(v, float) and math.isnan(v)):
+            continue
+        system[mid] = {"value": v, "target": None, "ok": None, "group": "feel", "better": CORE_FEEL[mid][1],
+                       "label": CORE_FEEL[mid][0]}
 
     cov_coef = {cv: float(fit.coef[1 + nc + k] / sd_cov[k]) for k, cv in enumerate(covs)}
+    istats: list[InteractionStat] = []
+    for k, (c, t) in enumerate(inter):
+        g, gse = fit.contrast(np.eye(p_all)[1 + nc + nk + k])
+        istats.append(InteractionStat(c, t, g, gse, norm_p_two_sided(g / gse) if gse > 0 else 1.0,
+                                      int(F[:, nc + nk + k].sum()), False))
+    testable_i = [i for i in istats if i.n >= L["min_n"]]
+    for i, flag in zip(testable_i, benjamini_hochberg([i.p for i in testable_i], L["q"])):
+        i.significant = flag
     return Measurement(schema.game, len(records), fit.n_pairs, fit.n_groups, n_sides, out, cov_coef,
-                       float(fit.coef[0]), system, L, fit.converged, shrink)
+                       float(fit.coef[0]), system, L, fit.converged, shrink,
+                       fit.contrast(np.eye(p_all)[0])[1], istats)
 
 
 # ---------------------------------------------------------------- báo cáo
@@ -299,9 +326,20 @@ def report_md(m: Measurement, title: str = "", meta: dict | None = None) -> str:
         lines.append("Không có thành phần OP/Yếu.")
     lines += ["", "## Chỉ số hệ thống", "", "| Chỉ số | Giá trị | Mục tiêu | Đạt |", "|---|---|---|---|"]
     for k, s in m.system.items():
+        if s.get("group") == "feel":
+            continue
         v = s["value"]
         lines.append(f"| `{k}` | {'–' if v is None else f'{v:.3f}'} | {s['target'] or '–'} | "
                      f"{'–' if s['ok'] is None else ('có' if s['ok'] else '**không**')} |")
+    feel = {k: s for k, s in m.system.items() if s.get("group") == "feel"}
+    if feel:
+        arrow = {"higher": "↑ cao hơn tốt", "lower": "↓ thấp hơn tốt", None: "–"}
+        lines += ["", "## Chỉ số cảm nhận (proxy, chưa thay được chơi thử)", "",
+                  "| Chỉ số | Ý nghĩa | Giá trị | Chiều tốt | Mục tiêu |", "|---|---|---|---|---|"]
+        for k, s in feel.items():
+            v = s["value"]
+            lines.append(f"| `{k}` | {s.get('label', k)} | {'–' if v is None else f'{v:.3f}'} | {arrow.get(s.get('better'), '–')} | "
+                         f"{s['target'] or 'không xấu đi so với gốc'} |")
     has_top = any(c.raw_top is not None for c in m.components)
     lines += ["", "## Mọi thành phần", ""]
     head = "| Thành phần | kind | n | Dùng % | Δ | CI 95% | p | Thô |" + (" Nửa trên % |" if has_top else "") + " Nhãn |"

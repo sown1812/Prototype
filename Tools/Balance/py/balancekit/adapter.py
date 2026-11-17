@@ -43,6 +43,14 @@ class Project:
         settings = {k: v for k, v in doc.items() if k not in ("name", "adapter")}
         return Project(str(doc.get("name") or path.stem), cmd, cwd, settings)
 
+    @property
+    def tune_kinds(self) -> list[str] | None:
+        """[tune].kinds – mẫu `kind` mà tối ưu được chỉnh (dùng với `Schema.tunable`); thiếu = mọi tham số chưa khoá."""
+        kinds = (self.settings.get("tune") or {}).get("kinds")
+        if kinds is not None and (not isinstance(kinds, list) or not all(isinstance(k, str) for k in kinds)):
+            raise ValueError("[tune].kinds phải là danh sách chuỗi")
+        return kinds or None
+
 
 @dataclass
 class SimResult:

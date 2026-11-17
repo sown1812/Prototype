@@ -12,7 +12,7 @@ Ba cấu hình, cấu trúc khác nhau:
   soát `value` = tổng giá. Tái hiện bẫy thiên lệch sống sót của TFT: quân đắt trông OP khi nhìn top thô.
 
 Chạy:  python -m balancekit.adapters.toy --preset deck describe
-       python -m balancekit.adapters.toy --preset deck simulate --seed 1000 --n 2000 --out runs/x [--overrides f] [--policy greedy]
+       python -m balancekit.adapters.toy --preset deck simulate --seed 1000 --n 2000 --out runs/x [--overrides f] [--policy greedy | normal,greedy (xoay vòng theo ghế)]
        python -m balancekit.adapters.toy --preset deck truth [--overrides f]
 """
 from __future__ import annotations
@@ -114,14 +114,14 @@ def schema_doc(g: Game, theta: dict[str, float] | None = None) -> dict:
             v0 = round(p.fair * g.planted.get(pid, 1.0) / p.step) * p.step
             params.append({"id": pid, "component": c.id, "value": round(theta[pid] if theta else v0, 10),
                            "min": round(p.fair * 0.5, 10), "max": round(p.fair * 1.5, 10), "step": p.step,
-                           "locked": p.locked, "group": p.name})
+                           "locked": p.locked, "group": p.name, "power": 1})
     return {"bk_version": BK_VERSION, "game": f"toy-{g.preset}", "title": g.title,
             "components": [{"id": c.id, "kind": c.kind, "tags": c.tags, "label": c.label} for c in g.comps],
             "params": params, "constraints": g.constraints,
             "limits": {"max_step_pct": 10, "max_drift_pct": 25, "max_components_per_round": 4},
             "covariates": [{"id": v} for v in g.covariates], "metrics": g.metrics,
             "policies": ["normal", "greedy"], "default_policy": "normal",
-            "outcomes": list(g.outcomes), "capabilities": []}
+            "outcomes": list(g.outcomes), "capabilities": ["mixed_policies"]}
 
 
 def resolve(preset: str, overrides: dict[str, float] | None = None) -> tuple[Game, dict[str, float]]:
@@ -150,25 +150,39 @@ def _softmax_pick(rng, weights: np.ndarray, k: int) -> list[int]:
 class Sim:
     KAPPA = 0.25   # ffa: sức mạnh "đúng thiết kế" mỗi vàng của đội
     GAMMA = 0.30   # deck: sức mạnh mỗi cấp
+    GREEDY = 6.0   # chính sách greedy chọn theo exp(GREEDY·β thật): đủ "giỏi" để thang chính sách (V9) có thật
 
     def __init__(self, preset: str, theta_over: dict[str, float] | None, policy: str):
         self.g, _ = resolve(preset, theta_over)
         self.beta = truth(preset, theta_over)
         self.policy = policy
+        self.pols = policy.split(",")  # mixed_policies: ghế i dùng chính sách thứ i mod k
         self.units = [c for c in self.g.comps if c.kind != "tag"]
         self.ub = np.array([self.beta[c.id] for c in self.units])
         self.cost = np.array([c.cost for c in self.units], dtype=float)
-        self.greedy = policy == "greedy"
+        self.greedy = self.pols[0] == "greedy"
+
+    def _seat(self, i: int) -> str:
+        self.greedy = self.pols[i % len(self.pols)] == "greedy"
+        return self.pols[i % len(self.pols)]
 
     def _weights(self, base: np.ndarray, idx=None) -> np.ndarray:
         """Chính sách greedy (người chơi giỏi) ưu tiên thành phần mạnh thật; normal chọn theo base."""
         ub = self.ub if idx is None else self.ub[idx]
-        return base * np.exp(1.5 * ub) if self.greedy else base
+        return base * np.exp(self.GREEDY * ub) if self.greedy else base
 
     # --- pick
     def pick(self, rng):
-        w = self._weights(np.ones(len(self.units)))
-        a, b = rng.choice(len(self.units), size=2, replace=True, p=w / w.sum())
+        if len(set(self.pols)) == 1:
+            w = self._weights(np.ones(len(self.units)))
+            a, b = rng.choice(len(self.units), size=2, replace=True, p=w / w.sum())
+        else:
+            ab = []
+            for seat in (0, 1):
+                self._seat(seat)
+                w = self._weights(np.ones(len(self.units)))
+                ab.append(int(rng.choice(len(self.units), p=w / w.sum())))
+            a, b = ab
         sides = [{"x": {self.units[i].id: 1}, "cov": {}} for i in (a, b)]
         return sides, [self.ub[a], self.ub[b]], {}
 
@@ -176,7 +190,7 @@ class Sim:
     def deck_side(self, rng):
         level = int(rng.integers(1, 4))
         tags = [c.id for c in self.g.comps if c.kind == "tag"]
-        tw = np.exp(1.5 * np.array([self.beta[t] for t in tags])) if self.greedy else np.ones(len(tags))
+        tw = np.exp(self.GREEDY * np.array([self.beta[t] for t in tags])) if self.greedy else np.ones(len(tags))
         main = tags[int(rng.choice(len(tags), p=tw / tw.sum()))]
         base = (self.cost ** (level - 1)) / 1.0
         chosen: list[int] = []
@@ -198,7 +212,10 @@ class Sim:
         return {"x": dict(sorted(x.items())), "cov": {"level": level}}, s, bool(active)
 
     def deck(self, rng):
-        (a, sa, ta), (b, sb, tb) = self.deck_side(rng), self.deck_side(rng)
+        self._seat(0)
+        a, sa, ta = self.deck_side(rng)
+        self._seat(1)
+        b, sb, tb = self.deck_side(rng)
         return [a, b], [sa, sb], {"tag_active": [ta, tb]}
 
     # --- ffa
@@ -207,7 +224,7 @@ class Sim:
         base = np.exp(1.2 * r * (self.cost - 3.0))
         # bot theo đuổi một tag chính (như bot TFT xếp đội theo tộc/hệ); greedy chọn tag mạnh thật
         tags2 = sorted({t for c in self.units for t in c.tags if t.endswith("@2")})
-        tw = (np.exp(1.5 * np.array([self.beta[t] + self.beta[t[:-2] + "@4"] for t in tags2]))
+        tw = (np.exp(self.GREEDY * np.array([self.beta[t] + self.beta[t[:-2] + "@4"] for t in tags2]))
               if self.greedy else np.ones(len(tags2)))
         main = tags2[int(rng.choice(len(tags2), p=tw / tw.sum()))]
         base = base * np.array([4.0 if main in c.tags else 1.0 for c in self.units])
@@ -230,14 +247,14 @@ class Sim:
         return {"x": dict(sorted(x.items())), "cov": {"value": value}}, s, any(t.endswith("@4") for t in active)
 
     def ffa(self, rng):
-        sides, ss, t4 = zip(*(self.ffa_side(rng) for _ in range(8)))
+        sides, ss, t4 = zip(*(self.ffa_side(rng) for i in range(8) if self._seat(i)))
         return list(sides), list(ss), {"tag4": list(t4), "value": [s["cov"]["value"] for s in sides]}
 
     def game(self, seed: int) -> tuple[dict, dict]:
         rng = np.random.default_rng(seed)
         sides, strength, info = getattr(self, self.g.preset)(rng)
-        for s in sides:
-            s["policy"] = self.policy
+        for i, s in enumerate(sides):
+            s["policy"] = self.pols[i % len(self.pols)]
         if self.g.preset == "ffa":
             score = np.array(strength) + rng.gumbel(size=len(strength))
             order = np.argsort(-score, kind="stable")
@@ -300,8 +317,9 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "describe":
             sys.stdout.buffer.write(json.dumps(schema_doc(g, theta), ensure_ascii=False, indent=1).encode("utf-8"))
         elif a.cmd == "simulate":
-            if a.policy not in ("normal", "greedy"):
-                raise OverrideError([f"chính sách lạ {a.policy}"])
+            bad = [x for x in a.policy.split(",") if x not in ("normal", "greedy")]
+            if bad:
+                raise OverrideError([f"chính sách lạ {', '.join(bad)}"])
             if a.seed < 0 or a.n < 0:
                 raise OverrideError(["seed và n phải ≥ 0"])
             simulate(a.preset, a.seed, a.n, Path(a.out), ov, a.policy)

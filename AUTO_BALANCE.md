@@ -91,7 +91,8 @@ Spec đầy đủ viết ở `Tools/Balance/py/balancekit/ADAPTER_SPEC.md` khi l
 - `params[]`: `id`, `component`, `value` (θ₀), `min`/`max`, `step` (làm tròn), `locked`, `group`.
 - `constraints[]` (kiểu có sẵn trong lõi): `max_step_pct` mỗi vòng, `max_drift_pct` tổng, `order` (giữ thứ tự một nhóm tham số,
   vd máu theo hệ), `tie` (đổi cùng tỉ lệ, vd 3 mức sao của một kỹ năng), `max_components_per_round`.
-- `metrics[]`: chỉ số hệ thống + khoảng mục tiêu (vd số vòng TB, tỉ lệ hoà). `policies[]` (≥ 1) và `default_policy`.
+- `metrics[]`: chỉ số + khoảng mục tiêu (vd số vòng TB, tỉ lệ hoà); thêm `group` (`system` mặc định | `feel` – chỉ số cảm nhận, §5.5) và
+  `better` (`higher`|`lower`, cho chỉ số `feel` chưa có `target`). `policies[]` (≥ 1) và `default_policy`.
 
 **`records.jsonl`** – một dòng một cuộc đấu:
 ```json
@@ -146,15 +147,48 @@ Giới hạn ghi trong báo cáo: chỉ có **một game thật**; Toy chứng m
 - **Tham số:** độ đàn hồi e = ΔWR / Δp, đổi ±10% từng tham số của thành phần bị gắn nhãn, chạy CRN (cùng seed) qua `simulate`
   (hoặc `--pairs` nếu adapter hỗ trợ). Chọn tham số |e| lớn mà không vi phạm ràng buộc.
 
+Cài đặt (G4, `balancekit/attribute.py`, lệnh `python -m balancekit attribute`; duyệt thiết kế 2026-11-17):
+- Tương tác: thêm cột chỉ báo "có cả thành phần lẫn tag" cho các cặp (thành phần bị gắn nhãn, tag của nó) vào cùng mô hình
+  (`measure(interactions=...)`, tối đa 60 cặp, phạt L2, BH). Khi đó Δ của thành phần là sức mạnh **khi không có tag**. Phán xét:
+  không có số hạng tương tác có ý nghĩa cùng chiều → `component` (sửa tham số thành phần); có, và Δ khi không tag không còn
+  ≥ nửa Δ gốc → `tag` (sửa mốc tag); còn lại → `mixed`.
+- Độ đàn hồi theo "đơn vị tham số" = tham số đơn hoặc nhóm `tie` (đổi cùng tỉ lệ), +10% (làm tròn bước; bước thô thì nới tới ×3; chạm
+  biên thì đổi chiều). **Thiết kế nhóm để rẻ:** mỗi lượt mô phỏng đổi đồng thời MỘT đơn vị của MỖI thành phần bị gắn nhãn (Δ của A gần
+  như chỉ phụ thuộc tham số của A; thành phần đang bị đổi không tính vào mốc trung bình nhóm, như V6) → số lượt chạy = số đơn vị nhiều
+  nhất của một thành phần (≤ 8), không phải tổng. Mọi lượt cùng seed (CRN). z = Δβ/√(se₁² + se₂²) (bảo thủ vì CRN làm hai lần đo
+  tương quan dương); |z| ≥ 2 mới "tin cậy". Giả định nhóm (không có tương tác chéo giữa các thành phần cùng bị đổi) được kiểm gián tiếp
+  bởi V7: tối ưu dựa trên e này phải khôi phục được số bị cài.
+
 ### 5.3 Tối ưu (so sánh 3 phương pháp – RQ3)
 - Hàm lỗi chung: L(θ) = Σ wᵢ·Δᵢ² + λ₁·max(0, D₀ − D) + λ₂·Σ|θ − θ₀|/θ₀ + phạt chỉ số hệ thống ngoài mục tiêu (wᵢ ∝ số lượt).
 - Ràng buộc chỉ lấy từ `schema.json` (mục 3). Chạm giới hạn mà vẫn lệch → nhãn **"cần sửa thiết kế"**.
+- Phạm vi chỉnh: `[tune].kinds` trong `projects/<game>.toml` (mẫu fnmatch theo `kind`) → `Schema.tunable(kinds)`. Thành phần ngoài
+  phạm vi vẫn được đo và gắn nhãn, chỉ không bị đổi số. TFT (chốt 2026-11-16): **chỉ tướng và mốc tộc/hệ**
+  (`champion_c*`, `trait@*` – 409/463 tham số mở khoá); trang bị không chỉnh.
 - Cùng giao diện `Optimizer.propose(state) → θ`, cùng ngân sách **số trận mô phỏng**:
   1. **Greedy có hãm (đường cơ sở):** Δp = −0,6·Δ/e; giữ nếu L giảm ≥ min-gain trên cùng seed; đồng thuận 3 lần chạy khác seed.
      Chuyển ý từ `BalanceSim/AutoBalance.cs` (bản SAP cũ) sang Python, bỏ phần riêng SAP.
   2. **CMA-ES** trên vector tham số của các thành phần bị gắn nhãn (khung ở `py/balance/optimize.py`).
   3. **Tối ưu Bayes** (Optuna TPE): mỗi lần đánh giá đắt → mô hình thay thế chọn điểm thử tiếp.
 - Hai tầng đánh giá nếu adapter có `--pairs`: vòng trong nhanh (chỉ trận ghép sẵn), vòng ngoài ván đầy đủ đo Δ.
+
+Cài đặt (G5, `balancekit/optimize/`, lệnh `python -m balancekit balance`; duyệt thiết kế 2026-11-17):
+- **Hàm lỗi** `L = main/ref + λ_f·feel + λ_s·sys + λ_d·drift` (λ_f = 20, λ_s = 5, λ_d = 0,02; sửa trong `[optimize]`):
+  `main = Σ wᵢ·dᵢ² / Σ wᵢ`, wᵢ ∝ số lượt, `dᵢ = max(|Δᵢ| − max(2, 1·sai số Δᵢ), 0)` – vùng chết 2 điểm (dải "Theo dõi") và nhiễu
+  đo không bị phạt, để bộ tối ưu không đuổi theo nhiễu; `ref` = main của bản gốc (sàn 1) nên L = 1 ở gốc; `feel` = Σ max(0, xấu đi −
+  dung sai)² trên chỉ số cảm nhận (§5.5, gồm cả đa dạng – thay cho số hạng λ₁·max(0, D₀ − D) của bản đầu); `sys` chỉ phạt chỉ số hệ
+  thống xấu đi so với gốc (độ rộng target làm thang); `drift` = Σ|tỉ lệ đổi| trên tham số đã đổi (ưu tiên ít đổi, đổi nhỏ).
+- **Ràng buộc** qua `constraints.project`: khoá, biên, ±`max_drift_pct` so với gốc, `tie` (cùng tỉ lệ), `order` (đơn điệu, PAV), làm
+  tròn bước. Mọi bộ tối ưu chỉ đề xuất qua `project` nên đề xuất luôn hợp lệ (test fuzz).
+- **Ngân sách = số ván mô phỏng**, đếm mọi lần chạy (độ đàn hồi + đánh giá); lần đánh giá trùng θ dùng bộ nhớ đệm, không tốn ván.
+  Mọi lần đánh giá dùng CÙNG khối seed (L là hàm tất định của θ); chống khớp quá vào seed bằng **kiểm chứng holdout** cuối (§5.4).
+- Greedy: tối đa `max_components_per_round` (4) thành phần mỗi vòng, mỗi cái một đơn vị có |z| ≥ 1, Δp = −0,6·Δ/e kẹp ±10%; giữ nếu L
+  giảm ≥ 0,005, không thì nửa bước, rồi từng thành phần riêng, rồi đóng băng. CMA-ES và Bayes chạy trên không gian rút gọn: ≤ 8
+  thành phần lệch nhất × 2 đơn vị có |e| lớn nhất, toạ độ x ∈ [−1, 1] ↔ nhân với (1 + x·trôi tối đa); bắt đầu ở x = 0 (= gốc).
+- **Lệch so với bản đầu:** tối ưu Bayes dùng GP + Expected Improvement tự cài bằng numpy thay cho Optuna TPE, CMA-ES tự cài thay cho
+  gói `cma` – lõi chỉ phụ thuộc numpy; cùng giao diện, cùng ngân sách.
+- Nhãn **"cần sửa thiết kế"** (sau chỉnh, trên holdout): còn OP/Yếu mà mọi tham số chỉnh được của thành phần đã chạm giới hạn; hoặc
+  "ngoài phạm vi chỉnh" nếu không có tham số nào được phép đổi (vd trang bị ở TFT).
 
 ### 5.4 Kiểm định (bắt buộc trước khi tin bất kỳ con số nào) – chạy được cho mọi adapter
 
@@ -172,8 +206,60 @@ Giới hạn ghi trong báo cáo: chỉ có **một game thật**; Toy chứng m
 | V10 | Theo chính sách | bảng Δ thành phần × chính sách | ≥ 2 `policies` |
 
 V6/V7 do lõi tự sinh lệch bằng overrides nên **chạy được trên mọi game không cần viết thêm gì** – đây là phép đo chính cho RQ4.
-Tiêu chí chấp nhận một bản đề xuất (holdout seed chưa dùng, so với gốc): số thành phần OP/Yếu giảm, **không có nhãn mới**,
-max |Δ| và độ lệch chuẩn Δ giảm, đa dạng không giảm quá 10%, chỉ số hệ thống trong mục tiêu, cải thiện vượt nhiễu nền V3.
+
+Cài đặt (G3, `balancekit/validate.py`, lệnh `python -m balancekit validate`; duyệt thiết kế 2026-11-16):
+- Lần chạy A = `dev(0)`, B = `dev(1)`; V6, V9, V10 chạy trên seed của A (số ngẫu nhiên chung). V7, V8 cần bộ tối ưu → G5.
+- V2: ghế = vị trí phe trong `sides`. duel: hệ số chặn, đạt khi CI 95% chứa 0 hoặc |Δ| ≤ 1; ffa: tỉ lệ nửa trên của
+  từng ghế so với trung bình, đạt khi không ghế nào lệch có ý nghĩa sau BH.
+- V3: z = (β_A − β_B)/√(se²_A + se²_B) cho từng thành phần; đạt khi **0** thành phần khác nhau có ý nghĩa sau BH. Tỉ lệ
+  |z| > 1,96 chưa hiệu chỉnh chỉ để đọc: với ~30 thành phần tương quan, một cặp lần chạy dao động mạnh (Toy deck: 16,7% ở
+  một cặp nhưng 20 lần chạy cho sd/se = 1,06 – sai số chuẩn đúng cỡ).
+- V5: chỉ báo cáo (Spearman Δ – thô theo nhóm). Tỉ lệ thô thiên lệch có chủ đích ở Toy ffa (RQ1) nên không là tiêu chí.
+- V6: chọn ngẫu nhiên (theo seed A) 6 thành phần có tham số `power` chưa khoá, n ≥ 1000, không buộc `tie` với thành phần
+  khác; 3 tăng, 3 giảm 20% mọi tham số `power` (làm tròn theo `step`, giữ `order`). Đo lại A và sau cài với thành phần bị
+  cài **không tính vào mốc trung bình** của nhóm. Bắt được = đổi có ý nghĩa (BH) đúng chiều và nhãn đi đúng chiều
+  (lên OP / rời Yếu khi tăng; ngược lại khi giảm). Báo oan = thành phần không cài đổi có ý nghĩa (BH) **và** đổi nhãn OP/Yếu (chỉ lật nhãn mà không đổi có ý nghĩa là nhiễu sát ngưỡng). Đạt: ≥ 5/6,
+  precision ≥ 0,8, AUC(|z|) ≥ 0,9. Thành phần không cài "dịch có ý nghĩa nhưng không đổi nhãn" chỉ để đọc: biến kiểm soát
+  là tổ hợp tuyến tính của thành phần (Toy ffa: `value` = Σ giá) nên một phần thay đổi bị quy cho biến kiểm soát.
+- V7 (G5): cài lệch ±20% 6 thành phần **đang cân bằng ở gốc** (Δ trong ±2, không nhãn, chỉnh được, đủ dữ liệu), chạy bộ tối ưu từ bản bị
+  cài, đo trên seed B. Khôi phục = mọi tham số bị cài về trong ±5% (hoặc 1 bước) số gốc **hoặc** Δ về cách Δ gốc ≤ 2 điểm (khôi phục
+  tác dụng – nhiều tham số cùng góp thì không thể biết tham số nào bị cài). Đạt: ≥ 5/6 khôi phục và ≤ 1 thành phần ổn ở gốc bị đẩy thành
+  OP/Yếu. Thành phần vốn lệch ở gốc được phép đổi (đó là việc của bộ tối ưu).
+- V8 (G5): 3 lần `balance` từ gốc trên dev(0), dev(1), dev(2). Đạt: không thành phần nào bị đổi ngược chiều giữa các lần và Jaccard TB
+  của tập thành phần được đổi ≥ 0,5.
+- V3 báo thêm nhiễu nền của từng chỉ số cảm nhận (|A − B|/|A|) – dung sai §5.5 phải lớn hơn mức này mới có nghĩa.
+- V9: cần `mixed_policies`; tỉ lệ thắng cặp của chính sách mạnh hơn kề trên (theo thứ tự `policies`), sai số theo cụm
+  record; đạt khi cận dưới CI > 50% ở mọi bậc. V10: bảng Δ × chính sách, chỉ báo cáo.
+Tiêu chí chấp nhận một bản đề xuất (holdout seed chưa dùng, so với gốc; cài ở `optimize.accept`, mã A1–A7): A1 số thành phần OP/Yếu giảm,
+A2 **không có nhãn mới**, A3 max |Δ| và A4 độ lệch chuẩn Δ không tăng, A5 chỉ số cảm nhận (gồm đa dạng không giảm quá 10%) không xấu
+đi quá dung sai, A6 chỉ số hệ thống không xấu đi so với mục tiêu, A7 cải thiện vượt nhiễu nền (hàm `main` giảm hơn |main(A) − main(A')|
+của bản gốc trên hai khối holdout). Đạt = cả 7.
+
+### 5.5 Chỉ số cảm nhận (duyệt thiết kế 2026-11-17)
+
+Δ từng thành phần chỉ trả lời "ai lệch"; bản số liệu có thể cân từng thành phần mà vẫn làm ván chơi tệ đi (mọi đội cùng một kiểu, thắng
+sớm là thắng cả ván, giao tranh kết thúc trong vài giây). Nhóm `feel` đo các triệu chứng đó bằng **proxy tính từ mô phỏng**, đưa vào
+hàm lỗi (§5.3) và tiêu chí chấp nhận (A5). Hai nguồn:
+
+| Chỉ số | Nguồn | Chiều tốt | Ý nghĩa với người chơi |
+|---|---|---|---|
+| `diversity` | lõi | cao | exp(entropy) chữ ký phe thắng: có nhiều cách thắng hay một công thức |
+| `top_share` | lõi | thấp | tỉ lệ thắng của chữ ký phổ biến nhất: có kiểu chơi "độc chiếm" không |
+| `counter_coverage` | lõi (duel) | cao | tỉ lệ chữ ký phổ biến có chữ ký khác thắng được (≥ 55%, CI > 50%, ≥ 100 trận): mọi chiến thuật đều có cách đối phó |
+| `healthy_share` | lõi | cao | tỉ lệ thành phần đủ dữ liệu không bị OP/Yếu: meta có "đủ lựa chọn khả thi" không |
+| `snowball` | adapter TFT | thấp | tương quan thắng 8 trận PvP đầu với hạng cuối: thua sớm có nghĩa là hết cửa không |
+| `comeback_rate` | adapter TFT | cao | tỉ lệ ván người thắng nằm nửa dưới theo máu ở giữa ván (hết vòng 10): có lội ngược dòng được không |
+| `combat_p10_s` / `combat_p90_s` | adapter TFT | cao / thấp | phân vị 10 / 90 độ dài trận PvP: trận không kết thúc quá sớm (mất ý nghĩa xem) hay kéo quá dài |
+| `first_elim_round` | adapter TFT | cao | vòng có người bị loại đầu tiên: bị loại quá sớm là trải nghiệm tệ nhất |
+
+- **Chữ ký phe** = tag nặng nhất (nếu schema có tag), không thì thành phần nặng nhất; hoà trọng số → tag hiếm hơn trong dữ liệu, rồi
+  theo id (không để thứ tự tên quyết định). Chỉ số của adapter khai báo trong `metrics[]` với `group: "feel"` + `better`.
+- **Quy tắc đánh giá:** chưa có dữ liệu người chơi để chốt khoảng mục tiêu tuyệt đối nên mặc định là **không xấu đi quá dung sai** (10%
+  tương đối, sàn mẫu số 0,05, `[optimize].tolerance`) so với bản gốc theo chiều `better`. Có `target` thì phải nằm trong target (hoặc
+  không xa hơn gốc). Dung sai phải lớn hơn nhiễu nền (V3 báo từng chỉ số).
+- **Giới hạn (ghi vào báo cáo):** đây là proxy đo trên bot, không phải cảm nhận của người. Chúng chỉ ngăn bộ tối ưu làm ván chơi xấu đi
+  theo những triệu chứng đã biết; không chứng minh người chơi thấy cân bằng. Khảo sát người chơi (`ROADMAP_TFT.md` M9/G9) là kiểm tra
+  phụ để đối chiếu nhãn và proxy, không phải điều kiện đạt.
 
 ---
 
@@ -194,13 +280,15 @@ cd Tools/Balance/py                                         # lõi chỉ cần P
 python -m balancekit check-adapter --project ../projects/toy-deck.toml   # C1–C8 hợp chuẩn adapter   [G0 ✔]
 python -m balancekit simulate --project ../projects/toy-ffa.toml --seed 1000 --n 2000 --out ../runs/x  [G0 ✔]
 python -m balancekit measure  --project ../projects/tft.toml --n 2000 --seed 4   # Δ + nhãn + chỉ số hệ thống (G1)
-python -m balancekit validate --project ../projects/toy-ffa.toml --suite all     # V1–V10 (G3)
-python -m balancekit balance  --project ../projects/tft.toml --optimizer greedy|cmaes|bayes --budget 20000 --seed 1  (G5)
-python -m balancekit report   ../runs/tft-balance-b1          # report.md + report.html (G8)
+python -m balancekit validate --project ../projects/toy-ffa.toml --suite all [--optimizer greedy]   # V1–V10 (G3, G5)
+python -m balancekit attribute --project ../projects/toy-deck.toml --n 4000          # nguồn lệch + tham số nên chỉnh (G4)
+python -m balancekit balance  --project ../projects/tft.toml --optimizer greedy|cmaes|bayes --budget 20000   (G5; --n-eval, --n-holdout, --seed)
+python -m balancekit report   ../runs/tft-balance-greedy      # dựng lại report.md + report.html từ balance.json (G8)
 python -m unittest discover -s tests -p "test_bk_*.py"       # test lõi
 ```
-Game khai báo trong `Tools/Balance/projects/<game>.toml` (lệnh adapter, ngưỡng nhãn, trọng số hàm lỗi, seed).
-Đầu ra `runs/<game>-<lệnh>-<tên>/`: `report.md`, `report.html`, `proposal.json` (overrides đề xuất), `records.jsonl`.
+Game khai báo trong `Tools/Balance/projects/<game>.toml` (lệnh adapter, ngưỡng nhãn, trọng số hàm lỗi, seed, phạm vi chỉnh `[tune].kinds`).
+Đầu ra `runs/<game>-<lệnh>-<tên>/`: `report.md`, `report.html` (tự chứa, mở trực tiếp), `proposal.json` (overrides đề xuất, dùng được
+làm `--overrides`; kèm `changes` từng tham số), `balance.json` (toàn bộ dữ liệu báo cáo), `records.jsonl`.
 Bản commit vào `Tools/Balance/reports/bk-*/`.
 
 ---

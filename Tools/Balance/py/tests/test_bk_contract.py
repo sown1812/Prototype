@@ -68,6 +68,33 @@ class SchemaRules(unittest.TestCase):
         self.assertEqual(parse_schema(doc).limits["max_components_per_round"], 4)
 
 
+class TuneScope(unittest.TestCase):
+    """[tune].kinds giới hạn tham số tối ưu được đổi theo `kind` của thành phần; thành phần ngoài phạm vi vẫn được đo."""
+
+    def test_no_kinds_means_all_unlocked(self):
+        s = toy_schema()
+        self.assertEqual(s.tunable(None), s.unlocked())
+        self.assertEqual(s.tunable([]), s.unlocked())
+
+    def test_pattern_restricts_to_matching_kinds(self):
+        s = toy_schema()
+        kind = s.components[0].kind
+        got = s.tunable([kind[:-1] + "*"]) if len(kind) > 1 else s.tunable([kind])
+        self.assertTrue(got)
+        for p in got:
+            self.assertFalse(p.locked)
+            self.assertTrue(s.component(p.component).kind.startswith(kind[:-1]))
+        self.assertTrue({p.id for p in got} <= {p.id for p in s.unlocked()})
+
+    def test_unknown_pattern_is_error(self):
+        with self.assertRaises(ValueError):
+            toy_schema().tunable(["khong_co_kind_nay*"])
+
+    def test_tft_project_tunes_champions_and_traits_only(self):
+        kinds = Project.load(PROJECTS / "tft.toml").tune_kinds
+        self.assertEqual(kinds, ["champion_c*", "trait@*"])
+
+
 class OverrideRules(unittest.TestCase):
     def test_reject_unknown_locked_out_of_bounds(self):
         s = toy_schema("deck")
@@ -175,7 +202,7 @@ class CoreIsGameAgnostic(unittest.TestCase):
                  r"\bchamp", r"\btrait", r"\bTftCatalog", r"\bGame\.Logic"]
 
     def test_scan(self):
-        core = [p for p in (PY / "balancekit").glob("*.py")]
+        core = [p for p in (PY / "balancekit").glob("*.py")] + [p for p in (PY / "balancekit" / "optimize").glob("*.py")]
         self.assertGreater(len(core), 4)
         hits = []
         for f in core:

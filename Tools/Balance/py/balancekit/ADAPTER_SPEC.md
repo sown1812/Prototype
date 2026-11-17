@@ -25,7 +25,10 @@ Lõi nối thêm lệnh con và tham số vào cuối `command`:
 
 - Thành công: mã thoát 0. Lỗi (override sai, tham số sai): mã thoát ≠ 0, thông báo trên stderr, **không** ghi kết quả dở.
 - Adapter được thêm lệnh con riêng (vd Toy có `truth`); lõi không dùng chúng.
-- Khả năng tuỳ chọn khai báo trong `schema.capabilities` (chưa dùng ở bk_version 1: `pairs`, `clone`).
+- Khả năng tuỳ chọn khai báo trong `schema.capabilities`:
+  - `mixed_policies`: `--policy a,b,c` → ghế i (vị trí phe trong ván) dùng chính sách thứ i mod k; mỗi phe trong record ghi
+    `policy` của nó. Cần cho V9 (thang chính sách). Một chính sách duy nhất phải cho kết quả **giống từng byte** như trước.
+  - `pairs`, `clone`: dự kiến, chưa dùng ở bk_version 1 (V4 bỏ qua).
 
 ## 2. Seed và tất định (nền của CRN)
 
@@ -73,11 +76,12 @@ Lõi nối thêm lệnh con và tham số vào cuối `command`:
 | `components[].tags` | id của **thành phần khác** (thường `kind: "tag"`) mà thành phần này góp vào. Mốc tag (vd tộc/hệ đủ 4) là thành phần riêng, có tham số riêng, xuất hiện trong `x` khi mốc bật. |
 | `params[].id` | duy nhất; `component` phải tồn tại; `min ≤ value ≤ max`; `step > 0`. Lõi làm tròn đề xuất về bội của `step`. |
 | `params[].locked` | `true` → lõi không bao giờ đổi; adapter **phải từ chối** override tham số khoá. |
+| `params[].power` | tuỳ chọn, `1` = lớn hơn → thành phần mạnh hơn (máu, sát thương), `-1` = ngược lại (mana tối đa, thời gian hồi). Không rõ chiều → bỏ trống. Kiểm định V6 chỉ cài lệch vào tham số có `power`. |
 | `constraints` | `order`: giá trị phải giữ thứ tự không giảm theo danh sách. `tie`: các tham số đổi **cùng tỉ lệ**. Mọi id phải tồn tại. |
 | `limits` | `max_step_pct` (mỗi vòng), `max_drift_pct` (tổng so với gốc), `max_components_per_round`. Thiếu → mặc định 10 / 25 / 4. |
 | `covariates` | biến kiểm soát; **mọi phe trong mọi record phải có đủ** các biến này (số thực). |
-| `metrics` | chỉ số hệ thống của ván; `target` = `[min, max]` hoặc `null`. |
-| `policies` | ≥ 1; `default_policy` thuộc danh sách. Chính sách = cách bot chơi (vd Dễ/Thường/Khó). |
+| `metrics` | chỉ số của ván; `target` = `[min, max]` hoặc `null`. Thêm tuỳ chọn `group` (`system` mặc định, hoặc `feel` = chỉ số cảm nhận) và `better` (`higher`/`lower`, dùng khi `feel` chưa có `target`). Xem mục 8, bước 6. |
+| `policies` | ≥ 1; `default_policy` thuộc danh sách. Chính sách = cách bot chơi (vd Dễ/Thường/Khó). Khi có `mixed_policies`, xếp **từ yếu đến mạnh** (V9 kiểm thứ tự này). |
 | `outcomes` | tập con của `["duel", "ffa"]`: loại record adapter sẽ ghi. |
 | `kinds` | tuỳ chọn. `baseline` của mỗi `kind`: `"mean"` – Δ so với thành phần trung bình cùng nhóm (tướng so với tướng, mốc 2 so với mốc 2: mục tiêu cân bằng thông thường); `"absent"` – Δ so với không có (phần thưởng mà thiết kế muốn bằng 0); `"auto"`/thiếu – `"mean"` nếu mọi phe luôn cùng tổng trọng số của nhóm, ngược lại `"absent"`. Phần sức mạnh "đúng thiết kế" khác nhau giữa các thành phần (vd tướng đắt mạnh hơn) nên đưa vào biến kiểm soát, hoặc tách thành `kind` khác nhau. |
 
@@ -133,3 +137,12 @@ Lõi nối thêm lệnh con và tham số vào cuối `command`:
 3. Quyết định thành phần (cái gì có thể "OP"), tham số của từng thành phần, biến kiểm soát (tài nguyên, cấp, thời điểm).
 4. Viết `describe` (xuất bảng trên) và `simulate` (chạy N ván, ghi record). Thêm file `projects/<game>.toml`.
 5. Chạy `python -m balancekit check-adapter --project projects/<game>.toml` tới khi không còn lỗi.
+6. (Khuyến nghị) Khai báo **chỉ số cảm nhận** `group: "feel"` cho những gì lõi không tự thấy được vì chúng cần dòng thời gian của ván.
+   Lõi đã tự tính `diversity`, `top_share`, `counter_coverage`, `healthy_share` từ records (đừng khai báo trùng id). Hỏi: "người chơi
+   khó chịu khi nào?" rồi đo triệu chứng đó trong lúc chạy ván – ví dụ: thắng sớm có quyết định kết quả không (tương quan thắng sớm với
+   hạng cuối); người đang thua có lật được không (người thắng cuối có nằm nửa dưới ở giữa ván không); trận quá ngắn/quá dài (phân vị 10/90
+   của độ dài); có ai bị loại quá sớm không. Mỗi chỉ số: một số trên N ván trong `metrics.json`, `better`, và `target` nếu thật sự có căn cứ
+   (không có thì để `null`: bản đề xuất chỉ cần không xấu đi quá dung sai so với gốc). Đây là proxy đo trên bot, không thay chơi thử.
+7. Thêm `[measure] kinds` nếu chỉ một loại record dùng để đo, `[tune] kinds` để giới hạn phạm vi chỉnh, `[optimize]` (n_eval, budget, …)
+   nếu mô phỏng chậm. Chạy thử toàn bộ: `measure` → `attribute` → `balance --budget …` → mở `report.html`; rồi `validate` (V6, V7 chạy được
+   ngay không cần viết thêm gì: lõi tự cài lệch và tự thử khôi phục).

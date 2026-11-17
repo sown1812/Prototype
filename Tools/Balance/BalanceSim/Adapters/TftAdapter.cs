@@ -10,7 +10,7 @@ namespace Game.Balance.Adapters;
 /// <summary>
 /// Adapter BalanceKit cho Pixel Beast Tactics (ADAPTER_SPEC.md, bk_version 1).
 ///   BalanceSim adapter tft describe [--overrides f.json]
-///   BalanceSim adapter tft simulate --seed S --n N --out DIR [--overrides f.json] [--policy easy|normal|hard]
+///   BalanceSim adapter tft simulate --seed S --n N --out DIR [--overrides f.json] [--policy easy|normal|hard | danh sách cách dấu phẩy, xoay vòng theo ghế]
 /// Ván i dùng seed S+i (TftMatch + 8 TftBot cùng mức, AI giao tranh L1 UtilityBrain cố định – AUTO_BALANCE.md §6).
 /// Ghi một record "duel" cho mỗi trận PvP (bỏ PvE và trận đánh bóng) và một record "ffa" cho cả ván (đội cuối + hạng).
 /// Mọi số cân bằng đi qua <see cref="CatalogOverrides"/>; adapter không chứa luật chơi.
@@ -18,6 +18,8 @@ namespace Game.Balance.Adapters;
 internal static class TftAdapter
 {
     public const int MaxRounds = 80;
+    /// <summary>Mốc đo cảm nhận: "thắng sớm" = các trận PvP trong N vòng đầu; "giữa ván" = hết vòng này.</summary>
+    private const int FeelEarlyRounds = 8, FeelMidRound = 10;
     private static readonly string[] Policies = { "easy", "normal", "hard" };
     private static readonly HashSet<string> LockedChampionStats = new() { "cost", "range", "mana_start" };
     /// <summary>Khoá cấu trúc (số ô, số đòn, số mục tiêu…) – đổi là đổi cơ chế, không phải cân bằng số.</summary>
@@ -25,7 +27,7 @@ internal static class TftAdapter
 
     /// <summary>Một tham số BalanceKit ↔ một ô trong đường dẫn CatalogOverrides (tier = −1: số đơn; ≥ 0: chỉ số trong mảng bậc).</summary>
     private sealed record Param(string Id, string Component, string Path, int Tier, int Value, int Min, int Max, int Step,
-        bool Locked, string Group);
+        bool Locked, string Group, int Power);
 
     public static int Main(string[] args)
     {
@@ -54,7 +56,9 @@ internal static class TftAdapter
                     string outDir = opts.Get("out", null) ?? throw new ArgumentException("thiếu --out");
                     string policy = opts.Get("policy", "normal");
                     if (seed < 0 || n < 0) throw new ArgumentException("--seed và --n phải ≥ 0");
-                    if (Array.IndexOf(Policies, policy) < 0) throw new ArgumentException("chính sách lạ: " + policy);
+                    // mixed_policies: "easy,normal,hard" → ghế i dùng chính sách thứ i mod 3
+                    foreach (var pol in policy.Split(','))
+                        if (Array.IndexOf(Policies, pol) < 0) throw new ArgumentException("chính sách lạ: " + pol);
                     Simulate(catalog, parms, seed, n, policy, outDir);
                     return 0;
                 default:
@@ -104,6 +108,17 @@ internal static class TftAdapter
         return list;
     }
 
+    /// <summary>Chiều sức mạnh (schema `power`): +1 lớn hơn → mạnh hơn, −1 ngược lại, 0 = không rõ (không khai báo).</summary>
+    private static int Power(string path, string key) => key switch
+    {
+        "mana_max" => -1,                          // cần nhiều mana hơn mới tung chiêu
+        "step_ms" => -1,                           // ranger: lâu hơn mới được cộng tốc đánh
+        "threshold" or "falloff" => 0,             // phụ thuộc cơ chế, không đoán
+        _ when path.StartsWith("champion/", StringComparison.Ordinal) && LockedChampionStats.Contains(key) => 0,
+        _ when StructuralKeys.Contains(key) => 0,
+        _ => 1,
+    };
+
     private static int ChampionStep(string stat) => stat is "attack" or "cost" or "range" ? 1 : 5;
     private static int EffectStep(string key) => key.EndsWith("_ms", StringComparison.Ordinal) ? 50 : 1;
 
@@ -114,7 +129,7 @@ internal static class TftAdapter
         if (value == 0) locked = true;
         int min = value <= 0 ? value : Math.Max(1, (int)Math.Floor(value * 0.5));
         int max = value <= 0 ? value : (int)Math.Ceiling(value * 1.5);
-        return new Param(id, component, path, tier, value, min, max, step, locked, group);
+        return new Param(id, component, path, tier, value, min, max, step, locked, group, Power(path, group));
     }
 
     private static Dictionary<string, int> ReadOverrides(string file, List<Param> parms)
@@ -217,6 +232,7 @@ internal static class TftAdapter
             w.WriteNumber("step", p.Step);
             w.WriteBoolean("locked", p.Locked);
             w.WriteString("group", p.Group);
+            if (p.Power != 0) w.WriteNumber("power", p.Power);
             w.WriteEndObject();
         }
         w.WriteEndArray();
@@ -252,15 +268,26 @@ internal static class TftAdapter
         w.WriteEndArray();
 
         w.WriteStartArray("metrics");
-        foreach (var (id, label, lo, hi) in new (string, string, double?, double?)[]
+        // group "system": chỉ số hệ thống có khoảng mục tiêu. group "feel": proxy cảm nhận người chơi (AUTO_BALANCE.md §5.5);
+        // target null = chưa có căn cứ chốt số, bản đề xuất chỉ cần "không xấu đi" so với gốc theo chiều `better`.
+        foreach (var (id, label, lo, hi, group, better) in new (string, string, double?, double?, string, string)[]
                  {
-                     ("avg_rounds", "Số vòng TB của ván", 22, 32), ("pvp_draw_rate", "Tỉ lệ trận PvP hoà", 0, 0.03),
-                     ("combat_seconds", "Độ dài giao tranh TB (giây)", 15, 30), ("three_star_rate", "Tỉ lệ đội cuối có tướng 3★", null, null),
+                     ("avg_rounds", "Số vòng TB của ván", 22, 32, "system", null),
+                     ("pvp_draw_rate", "Tỉ lệ trận PvP hoà", 0, 0.03, "system", null),
+                     ("combat_seconds", "Độ dài giao tranh TB (giây)", 15, 30, "system", null),
+                     ("three_star_rate", "Tỉ lệ đội cuối có tướng 3★", null, null, "system", null),
+                     ("snowball", "Tuyết lăn: tương quan thắng sớm (8 trận PvP đầu) với hạng cuối", null, null, "feel", "lower"),
+                     ("comeback_rate", "Lội ngược dòng: tỉ lệ ván người thắng nằm nửa dưới theo máu giữa ván", null, null, "feel", "higher"),
+                     ("combat_p10_s", "Giao tranh ngắn: phân vị 10 độ dài trận PvP (giây)", null, null, "feel", "higher"),
+                     ("combat_p90_s", "Giao tranh dài: phân vị 90 độ dài trận PvP (giây)", null, null, "feel", "lower"),
+                     ("first_elim_round", "Vòng có người bị loại đầu tiên (TB)", null, null, "feel", "higher"),
                  })
         {
             w.WriteStartObject();
             w.WriteString("id", id);
             w.WriteString("label", label);
+            w.WriteString("group", group);
+            if (better != null) w.WriteString("better", better);
             if (lo is null) w.WriteNull("target");
             else
             {
@@ -295,6 +322,7 @@ internal static class TftAdapter
         }
         w.WriteEndArray();
         w.WriteStartArray("capabilities");
+        w.WriteStringValue("mixed_policies");
         w.WriteEndArray();
         w.WriteEndObject();
     }
@@ -304,8 +332,11 @@ internal static class TftAdapter
     private sealed class GameOut
     {
         public readonly List<string> Lines = new();
-        public int Rounds, Pvp, Draws, Combats, ThreeStarBoards;
+        public int Rounds, Pvp, Draws, Combats, ThreeStarBoards, FirstElimRound;
         public long CombatMs;
+        public readonly List<int> PvpMs = new();
+        /// <summary>Cảm nhận: tương quan thắng sớm – hạng cuối (null nếu không xác định); lội ngược dòng 0/1 (null nếu ván ngắn hơn mốc giữa ván).</summary>
+        public double? Snowball, Comeback;
     }
 
     /// <summary>Một phe: thành phần (tướng × hệ số sao, mốc tộc/hệ, trang bị) + biến kiểm soát.</summary>
@@ -351,7 +382,7 @@ internal static class TftAdapter
 
     private static GameOut PlayOne(TftCatalog cat, int seed, string policy)
     {
-        var diff = Enum.Parse<BotDifficulty>(policy, true);
+        var pols = policy.Split(',');
         var match = new TftMatch(new TftMatchSettings
         {
             BotCount = TftRules.MaxPlayers,
@@ -359,13 +390,21 @@ internal static class TftAdapter
             BrainForPlayer = BrainKind.Utility,
             Catalog = cat,
         }, seed);
+        var polOf = new Dictionary<int, string>();
         for (int i = 0; i < match.Players.Count; i++)
-            match.SetAgent(i, new TftBot(diff, new SeededRandom(seed * 31 + i)));
+        {
+            string pol = pols[i % pols.Length];
+            polOf[match.Players[i].Id] = pol;
+            match.SetAgent(i, new TftBot(Enum.Parse<BotDifficulty>(pol, true), new SeededRandom(seed * 31 + i)));
+        }
 
         var g = new GameOut();
         var lastBoard = new Dictionary<int, (CombatSetup setup, int level)>();
+        var earlyWins = match.Players.ToDictionary(p => p.Id, _ => 0.0);
+        Dictionary<int, int> hpMid = null;
         while (match.Phase != TftPhase.Ended && match.Round <= MaxRounds)
         {
+            int round = match.Round;
             foreach (var c in match.EndPrep())
             {
                 g.Combats++;
@@ -376,14 +415,31 @@ internal static class TftAdapter
                 int levelB = match.PlayerById(c.PlayerB).Level;
                 lastBoard[c.PlayerB] = (c.SetupB, levelB);
                 g.Pvp++;
+                g.PvpMs.Add(c.Result.DurationMs);
+                if (round <= FeelEarlyRounds)
+                {
+                    earlyWins[c.PlayerA] += c.Result.Winner < 0 ? 0.5 : c.Result.Winner == 0 ? 1 : 0;
+                    earlyWins[c.PlayerB] += c.Result.Winner < 0 ? 0.5 : c.Result.Winner == 1 ? 1 : 0;
+                }
                 string outcome = c.Result.Winner < 0 ? "{\"draw\":true}" : "{\"winner\":" + c.Result.Winner + "}";
                 if (c.Result.Winner < 0) g.Draws++;
                 g.Lines.Add("{\"kind\":\"duel\",\"outcome\":" + outcome + ",\"seed\":" + seed + ",\"sides\":["
-                            + Side(c.SetupA, levelA, cat, policy) + "," + Side(c.SetupB, levelB, cat, policy) + "]}");
+                            + Side(c.SetupA, levelA, cat, polOf[c.PlayerA]) + "," + Side(c.SetupB, levelB, cat, polOf[c.PlayerB]) + "]}");
             }
             match.FinishRound();
+            if (g.FirstElimRound == 0 && match.Players.Any(p => !p.IsAlive)) g.FirstElimRound = round;
+            if (round == FeelMidRound) hpMid = match.Players.ToDictionary(p => p.Id, p => Math.Max(p.Hp, 0));
         }
         g.Rounds = match.Round;
+        g.Snowball = Pearson(match.Players.Select(p => earlyWins[p.Id]).ToList(),
+            match.Players.Select(p => -(double)(p.Placement == 0 ? 1 : p.Placement)).ToList());
+        var winner = match.Players.FirstOrDefault(p => p.Placement <= 1);
+        if (hpMid != null && winner != null && hpMid[winner.Id] > 0)
+        {
+            int alive = hpMid.Values.Count(h => h > 0), hw = hpMid[winner.Id];
+            double pos = 1 + hpMid.Values.Count(h => h > hw) + 0.5 * (hpMid.Values.Count(h => h == hw) - 1);
+            g.Comeback = pos > (alive + 1) / 2.0 ? 1 : 0;
+        }
 
         // ván: đội cuối của mỗi người (trận gần nhất họ đánh) + hạng
         var sides = new List<string>();
@@ -391,7 +447,7 @@ internal static class TftAdapter
         foreach (var p in match.Players)
         {
             if (!lastBoard.TryGetValue(p.Id, out var b)) continue;
-            sides.Add(Side(b.setup, b.level, cat, policy));
+            sides.Add(Side(b.setup, b.level, cat, polOf[p.Id]));
             ranks.Add(p.Placement == 0 ? 1 : p.Placement);
             if (b.setup.Entries.Any(e => e.Champion != null && e.Champion.Star >= 3)) g.ThreeStarBoards++;
         }
@@ -400,6 +456,31 @@ internal static class TftAdapter
                         + ",\"sides\":[" + string.Join(",", sides) + "]}");
         return g;
     }
+
+    private static double? Pearson(List<double> a, List<double> b)
+    {
+        int n = a.Count;
+        if (n < 3) return null;
+        double ma = a.Average(), mb = b.Average(), saa = 0, sbb = 0, sab = 0;
+        for (int i = 0; i < n; i++)
+        {
+            saa += (a[i] - ma) * (a[i] - ma);
+            sbb += (b[i] - mb) * (b[i] - mb);
+            sab += (a[i] - ma) * (b[i] - mb);
+        }
+        return saa < 1e-12 || sbb < 1e-12 ? null : sab / Math.Sqrt(saa * sbb);
+    }
+
+    /// <summary>Phân vị p (0..1) nội suy tuyến tính; danh sách rỗng → null.</summary>
+    private static double? Percentile(List<int> sorted, double p)
+    {
+        if (sorted.Count == 0) return null;
+        double pos = p * (sorted.Count - 1);
+        int lo = (int)Math.Floor(pos), hi = (int)Math.Ceiling(pos);
+        return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+    }
+
+    private static string Num(double? v) => v is null || double.IsNaN(v.Value) ? "null" : v.Value.ToString("R", CultureInfo.InvariantCulture);
 
     private static void Simulate(TftCatalog cat, List<Param> parms, int seed, int n, string policy, string outDir)
     {
@@ -421,6 +502,13 @@ internal static class TftAdapter
         m.Append(",\n  \"pvp_draw_rate\": ").Append((pvp == 0 ? 0 : (double)games.Sum(g => g.Draws) / pvp).ToString("R", inv));
         m.Append(",\n  \"combat_seconds\": ").Append((combats == 0 ? 0 : games.Sum(g => g.CombatMs) / 1000.0 / combats).ToString("R", inv));
         m.Append(",\n  \"three_star_rate\": ").Append((n == 0 ? 0 : games.Sum(g => g.ThreeStarBoards) / (8.0 * n)).ToString("R", inv));
+        double? MeanOf(IEnumerable<double?> xs) { var v = xs.Where(x => x.HasValue).Select(x => x!.Value).ToList(); return v.Count == 0 ? null : v.Average(); }
+        var allMs = games.SelectMany(g => g.PvpMs).OrderBy(x => x).ToList();
+        m.Append(",\n  \"snowball\": ").Append(Num(MeanOf(games.Select(g => g.Snowball))));
+        m.Append(",\n  \"comeback_rate\": ").Append(Num(MeanOf(games.Select(g => g.Comeback))));
+        m.Append(",\n  \"combat_p10_s\": ").Append(Num(Percentile(allMs, 0.10) / 1000.0));
+        m.Append(",\n  \"combat_p90_s\": ").Append(Num(Percentile(allMs, 0.90) / 1000.0));
+        m.Append(",\n  \"first_elim_round\": ").Append(Num(MeanOf(games.Select(g => g.FirstElimRound > 0 ? (double?)g.FirstElimRound : null))));
         m.Append("\n },\n \"effective\": {");
         bool first = true;
         foreach (var (k, v) in Effective(cat, parms))

@@ -8,3 +8,16 @@ cwd = ".."
 [measure]
 # Đo sức mạnh trên từng trận PvP (cặp đội thật cùng vòng). Record "ffa" (đội cuối + hạng) giữ cho chỉ số ván và so sánh top-4 thô.
 kinds = ["duel"]
+
+[tune]
+# Tối ưu (G5) chỉ chỉnh tướng và mốc tộc/hệ; trang bị vẫn được đo và gắn nhãn nhưng không bị đổi số (chốt 2026-11-16).
+kinds = ["champion_c*", "trait@*"]
+
+[optimize]
+# Mô phỏng TFT chậm (~0,13 giây/ván): mỗi lần đánh giá 800 ván; ngân sách tính bằng số ván (độ đàn hồi + mọi lần đánh giá).
+# Hàm lỗi, dung sai chỉ số cảm nhận: AUTO_BALANCE.md §5.3 và §5.5.
+n_eval = 800
+n_holdout = 2000
+budget = 24000
+tolerance = 0.10
+min_gain = 0.02
