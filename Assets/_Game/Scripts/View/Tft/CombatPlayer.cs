@@ -124,7 +124,7 @@ namespace Game.View.Tft
             // đối thủ rỗng thì còn trơ lại một thanh đen — không đáng, nên giữ chữ có viền.)
             // Tên đối thủ nằm TRONG thanh HUD trên, ở chỗ nút "Sẵn sàng" của pha chuẩn bị (pha giao tranh
             // nút đó ẩn). Chỗ cũ (dưới thanh HUD, giữa màn) đè lên nhãn chế độ AI của hàng quân trên cùng.
-            _opponent = Ui.Text("Opponent", safe, "", 26, PixelUi.GoldBright, TextAnchor.MiddleRight); _opponent.rectTransform.Place(.5f,1f,new Vector2(300,-10),new Vector2(440,50)); Ui.Emphasize(_opponent); Ui.Stroke(_opponent);
+            _opponent = Ui.Text("Opponent", safe, "", PixelUi.Size(PixelUi.TextRole.BlockTitle), PixelUi.GoldBright, TextAnchor.MiddleRight); _opponent.rectTransform.Place(.5f,1f,new Vector2(300,-10),new Vector2(440,50)); Ui.Emphasize(_opponent); Ui.Stroke(_opponent);
             _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.5f,.5f,new Vector2(0,0),new Vector2(680,224)); // giữa bàn (bàn nay nằm giữa màn, không còn lệch .44)
             OnTopOfBoard(_banner, 110);
             var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?BannerTint:new Color(.08f,.35f,.29f,.97f);banner.rectTransform.Stretch();
@@ -335,6 +335,7 @@ namespace Game.View.Tft
             var panel = PixelUi.FramedPanel("Panel", _details).rectTransform;
             panel.Place(.5f, .5f, Vector2.zero, new Vector2(DetailWidth, DetailHeight));
             _detailPanel = panel;
+            // 34 giữ cứng: không vai trò nào khớp (Number 32 / ScreenTitle 42–48, chưa thử ScreenTitle trong ô cao 50).
             _detailsTitle = Ui.Text("Title", panel, "", 34, PixelUi.GoldBright);
             _detailsTitle.rectTransform.Place(.5f, 1f, new Vector2(0, -22), new Vector2(DetailWidth - 160, 50));
             Ui.Emphasize(_detailsTitle); PixelUi.PixelShadow(_detailsTitle);
@@ -342,7 +343,7 @@ namespace Game.View.Tft
             for (int side = 0; side < 2; side++)
             {
                 float x = side == 0 ? 36 : -36;
-                _detailHeaders[side] = Ui.Text("Header" + side, panel, "", 24, side == 0 ? OwnInk : EnemyInk, TextAnchor.MiddleLeft);
+                _detailHeaders[side] = Ui.Text("Header" + side, panel, "", PixelUi.Size(PixelUi.TextRole.Body), side == 0 ? OwnInk : EnemyInk, TextAnchor.MiddleLeft);
                 _detailHeaders[side].rectTransform.Place(side, 1f, new Vector2(x, -84), new Vector2(DetailColumn, 34));
                 Ui.Emphasize(_detailHeaders[side]); PixelUi.PixelShadow(_detailHeaders[side]);
                 var column = Ui.Rect(side == 0 ? "OwnTeam" : "EnemyTeam", panel);
@@ -404,6 +405,7 @@ namespace Game.View.Tft
             var face = Ui.Image("Face", row.transform, Color.white, art.Idle);
             face.preserveAspect = true; face.raycastTarget = false;
             face.rectTransform.Place(0f, .5f, new Vector2(6, 0), new Vector2(48, 48));
+            // 19 + best-fit 14–19 giữ cứng: tên tướng dài kèm ★ phải co để vừa cột 250 px.
             var name = Ui.Text("Name", row.transform, art.Name + "  " + new string('★', Mathf.Max(1, art.Star)), 19, PixelUi.Ink, TextAnchor.MiddleLeft);
             name.rectTransform.Place(0f, 1f, new Vector2(62, -4), new Vector2(250, 28));
             name.resizeTextForBestFit = true; name.resizeTextMinSize = 14; name.resizeTextMaxSize = 19; name.verticalOverflow = VerticalWrapMode.Truncate;
@@ -415,7 +417,7 @@ namespace Game.View.Tft
             fill.raycastTarget = false;
             fill.rectTransform.anchorMin = Vector2.zero; fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(dealt / (float)maxDealt), 1f);
             fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
-            var dealtText = Ui.Text("Dealt", row.transform, dealt.ToString(), 24, Color.white, TextAnchor.MiddleRight);
+            var dealtText = Ui.Text("Dealt", row.transform, dealt.ToString(), PixelUi.Size(PixelUi.TextRole.Body), Color.white, TextAnchor.MiddleRight);
             dealtText.rectTransform.Place(1f, 1f, new Vector2(-10, -2), new Vector2(140, 30));
             Ui.Emphasize(dealtText); Ui.Stroke(dealtText);
             var rest = Ui.Text("Taken", row.transform, (vi ? "nhận " : "taken ") + taken + (heal > 0 ? (vi ? " · hồi " : " · healed ") + heal : ""), PixelUi.MinFontSize, PixelUi.MutedInk, TextAnchor.MiddleRight);

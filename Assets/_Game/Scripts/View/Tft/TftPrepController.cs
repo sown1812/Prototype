@@ -492,6 +492,7 @@ namespace Game.View.Tft
             _sellZone.Stretch();
             _sellZoneImage = _sellZone.gameObject.AddComponent<Image>();
             _sellZoneImage.color = new Color(0.35f, 0.05f, 0.07f, 0.96f);
+            // 40 giữ cứng: chữ vùng bán cố ý lớn hơn Number (32), nhỏ hơn ScreenTitle (42/48) – chưa thử đổi.
             _sellZoneLabel = Ui.Text("Label", _sellZone, "", 40, Color.white);
             _sellZoneLabel.rectTransform.Stretch();
             Ui.Emphasize(_sellZoneLabel); Ui.Stroke(_sellZoneLabel);
@@ -501,7 +502,7 @@ namespace Game.View.Tft
             // vàng + lãi + tỉ lệ cửa hàng + Khoá. Bản cũ là một bảng nổi ở giữa-dưới, bị ràng buộc ba phía
             // và luôn đè lên hàng chờ.
             // Cấp to và vàng; EXP là thanh dày có số nằm TRONG thanh (bản cũ: 10 px vạch xanh + số dính vào chữ cấp).
-            _level = Ui.Text("Level", _shopBar, "", 24, PixelUi.GoldBright, TextAnchor.MiddleLeft);
+            _level = Ui.Text("Level", _shopBar, "", PixelUi.Size(PixelUi.TextRole.Body), PixelUi.GoldBright, TextAnchor.MiddleLeft);
             _level.rectTransform.Place(0.5f, 0.5f, new Vector2(-ColumnX + 10, 74), new Vector2(ColumnWidth - 10, 30)); // lệch vào: ngọc góc khung ở sát mép trên-trái
             Ui.Emphasize(_level); PixelUi.PixelShadow(_level);
             var xpTrack = Ui.Surface("XpTrack", _shopBar, new Color(0.03f,0.04f,0.09f,.95f));
@@ -516,22 +517,22 @@ namespace Game.View.Tft
             Sprite goldIcon = TftArt.Ui("icon_gold");
             _economyIcon = goldIcon != null;
             if (goldIcon != null) PixelUi.Icon("GoldIcon", economy, goldIcon).rectTransform.Place(0f, 1f, new Vector2(4, -6), new Vector2(36, 36));
-            _gold = Ui.Text("Gold", economy, "", 34, PixelUi.GoldBright, TextAnchor.MiddleLeft);
+            _gold = Ui.Text("Gold", economy, "", PixelUi.Size(PixelUi.TextRole.Number), PixelUi.GoldBright, TextAnchor.MiddleLeft);
             _gold.rectTransform.Place(0f, 1f, new Vector2(goldIcon != null ? 44 : 6, -2), new Vector2(58, 44));
             Ui.Emphasize(_gold); Ui.Stroke(_gold);
-            _interest = Ui.Text("Interest", economy, "", 17, PixelUi.Ink, TextAnchor.MiddleRight);
+            _interest = Ui.Text("Interest", economy, "", PixelUi.Size(PixelUi.TextRole.Caption), PixelUi.Ink, TextAnchor.MiddleRight);
             _interest.rectTransform.Place(1f, 1f, new Vector2(-2, -10), new Vector2(ColumnWidth - 108, 30));
-            _odds = Ui.Text("ShopOdds", economy, "", 17, PixelUi.MutedInk, TextAnchor.MiddleCenter);
+            _odds = Ui.Text("ShopOdds", economy, "", PixelUi.Size(PixelUi.TextRole.Caption), PixelUi.MutedInk, TextAnchor.MiddleCenter);
             _odds.rectTransform.Place(0.5f, 0f, new Vector2(0, 8), new Vector2(ColumnWidth, 26));
             Ui.Emphasize(_odds);
-            _boardLimit = Ui.Text("BoardLimit", _hud, "", 28, Color.white);
+            _boardLimit = Ui.Text("BoardLimit", _hud, "", PixelUi.Size(PixelUi.TextRole.BlockTitle), Color.white);
             Ui.Emphasize(_boardLimit); Ui.Stroke(_boardLimit);
             _boardLimit.rectTransform.Place(0.5f, 1f, new Vector2(0, -78), new Vector2(180, 32));
-            _toast = Ui.Text("Toast", _hud, "", 24, PixelUi.Danger);
+            _toast = Ui.Text("Toast", _hud, "", PixelUi.Size(PixelUi.TextRole.Body), PixelUi.Danger);
             // Dưới HUD trên, ngay dưới dòng 6/6 – chỗ cũ (đáy +305) nằm đè lên hàng chờ.
             _toast.rectTransform.Place(0.5f, 1f, new Vector2(0, -116), new Vector2(760, 38));
             Ui.Emphasize(_toast); Ui.Stroke(_toast);
-            _dragHint = Ui.Text("DragHint", _hud, "", 20, PixelUi.Danger, TextAnchor.MiddleLeft);
+            _dragHint = Ui.Text("DragHint", _hud, "", PixelUi.Size(PixelUi.TextRole.Caption), PixelUi.Danger, TextAnchor.MiddleLeft);
             _dragHint.rectTransform.sizeDelta = new Vector2(340, 40);
             _dragHint.gameObject.SetActive(false);
 
@@ -556,7 +557,7 @@ namespace Game.View.Tft
             _bubbleAnchor.sizeDelta = new Vector2(80, 80);
             _bubble = SelectionBubble.Create(_hud, _shopBar, 100, null);
             _itemGhost = Ui.Image("ItemDragGhost", _hud, Color.white); _itemGhost.rectTransform.sizeDelta=new Vector2(58,58); _itemGhost.raycastTarget=false; _itemGhost.gameObject.SetActive(false);
-            _combinePreview = Ui.Text("CombinePreview", _hud, "", 19, PixelUi.GoldBright, TextAnchor.MiddleLeft); _combinePreview.rectTransform.sizeDelta=new Vector2(300,42); _combinePreview.gameObject.SetActive(false);
+            _combinePreview = Ui.Text("CombinePreview", _hud, "", PixelUi.Size(PixelUi.TextRole.Caption), PixelUi.GoldBright, TextAnchor.MiddleLeft); _combinePreview.rectTransform.sizeDelta=new Vector2(300,42); _combinePreview.gameObject.SetActive(false);
         }
 
         // Thanh cửa hàng: 5 thẻ ở giữa, hai cột 196 px hai bên (kinh tế + nút). Cột tính từ mép thanh
@@ -604,6 +605,7 @@ namespace Game.View.Tft
             if (iconRect != null) iconRect.Place(0f, .5f, new Vector2(8, 0), new Vector2(32, 32));
             if (cost > 0)
             {
+                // 26 giữ cứng: ô giá rộng 34 px – Number (32) tràn, Body (22) làm giá nhỏ hơn nhãn nút; chưa đo.
                 var price = Ui.Text("Cost", button.transform, cost.ToString(), 26, PixelUi.GoldBright, TextAnchor.MiddleCenter);
                 price.rectTransform.Place(1f, .5f, new Vector2(-8, 0), new Vector2(34, 44));
                 Ui.Emphasize(price); Ui.Stroke(price);
@@ -634,11 +636,12 @@ namespace Game.View.Tft
             var name = Ui.Text("Name", card.transform, "", PixelUi.MinFontSize, Color.white, TextAnchor.LowerCenter); PixelUi.PixelShadow(name); Ui.Emphasize(name);
             name.verticalOverflow = VerticalWrapMode.Truncate;
             name.rectTransform.Place(0.5f, 0f, new Vector2(0, 30), new Vector2(CardWidth - 12, 44));
-            var cost = Ui.Text("Cost", card.transform, "", 18, PixelUi.GoldBright);
+            var cost = Ui.Text("Cost", card.transform, "", PixelUi.Size(PixelUi.TextRole.Caption), PixelUi.GoldBright);
             cost.rectTransform.Place(0.5f, 0f, new Vector2(0, 6), new Vector2(CardWidth - 64, 24));
             Ui.Emphasize(cost);
             PixelUi.Icon("Trait0", card.transform, null).rectTransform.Place(0f, 0f, new Vector2(6, 4), new Vector2(26, 26));
             PixelUi.Icon("Trait1", card.transform, null).rectTransform.Place(1f, 0f, new Vector2(-6, 4), new Vector2(26, 26));
+            // 36 giữ cứng: đây là ký hiệu ★ (hình), không phải chữ đọc.
             var star = Ui.Text("StarUp", card.transform, "★", 36, PixelUi.GoldBright); star.rectTransform.Place(1f,1f,new Vector2(-6,-6),new Vector2(40,40)); Ui.Stroke(star); star.gameObject.SetActive(false);
         }
 
@@ -737,13 +740,14 @@ namespace Game.View.Tft
                 // Tên bên trái, "đếm / mốc kế tiếp" căn phải (đã đạt mốc cuối thì chỉ còn số đếm) – bản cũ nhồi
                 // cả "Rừng Thiêng 1 2 ▸ 4" vào một dòng 180 px nên xuống dòng và tràn khỏi bảng.
                 Color ink = status.IsActive ? PixelUi.GoldBright : PixelUi.Ink;
+                // 18 + best-fit 14–18 giữ cứng: tên tộc/hệ tiếng Việt dài phải co để vừa cột.
                 var label = Ui.Text("Label", row, Localization.Get("trait." + status.Trait.Id), 18, ink, TextAnchor.MiddleLeft);
                 label.rectTransform.Place(0f, 0.5f, new Vector2(44, 0), new Vector2(TraitPanelWidth - 16 - 44 - 50, rowHeight));
                 label.resizeTextForBestFit = true; label.resizeTextMinSize = 14; label.resizeTextMaxSize = 18;
                 label.verticalOverflow = VerticalWrapMode.Truncate; // Best Fit chỉ co chữ khi bị cắt
                 Ui.Emphasize(label); PixelUi.PixelShadow(label);
                 int next = status.Trait.Thresholds.FirstOrDefault(t => t > status.Count);
-                var count = Ui.Text("Count", row, next > 0 ? $"{status.Count}/{next}" : status.Count.ToString(), 18, ink, TextAnchor.MiddleRight);
+                var count = Ui.Text("Count", row, next > 0 ? $"{status.Count}/{next}" : status.Count.ToString(), PixelUi.Size(PixelUi.TextRole.Caption), ink, TextAnchor.MiddleRight);
                 count.rectTransform.Place(1f, 0.5f, new Vector2(-6, 0), new Vector2(48, rowHeight));
                 Ui.Emphasize(count); PixelUi.PixelShadow(count);
                 var button = row.gameObject.AddComponent<Button>();
