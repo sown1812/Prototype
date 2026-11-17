@@ -59,6 +59,18 @@ namespace Game.View.Tft
 
         public void SetLocation(Location location) => Location = location;
 
+        /// <summary>
+        /// Hộp bao (toạ độ thế giới) của hình tướng đang vẽ – dùng để chọn tướng theo cả thân hình chứ không chỉ ô dưới chân:
+        /// sprite cao hơn ô nên chạm vào đầu/vai tướng trước đây rơi sang ô hàng trên hoặc khe giữa các ô.
+        /// </summary>
+        public bool TryGetBounds(out Bounds bounds)
+        {
+            bounds = default;
+            if (_body == null || _body.sprite == null) return false;
+            bounds = _body.bounds;
+            return true;
+        }
+
         public void SetDragVisual(bool dragging)
         {
             transform.localScale = _baseScale * (dragging ? 1.1f : 1f);
@@ -155,7 +167,7 @@ namespace Game.View.Tft
             {
                 time += Time.unscaledDeltaTime;
                 float wave = Mathf.Sin(Mathf.Clamp01(time / 0.42f) * Mathf.PI);
-                transform.localScale = _baseScale * (1f + wave * 0.35f);
+                transform.localScale = _baseScale * (1f + wave * 0.14f);
                 yield return null;
             }
             transform.localScale = _baseScale;

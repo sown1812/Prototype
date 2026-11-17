@@ -602,7 +602,7 @@ namespace Game.View.Tft
             {
                 elapsed += DeltaTime;
                 ring.transform.localScale = Vector3.one * (0.3f + elapsed * 3f) * profile.Scale;
-                renderer.color = new Color(renderer.color.r, renderer.color.g, renderer.color.b, 0.65f * (1f - elapsed / 0.25f));
+                renderer.color = new Color(renderer.color.r, renderer.color.g, renderer.color.b, 0.35f * (1f - elapsed / 0.25f));
                 yield return null;
             }
             _effects.Remove(ring);

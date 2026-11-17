@@ -56,6 +56,7 @@ namespace Game.View.Tft
         private ChampionView _selected;
         private Location? _hoverLocation;
         private float _hoverSince;
+        private SpriteRenderer _cursor;
         private int _dragItemSlot = -1;
         private bool _readOnly;
         private bool _economyIcon;
@@ -101,9 +102,10 @@ namespace Game.View.Tft
             bool pressed = pointer != null && pointer.press.isPressed;
             bool pressedNow = pointer != null && pointer.press.wasPressedThisFrame;
             bool releasedNow = pointer != null && pointer.press.wasReleasedThisFrame;
+            float pad = touch ? PickPaddingTouch : PickPaddingMouse;
             if (!_pressedLocation.HasValue && !pressed && Mouse.current != null)
             {
-                if (TryScreenLocation(screen, out Location hovered) && _player.At(hovered) != null)
+                if (!PointerOverUi() && TryPickChampion(screen, pad, out Location hovered))
                 {
                     if (!_hoverLocation.HasValue || !_hoverLocation.Value.Equals(hovered))
                     {
@@ -115,14 +117,23 @@ namespace Game.View.Tft
                 }
                 else _hoverLocation = null;
             }
-            if (!_readOnly && pressedNow && TryScreenLocation(screen, out Location pressedLocation) && _player.At(pressedLocation) != null)
+            if (!_readOnly && pressedNow)
             {
-                _pressedLocation = pressedLocation;
-                _pressScreen = screen;
-                _pressStarted = Time.unscaledTime;
+                if (TryPickChampion(screen, pad, out Location pressedLocation))
+                {
+                    _pressedLocation = pressedLocation;
+                    _pressScreen = screen;
+                    _pressStarted = Time.unscaledTime;
+                }
+                // Chạm vào ô trống (không phải giao diện) thì bỏ chọn và đóng bong bóng – trước đây bong bóng chỉ đóng
+                // khi chọn tướng khác nên trên điện thoại nó kẹt lại che bàn.
+                else if (TryScreenLocation(screen, out _) && !PointerOverUi()) ClearSelection();
             }
+            // Chuột: kéo quá 6 px là kéo. Chạm: kéo ngay khi ngón trượt quá ngưỡng (đo theo DPI) hoặc giữ ≥ 0,25 s –
+            // bản cũ chỉ nhận giữ yên 0,25 s nên vuốt nhanh một con tướng không bao giờ kéo được.
             if (_pressedLocation.HasValue && pressed && !_draggingChampion &&
-                (touch ? Time.unscaledTime - _pressStarted >= 0.25f : (screen - _pressScreen).sqrMagnitude >= 36f))
+                (touch ? Time.unscaledTime - _pressStarted >= 0.25f || (screen - _pressScreen).sqrMagnitude >= TouchSlopPx * TouchSlopPx
+                       : (screen - _pressScreen).sqrMagnitude >= 36f))
             {
                 BeginChampionDrag(_pressedLocation.Value);
             }
@@ -151,6 +162,113 @@ namespace Game.View.Tft
                 else Select(origin);
                 _pressedLocation = null;
             }
+            UpdateCursor(screen, pad);
+        }
+
+        // ---------------- chọn tướng dễ hơn + con trỏ ô ----------------
+        //
+        // Hộp chạm của tướng là cả thân hình (cộng đệm), không chỉ ô lục giác dưới chân: sprite cao hơn ô nên chạm vào
+        // đầu/vai trước đây rơi sang ô hàng trên hoặc khe giữa các ô và "không trúng". Ngón tay cần đệm lớn hơn chuột.
+
+        private const float PickPaddingMouse = 0.1f, PickPaddingTouch = 0.28f;
+        /// <summary>Quãng ngón phải trượt (px) để coi là kéo: ~2 mm theo DPI, tối thiểu 18 px.</summary>
+        private static float TouchSlopPx => Mathf.Max(18f, Screen.dpi > 0f ? Screen.dpi * 0.08f : 18f);
+
+        private static bool PointerOverUi()
+        {
+            var events = EventSystem.current;
+            return events != null && events.IsPointerOverGameObject();
+        }
+
+        /// <summary>
+        /// Tướng của người chơi dưới điểm chạm: thân hình trước (gần tâm nhất nếu chồng nhau), rồi đúng ô, rồi tướng gần
+        /// nhất trong 0,4 đơn vị (khe giữa ô). Chỉ trả vị trí CÓ tướng.
+        /// </summary>
+        private bool TryPickChampion(Vector2 screen, float padding, out Location location)
+        {
+            location = default;
+            if (_player == null || Camera.main == null) return false;
+            Vector3 world = ScreenToWorld(screen);
+            float best = float.MaxValue;
+            bool found = false;
+            foreach (var entry in _player.AllChampions())
+            {
+                ChampionView view = ViewAt(entry.Where);
+                if (view == null || !view.gameObject.activeInHierarchy || !view.TryGetBounds(out Bounds box)) continue;
+                box.Expand(padding * 2f);
+                var point = new Vector3(world.x, world.y, box.center.z);
+                if (!box.Contains(point)) continue;
+                float d = ((Vector2)(point - box.center)).sqrMagnitude;
+                if (d < best) { best = d; location = entry.Where; found = true; }
+            }
+            if (found) return true;
+            if (TryScreenLocation(screen, out Location cell) && _player.At(cell) != null) { location = cell; return true; }
+            float near = 0.4f * 0.4f;
+            foreach (var entry in _player.AllChampions())
+            {
+                float d = ((Vector2)(world - LocationWorld(entry.Where))).sqrMagnitude;
+                if (d < near) { near = d; location = entry.Where; found = true; }
+            }
+            return found;
+        }
+
+        private void ClearSelection()
+        {
+            if (_selected != null) _selected.SetSelected(false);
+            _selected = null;
+            _hoverLocation = null;
+            if (_bubble != null) _bubble.Hide();
+        }
+
+        /// <summary>
+        /// Viền sáng quanh ô đang trỏ (chuột) / đang chạm / đang kéo tới. Không nhấp nháy: màu tĩnh, trắng khi trỏ,
+        /// xanh nếu thả được, đỏ nếu không – lý do chi tiết vẫn ở dòng gợi ý bám theo con trỏ.
+        /// </summary>
+        private void UpdateCursor(Vector2 screen, float pad)
+        {
+            Location? target = null;
+            Color color = new Color(1f, 0.96f, 0.75f, 0.95f);
+            bool dragging = _draggingChampion && _dragFrom.HasValue;
+            bool dragItem = _dragItemSlot >= 0;
+            if (!_readOnly && (dragging || dragItem))
+            {
+                if (!(dragging && IsOverSellZone(screen)))
+                {
+                    Location hit;
+                    bool ok = dragItem ? TryPickChampion(screen, pad, out hit) : TryScreenLocation(screen, out hit);
+                    if (ok)
+                    {
+                        target = hit;
+                        ShopError error = dragItem ? _shop.CheckEquip(_dragItemSlot, hit) : _shop.CheckMove(_dragFrom.Value, hit);
+                        color = error == ShopError.None ? new Color(0.35f, 1f, 0.55f, 1f) : new Color(1f, 0.4f, 0.4f, 0.95f);
+                    }
+                }
+            }
+            else if (_pressedLocation.HasValue) target = _pressedLocation;
+            else if (Mouse.current != null && !PointerOverUi())
+            {
+                if (TryPickChampion(screen, pad, out Location picked)) target = picked;
+                else if (TryScreenLocation(screen, out Location cell)) target = cell;
+            }
+            bool visible = target.HasValue && CursorBoardVisible(target.Value);
+            if (!visible) { if (_cursor != null) _cursor.enabled = false; return; }
+            if (_cursor == null)
+            {
+                _cursor = new GameObject("HoverCursor", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+                _cursor.transform.SetParent(transform, false);
+                _cursor.sortingOrder = 2; // trên ô (0), dưới tướng (9–10)
+            }
+            Location at = target.Value;
+            _cursor.sprite = at.Kind == LocationKind.Board ? TftPlaceholderArt.HexCursor() : TftPlaceholderArt.SlotCursor();
+            _cursor.transform.position = LocationWorld(at) + new Vector3(0, 0, 0.05f);
+            _cursor.color = color;
+            _cursor.enabled = true;
+        }
+
+        private bool CursorBoardVisible(Location location)
+        {
+            Transform root = transform.Find(location.Kind == LocationKind.Board ? "Tiles" : "Bench");
+            return root != null && root.gameObject.activeInHierarchy && _hud != null && _hud.gameObject.activeInHierarchy;
         }
 
         // ---------------- phím tắt kiểu TFT ----------------
@@ -202,7 +320,7 @@ namespace Game.View.Tft
             var pointer = Pointer.current;
             if ((pointer == null && PointerOverride == null) || Camera.main == null) return false;
             Vector2 screen = PointerOverride != null ? PointerOverride() : pointer.position.ReadValue();
-            return TryScreenLocation(screen, out location) && _player.At(location) != null;
+            return TryPickChampion(screen, PickPaddingMouse, out location);
         }
 
         /// <summary>Bán tướng tại ô – đường đi của phím E, cùng kết quả với kéo vào vùng Bán.</summary>
@@ -786,7 +904,7 @@ namespace Game.View.Tft
             _itemGhost.gameObject.SetActive(false); _combinePreview.gameObject.SetActive(false);
             SetDropHighlights(false);
             _dragHint.gameObject.SetActive(false);
-            if (TryScreenLocation(screenPosition, out Location target) && _player.At(target) != null)
+            if (TryPickChampion(screenPosition, PickPaddingTouch, out Location target))
                 Execute(EquipCommand(slot, target), () => _shop.Equip(slot, target));
         }
 
@@ -935,7 +1053,7 @@ namespace Game.View.Tft
 
         private void UpdateCombinePreview(Vector2 screen)
         {
-            if (_dragItemSlot < 0 || !TryScreenLocation(screen,out Location target) || _player.At(target)==null)
+            if (_dragItemSlot < 0 || !TryPickChampion(screen,PickPaddingTouch,out Location target))
             { _combinePreview.gameObject.SetActive(false); return; }
             ItemDef combined=_shop.PreviewCombine(_player.ItemBench[_dragItemSlot],_player.At(target));
             _combinePreview.gameObject.SetActive(combined!=null);
@@ -1012,12 +1130,14 @@ namespace Game.View.Tft
                 location = Location.Board(cell);
                 return true;
             }
-            float best = 0.42f * 0.42f;
+            // Ô hàng chờ là hình vuông 1×1: nhận cả ô (bản cũ chỉ nhận bán kính 0,42 nên có khe chết giữa các ô).
+            float best = float.MaxValue;
             int index = -1;
             for (int i = 0; i < TftRules.BenchSize; i++)
             {
-                float d = ((Vector2)(world - _layout.BenchToWorld(i))).sqrMagnitude;
-                if (d < best) { best = d; index = i; }
+                Vector3 centre = _layout.BenchToWorld(i);
+                float dx = Mathf.Abs(world.x - centre.x), dy = Mathf.Abs(world.y - centre.y);
+                if (dx <= 0.5f && dy <= 0.55f && dx < best) { best = dx; index = i; }
             }
             location = Location.Bench(index);
             return index >= 0;
@@ -1060,6 +1180,7 @@ namespace Game.View.Tft
             ChampionView view = ViewAt(origin);
             if (view != null) view.SetDragVisual(false);
             bool overSell = IsOverSellZone(screen);
+            bool sameCell = false;
             ShopError error = ShopError.InvalidSlot;
             ShopResult result = null;
             if (overSell)
@@ -1069,8 +1190,12 @@ namespace Game.View.Tft
             }
             else if (TryScreenLocation(screen, out Location target))
             {
-                error = _shop.CheckMove(origin, target);
-                if (error == ShopError.None) result = _shop.Move(origin, target);
+                if (target.Equals(origin)) sameCell = true;
+                else
+                {
+                    error = _shop.CheckMove(origin, target);
+                    if (error == ShopError.None) result = _shop.Move(origin, target);
+                }
             }
             SetDropHighlights(false);
             _sellZone.gameObject.SetActive(false);
@@ -1096,7 +1221,9 @@ namespace Game.View.Tft
             else
             {
                 if (view != null) view.MoveTo(LocationWorld(origin), true);
-                SetToast(ErrorText(error));
+                // Thả lại đúng ô cũ (ngón/chuột trượt nhẹ, hoặc giữ lâu rồi nhả) = chạm: chọn tướng, không báo lỗi.
+                if (sameCell) Select(origin);
+                else SetToast(ErrorText(error));
             }
         }
 
@@ -1127,10 +1254,10 @@ namespace Game.View.Tft
         {
             ShopError error = ShopError.InvalidSlot;
             if (_draggingChampion && IsOverSellZone(screen)) error = _shop.CheckSell(_dragFrom.Value);
+            else if (_dragItemSlot >= 0)
+                error = TryPickChampion(screen, PickPaddingTouch, out Location itemTarget) ? _shop.CheckEquip(_dragItemSlot, itemTarget) : ShopError.Empty;
             else if (TryScreenLocation(screen, out Location target))
-                error = _dragItemSlot >= 0
-                    ? (_player.At(target) != null ? _shop.CheckEquip(_dragItemSlot, target) : ShopError.Empty)
-                    : _shop.CheckMove(_dragFrom.Value, target);
+                error = _shop.CheckMove(_dragFrom.Value, target);
             _dragHint.text = error == ShopError.None ? "" : ErrorText(error);
             RectTransformUtility.ScreenPointToLocalPointInRectangle(_hud, screen, HudCamera, out Vector2 local);
             _dragHint.rectTransform.anchoredPosition = local + new Vector2(28, 24);

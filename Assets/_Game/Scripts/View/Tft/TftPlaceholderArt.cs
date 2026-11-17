@@ -201,6 +201,36 @@ namespace Game.View.Tft
         public static Sprite BoardHex(bool player) => Solid(player ? "board.player" : "board.enemy", 48, 56,
             player ? new Color(0.18f, 0.52f, 0.43f) : new Color(0.20f, 0.27f, 0.50f), true, "");
 
+        /// <summary>
+        /// Con trỏ ô: viền trắng 2 px + lòng trắng mờ, cùng cỡ ô hex 48×56 (hex_highlight trong Art/Pixel chưa nằm trong
+        /// TftDatabase nên đường lui này vẽ trong code). Tô màu bằng SpriteRenderer.color.
+        /// </summary>
+        public static Sprite HexCursor() => Cursor("cursor.hex", 48, 56, true);
+
+        /// <summary>Con trỏ ô cho hàng chờ (ô vuông bo góc 48×48).</summary>
+        public static Sprite SlotCursor() => Cursor("cursor.slot", 48, 48, false);
+
+        private static Sprite Cursor(string key, int w, int h, bool hex)
+        {
+            if (Cache.TryGetValue(key, out Sprite cached)) return cached;
+            return Cache[key] = Make(key, w, h, pixels =>
+            {
+                bool Inside(int x, int y)
+                {
+                    if (x < 0 || y < 0 || x >= w || y >= h) return false;
+                    if (!hex) return (x >= 3 && x < w - 3) || (y >= 3 && y < h - 3);
+                    float nx = Mathf.Abs((x + .5f) / w - .5f) * 2, ny = Mathf.Abs((y + .5f) / h - .5f) * 2;
+                    return ny <= .5f || nx + 2 * (ny - .5f) <= 1;
+                }
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+                {
+                    if (!Inside(x, y)) continue;
+                    bool edge = !Inside(x - 2, y) || !Inside(x + 2, y) || !Inside(x, y - 2) || !Inside(x, y + 2);
+                    pixels[y * w + x] = edge ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 70);
+                }
+            }, new Vector2(0.5f, 0.5f), 48f);
+        }
+
         public static Sprite Bench(int index) => Solid("bench." + index, 48, 48, new Color(0.32f, 0.22f, 0.14f), false, (index + 1).ToString());
 
         public static Sprite BoardBackground()

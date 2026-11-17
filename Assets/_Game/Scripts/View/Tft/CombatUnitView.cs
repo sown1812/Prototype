@@ -224,18 +224,16 @@ namespace Game.View.Tft
 
         public IEnumerator FlashDamage()
         {
-            Color original = _body.color;
+            // Trúng đòn chỉ rung nhẹ tại chỗ – không còn chớp trắng toàn thân (cả đội đánh nhau thành chớp liên hồi).
             Vector3 originalPosition = transform.position;
-            _body.color = Color.white;
             float elapsed = 0f;
             while (elapsed < 0.08f)
             {
                 elapsed += CombatPlayer.DeltaTime;
-                transform.position = originalPosition + Vector3.right * (Mathf.Sin(elapsed * 180f) * 0.035f);
+                transform.position = originalPosition + Vector3.right * (Mathf.Sin(elapsed * 180f) * 0.03f);
                 yield return null;
             }
             transform.position = _rest;
-            _body.color = original;
         }
 
         public IEnumerator ShowStatus(StatusKind kind, float seconds)
@@ -248,7 +246,8 @@ namespace Game.View.Tft
             {
                 elapsed += CombatPlayer.DeltaTime;
                 _status.transform.localRotation = Quaternion.Euler(0f, 0f, elapsed * 240f);
-                if(kind==StatusKind.Burn) _body.color=Color.Lerp(Color.white,new Color(1f,.2f,.1f),Mathf.PingPong(elapsed*5,1));
+                // Cháy: ngả cam cố định thay vì nhấp nháy trắng↔đỏ 2.5 lần/giây.
+                if(kind==StatusKind.Burn) _body.color=Color.Lerp(Color.white,new Color(1f,.2f,.1f),.35f);
                 yield return null;
             }
             _status.color = new Color(1f, 1f, 1f, 0f);

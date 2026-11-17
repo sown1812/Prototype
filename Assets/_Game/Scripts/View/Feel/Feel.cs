@@ -30,15 +30,15 @@ namespace Game.View
         public static void Buy(RectTransform parent, Vector2 pos)
         {
             A.Play(SfxId.Buy);
-            Vfx.Smoke(parent, pos + Vector2.down * 40f, SmokeGrey, 4);
-            Vfx.Stars(parent, pos, Spark, 5);
+            Vfx.Stars(parent, pos, Spark, 3);
         }
 
         public static void Merge(RectTransform parent, Vector2 pos)
         {
             A.Play(SfxId.Merge);
-            Vfx.Shockwave(parent, pos, new Color(1f, 0.9f, 0.5f, 0.9f), 220f);
-            Vfx.Stars(parent, pos, Spark, 6);
+            // Giảm chớp: vòng sóng nhỏ và mờ hơn, ít sao hơn (gộp sao xảy ra thường xuyên khi mua liên tiếp).
+            Vfx.Shockwave(parent, pos, new Color(1f, 0.9f, 0.5f, 0.45f), 150f, 0.3f);
+            Vfx.Stars(parent, pos, Spark, 3);
         }
 
         /// <summary>Bán: khói + xu bay về ô vàng (coinTarget = toạ độ ô vàng trong cùng parent).</summary>
@@ -52,8 +52,8 @@ namespace Game.View
 
         public static void Reroll(RectTransform parent, Vector2 shopCenter)
         {
+            // Đổi tướng bấm liên tục (phím D): không khói trắng chớp lên mỗi lần, chỉ còn tiếng.
             A.Play(SfxId.Reroll);
-            Vfx.Smoke(parent, shopCenter, new Color(1f, 1f, 1f, 0.5f), 5);
         }
 
         public static void Freeze(RectTransform parent, Vector2 pos, bool frozen)
@@ -71,8 +71,8 @@ namespace Game.View
         public static void LevelUp(RectTransform parent, Vector2 pos)
         {
             A.Play(SfxId.LevelUp);
-            Vfx.Shockwave(parent, pos, new Color(1f, 0.85f, 0.3f, 1f), 320f, 0.45f);
-            Vfx.Stars(parent, pos, Ui.Gold, 14);
+            Vfx.Shockwave(parent, pos, new Color(1f, 0.85f, 0.3f, 0.5f), 200f, 0.4f);
+            Vfx.Stars(parent, pos, Ui.Gold, 6);
         }
 
         public static void AbilityShop(RectTransform parent, Vector2 pos)
@@ -133,11 +133,9 @@ namespace Game.View
             {
                 case "win":
                     A.Play(SfxId.Win, 1f, 0f);
-                    Vfx.ScreenFlash(canvasRoot, new Color(1f, 0.95f, 0.6f, 0.35f), 0.4f);
                     break;
                 case "loss":
                     A.Play(SfxId.Lose, 1f, 0f);
-                    Vfx.ScreenFlash(canvasRoot, new Color(0.6f, 0.1f, 0.1f, 0.3f), 0.5f);
                     break;
                 default:
                     A.Play(SfxId.Draw, 1f, 0f);
