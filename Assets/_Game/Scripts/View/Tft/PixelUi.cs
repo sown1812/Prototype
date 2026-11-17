@@ -35,6 +35,8 @@ namespace Game.View.Tft
         public static readonly Color Warn = Parse("#e0a22c");
         /// <summary>Nền mờ sau mọi bảng nổi (Cài đặt, Cẩm nang, Tạm dừng, Chi tiết trận, Kết quả).</summary>
         public static readonly Color OverlayScrim = new Color(0f, 0f, 0f, .72f);
+        /// <summary>Đen trong suốt <paramref name="alpha"/>: nền máng thanh máu/EXP/tiến độ, bóng dưới chân. Không gõ <c>new Color(0,0,0,a)</c> tại chỗ.</summary>
+        public static Color Shade(float alpha) => new Color(0f, 0f, 0f, alpha);
         /// <summary>Phe mình / phe địch: viền khối thanh máu, nhãn cột "Đội của bạn / Đối thủ".</summary>
         public static readonly Color BoardOwn = Parse("#4aa3ff"), BoardEnemy = Parse("#ff6b5e");
 

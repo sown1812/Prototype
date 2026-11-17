@@ -32,6 +32,13 @@ namespace Game.View.Tft
         private static readonly Color[] PodiumColors = { new Color(1f, .80f, .30f), new Color(.80f, .86f, .95f), new Color(.86f, .55f, .30f) };
         private static readonly Color WinStreakInk = new Color(.97f, .46f, .13f);
         private static readonly Color LossStreakInk = new Color(.38f, .75f, 1f);
+        // Màu riêng của màn này (đặt tên một chỗ; màu dùng chung nằm ở PixelUi).
+        private static readonly Color RoundInkCombat = new Color(1f, .62f, .5f);      // "Vòng" ở pha giao tranh: ngả đỏ cam
+        private static readonly Color RibbonWin = new Color(.78f, .55f, .12f), RibbonPodium = new Color(.34f, .42f, .62f), RibbonOther = new Color(.30f, .24f, .36f);
+        private static readonly Color OwnRowTint = new Color(.45f, .34f, .08f, 1f);   // hàng của mình trong bảng kết quả
+        private static readonly Color ViewingInk = new Color(.35f, .85f, .8f);        // vạch trạng thái: đang xem bàn người này
+        private static readonly Color EliminatedPortrait = new Color(.45f, .45f, .45f), EliminatedPanel = new Color(.55f, .55f, .6f, .75f);
+        private static readonly Color ResultScrim = new Color(.03f, .05f, .10f, .96f), ResultHalo = new Color(1f, .78f, .3f, .07f);
 
         private sealed class PlayerRow { public Button Button; public Image Panel, Accent, Hp, AvatarBg, Portrait; public Text Avatar, Name, HpText, Streak; }
 
@@ -54,7 +61,7 @@ namespace Game.View.Tft
             _stageNumber = PixelUi.Label("Stage", stagePlate.transform, "", PixelUi.TextRole.Number, PixelUi.GoldBright);
             _stageNumber.rectTransform.Stretch(); Ui.Emphasize(_stageNumber); PixelUi.PixelShadow(_stageNumber);
             _round.horizontalOverflow = HorizontalWrapMode.Overflow; // thà tràn còn hơn xuống dòng đè dòng dưới
-            var track = Ui.Surface("TimerTrack", _top, new Color(0,0,0,.35f)); track.rectTransform.anchorMin = new Vector2(.28f,.12f); track.rectTransform.anchorMax = new Vector2(.72f,.27f); track.rectTransform.offsetMin = track.rectTransform.offsetMax = Vector2.zero;
+            var track = Ui.Surface("TimerTrack", _top, PixelUi.Shade(.35f)); track.rectTransform.anchorMin = new Vector2(.28f,.12f); track.rectTransform.anchorMax = new Vector2(.72f,.27f); track.rectTransform.offsetMin = track.rectTransform.offsetMax = Vector2.zero;
             _timerFill = Ui.Surface("TimerFill", track.transform, PixelUi.Success); _timerFill.rectTransform.Stretch(); _timerFill.rectTransform.pivot = new Vector2(0,.5f);
             _timer = PixelUi.Label("Timer", _top, "", PixelUi.TextRole.Body, Color.white); _timer.rectTransform.anchorMin = new Vector2(.45f,.28f); _timer.rectTransform.anchorMax = new Vector2(.64f,1); _timer.rectTransform.offsetMin = _timer.rectTransform.offsetMax = Vector2.zero;
             _ready = Ui.Button("Ready", _top, L("SẴN SÀNG", "READY"), Ui.Accent, () => _readyAction?.Invoke()); _ready.GetComponent<RectTransform>().anchorMin = new Vector2(.75f,.15f); _ready.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.85f); _ready.GetComponent<RectTransform>().offsetMin = _ready.GetComponent<RectTransform>().offsetMax = Vector2.zero;
@@ -114,7 +121,7 @@ namespace Game.View.Tft
             string phase = prep ? L("Chuẩn bị", "Prep") : L("Giao tranh", "Combat");
             _stageNumber.text = match.Stage + "-" + match.StageRound;
             _round.text = (match.IsPveRound ? "PvE" : "PvP") + " · " + phase;
-            _round.color = prep ? Color.white : new Color(1f, .62f, .5f); // giao tranh ngả đỏ cam, chuẩn bị trắng
+            _round.color = prep ? Color.white : RoundInkCombat; // giao tranh ngả đỏ cam, chuẩn bị trắng
             bool timed = prep && totalSeconds > 0;
             _timer.gameObject.SetActive(timed); _timerFill.transform.parent.gameObject.SetActive(timed);
             if (timed)
@@ -135,7 +142,7 @@ namespace Game.View.Tft
             _resultTitle.text = place == 1 ? L("CHIẾN THẮNG", "VICTORY") : string.Format(L("BẠN VỀ HẠNG {0}", "YOU PLACED #{0}"), place);
             if (_resultRibbon != null && _resultRibbon.sprite != null)
             {
-                _resultRibbon.color = place == 1 ? new Color(.78f, .55f, .12f) : place <= 3 ? new Color(.34f, .42f, .62f) : new Color(.30f, .24f, .36f);
+                _resultRibbon.color = place == 1 ? RibbonWin : place <= 3 ? RibbonPodium : RibbonOther;
                 _resultTitle.color = Color.white; // chữ trắng đọc được trên mọi màu ruy-băng
             }
             BuildPodium(match);
@@ -144,7 +151,7 @@ namespace Game.View.Tft
             foreach (Transform child in list) Destroy(child.gameObject);
             foreach (TftPlayer p in match.Players.OrderBy(p => p.Placement))
             {
-                var row = PixelUi.PanelLite("Place" + p.Placement, list); row.color=p.Id == 0 ? new Color(.45f,.34f,.08f,1f) : PixelUi.NavyRaised;
+                var row = PixelUi.PanelLite("Place" + p.Placement, list); row.color=p.Id == 0 ? OwnRowTint : PixelUi.NavyRaised;
                 var le = row.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 48;
                 var rank = PixelUi.Label("Rank", row.transform, "#" + p.Placement, PixelUi.TextRole.Body, PixelUi.GoldBright, TextAnchor.MiddleLeft);
                 rank.rectTransform.anchorMin = new Vector2(0,0); rank.rectTransform.anchorMax = new Vector2(.07f,1); rank.rectTransform.offsetMin = new Vector2(16,0); rank.rectTransform.offsetMax = Vector2.zero;
@@ -263,7 +270,7 @@ namespace Game.View.Tft
             // "Thuyền Trưởng" rộng hơn cột tên: co chữ thay vì xuống dòng đè thanh máu.
             name.resizeTextForBestFit = true; name.resizeTextMinSize = 13; name.resizeTextMaxSize = 18; name.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Emphasize(name); PixelUi.PixelShadow(name);
-            var hpTrack = Ui.Surface("HpTrack", panel.transform, new Color(0,0,0,.45f)); hpTrack.rectTransform.anchorMin = new Vector2(.3f,.16f); hpTrack.rectTransform.anchorMax = new Vector2(.76f,.38f); hpTrack.rectTransform.offsetMin = hpTrack.rectTransform.offsetMax = Vector2.zero;
+            var hpTrack = Ui.Surface("HpTrack", panel.transform, PixelUi.Shade(.45f)); hpTrack.rectTransform.anchorMin = new Vector2(.3f,.16f); hpTrack.rectTransform.anchorMax = new Vector2(.76f,.38f); hpTrack.rectTransform.offsetMin = hpTrack.rectTransform.offsetMax = Vector2.zero;
             var hp = Ui.Surface("Hp", hpTrack.transform, PixelUi.Success); hp.rectTransform.Stretch(); hp.rectTransform.pivot = new Vector2(0,.5f);
             var hpText = PixelUi.Label("HpText", panel.transform, "", PixelUi.TextRole.Caption, Color.white, TextAnchor.MiddleRight); hpText.rectTransform.anchorMin = new Vector2(.76f,.06f); hpText.rectTransform.anchorMax = new Vector2(.97f,.46f); hpText.rectTransform.offsetMin = hpText.rectTransform.offsetMax = Vector2.zero;
             var streak = PixelUi.Label("Streak", panel.transform, "", PixelUi.TextRole.Caption, PixelUi.GoldBright, TextAnchor.MiddleRight); streak.rectTransform.anchorMin = new Vector2(.78f,.5f); streak.rectTransform.anchorMax = new Vector2(.97f,.95f); streak.rectTransform.offsetMin = streak.rectTransform.offsetMax = Vector2.zero;
@@ -277,7 +284,7 @@ namespace Game.View.Tft
             row.Panel.gameObject.SetActive(true);
             Sprite face = TftArt.Ui("avatar_" + p.AvatarId);
             row.Portrait.sprite = face; row.Portrait.gameObject.SetActive(face != null); row.AvatarBg.enabled = face == null; row.Avatar.enabled = face == null;
-            row.Portrait.color = p.Placement > 0 ? new Color(.45f,.45f,.45f) : Color.white;
+            row.Portrait.color = p.Placement > 0 ? EliminatedPortrait : Color.white;
             int hp = shownHp(p); float f = Mathf.Clamp01(hp/(float)TftRules.StartHp);
             row.Name.text = DisplayName(id) + (p.Placement > 0 ? "  #" + p.Placement : ""); row.HpText.text = hp.ToString();
             // Đối thủ vòng này: chữ đỏ + nền đỏ trầm (không dùng emoji ⚔ – font không có glyph, máy khác hiện ô trống).
@@ -286,8 +293,8 @@ namespace Game.View.Tft
             // Chuỗi thắng cam "+3", chuỗi thua xanh "-2"; bản cũ dùng emoji 🔥/❄ không có trong font.
             row.Streak.text = p.Streak == 0 ? "" : (p.Streak > 0 ? "+" : "") + p.Streak;
             row.Streak.color = p.Streak > 0 ? WinStreakInk : LossStreakInk;
-            row.Panel.color = p.Placement > 0 ? new Color(.55f,.55f,.6f,.75f) : Color.white;
-            row.Accent.color = p.Placement > 0 ? Color.clear : id == 0 ? PixelUi.GoldBright : id == viewId ? new Color(.35f,.85f,.8f) : id == opponentId ? PixelUi.BoardEnemy : Color.clear;
+            row.Panel.color = p.Placement > 0 ? EliminatedPanel : Color.white;
+            row.Accent.color = p.Placement > 0 ? Color.clear : id == 0 ? PixelUi.GoldBright : id == viewId ? ViewingInk : id == opponentId ? PixelUi.BoardEnemy : Color.clear;
             row.Button.interactable = p.Placement == 0;
         }
 
@@ -296,11 +303,11 @@ namespace Game.View.Tft
             _result = Ui.Rect("ResultScreen", _root); _result.Stretch();
             // Nền tối phủ cả CANVAS, không chỉ SafeArea: ở 2400×1080 có tai thỏ, bản cũ để lộ một dải 120 px
             // bên trái và chỉ ~12 px bên phải nên trông lệch.
-            var resultScrim = Ui.Image("Scrim", _result, new Color(.03f,.05f,.10f,.96f)); resultScrim.rectTransform.Stretch(); FullBleed.Apply(resultScrim.rectTransform);
+            var resultScrim = Ui.Image("Scrim", _result, ResultScrim); resultScrim.rectTransform.Stretch(); FullBleed.Apply(resultScrim.rectTransform);
             // Hai vầng sáng vàng đồng tâm sau bảng (nền gần đen phẳng cũ làm màn kết thúc trông như đã tắt máy).
             foreach (var halo in new[] { new Vector2(1500, 900), new Vector2(1060, 640) })
             {
-                var glow = Ui.Ellipse("Halo", _result, new Color(1f, .78f, .3f, .07f));
+                var glow = Ui.Ellipse("Halo", _result, ResultHalo);
                 glow.raycastTarget = false; glow.rectTransform.Place(.5f, .5f, Vector2.zero, halo);
             }
             var panel = PixelUi.FramedPanel("ResultPanel", _result).rectTransform; panel.anchorMin = new Vector2(.18f,.06f); panel.anchorMax = new Vector2(.82f,.94f); panel.offsetMin = panel.offsetMax = Vector2.zero;

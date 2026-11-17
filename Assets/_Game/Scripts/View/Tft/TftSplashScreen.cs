@@ -55,7 +55,7 @@ namespace Game.View.Tft
             _hint = PixelUi.Label("Hint", _root, "", PixelUi.TextRole.Caption, PixelUi.MutedInk);
             _hint.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -36), new Vector2(620, 34));
 
-            var track = Ui.Surface("Track", _root, new Color(0, 0, 0, .6f));
+            var track = Ui.Surface("Track", _root, PixelUi.Shade(.6f));
             track.rectTransform.Place(0.5f, 0.5f, new Vector2(0, -78), new Vector2(460, 16));
             var fill = Ui.Surface("Fill", track.transform, PixelUi.Gold);
             fill.rectTransform.anchorMin = Vector2.zero; fill.rectTransform.anchorMax = new Vector2(0, 1);

@@ -38,7 +38,7 @@ namespace Game.View.Tft
             line.useWorldSpace = true;
             if (_lineMaterial == null) _lineMaterial = new Material(Shader.Find("Sprites/Default"));
             line.sharedMaterial = _lineMaterial;
-            line.startColor = line.endColor = source.IsEnemy ? new Color(1f, 0.28f, 0.25f, 0.6f) : new Color(0.2f, 0.75f, 1f, 0.6f);
+            line.startColor = line.endColor = source.IsEnemy ? EnemyLine : OwnLine;
 
             // Huy hiệu icon ở đầu trái thanh máu thay cho nhãn chữ: chữ trắng không viền đè lên quân, thanh máu và
             // nhãn của quân bên cạnh (phải so le, lật xuống chân...). Ý nghĩa icon có chú giải dưới nút AI.
@@ -76,6 +76,7 @@ namespace Game.View.Tft
 
         /// <summary>Độ dài đoạn chỉ hướng; đủ thấy nhắm ai mà không kéo ngang bàn.</summary>
         private const float StubLength = 1.05f;
+        private static readonly Color EnemyLine = new Color(1f, 0.28f, 0.25f, 0.6f), OwnLine = new Color(0.2f, 0.75f, 1f, 0.6f);
 
         /// <summary>Chỗ huy hiệu trong toạ độ local của quân: sát bên trái khối thanh máu (CombatUnitView BarWidth .88, BarsY .74).</summary>
         private static readonly Vector3 BadgeLocal = new Vector3(-0.58f, 0.77f, 0f);

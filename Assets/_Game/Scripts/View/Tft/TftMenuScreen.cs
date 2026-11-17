@@ -31,6 +31,9 @@ namespace Game.View.Tft
         /// <summary>Tướng bày ở cột phải trang chủ – trải đủ 5 bậc giá để thấy dải màu viền.</summary>
         private static readonly string[] ShowcaseIds = { "shield_knight", "elf_ranger", "vampire", "lich", "elder_dragon" };
         private const float ShowcaseCell = 132f;
+        private static readonly Color RibbonRed = new Color(.62f, .16f, .21f, 1f);      // dải đỏ tiêu đề
+        private static readonly Color ContinueTint = new Color(.55f, .38f, .12f);       // nút "Tiếp tục ván" (nâu vàng, khác nút Chơi)
+        private static readonly Color SliderTrack = new Color(.1f, .15f, .16f);
 
         /// <summary>
         /// Tâm mặt trên 5 bệ lục giác vẽ sẵn trong <c>board/menu_bg</c> (đo trên ảnh 1920×1080, gốc
@@ -89,7 +92,7 @@ namespace Game.View.Tft
             var ribbon = PixelUi.SkinPanel(Ui.Image("Ribbon", _panel, Color.white), TftArt.Ui("ui_banner"), Color.clear);
             if (ribbon.sprite != null)
             {
-                ribbon.color = new Color(.62f, .16f, .21f, 1f); ribbon.raycastTarget = false;
+                ribbon.color = RibbonRed; ribbon.raycastTarget = false;
                 ribbon.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 ribbon.rectTransform.anchorMin = new Vector2(0, 1); ribbon.rectTransform.anchorMax = new Vector2(1, 1);
                 ribbon.rectTransform.pivot = new Vector2(.5f, 1);
@@ -98,7 +101,7 @@ namespace Game.View.Tft
             else Destroy(ribbon.gameObject);
             _titleLabel=Label(_panel, PixelUi.TextRole.ScreenTitle, 70);
             _titleLabel.color=PixelUi.GoldBright;_titleLabel.alignment=TextAnchor.MiddleCenter;PixelUi.PixelShadow(_titleLabel);
-            _continueButton = Ui.Button("ContinueOffline", _panel, L("TIẾP TỤC VÁN", "CONTINUE MATCH"), new Color(.55f,.38f,.12f), () => _continue?.Invoke());
+            _continueButton = Ui.Button("ContinueOffline", _panel, L("TIẾP TỤC VÁN", "CONTINUE MATCH"), ContinueTint, () => _continue?.Invoke());
             Height(_continueButton.gameObject, 64);
             _difficultyLabel=Label(_panel, PixelUi.TextRole.BlockTitle, 34);
             var difficultyRow = Row(_panel, 74);
@@ -232,7 +235,7 @@ namespace Game.View.Tft
                 cell.pivot = new Vector2(.5f, .14f); // chân tướng đặt giữa mặt bệ chứ không ở mép dưới khung
                 cell.sizeDelta = new Vector2(PedestalChampion, PedestalChampion);
                 cell.anchoredPosition = Vector2.zero;
-                var shadow = Ui.Ellipse("Shadow", cell, new Color(0, 0, 0, .35f));
+                var shadow = Ui.Ellipse("Shadow", cell, PixelUi.Shade(.35f));
                 shadow.rectTransform.Place(.5f, .14f, Vector2.zero, new Vector2(PedestalChampion * .55f, 16));
                 var art = Ui.Image("Art", cell, Color.white,
                     TftPlaceholderArt.ChampionSprite(def.Id, _database != null ? _database.ChampionSprite(def.Id) : TftArt.Database?.ChampionSprite(def.Id)));
@@ -331,7 +334,7 @@ namespace Game.View.Tft
             var audio = SettingRow(_settingsPanel, out _volumeLabel);
             var sliderGo = Ui.Rect("Volume", audio).gameObject; Width(sliderGo, 300);
             _volumeSlider = sliderGo.AddComponent<Slider>();
-            var track = Ui.Surface("Track", sliderGo.transform, new Color(.1f, .15f, .16f)); track.rectTransform.Stretch();
+            var track = Ui.Surface("Track", sliderGo.transform, SliderTrack); track.rectTransform.Stretch();
             track.rectTransform.offsetMin = new Vector2(0, 16); track.rectTransform.offsetMax = new Vector2(0, -16);
             var fillArea = Ui.Rect("FillArea", track.transform); fillArea.Stretch();
             var fill = Ui.Surface("Fill", fillArea, Ui.Accent); fill.rectTransform.Stretch();
