@@ -716,7 +716,7 @@ namespace Game.View.Tft
             {
                 labelRect.offsetMin = new Vector2(46, 13);
                 labelRect.offsetMax = new Vector2(cost > 0 ? -40 : -10, -13);
-                labelText.resizeTextMaxSize = 24; labelText.resizeTextMinSize = 14;
+                labelText.resizeTextMaxSize = 24; labelText.resizeTextMinSize = PixelUi.MinFontSize;
                 labelText.verticalOverflow = VerticalWrapMode.Truncate;
             }
             var iconRect = button.transform.Find("Icon") as RectTransform;
@@ -858,10 +858,10 @@ namespace Game.View.Tft
                 // Tên bên trái, "đếm / mốc kế tiếp" căn phải (đã đạt mốc cuối thì chỉ còn số đếm) – bản cũ nhồi
                 // cả "Rừng Thiêng 1 2 ▸ 4" vào một dòng 180 px nên xuống dòng và tràn khỏi bảng.
                 Color ink = status.IsActive ? PixelUi.GoldBright : PixelUi.Ink;
-                // 18 + best-fit 14–18 giữ cứng: tên tộc/hệ tiếng Việt dài phải co để vừa cột.
+                // 18 + best-fit 16–18 giữ cứng: tên tộc/hệ tiếng Việt dài phải co để vừa cột (sàn PixelUi.MinFontSize).
                 var label = Ui.Text("Label", row, Localization.Get("trait." + status.Trait.Id), 18, ink, TextAnchor.MiddleLeft);
                 label.rectTransform.Place(0f, 0.5f, new Vector2(44, 0), new Vector2(TraitPanelWidth - 16 - 44 - 50, rowHeight));
-                label.resizeTextForBestFit = true; label.resizeTextMinSize = 14; label.resizeTextMaxSize = 18;
+                label.resizeTextForBestFit = true; label.resizeTextMinSize = PixelUi.MinFontSize; label.resizeTextMaxSize = 18;
                 label.verticalOverflow = VerticalWrapMode.Truncate; // Best Fit chỉ co chữ khi bị cắt
                 Ui.Emphasize(label); PixelUi.PixelShadow(label);
                 int next = status.Trait.Thresholds.FirstOrDefault(t => t > status.Count);

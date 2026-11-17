@@ -265,10 +265,10 @@ namespace Game.View.Tft
             var avatar = PixelUi.Label("Initial", avatarBg.transform, NamesEn[id].Substring(0,1), PixelUi.TextRole.Body, Color.white); avatar.rectTransform.Stretch();
             var portrait = Ui.Image("Portrait", panel.transform, Color.white); portrait.preserveAspect = true; portrait.raycastTarget = false;
             portrait.rectTransform.anchorMin = new Vector2(.02f,.08f); portrait.rectTransform.anchorMax = new Vector2(.27f,.92f); portrait.rectTransform.offsetMin = portrait.rectTransform.offsetMax = Vector2.zero; portrait.gameObject.SetActive(false);
-            // Best-fit 13–18 cố ý (xem dòng dưới): hàng người chơi chật, "Thuyền Trưởng" rộng hơn cột tên.
+            // Best-fit 16–18 cố ý (xem dòng dưới): hàng người chơi chật, "Thuyền Trưởng" rộng hơn cột tên.
             var name = Ui.Text("Name", panel.transform, "", 18, Color.white, TextAnchor.MiddleLeft); name.rectTransform.anchorMin = new Vector2(.3f,.48f); name.rectTransform.anchorMax = new Vector2(.78f,.96f); name.rectTransform.offsetMin = name.rectTransform.offsetMax = Vector2.zero;
             // "Thuyền Trưởng" rộng hơn cột tên: co chữ thay vì xuống dòng đè thanh máu.
-            name.resizeTextForBestFit = true; name.resizeTextMinSize = 13; name.resizeTextMaxSize = 18; name.verticalOverflow = VerticalWrapMode.Truncate;
+            name.resizeTextForBestFit = true; name.resizeTextMinSize = PixelUi.MinFontSize; name.resizeTextMaxSize = 18; name.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Emphasize(name); PixelUi.PixelShadow(name);
             var hpTrack = Ui.Surface("HpTrack", panel.transform, PixelUi.Shade(.45f)); hpTrack.rectTransform.anchorMin = new Vector2(.3f,.16f); hpTrack.rectTransform.anchorMax = new Vector2(.76f,.38f); hpTrack.rectTransform.offsetMin = hpTrack.rectTransform.offsetMax = Vector2.zero;
             var hp = Ui.Surface("Hp", hpTrack.transform, PixelUi.Success); hp.rectTransform.Stretch(); hp.rectTransform.pivot = new Vector2(0,.5f);

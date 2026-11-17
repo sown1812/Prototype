@@ -405,10 +405,10 @@ namespace Game.View.Tft
             var face = Ui.Image("Face", row.transform, Color.white, art.Idle);
             face.preserveAspect = true; face.raycastTarget = false;
             face.rectTransform.Place(0f, .5f, new Vector2(6, 0), new Vector2(48, 48));
-            // 19 + best-fit 14–19 giữ cứng: tên tướng dài kèm ★ phải co để vừa cột 250 px.
+            // 19 + best-fit 16–19 giữ cứng: tên tướng dài kèm ★ phải co để vừa cột 250 px (sàn PixelUi.MinFontSize).
             var name = Ui.Text("Name", row.transform, art.Name + "  " + new string('★', Mathf.Max(1, art.Star)), 19, PixelUi.Ink, TextAnchor.MiddleLeft);
             name.rectTransform.Place(0f, 1f, new Vector2(62, -4), new Vector2(250, 28));
-            name.resizeTextForBestFit = true; name.resizeTextMinSize = 14; name.resizeTextMaxSize = 19; name.verticalOverflow = VerticalWrapMode.Truncate;
+            name.resizeTextForBestFit = true; name.resizeTextMinSize = PixelUi.MinFontSize; name.resizeTextMaxSize = 19; name.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Emphasize(name); PixelUi.PixelShadow(name);
             var track = Ui.Image("DamageTrack", row.transform, new Color(0, 0, 0, .5f));
             track.raycastTarget = false;
