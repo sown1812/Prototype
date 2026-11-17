@@ -1,0 +1,920 @@
+{
+ "toy-pick": {
+  "rq2": {
+   "game": "toy-pick",
+   "n": 4000,
+   "planted_detectable": [
+    "c03",
+    "c07",
+    "c11",
+    "c14"
+   ],
+   "flagged": [
+    "c01",
+    "c03",
+    "c07",
+    "c11"
+   ],
+   "recall": 0.75,
+   "precision": 0.75,
+   "top_param_correct": 2,
+   "top_param_of": 3,
+   "verdicts": {
+    "component": 4
+   },
+   "games": 12000
+  },
+  "rq3": [
+   {
+    "game": "toy-pick",
+    "optimizer": "greedy",
+    "before": {
+     "sq": 0.28130000000000027,
+     "max": 0.30000000000000027,
+     "n_bad": 4
+    },
+    "runs": [
+     {
+      "seed": 1000000,
+      "truth": {
+       "sq": 0.09380000000000002,
+       "max": 0.20000000000000018,
+       "n_bad": 2
+      },
+      "params": 4,
+      "components": 4,
+      "games": 15000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.2580605593233246
+      ],
+      "seconds": 26.7
+     },
+     {
+      "seed": 2000000,
+      "truth": {
+       "sq": 0.04179999999999996,
+       "max": 0.16999999999999982,
+       "n_bad": 1
+      },
+      "params": 4,
+      "components": 4,
+      "games": 15000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.028774283200542115
+      ],
+      "seconds": 20.1
+     },
+     {
+      "seed": 3000000,
+      "truth": {
+       "sq": 0.1938000000000001,
+       "max": 0.28,
+       "n_bad": 3
+      },
+      "params": 1,
+      "components": 1,
+      "games": 15000,
+      "passed": false,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": false,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": false,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.3820345996903326
+      ],
+      "seconds": 19.9
+     }
+    ]
+   },
+   {
+    "game": "toy-pick",
+    "optimizer": "cmaes",
+    "before": {
+     "sq": 0.28130000000000027,
+     "max": 0.30000000000000027,
+     "n_bad": 4
+    },
+    "runs": [
+     {
+      "seed": 1000000,
+      "truth": {
+       "sq": 0.3025000000000004,
+       "max": 0.3600000000000003,
+       "n_bad": 4
+      },
+      "params": 8,
+      "components": 4,
+      "games": 39000,
+      "passed": false,
+      "criteria": {
+       "A1": false,
+       "A2": false,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.7207457583520277
+      ],
+      "seconds": 56.6
+     },
+     {
+      "seed": 2000000,
+      "truth": {
+       "sq": 0.18780000000000005,
+       "max": 0.32999999999999985,
+       "n_bad": 3
+      },
+      "params": 8,
+      "components": 4,
+      "games": 39000,
+      "passed": false,
+      "criteria": {
+       "A1": false,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": false,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.2757959633018984
+      ],
+      "seconds": 35.4
+     },
+     {
+      "seed": 3000000,
+      "truth": {
+       "sq": 0.1913000000000001,
+       "max": 0.28,
+       "n_bad": 3
+      },
+      "params": 2,
+      "components": 1,
+      "games": 45000,
+      "passed": false,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": false,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": false,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.3838723503348574
+      ],
+      "seconds": 63.9
+     }
+    ]
+   },
+   {
+    "game": "toy-pick",
+    "optimizer": "bayes",
+    "before": {
+     "sq": 0.28130000000000027,
+     "max": 0.30000000000000027,
+     "n_bad": 4
+    },
+    "runs": [
+     {
+      "seed": 1000000,
+      "truth": {
+       "sq": 0.15499999999999986,
+       "max": 0.25,
+       "n_bad": 3
+      },
+      "params": 8,
+      "components": 4,
+      "games": 60000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.34799448791836496
+      ],
+      "seconds": 61.4
+     },
+     {
+      "seed": 2000000,
+      "truth": {
+       "sq": 0.17039999999999988,
+       "max": 0.29999999999999993,
+       "n_bad": 3
+      },
+      "params": 8,
+      "components": 4,
+      "games": 60000,
+      "passed": false,
+      "criteria": {
+       "A1": false,
+       "A2": false,
+       "A3": true,
+       "A4": false,
+       "A5": true,
+       "A6": true,
+       "A7": false,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.06695182176290321
+      ],
+      "seconds": 48.9
+     },
+     {
+      "seed": 3000000,
+      "truth": {
+       "sq": 0.19770000000000015,
+       "max": 0.28,
+       "n_bad": 3
+      },
+      "params": 2,
+      "components": 1,
+      "games": 60000,
+      "passed": false,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": false,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": false,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.3734223915578493
+      ],
+      "seconds": 69.6
+     }
+    ]
+   }
+  ]
+ },
+ "toy-deck": {
+  "rq2": {
+   "game": "toy-deck",
+   "n": 4000,
+   "planted_detectable": [
+    "k02",
+    "k09",
+    "k17",
+    "tag:dark@3",
+    "tag:earth@3"
+   ],
+   "flagged": [
+    "k02",
+    "k09",
+    "k17",
+    "tag:earth@3"
+   ],
+   "recall": 0.8,
+   "precision": 1.0,
+   "top_param_correct": 4,
+   "top_param_of": 4,
+   "verdicts": {
+    "component": 4
+   },
+   "games": 8000
+  },
+  "rq3": [
+   {
+    "game": "toy-deck",
+    "optimizer": "greedy",
+    "before": {
+     "sq": 0.7449999999999999,
+     "max": 0.45000000000000007,
+     "n_bad": 5
+    },
+    "runs": [
+     {
+      "seed": 1000000,
+      "truth": {
+       "sq": 0.27249999999999996,
+       "max": 0.3999999999999999,
+       "n_bad": 3
+      },
+      "params": 3,
+      "components": 3,
+      "games": 15000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.04053831588259284
+      ],
+      "seconds": 57.6
+     },
+     {
+      "seed": 2000000,
+      "truth": {
+       "sq": 0.28250000000000014,
+       "max": 0.3999999999999999,
+       "n_bad": 3
+      },
+      "params": 4,
+      "components": 4,
+      "games": 12000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.16460563015854374
+      ],
+      "seconds": 73.9
+     },
+     {
+      "seed": 3000000,
+      "truth": {
+       "sq": 0.14500000000000013,
+       "max": 0.30000000000000004,
+       "n_bad": 3
+      },
+      "params": 4,
+      "components": 4,
+      "games": 30000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.07558769488524607
+      ],
+      "seconds": 88.8
+     }
+    ]
+   },
+   {
+    "game": "toy-deck",
+    "optimizer": "cmaes",
+    "before": {
+     "sq": 0.7449999999999999,
+     "max": 0.45000000000000007,
+     "n_bad": 5
+    },
+    "runs": [
+     {
+      "seed": 1000000,
+      "truth": {
+       "sq": 0.36249999999999993,
+       "max": 0.3999999999999999,
+       "n_bad": 4
+      },
+      "params": 3,
+      "components": 3,
+      "games": 42000,
+      "passed": false,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": false,
+       "A4": true,
+       "A5": false,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.16717581023521996
+      ],
+      "seconds": 106.5
+     },
+     {
+      "seed": 2000000,
+      "truth": {
+       "sq": 0.5450000000000003,
+       "max": 0.3999999999999999,
+       "n_bad": 6
+      },
+      "params": 4,
+      "components": 4,
+      "games": 54000,
+      "passed": false,
+      "criteria": {
+       "A1": false,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.5008518700408394
+      ],
+      "seconds": 137.7
+     },
+     {
+      "seed": 3000000,
+      "truth": {
+       "sq": 0.29250000000000015,
+       "max": 0.30000000000000027,
+       "n_bad": 4
+      },
+      "params": 4,
+      "components": 4,
+      "games": 54000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.19594976727076788
+      ],
+      "seconds": 137.6
+     }
+    ]
+   },
+   {
+    "game": "toy-deck",
+    "optimizer": "bayes",
+    "before": {
+     "sq": 0.7449999999999999,
+     "max": 0.45000000000000007,
+     "n_bad": 5
+    },
+    "runs": [
+     {
+      "seed": 1000000,
+      "truth": {
+       "sq": 0.27249999999999996,
+       "max": 0.3999999999999999,
+       "n_bad": 3
+      },
+      "params": 3,
+      "components": 3,
+      "games": 60000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.04053831588259284
+      ],
+      "seconds": 137.0
+     },
+     {
+      "seed": 2000000,
+      "truth": {
+       "sq": 0.3725000000000003,
+       "max": 0.3999999999999999,
+       "n_bad": 4
+      },
+      "params": 4,
+      "components": 4,
+      "games": 60000,
+      "passed": false,
+      "criteria": {
+       "A1": true,
+       "A2": false,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.17549098146641667
+      ],
+      "seconds": 139.3
+     },
+     {
+      "seed": 3000000,
+      "truth": {
+       "sq": 0.15250000000000005,
+       "max": 0.30000000000000004,
+       "n_bad": 3
+      },
+      "params": 4,
+      "components": 4,
+      "games": 60000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.037521812710383205
+      ],
+      "seconds": 154.0
+     }
+    ]
+   }
+  ]
+ },
+ "toy-ffa": {
+  "rq2": {
+   "game": "toy-ffa",
+   "n": 4000,
+   "planted_detectable": [
+    "tag:t3@2",
+    "tag:t3@4",
+    "tag:t6@2",
+    "tag:t6@4",
+    "u04",
+    "u13",
+    "u27",
+    "u29"
+   ],
+   "flagged": [
+    "tag:t3@2",
+    "tag:t6@2",
+    "tag:t6@4",
+    "u04",
+    "u13"
+   ],
+   "recall": 0.625,
+   "precision": 1.0,
+   "top_param_correct": 4,
+   "top_param_of": 5,
+   "verdicts": {
+    "component": 5
+   },
+   "games": 12000
+  },
+  "rq3": [
+   {
+    "game": "toy-ffa",
+    "optimizer": "greedy",
+    "before": {
+     "sq": 0.48562569351325535,
+     "max": 0.29999999999999993,
+     "n_bad": 8
+    },
+    "runs": [
+     {
+      "seed": 1000000,
+      "truth": {
+       "sq": 0.10025914189260718,
+       "max": 0.20000000000000018,
+       "n_bad": 2
+      },
+      "params": 6,
+      "components": 6,
+      "games": 18000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.07583461806564493
+      ],
+      "seconds": 206.5
+     },
+     {
+      "seed": 2000000,
+      "truth": {
+       "sq": 0.18901590959969006,
+       "max": 0.22500000000000003,
+       "n_bad": 4
+      },
+      "params": 4,
+      "components": 4,
+      "games": 15000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.19998463297658617
+      ],
+      "seconds": 203.3
+     },
+     {
+      "seed": 3000000,
+      "truth": {
+       "sq": 0.09467348763090254,
+       "max": 0.20000000000000018,
+       "n_bad": 2
+      },
+      "params": 6,
+      "components": 6,
+      "games": 18000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.10509435132336992
+      ],
+      "seconds": 291.9
+     }
+    ]
+   },
+   {
+    "game": "toy-ffa",
+    "optimizer": "cmaes",
+    "before": {
+     "sq": 0.48562569351325535,
+     "max": 0.29999999999999993,
+     "n_bad": 8
+    },
+    "runs": [
+     {
+      "seed": 1000000,
+      "truth": {
+       "sq": 0.3379669013746207,
+       "max": 0.26250000000000007,
+       "n_bad": 5
+      },
+      "params": 9,
+      "components": 7,
+      "games": 36000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.5348790285647405
+      ],
+      "seconds": 317.4
+     },
+     {
+      "seed": 2000000,
+      "truth": {
+       "sq": 0.17834976673029146,
+       "max": 0.22500000000000003,
+       "n_bad": 4
+      },
+      "params": 6,
+      "components": 4,
+      "games": 57000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.20882293646957611
+      ],
+      "seconds": 379.6
+     },
+     {
+      "seed": 3000000,
+      "truth": {
+       "sq": 0.2534625763923185,
+       "max": 0.2681818181818183,
+       "n_bad": 5
+      },
+      "params": 8,
+      "components": 6,
+      "games": 36000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.3783596527874682
+      ],
+      "seconds": 525.3
+     }
+    ]
+   },
+   {
+    "game": "toy-ffa",
+    "optimizer": "bayes",
+    "before": {
+     "sq": 0.48562569351325535,
+     "max": 0.29999999999999993,
+     "n_bad": 8
+    },
+    "runs": [
+     {
+      "seed": 1000000,
+      "truth": {
+       "sq": 0.09622321042473558,
+       "max": 0.20000000000000018,
+       "n_bad": 2
+      },
+      "params": 7,
+      "components": 6,
+      "games": 60000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.09130953747037593
+      ],
+      "seconds": 734.9
+     },
+     {
+      "seed": 2000000,
+      "truth": {
+       "sq": 0.2280801099905903,
+       "max": 0.22500000000000003,
+       "n_bad": 6
+      },
+      "params": 6,
+      "components": 4,
+      "games": 60000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.20204223252650286
+      ],
+      "seconds": 621.4
+     },
+     {
+      "seed": 3000000,
+      "truth": {
+       "sq": 0.10671966833702062,
+       "max": 0.20000000000000018,
+       "n_bad": 2
+      },
+      "params": 8,
+      "components": 6,
+      "games": 60000,
+      "passed": true,
+      "criteria": {
+       "A1": true,
+       "A2": true,
+       "A3": true,
+       "A4": true,
+       "A5": true,
+       "A6": true,
+       "A7": true,
+       "A8": true
+      },
+      "L": [
+       1.0,
+       0.10919306025869213
+      ],
+      "seconds": 424.6
+     }
+    ]
+   }
+  ]
+ }
+}
