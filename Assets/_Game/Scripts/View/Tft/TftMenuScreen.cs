@@ -33,7 +33,6 @@ namespace Game.View.Tft
         private const float ShowcaseCell = 132f;
         private static readonly Color RibbonRed = new Color(.62f, .16f, .21f, 1f);      // dải đỏ tiêu đề
         private static readonly Color ContinueTint = new Color(.55f, .38f, .12f);       // nút "Tiếp tục ván" (nâu vàng, khác nút Chơi)
-        private static readonly Color SliderTrack = new Color(.1f, .15f, .16f);
 
         /// <summary>
         /// Tâm mặt trên 5 bệ lục giác vẽ sẵn trong <c>board/menu_bg</c> (đo trên ảnh 1920×1080, gốc
@@ -48,10 +47,7 @@ namespace Game.View.Tft
         private TftGuideScreen _guide;
         private Text _difficultyHint;
         private Text _brainHint;
-        private readonly Button[] _difficulty = new Button[3];
-        private readonly Button[] _brain = new Button[3];
-        private readonly Button[] _speedChoice = new Button[2];
-        private readonly Button[] _timerChoice = new Button[3];
+        private TftWidgets.SegmentedControl _difficulty, _brain, _speed, _timer;
         private Button _resetButton;
         private Text _audioGroup, _matchGroup, _displayGroup, _accountGroup, _avatarLabel, _overlayLabel;
         private readonly Button[] _avatarCells = new Button[8];
@@ -104,10 +100,7 @@ namespace Game.View.Tft
             _continueButton = Ui.Button("ContinueOffline", _panel, L("TIẾP TỤC VÁN", "CONTINUE MATCH"), ContinueTint, () => _continue?.Invoke());
             Height(_continueButton.gameObject, 64);
             _difficultyLabel=Label(_panel, PixelUi.TextRole.BlockTitle, 34);
-            var difficultyRow = Row(_panel, 74);
-            _difficulty[0] = Choice(difficultyRow, L("Dễ", "Easy"), () => SelectDifficulty(BotDifficulty.Easy));
-            _difficulty[1] = Choice(difficultyRow, L("Thường", "Normal"), () => SelectDifficulty(BotDifficulty.Normal));
-            _difficulty[2] = Choice(difficultyRow, L("Khó", "Hard"), () => SelectDifficulty(BotDifficulty.Hard));
+            _difficulty = TftWidgets.CreateSegmented(_panel, new[] { L("Dễ", "Easy"), L("Thường", "Normal"), L("Khó", "Hard") }, v => SelectDifficulty((BotDifficulty)v), 74); // thứ tự khớp enum Easy/Normal/Hard
             _difficultyHint = Label(_panel, PixelUi.TextRole.Body, 42);
             // MutedInk (#9aa9bd) gần như chìm trên nền vàng của khung menu – đổi sang chữ sáng có viền
             // để đọc được dù khung là vàng (menu) hay xanh đậm (các panel khác).
@@ -115,11 +108,9 @@ namespace Game.View.Tft
             _difficultyHint.resizeTextForBestFit=true; _difficultyHint.resizeTextMinSize=PixelUi.MinFontSize; _difficultyHint.resizeTextMaxSize=PixelUi.Size(PixelUi.TextRole.Body);
 
             _brainLabel=Label(_panel, PixelUi.TextRole.BlockTitle, 34);
-            var brainRow = Row(_panel, 74);
             // Icon thật ui/ai_*.png thay cho ký tự ⚙ ◆ ✦ (font không có glyph, máy khác hiện ô trống).
-            _brain[0] = WithIcon(Choice(brainRow, L("Luật", "Rules"), () => SelectBrain(BrainKind.Rule)), "ai_rule");
-            _brain[1] = WithIcon(Choice(brainRow, "Utility", () => SelectBrain(BrainKind.Utility)), "ai_utility");
-            _brain[2] = WithIcon(Choice(brainRow, "RL", () => SelectBrain(BrainKind.Rl)), "ai_rl");
+            _brain = TftWidgets.CreateSegmented(_panel, new[] { L("Luật", "Rules"), "Utility", "RL" }, v => SelectBrain((BrainKind)v), 74); // thứ tự khớp enum Rule/Utility/Rl
+            WithIcon(_brain.Buttons[0], "ai_rule"); WithIcon(_brain.Buttons[1], "ai_utility"); WithIcon(_brain.Buttons[2], "ai_rl");
             _brainHint = Label(_panel, PixelUi.TextRole.Body, 42);
             // MutedInk (#9aa9bd) gần như chìm trên nền vàng của khung menu – đổi sang chữ sáng có viền
             // để đọc được dù khung là vàng (menu) hay xanh đậm (các panel khác).
@@ -332,26 +323,15 @@ namespace Game.View.Tft
 
             _audioGroup = GroupHeader(_settingsPanel);
             var audio = SettingRow(_settingsPanel, out _volumeLabel);
-            var sliderGo = Ui.Rect("Volume", audio).gameObject; Width(sliderGo, 300);
-            _volumeSlider = sliderGo.AddComponent<Slider>();
-            var track = Ui.Surface("Track", sliderGo.transform, SliderTrack); track.rectTransform.Stretch();
-            track.rectTransform.offsetMin = new Vector2(0, 16); track.rectTransform.offsetMax = new Vector2(0, -16);
-            var fillArea = Ui.Rect("FillArea", track.transform); fillArea.Stretch();
-            var fill = Ui.Surface("Fill", fillArea, Ui.Accent); fill.rectTransform.Stretch();
-            var handleArea = Ui.Rect("HandleArea", sliderGo.transform); handleArea.Stretch(); handleArea.offsetMin = new Vector2(12, 4); handleArea.offsetMax = new Vector2(-12, -4);
-            var handle = Ui.Surface("Handle", handleArea, PixelUi.GoldBright); handle.rectTransform.sizeDelta = new Vector2(24, 0);
-            _volumeSlider.fillRect = fill.rectTransform; _volumeSlider.handleRect = handle.rectTransform; _volumeSlider.targetGraphic = handle;
+            _volumeSlider = TftWidgets.CreateSlider("Volume", audio, 300);
             _volumeSlider.value = AudioListener.volume;
             _volumeSlider.onValueChanged.AddListener(v => { AudioListener.volume = v; PlayerPrefs.SetFloat("Game.SoundVolume", v); });
 
             _matchGroup = GroupHeader(_settingsPanel);
             var speed = SettingRow(_settingsPanel, out _speedLabel);
-            _speedChoice[0] = Choice(speed, "×1", () => SaveSpeed(1)); Width(_speedChoice[0].gameObject, 145);
-            _speedChoice[1] = Choice(speed, "×2", () => SaveSpeed(2)); Width(_speedChoice[1].gameObject, 145);
+            _speed = TftWidgets.CreateSegmented(speed, new[] { "×1", "×2" }, v => SaveSpeed(v + 1), 0f, 145f);
             var timer = SettingRow(_settingsPanel, out _timerLabel);
-            _timerChoice[0] = Choice(timer, "30s", () => SavePrep(30)); Width(_timerChoice[0].gameObject, 93);
-            _timerChoice[1] = Choice(timer, "45s", () => SavePrep(45)); Width(_timerChoice[1].gameObject, 93);
-            _timerChoice[2] = Choice(timer, "∞", () => SavePrep(-1)); Width(_timerChoice[2].gameObject, 94);
+            _timer = TftWidgets.CreateSegmented(timer, new[] { "30s", "45s", "∞" }, v => SavePrep(v == 0 ? 30 : v == 1 ? 45 : -1), 0f, 280f / 3f);
 
             _displayGroup = GroupHeader(_settingsPanel);
             var display = SettingRow(_settingsPanel, out _overlayLabel);
@@ -422,14 +402,14 @@ namespace Game.View.Tft
             if (_difficultyLabel != null) _difficultyLabel.text=L("Độ khó bot","Bot difficulty");
             if (_brainLabel != null) _brainLabel.text=L("AI tướng","Champion AI");
             string[] difficultyLabels={L("Dễ","Easy"),L("Thường","Normal"),L("Khó","Hard")};
-            for(int i=0;i<3;i++) if(_difficulty[i]!=null)_difficulty[i].SetLabel(difficultyLabels[i]);
-            if(_brain[0]!=null)_brain[0].SetLabel(L("Luật","Rules"));
+            _difficulty?.SetLabels(difficultyLabels);
+            if(_brain!=null)_brain.Buttons[0].SetLabel(L("Luật","Rules"));
             if(_playButton!=null)_playButton.SetLabel(L("CHƠI VỚI MÁY","PLAY VS BOTS"));
             if(_guideButton!=null)_guideButton.SetLabel(L("Cẩm nang","Guide")); if(_settingsButton!=null)_settingsButton.SetLabel(L("Cài đặt","Settings"));
             if(_languageButton!=null)_languageButton.SetLabel(Localization.Language==GameLanguage.Vietnamese?"English":"Tiếng Việt");
             if(_settingsTitle!=null)_settingsTitle.text=L("CÀI ĐẶT","SETTINGS"); if(_volumeLabel!=null)_volumeLabel.text=L("Âm lượng","Volume"); if(_speedLabel!=null)_speedLabel.text=L("Tốc độ phát lại","Replay speed"); if(_timerLabel!=null)_timerLabel.text=L("Đồng hồ chuẩn bị","Preparation timer");
             if(_settingsClose!=null)_settingsClose.SetLabel(L("Xong","Done"));
-            for (int i = 0; i < 3; i++) { Ui.Focus(_difficulty[i].targetGraphic, (int)Difficulty == i); Ui.Focus(_brain[i].targetGraphic, (int)Brain == i); }
+            _difficulty?.SetSelected((int)Difficulty); _brain?.SetSelected((int)Brain);
             if (_difficultyHint != null) _difficultyHint.text = Difficulty == BotDifficulty.Easy ? L("Chơi thư giãn, bot ít tối ưu.", "Relaxed bots with fewer optimizations.") : Difficulty == BotDifficulty.Hard ? L("Bot quản lý vàng và đội hình quyết liệt.", "Bots optimize economy and positioning.") : L("Trải nghiệm cân bằng cho ván đầu.", "A balanced first-match experience.");
             if (_brainHint != null) _brainHint.text = Brain == BrainKind.Rule ? L("L0 – luật cố định", "L0 – fixed rules") : Brain == BrainKind.Utility ? L("L1 – chấm điểm theo vai trò", "L1 – role-based scoring") : L("L2 – học tăng cường", "L2 – reinforcement learning");
             if (_settings != null)
@@ -440,11 +420,9 @@ namespace Game.View.Tft
                 if (_displayGroup != null) _displayGroup.text = L("HIỂN THỊ", "DISPLAY");
                 if (_resetButton != null) _resetButton.SetLabel(L("Khôi phục mặc định", "Restore defaults"));
                 // Trước đây hai nhóm này không hiện lựa chọn đang bật, người chơi không biết mình đang ở ×1 hay ×2.
-                for (int i = 0; i < _speedChoice.Length; i++)
-                    if (_speedChoice[i] != null) Ui.Focus(_speedChoice[i].targetGraphic, Mathf.Approximately(ReplaySpeed, i + 1));
+                _speed?.SetSelected(Mathf.Approximately(ReplaySpeed, 1f) ? 0 : Mathf.Approximately(ReplaySpeed, 2f) ? 1 : -1);
                 int timerIndex = PrepSeconds == 30 ? 0 : PrepSeconds == 45 ? 1 : 2;
-                for (int i = 0; i < _timerChoice.Length; i++)
-                    if (_timerChoice[i] != null) Ui.Focus(_timerChoice[i].targetGraphic, i == timerIndex);
+                _timer?.SetSelected(timerIndex);
                 if (_avatarLabel != null) _avatarLabel.text = L("Ảnh đại diện", "Avatar");
                 for (int i = 0; i < Avatars.Length; i++)
                 {
@@ -504,7 +482,6 @@ namespace Game.View.Tft
             return button;
         }
 
-        private static Button Choice(Transform parent, string text, Action action) { var b = Ui.Button(text, parent, text, Ui.Secondary, action); return b; }
         /// <summary>U0: cỡ chữ đến từ vai trò (PixelUi.Size) nên tự co ở màn compact, không còn số cứng.</summary>
         private static Text Label(Transform parent, PixelUi.TextRole role, float height)
         {

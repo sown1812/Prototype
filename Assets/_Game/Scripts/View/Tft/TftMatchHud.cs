@@ -19,7 +19,7 @@ namespace Game.View.Tft
         private RectTransform _root, _top, _players, _watch, _result;
         private Text _round, _timer, _watchText, _resultTitle, _stageNumber;
         private Image _resultRibbon;
-        private Image _timerFill;
+        private TftWidgets.ProgressBar _timerBar;
         private Button _ready, _pauseButton, _ownButton, _replayButton, _menuButton;
         private readonly List<PlayerRow> _rows = new List<PlayerRow>();
         private Action<int> _view;
@@ -40,7 +40,7 @@ namespace Game.View.Tft
         private static readonly Color EliminatedPortrait = new Color(.45f, .45f, .45f), EliminatedPanel = new Color(.55f, .55f, .6f, .75f);
         private static readonly Color ResultScrim = new Color(.03f, .05f, .10f, .96f), ResultHalo = new Color(1f, .78f, .3f, .07f);
 
-        private sealed class PlayerRow { public Button Button; public Image Panel, Accent, Hp, AvatarBg, Portrait; public Text Avatar, Name, HpText, Streak; }
+        private sealed class PlayerRow { public Button Button; public Image Panel, Accent, AvatarBg, Portrait; public TftWidgets.ProgressBar Hp; public Text Avatar, Name, HpText, Streak; }
 
         public void Build(Transform parent, Action ready, Action<int> view, Action own, Action replay, Action menu, Action pauseAction)
         {
@@ -61,8 +61,7 @@ namespace Game.View.Tft
             _stageNumber = PixelUi.Label("Stage", stagePlate.transform, "", PixelUi.TextRole.Number, PixelUi.GoldBright);
             _stageNumber.rectTransform.Stretch(); Ui.Emphasize(_stageNumber); PixelUi.PixelShadow(_stageNumber);
             _round.horizontalOverflow = HorizontalWrapMode.Overflow; // thà tràn còn hơn xuống dòng đè dòng dưới
-            var track = Ui.Surface("TimerTrack", _top, PixelUi.Shade(.35f)); track.rectTransform.anchorMin = new Vector2(.28f,.12f); track.rectTransform.anchorMax = new Vector2(.72f,.27f); track.rectTransform.offsetMin = track.rectTransform.offsetMax = Vector2.zero;
-            _timerFill = Ui.Surface("TimerFill", track.transform, PixelUi.Success); _timerFill.rectTransform.Stretch(); _timerFill.rectTransform.pivot = new Vector2(0,.5f);
+            _timerBar = TftWidgets.CreateBar("TimerTrack", "TimerFill", _top, PixelUi.Shade(.35f), PixelUi.Success); var track = _timerBar.Track; track.rectTransform.anchorMin = new Vector2(.28f,.12f); track.rectTransform.anchorMax = new Vector2(.72f,.27f); track.rectTransform.offsetMin = track.rectTransform.offsetMax = Vector2.zero;
             _timer = PixelUi.Label("Timer", _top, "", PixelUi.TextRole.Body, Color.white); _timer.rectTransform.anchorMin = new Vector2(.45f,.28f); _timer.rectTransform.anchorMax = new Vector2(.64f,1); _timer.rectTransform.offsetMin = _timer.rectTransform.offsetMax = Vector2.zero;
             _ready = Ui.Button("Ready", _top, L("SẴN SÀNG", "READY"), Ui.Accent, () => _readyAction?.Invoke()); _ready.GetComponent<RectTransform>().anchorMin = new Vector2(.75f,.15f); _ready.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.85f); _ready.GetComponent<RectTransform>().offsetMin = _ready.GetComponent<RectTransform>().offsetMax = Vector2.zero;
             _pauseButton = Ui.Button("Pause", _root, "Ⅱ", Ui.Secondary, () => _pause?.Invoke()); _pauseButton.GetComponent<RectTransform>().Place(0,1,new Vector2(20,-8),new Vector2(56,56));
@@ -123,11 +122,11 @@ namespace Game.View.Tft
             _round.text = (match.IsPveRound ? "PvE" : "PvP") + " · " + phase;
             _round.color = prep ? Color.white : RoundInkCombat; // giao tranh ngả đỏ cam, chuẩn bị trắng
             bool timed = prep && totalSeconds > 0;
-            _timer.gameObject.SetActive(timed); _timerFill.transform.parent.gameObject.SetActive(timed);
+            _timer.gameObject.SetActive(timed); _timerBar.SetActive(timed);
             if (timed)
             {
-                _timer.text = seconds + "s"; float f = Mathf.Clamp01(seconds / (float)totalSeconds); _timerFill.rectTransform.anchorMax = new Vector2(f,1);
-                bool danger = seconds <= 5; _timerFill.color = danger ? PixelUi.Danger : PixelUi.Success; _timer.canvasRenderer.SetAlpha(!danger || Mathf.FloorToInt(Time.unscaledTime * 4) % 2 == 0 ? 1 : .25f);
+                _timer.text = seconds + "s"; _timerBar.Set(seconds, totalSeconds);
+                bool danger = seconds <= 5; _timerBar.SetFillColor(danger ? PixelUi.Danger : PixelUi.Success); _timer.canvasRenderer.SetAlpha(!danger || Mathf.FloorToInt(Time.unscaledTime * 4) % 2 == 0 ? 1 : .25f);
             }
             for (int i = 0; i < _rows.Count; i++) UpdateRow(_rows[i], match.PlayerById(i), i, viewId, opponentId, hp);
             _watch.gameObject.SetActive(prep && viewId != 0);
@@ -270,12 +269,11 @@ namespace Game.View.Tft
             // "Thuyền Trưởng" rộng hơn cột tên: co chữ thay vì xuống dòng đè thanh máu.
             name.resizeTextForBestFit = true; name.resizeTextMinSize = PixelUi.MinFontSize; name.resizeTextMaxSize = 18; name.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Emphasize(name); PixelUi.PixelShadow(name);
-            var hpTrack = Ui.Surface("HpTrack", panel.transform, PixelUi.Shade(.45f)); hpTrack.rectTransform.anchorMin = new Vector2(.3f,.16f); hpTrack.rectTransform.anchorMax = new Vector2(.76f,.38f); hpTrack.rectTransform.offsetMin = hpTrack.rectTransform.offsetMax = Vector2.zero;
-            var hp = Ui.Surface("Hp", hpTrack.transform, PixelUi.Success); hp.rectTransform.Stretch(); hp.rectTransform.pivot = new Vector2(0,.5f);
+            var hpBar = TftWidgets.CreateBar("HpTrack", "Hp", panel.transform, PixelUi.Shade(.45f), PixelUi.Success); var hpTrack = hpBar.Track; hpTrack.rectTransform.anchorMin = new Vector2(.3f,.16f); hpTrack.rectTransform.anchorMax = new Vector2(.76f,.38f); hpTrack.rectTransform.offsetMin = hpTrack.rectTransform.offsetMax = Vector2.zero;
             var hpText = PixelUi.Label("HpText", panel.transform, "", PixelUi.TextRole.Caption, Color.white, TextAnchor.MiddleRight); hpText.rectTransform.anchorMin = new Vector2(.76f,.06f); hpText.rectTransform.anchorMax = new Vector2(.97f,.46f); hpText.rectTransform.offsetMin = hpText.rectTransform.offsetMax = Vector2.zero;
             var streak = PixelUi.Label("Streak", panel.transform, "", PixelUi.TextRole.Caption, PixelUi.GoldBright, TextAnchor.MiddleRight); streak.rectTransform.anchorMin = new Vector2(.78f,.5f); streak.rectTransform.anchorMax = new Vector2(.97f,.95f); streak.rectTransform.offsetMin = streak.rectTransform.offsetMax = Vector2.zero;
             accent.transform.SetAsLastSibling(); // vạch trạng thái vẽ trên cùng, đè cả avatar
-            _rows.Add(new PlayerRow { Button=button, Panel=panel, Accent=accent, Hp=hp, AvatarBg=avatarBg, Portrait=portrait, Avatar=avatar, Name=name, HpText=hpText, Streak=streak });
+            _rows.Add(new PlayerRow { Button=button, Panel=panel, Accent=accent, Hp=hpBar, AvatarBg=avatarBg, Portrait=portrait, Avatar=avatar, Name=name, HpText=hpText, Streak=streak });
         }
 
         private static void UpdateRow(PlayerRow row, TftPlayer p, int id, int viewId, int opponentId, Func<TftPlayer,int> shownHp)
@@ -289,7 +287,7 @@ namespace Game.View.Tft
             row.Name.text = DisplayName(id) + (p.Placement > 0 ? "  #" + p.Placement : ""); row.HpText.text = hp.ToString();
             // Đối thủ vòng này: chữ đỏ + nền đỏ trầm (không dùng emoji ⚔ – font không có glyph, máy khác hiện ô trống).
             row.Name.color = id == opponentId ? OpponentInk : Color.white;
-            row.Hp.rectTransform.anchorMax = new Vector2(f,1); row.Hp.color = f < .3f ? PixelUi.Danger : PixelUi.Success;
+            row.Hp.Set(f, 1f); row.Hp.SetFillColor(f < .3f ? PixelUi.Danger : PixelUi.Success);
             // Chuỗi thắng cam "+3", chuỗi thua xanh "-2"; bản cũ dùng emoji 🔥/❄ không có trong font.
             row.Streak.text = p.Streak == 0 ? "" : (p.Streak > 0 ? "+" : "") + p.Streak;
             row.Streak.color = p.Streak > 0 ? WinStreakInk : LossStreakInk;
