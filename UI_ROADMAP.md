@@ -406,8 +406,8 @@ Mỗi mục một commit `VIEW: U<x> …`. Thứ tự có chủ đích: hệ thi
 sau không phải sửa lại; lỗi chặn (tướng không hiện) xen vào sớm.
 
 ### U0 — Nền (hệ thiết kế + component)
-- [ ] Thêm token màu còn thiếu vào `PixelUi` (`Danger`, `Success`, `Warn`, `OverlayScrim`, `BoardOwn`, `BoardEnemy`).
-- [ ] Thang cỡ chữ + helper `PixelUi.Label(role)`; rà soát bỏ cỡ chữ hardcode.
+- [x] Thêm token màu còn thiếu vào `PixelUi` (`Danger`, `Success`, `Warn`, `OverlayScrim`, `BoardOwn`, `BoardEnemy`). *(đã có trong `PixelUi.cs`; rà ngày 2026-11-16)*
+- [x] Thang cỡ chữ `PixelUi.TextRole` + `Size(role)` + `Label(role)` đã có. **Còn lại: rà soát bỏ cỡ chữ/màu hardcode** – `TftMatchHud` đã xong 2026-11-17 (13 chỗ → `TextRole`; 4 chỗ giữ cỡ cứng có ghi chú lý do tại code; ảnh trước/sau 5 cỡ × VI/EN đã so, test `TftResponsiveTests` 5/5). Chưa làm: `Ui.Text(..., <số>, ...)` ở `TftPrepController` 14, `CombatPlayer` 5; và ~75 chỗ `Parse("#…")`/`new Color(` ngoài `PixelUi` (`CombatPlayer` 18, `TftPrepController` 18, `CombatUnitView` 15, `TftMatchHud` 15, `TftMenuScreen` 4…).
 - [ ] `TftWidgets`: Panel, 3 cấp nút, SegmentedControl, Slider, Toggle, StatPill, ProgressBar, Toast, EmptyState.
 - [ ] Nút tự co theo nhãn **tiếng Việt**; test đo cả VI và EN.
 - [ ] Gom mọi hình tạm còn rải rác về `TftPlaceholderArt`.

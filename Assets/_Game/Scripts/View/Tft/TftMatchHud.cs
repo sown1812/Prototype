@@ -44,7 +44,7 @@ namespace Game.View.Tft
             // Nới ra .22–.78 (1075 px) thì cả hai vừa, và đo theo nhãn tiếng Việt chứ không phải tiếng Anh.
             _top = Ui.Rect("TopHud", _root); _top.anchorMin = new Vector2(.22f, 1); _top.anchorMax = new Vector2(.78f, 1); _top.pivot = new Vector2(.5f, 1); _top.sizeDelta = new Vector2(0, 70);
             PixelUi.Panel("TopPanel", _top).rectTransform.Stretch();
-            _round = Ui.Text("Round", _top, "", 28, Color.white, TextAnchor.MiddleLeft); _round.rectTransform.anchorMin = new Vector2(0, .25f); _round.rectTransform.anchorMax = new Vector2(.45f, 1); _round.rectTransform.offsetMin = new Vector2(122, 0); _round.rectTransform.offsetMax = Vector2.zero;
+            _round = PixelUi.Label("Round", _top, "", PixelUi.TextRole.BlockTitle, Color.white, TextAnchor.MiddleLeft); _round.rectTransform.anchorMin = new Vector2(0, .25f); _round.rectTransform.anchorMax = new Vector2(.45f, 1); _round.rectTransform.offsetMin = new Vector2(122, 0); _round.rectTransform.offsetMax = Vector2.zero;
             // Biển số vòng "2-5" to, nền vàng như huy hiệu: người chơi liếc là biết đang ở đâu trong ván, không phải
             // đọc cả chuỗi "Vòng 2-5 · PvP · Chuẩn bị". Dòng chữ bên cạnh chỉ còn loại vòng + pha.
             var stagePlate = Ui.Surface("StagePlate", _top, PixelUi.Gold); stagePlate.raycastTarget = false;
@@ -56,7 +56,7 @@ namespace Game.View.Tft
             _round.horizontalOverflow = HorizontalWrapMode.Overflow; // thà tràn còn hơn xuống dòng đè dòng dưới
             var track = Ui.Surface("TimerTrack", _top, new Color(0,0,0,.35f)); track.rectTransform.anchorMin = new Vector2(.28f,.12f); track.rectTransform.anchorMax = new Vector2(.72f,.27f); track.rectTransform.offsetMin = track.rectTransform.offsetMax = Vector2.zero;
             _timerFill = Ui.Surface("TimerFill", track.transform, PixelUi.Success); _timerFill.rectTransform.Stretch(); _timerFill.rectTransform.pivot = new Vector2(0,.5f);
-            _timer = Ui.Text("Timer", _top, "", 22, Color.white); _timer.rectTransform.anchorMin = new Vector2(.45f,.28f); _timer.rectTransform.anchorMax = new Vector2(.64f,1); _timer.rectTransform.offsetMin = _timer.rectTransform.offsetMax = Vector2.zero;
+            _timer = PixelUi.Label("Timer", _top, "", PixelUi.TextRole.Body, Color.white); _timer.rectTransform.anchorMin = new Vector2(.45f,.28f); _timer.rectTransform.anchorMax = new Vector2(.64f,1); _timer.rectTransform.offsetMin = _timer.rectTransform.offsetMax = Vector2.zero;
             _ready = Ui.Button("Ready", _top, L("SẴN SÀNG", "READY"), Ui.Accent, () => _readyAction?.Invoke()); _ready.GetComponent<RectTransform>().anchorMin = new Vector2(.75f,.15f); _ready.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.85f); _ready.GetComponent<RectTransform>().offsetMin = _ready.GetComponent<RectTransform>().offsetMax = Vector2.zero;
             _pauseButton = Ui.Button("Pause", _root, "Ⅱ", Ui.Secondary, () => _pause?.Invoke()); _pauseButton.GetComponent<RectTransform>().Place(0,1,new Vector2(20,-8),new Vector2(56,56));
             // Nút vuông nhỏ: lề chữ mặc định 16 px mỗi bên chỉ chừa ~24 px nên ký hiệu "Ⅱ" bị Best Fit cắt mất (thấy rõ
@@ -72,7 +72,7 @@ namespace Game.View.Tft
 
             _watch = Ui.Rect("SpectatorBanner", _root); _watch.anchorMin = new Vector2(.3f,.84f); _watch.anchorMax = new Vector2(.72f,.9f); _watch.offsetMin = _watch.offsetMax = Vector2.zero;
             PixelUi.PanelLite("WatchPanel", _watch).rectTransform.Stretch();
-            _watchText = Ui.Text("Label", _watch, "", 22, Color.white); _watchText.rectTransform.anchorMin = Vector2.zero; _watchText.rectTransform.anchorMax = new Vector2(.72f,1); _watchText.rectTransform.offsetMin = _watchText.rectTransform.offsetMax = Vector2.zero;
+            _watchText = PixelUi.Label("Label", _watch, "", PixelUi.TextRole.Body, Color.white); _watchText.rectTransform.anchorMin = Vector2.zero; _watchText.rectTransform.anchorMax = new Vector2(.72f,1); _watchText.rectTransform.offsetMin = _watchText.rectTransform.offsetMax = Vector2.zero;
             _ownButton = Ui.Button("OwnBoard", _watch, "", Ui.Secondary, () => _own?.Invoke()); _ownButton.GetComponent<RectTransform>().anchorMin = new Vector2(.72f,.1f); _ownButton.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.9f); _ownButton.GetComponent<RectTransform>().offsetMin = _ownButton.GetComponent<RectTransform>().offsetMax = Vector2.zero;
 
             BuildResult();
@@ -146,12 +146,12 @@ namespace Game.View.Tft
             {
                 var row = PixelUi.PanelLite("Place" + p.Placement, list); row.color=p.Id == 0 ? new Color(.45f,.34f,.08f,1f) : PixelUi.NavyRaised;
                 var le = row.gameObject.AddComponent<LayoutElement>(); le.preferredHeight = 48;
-                var rank = Ui.Text("Rank", row.transform, "#" + p.Placement, 20, PixelUi.GoldBright, TextAnchor.MiddleLeft);
+                var rank = PixelUi.Label("Rank", row.transform, "#" + p.Placement, PixelUi.TextRole.Body, PixelUi.GoldBright, TextAnchor.MiddleLeft);
                 rank.rectTransform.anchorMin = new Vector2(0,0); rank.rectTransform.anchorMax = new Vector2(.07f,1); rank.rectTransform.offsetMin = new Vector2(16,0); rank.rectTransform.offsetMax = Vector2.zero;
                 Avatar(row.transform, p, new Vector2(.07f,.1f), new Vector2(.12f,.9f));
-                var name = Ui.Text("Name", row.transform, DisplayName(p.Id), 20, PixelUi.Ink, TextAnchor.MiddleLeft);
+                var name = PixelUi.Label("Name", row.transform, DisplayName(p.Id), PixelUi.TextRole.Body, PixelUi.Ink, TextAnchor.MiddleLeft);
                 name.rectTransform.anchorMin = new Vector2(.13f,0); name.rectTransform.anchorMax = new Vector2(.33f,1); name.rectTransform.offsetMin = name.rectTransform.offsetMax = Vector2.zero;
-                var hpText = Ui.Text("Hp", row.transform, Mathf.Max(0,p.Hp) + " " + L("máu","HP"), 20, PixelUi.Ink, TextAnchor.MiddleLeft);
+                var hpText = PixelUi.Label("Hp", row.transform, Mathf.Max(0,p.Hp) + " " + L("máu","HP"), PixelUi.TextRole.Body, PixelUi.Ink, TextAnchor.MiddleLeft);
                 hpText.rectTransform.anchorMin = new Vector2(.33f,0); hpText.rectTransform.anchorMax = new Vector2(.45f,1); hpText.rectTransform.offsetMin = hpText.rectTransform.offsetMax = Vector2.zero;
                 // Đội hình cuối là hàng icon tướng nhỏ + số sao (C9.2); bản cũ ghép tên bằng chữ nên dòng
                 // của người hạng 1 xuống dòng và tràn sang dòng dưới.
@@ -160,7 +160,7 @@ namespace Game.View.Tft
                 if (p.Board.Count == 0)
                 {
                     // Người bị loại không còn đội trên sân: ghi rõ thay vì để trống hơn nửa dòng.
-                    var gone = Ui.Text("Eliminated", team, L("Bị loại", "Eliminated"), 18, PixelUi.MutedInk, TextAnchor.MiddleLeft);
+                    var gone = PixelUi.Label("Eliminated", team, L("Bị loại", "Eliminated"), PixelUi.TextRole.Caption, PixelUi.MutedInk, TextAnchor.MiddleLeft);
                     gone.gameObject.AddComponent<LayoutElement>().preferredWidth = 200;
                 }
                 foreach (var champion in p.Board.Values.OrderByDescending(c => c.Star).Take(8))
@@ -170,6 +170,7 @@ namespace Game.View.Tft
                     var icon = PixelSharp.Apply(Ui.Image("Icon", cell, Color.white, TftPlaceholderArt.ChampionSprite(champion.Def.Id, TftArt.Database?.ChampionSprite(champion.Def.Id))));
                     // Viền trong suốt của sprite tướng chiếm gần nửa khung: cho ảnh tràn ra ngoài ô để nhân vật đủ to.
                     icon.preserveAspect = true; icon.rectTransform.Stretch(); icon.rectTransform.offsetMin = new Vector2(-10, -6); icon.rectTransform.offsetMax = new Vector2(10, 14);
+                    // Giữ cỡ 16 (sàn MinFontSize): ô icon chỉ rộng 40 px nên ★★★ khó chứa ở Caption (18) – chưa đo.
                     var stars = Ui.Text("Stars", cell, new string('★', champion.Star), 16, PixelUi.GoldBright);
                     stars.rectTransform.anchorMin = new Vector2(0,0); stars.rectTransform.anchorMax = new Vector2(1,.34f); stars.rectTransform.offsetMin = stars.rectTransform.offsetMax = Vector2.zero; Ui.Stroke(stars);
                 }
@@ -198,6 +199,7 @@ namespace Game.View.Tft
                 // Hạng ở nửa trên bệ, tên người chơi ở nửa dưới – tên nằm TRÊN bệ thì avatar to không còn chỗ.
                 var rank = Ui.Text("Rank", block.transform, "#" + places[i], places[i] == 1 ? 40 : 32, Color.white);
                 rank.rectTransform.Stretch(); rank.rectTransform.offsetMin = new Vector2(0, 26); Ui.Emphasize(rank); Ui.Stroke(rank); // chữ trắng viền tối đọc được trên bệ sáng
+                // Best-fit 16–20 cố ý: tên dài ("Thuyền Trưởng") phải co để vừa bệ hẹp, không có vai trò chữ nào co được.
                 var name = Ui.Text("Name", block.transform, DisplayName(p.Id), 20, Color.white, TextAnchor.LowerCenter);
                 name.rectTransform.Stretch(); name.rectTransform.offsetMin = new Vector2(6, 6); name.rectTransform.offsetMax = new Vector2(-6, 0);
                 name.resizeTextForBestFit = true; name.resizeTextMinSize = 16; name.resizeTextMaxSize = 20; Ui.Stroke(name);
@@ -223,7 +225,7 @@ namespace Game.View.Tft
                 return;
             }
             Ui.Ellipse("Bg", holder, AvatarColors[id]).rectTransform.Stretch();
-            Ui.Text("Initial", holder, NamesEn[id].Substring(0,1), 22, Color.white).rectTransform.Stretch();
+            PixelUi.Label("Initial", holder, NamesEn[id].Substring(0,1), PixelUi.TextRole.Body, Color.white).rectTransform.Stretch();
         }
 
         public static string DisplayName(int id) { id = Mathf.Clamp(id, 0, 7); return Localization.Language == GameLanguage.Vietnamese ? NamesVi[id] : NamesEn[id]; }
@@ -232,8 +234,8 @@ namespace Game.View.Tft
         public void ShowDamage(int playerId,int damage)
         {
             if(damage<=0||playerId<0||playerId>=_rows.Count)return;
-            PlayerRow row=_rows[playerId]; var text=Ui.Text("Damage",row.Panel.transform,"-"+damage,25,PixelUi.Danger);
-            text.rectTransform.Place(.75f,.5f,Vector2.zero,new Vector2(100,42)); Ui.Stroke(text); StartCoroutine(FloatDamage(text));
+            PlayerRow row=_rows[playerId]; var text=PixelUi.Label("Damage",row.Panel.transform,"-"+damage,PixelUi.TextRole.Number,PixelUi.Danger);
+            text.rectTransform.Place(.75f,.5f,Vector2.zero,new Vector2(100,42)); StartCoroutine(FloatDamage(text));
         }
 
         private static IEnumerator FloatDamage(Text text)
@@ -253,17 +255,18 @@ namespace Game.View.Tft
             accent.rectTransform.offsetMin = new Vector2(0, 6); accent.rectTransform.offsetMax = new Vector2(8, -6); // nằm trên viền trái như một thẻ đánh dấu
             var button = panel.gameObject.AddComponent<Button>(); button.targetGraphic = panel; int captured = id; button.onClick.AddListener(() => _view?.Invoke(captured));
             var avatarBg = Ui.Ellipse("Avatar", panel.transform, AvatarColors[id]); avatarBg.rectTransform.anchorMin = new Vector2(.02f,.18f); avatarBg.rectTransform.anchorMax = new Vector2(.27f,.82f); avatarBg.rectTransform.offsetMin = avatarBg.rectTransform.offsetMax = Vector2.zero;
-            var avatar = Ui.Text("Initial", avatarBg.transform, NamesEn[id].Substring(0,1), 22, Color.white); avatar.rectTransform.Stretch();
+            var avatar = PixelUi.Label("Initial", avatarBg.transform, NamesEn[id].Substring(0,1), PixelUi.TextRole.Body, Color.white); avatar.rectTransform.Stretch();
             var portrait = Ui.Image("Portrait", panel.transform, Color.white); portrait.preserveAspect = true; portrait.raycastTarget = false;
             portrait.rectTransform.anchorMin = new Vector2(.02f,.08f); portrait.rectTransform.anchorMax = new Vector2(.27f,.92f); portrait.rectTransform.offsetMin = portrait.rectTransform.offsetMax = Vector2.zero; portrait.gameObject.SetActive(false);
+            // Best-fit 13–18 cố ý (xem dòng dưới): hàng người chơi chật, "Thuyền Trưởng" rộng hơn cột tên.
             var name = Ui.Text("Name", panel.transform, "", 18, Color.white, TextAnchor.MiddleLeft); name.rectTransform.anchorMin = new Vector2(.3f,.48f); name.rectTransform.anchorMax = new Vector2(.78f,.96f); name.rectTransform.offsetMin = name.rectTransform.offsetMax = Vector2.zero;
             // "Thuyền Trưởng" rộng hơn cột tên: co chữ thay vì xuống dòng đè thanh máu.
             name.resizeTextForBestFit = true; name.resizeTextMinSize = 13; name.resizeTextMaxSize = 18; name.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Emphasize(name); PixelUi.PixelShadow(name);
             var hpTrack = Ui.Surface("HpTrack", panel.transform, new Color(0,0,0,.45f)); hpTrack.rectTransform.anchorMin = new Vector2(.3f,.16f); hpTrack.rectTransform.anchorMax = new Vector2(.76f,.38f); hpTrack.rectTransform.offsetMin = hpTrack.rectTransform.offsetMax = Vector2.zero;
             var hp = Ui.Surface("Hp", hpTrack.transform, PixelUi.Success); hp.rectTransform.Stretch(); hp.rectTransform.pivot = new Vector2(0,.5f);
-            var hpText = Ui.Text("HpText", panel.transform, "", 17, Color.white, TextAnchor.MiddleRight); hpText.rectTransform.anchorMin = new Vector2(.76f,.06f); hpText.rectTransform.anchorMax = new Vector2(.97f,.46f); hpText.rectTransform.offsetMin = hpText.rectTransform.offsetMax = Vector2.zero;
-            var streak = Ui.Text("Streak", panel.transform, "", 17, PixelUi.GoldBright, TextAnchor.MiddleRight); streak.rectTransform.anchorMin = new Vector2(.78f,.5f); streak.rectTransform.anchorMax = new Vector2(.97f,.95f); streak.rectTransform.offsetMin = streak.rectTransform.offsetMax = Vector2.zero;
+            var hpText = PixelUi.Label("HpText", panel.transform, "", PixelUi.TextRole.Caption, Color.white, TextAnchor.MiddleRight); hpText.rectTransform.anchorMin = new Vector2(.76f,.06f); hpText.rectTransform.anchorMax = new Vector2(.97f,.46f); hpText.rectTransform.offsetMin = hpText.rectTransform.offsetMax = Vector2.zero;
+            var streak = PixelUi.Label("Streak", panel.transform, "", PixelUi.TextRole.Caption, PixelUi.GoldBright, TextAnchor.MiddleRight); streak.rectTransform.anchorMin = new Vector2(.78f,.5f); streak.rectTransform.anchorMax = new Vector2(.97f,.95f); streak.rectTransform.offsetMin = streak.rectTransform.offsetMax = Vector2.zero;
             accent.transform.SetAsLastSibling(); // vạch trạng thái vẽ trên cùng, đè cả avatar
             _rows.Add(new PlayerRow { Button=button, Panel=panel, Accent=accent, Hp=hp, AvatarBg=avatarBg, Portrait=portrait, Avatar=avatar, Name=name, HpText=hpText, Streak=streak });
         }
@@ -307,6 +310,7 @@ namespace Game.View.Tft
             _resultRibbon.rectTransform.anchorMin = new Vector2(0, .855f); _resultRibbon.rectTransform.anchorMax = new Vector2(1, .995f);
             _resultRibbon.rectTransform.offsetMin = new Vector2(-6, 0); _resultRibbon.rectTransform.offsetMax = new Vector2(6, 0);
             if (_resultRibbon.sprite == null) _resultRibbon.color = Color.clear;
+            // Giữ 38: không vai trò nào khớp (ScreenTitle 48 / BlockTitle 28); đổi sẽ lệch ảnh nghiệm thu đã duyệt – chưa thử 48.
             _resultTitle = Ui.Text("Title", panel, "", 38, PixelUi.GoldBright); _resultTitle.rectTransform.anchorMin = new Vector2(.05f,.87f); _resultTitle.rectTransform.anchorMax = new Vector2(.95f,.98f); _resultTitle.rectTransform.offsetMin = _resultTitle.rectTransform.offsetMax = Vector2.zero; Ui.Emphasize(_resultTitle);PixelUi.PixelShadow(_resultTitle);
             // Bục hạng 1–3 dựng bằng avatar + bệ, không dùng emoji huy chương: font Baloo 2 không có glyph
             // 🥇🥈🥉 nên bản cũ chỉ ra một khoảng trống giữa tiêu đề và bảng xếp hạng.

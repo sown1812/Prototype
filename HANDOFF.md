@@ -623,4 +623,4 @@ Ghi API mới/thay đổi giữa các làn. Không sửa code của làn kia, ch
 - **API mới:** `TftPrepController.SellAt(Location)`, `MoveAcross(Location)`, `static Func<Key,bool> KeyOverride` (test tiêm phím); `UiEntrance.EscapeTaken` / `EscapeConsumedFrame` để Esc của hộp thoại con (cài đặt…) không đồng thời bật/tắt tạm dừng.
 - Nút Đổi tướng/Mua EXP có nhãn phím `D`/`F` ở góc trên-trái (ẩn khi `Application.isMobilePlatform`).
 - Test: `Game.View.Tests.TftHotkeyTests` (3 test, PlayMode qua `EnterPlayMode`). `Game.View.Tests.asmdef` thêm tham chiếu `Unity.InputSystem`.
-- **Lỗi có sẵn, không do thay đổi này:** `TftResponsiveTests.PrepRegionsStayInsideAndDoNotOverlap` fail ở 2048×1536 – thanh cửa hàng chồng danh sách người chơi.
+- ~~**Lỗi có sẵn:** `TftResponsiveTests.PrepRegionsStayInsideAndDoNotOverlap` fail ở 2048×1536.~~ **Đã hết (kiểm 2026-11-17):** `19f5ffa` thêm `TftMatchHud.ShopBarClearance`. Chạy `TftResponsiveTests` EditMode trên bản sao working tree: 5/5 pass (assembly `Game.View.Tests` chỉ build cho Editor nên dùng `-testPlatform EditMode`, không phải PlayMode – PlayMode báo 0 test).
