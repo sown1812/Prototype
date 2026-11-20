@@ -26,6 +26,7 @@ from .measure import measure, write_outputs
 from .overrides import load_overrides
 from .schema import SchemaError
 from .seeds import report
+from .trust import NEED_BALANCE, NEED_MEASURE
 
 RUNS = Path(__file__).resolve().parents[2] / "runs"
 
@@ -175,7 +176,8 @@ def _validate(a, client: AdapterClient, name: str) -> int:
     val = Validator(client, a.n, kinds, labels, tune_kinds=tune, opt_cfg=opt_cfg, optimizer=a.optimizer)
     results = val.run_suite(suite)
     out = Path(a.out or RUNS / f"{schema.game}-validate-n{a.n}")
-    meta = {"game": schema.game, "ván mỗi lần chạy": a.n, "seed": f"A = dev(0) = {val.seed_a}, B = dev(1) = {val.seed_b}",
+    meta = {"game": schema.game, "schema_fingerprint": schema.fingerprint(), "ván mỗi lần chạy": a.n,
+            "seed": f"A = dev(0) = {val.seed_a}, B = dev(1) = {val.seed_b}",
             "chính sách": schema.default_policy, "loại record đo": ", ".join(kinds) if kinds else "tất cả",
             "tổng ván mô phỏng": val.games, "thời gian mô phỏng (giây)": round(val.sim_seconds)}
     path = write_outputs(results, out, schema.title, meta)
@@ -201,14 +203,18 @@ def _measure(a, client: AdapterClient, ov, name: str) -> int:
     if kinds:  # vd TFT chỉ đo theo trận PvP, record ffa (cả ván) chỉ để tham khảo
         recs = [r for r in recs if r.kind in kinds]
     m = measure(schema, recs, res.metrics, labels)
+    tr = _trust(a, schema, NEED_MEASURE)
+    m.trust = tr.to_json()
     meta = {"seed": res.metrics.get("seed"), "ván": res.metrics.get("n"),
             "chính sách": a.policy or res.metrics.get("policy") or schema.default_policy,
             "overrides": a.overrides or "không", "loại record": ", ".join(kinds) if kinds else "tất cả"}
     write_outputs(m, out, schema.title, meta)
     flagged = sorted(m.flagged(), key=lambda c: -abs(c.delta))
     print(f"{name}: {len(recs)} record → {out / 'report.md'}")
+    print("  " + ("TIN ĐƯỢC" if tr.ok else "CHƯA TIN ĐƯỢC: " + "; ".join(tr.reasons)))
     for c in flagged:
-        print(f"  {c.label:4s} {c.id:16s} Δ {c.delta:+.1f} [{c.lo:+.1f}, {c.hi:+.1f}]  (thô {c.raw - 50:+.1f}, n {c.n})")
+        mark = "" if tr.kind_ok(c.kind) else "  [chưa kiểm]"
+        print(f"  {c.label:4s} {c.id:16s} Δ {c.delta:+.1f} [{c.lo:+.1f}, {c.hi:+.1f}]  (thô {c.raw - 50:+.1f}, n {c.n}){mark}")
     if not flagged:
         print("  không có thành phần OP/Yếu")
     return 0
@@ -251,16 +257,36 @@ def _balance(a, client: AdapterClient, name: str) -> int:
             cfg[k] = v
     res = balance(client, a.optimizer, cfg, tune, kinds, labels, a.policy, a.seed, verify=not a.no_verify, holdout_k=a.holdout)
     out = Path(a.out or RUNS / f"{schema.game}-balance-{a.optimizer}")
-    write_balance(res, schema, out)
     acc = res.acceptance
+    tr = _trust(a, schema, NEED_BALANCE)
+    unchecked = sorted({schema.component(c).kind for c in res.changed_components if not tr.kind_ok(schema.component(c).kind)})
+    why = ([] if acc is None or acc.passed else ["kiểm chứng holdout không đạt: "
+           + ", ".join(c.id for c in acc.criteria if not c.ok)]) + ([] if acc else ["chưa kiểm chứng holdout (--no-verify)"])
+    why += tr.reasons + ([f"đổi số ở nhóm chưa được V6 kiểm: {', '.join(unchecked)}"] if tr.ok and unchecked else [])
+    verdict = {"trusted": not why, "verdict": "tin được – chép số được" if not why else "chưa tin được", "why": why}
+    write_balance(res, schema, out, verdict)
     print(f"{name}: {len(res.proposal)} tham số / {len(res.changed_components)} thành phần đổi, L {res.L_base:.3f} → {res.L_best:.3f}, "
           f"{res.games_used} ván")
     if acc:
         print(f"  kiểm chứng holdout: {'ĐẠT' if acc.passed else 'KHÔNG ĐẠT'} "
               f"(OP/Yếu {len(acc.flagged_before)} → {len(acc.flagged_after)}, nhãn mới {len(acc.new_labels)}); "
               + ", ".join(f"{c.id}{'✔' if c.ok else '✘'}" for c in acc.criteria))
+    print("  KẾT LUẬN: " + ("TIN ĐƯỢC – chép số được" if not why else "CHƯA TIN ĐƯỢC – " + "; ".join(why)))
     print(f"  → {out / 'report.html'}")
     return 0 if (acc is None or acc.passed) else 1
+
+
+def _trust(a, schema, need):
+    """Dấu tin cậy từ validate.json của game ([trust].validation trong project.toml, mặc định reports/bk-validate/<game>/)."""
+    from .trust import check, default_path
+
+    path = default_path(RUNS.parent, schema.game)
+    if a.project:
+        pr = Project.load(a.project)
+        rel = (pr.settings.get("trust") or {}).get("validation")
+        if rel:
+            path = (Path(a.project).resolve().parent / rel).resolve()
+    return check(path, schema.fingerprint(), need)
 
 
 if __name__ == "__main__":

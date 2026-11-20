@@ -261,6 +261,20 @@ class Optimizers(unittest.TestCase):
         self.assertGreater(r.proposal["k09.power"], s.values()["k09.power"])  # k09 bị cài Yếu → tăng
         self.assertLessEqual(r.games_used, 40000)
 
+    def test_out_of_scope_flagged_blocks_acceptance(self):
+        """A8: thành phần bị cài OP/Yếu nằm NGOÀI phạm vi chỉnh ([tune].kinds) → đề xuất không tự đạt (tối ưu có thể bù sai chỗ)."""
+        c = ToyClient("deck")
+        try:
+            r = balance(c, "greedy", {"n_eval": 2000, "n_holdout": 3000, "budget": 12000}, tune_kinds=["tag"], log=lambda _: None)
+            changed_kinds = {c.schema.component(x).kind for x in r.changed_components}
+        finally:
+            c.close()
+        a8 = next(x for x in r.acceptance.criteria if x.id == "A8")
+        self.assertFalse(a8.ok)
+        self.assertIn("k02", a8.text)            # k02 (card) bị cài OP nhưng card không được chỉnh
+        self.assertFalse(r.acceptance.passed)
+        self.assertLessEqual(changed_kinds, {"tag"})
+
     def test_balance_balanced_game_proposes_nothing(self):
         """Gốc đã cân bằng (cài số công bằng) → không đổi gì, không phạm nhãn mới."""
         c = ToyClient("pick")

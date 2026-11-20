@@ -69,6 +69,19 @@ class ToyPassesValidation(unittest.TestCase):
         self.assertEqual(len(r.details["planted"]), 6)
         self.assertEqual({d for _, d in r.details["planted"]}, {1, -1})
         self.assertGreaterEqual(r.details["auc"], 0.9)
+        self.assertEqual(r.details["kinds_ok"], ["hero"])
+
+    def test_planted_imbalance_covers_every_kind(self):
+        """V6 phủ mọi nhóm `kind` cài được; nhóm không cài được (Toy ffa: mốc tag @2/@4 buộc tie với nhau) ghi rõ, không im lặng.
+        Cổng tin cậy chỉ tin nhãn của nhóm trong kinds_ok."""
+        r = run("ffa", ["V6"], 8000)["V6"]
+        self.assertEqual(r.details["kinds_uncovered"], [])
+        self.assertEqual(r.details["kinds_not_plantable"], ["tag"])
+        self.assertEqual(set(r.details["kinds_ok"]) | set(r.details["kinds_fail"]), {"unit"})
+        # schema có 2 nhóm cài được (deck: card + tag, không tie chéo) → cả hai phải được phủ
+        r = run("deck", ["V6"], 8000)["V6"]
+        self.assertEqual(r.details["kinds_not_plantable"], [])
+        self.assertEqual(set(r.details["kinds_ok"]) | set(r.details["kinds_fail"]), {"card", "tag"})
 
     def test_policy_ladder_and_per_policy_table(self):
         r = run("deck", ["V9", "V10"], 3000)

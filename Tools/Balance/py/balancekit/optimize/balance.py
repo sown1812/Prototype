@@ -110,6 +110,9 @@ def accept(client: AdapterClient, theta_ref: dict, theta: dict, cfg: dict, kinds
     rows = feel_rows(m0.system, m1.system, tols)
     bad_feel = [r.id for r in rows if not r.ok]
     sysp = sys_penalty(m0.system, m1.system, cfg["tolerance"])
+    # thành phần NGOÀI phạm vi chỉnh ([tune].kinds / khoá) mà gốc đã lệch: tối ưu có thể "bù" bằng cách đổi thành phần đi cùng
+    # nó (vd giảm tướng hay dùng một món đồ OP) – đúng số liệu nhưng sai chỗ → không tự đạt, ghi rõ để người thiết kế quyết
+    out_scope = sorted(cid for cid in f0 if not units_of(s, cid, allowed))
     crit = [
         Criterion("A1", "Số thành phần OP/Yếu giảm (hoặc gốc không có)", len(f0), len(f1), len(f1) < len(f0) or len(f0) == 0),
         Criterion("A2", f"Không có nhãn OP/Yếu mới thật sự (thành phần lệch thêm có ý nghĩa); {len(new) - len(real_new)} nhãn mới còn lại là nhiễu lật nhãn",
@@ -121,6 +124,8 @@ def accept(client: AdapterClient, theta_ref: dict, theta: dict, cfg: dict, kinds
         Criterion("A6", "chỉ số hệ thống không xấu đi so với mục tiêu", 0.0, sysp, sysp == 0.0),
         Criterion("A7", "cải thiện vượt nhiễu nền (main giảm hơn mức dao động giữa hai khối seed của bản gốc)", main0, main1,
                   (main0 - main1) > noise or main0 == 0.0),
+        Criterion("A8", "không có thành phần ngoài phạm vi chỉnh bị gắn nhãn OP/Yếu ở gốc (nếu có, tối ưu có thể bù sai chỗ): "
+                  + (", ".join(out_scope) or "không có"), None, len(out_scope), not out_scope),
     ]
     # thành phần còn lệch sau chỉnh: lý do
     rem = []

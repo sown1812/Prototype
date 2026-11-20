@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import fnmatch
+import hashlib
+import json
 import math
 from dataclasses import dataclass, field
 
@@ -98,6 +100,12 @@ class Schema:
 
     def params_of(self, cid: str) -> list[Param]:
         return [p for p in self.params if p.component == cid]
+
+    def fingerprint(self) -> str:
+        """Dấu vân tay của schema (thành phần, tham số + giá trị, giới hạn, biến kiểm soát…): kết quả kiểm định chỉ có giá trị
+        với đúng dấu vân tay này (trust.py)."""
+        blob = json.dumps(self.raw or {}, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
     def unlocked(self) -> list[Param]:
         return [p for p in self.params if not p.locked]

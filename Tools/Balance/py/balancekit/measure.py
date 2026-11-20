@@ -83,6 +83,7 @@ class Measurement:
     shrink: dict = field(default_factory=dict)  # kind → {tau, lambda} khi co rút Bayes thực nghiệm
     seat_se: float = 0.0                  # sai số chuẩn của hệ số chặn (V2 công bằng ghế)
     interactions: list = field(default_factory=list)  # InteractionStat khi measure(interactions=...)
+    trust: dict = field(default_factory=dict)          # trust.Trust.to_json() khi CLI gắn dấu tin cậy (rỗng = chưa xét)
 
     def by_id(self) -> dict[str, ComponentStat]:
         return {c.id: c for c in self.components}
@@ -300,6 +301,13 @@ def _f(v, nd=1):
 def report_md(m: Measurement, title: str = "", meta: dict | None = None) -> str:
     L = m.labels
     lines = [f"# Đo sức mạnh – {title or m.game}", ""]
+    tr = m.trust or {}
+    if tr:
+        if tr.get("ok"):
+            lines += [f"**Tin được** – game đã qua kiểm định bắt buộc (nguồn `{tr.get('source')}`). Nhãn chỉ tin được ở nhóm đã kiểm "
+                      f"bằng cài lệch (V6): {', '.join(tr.get('kinds_ok') or []) or 'không'}; nhóm khác ghi \"chưa kiểm\".", ""]
+        else:
+            lines += ["**CHƯA TIN ĐƯỢC** – " + "; ".join(tr.get("reasons") or []) + ". Nhãn dưới đây chỉ để tham khảo.", ""]
     if meta:
         lines.append(" · ".join(f"{k}: {v}" for k, v in meta.items()))
         lines.append("")
@@ -319,8 +327,12 @@ def report_md(m: Measurement, title: str = "", meta: dict | None = None) -> str:
     lines.append(f"## Bị gắn nhãn ({len(flagged)})")
     lines.append("")
     if flagged:
-        lines += ["| Thành phần | Nhãn | Δ | CI 95% | Thô | n |", "|---|---|---|---|---|---|"]
-        lines += [f"| `{c.id}` | **{c.label}** | {c.delta:+.1f} | [{c.lo:+.1f}, {c.hi:+.1f}] | {c.raw - 50:+.1f} | {c.n} |"
+        def checked(c):
+            if not tr:
+                return "–"
+            return "có" if tr.get("ok") and c.kind in (tr.get("kinds_ok") or []) else "**chưa kiểm**"
+        lines += ["| Thành phần | Nhãn | Δ | CI 95% | Thô | n | Tin được |", "|---|---|---|---|---|---|---|"]
+        lines += [f"| `{c.id}` | **{c.label}** | {c.delta:+.1f} | [{c.lo:+.1f}, {c.hi:+.1f}] | {c.raw - 50:+.1f} | {c.n} | {checked(c)} |"
                   for c in flagged]
     else:
         lines.append("Không có thành phần OP/Yếu.")

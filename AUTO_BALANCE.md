@@ -199,7 +199,7 @@ Cài đặt (G5, `balancekit/optimize/`, lệnh `python -m balancekit balance`; 
 | V3 | A/A | hai lần chạy khác seed cùng θ → dương tính giả ≈ 5%; đo nhiễu nền của L | – |
 | V4 | Nhân bản | bản sao y hệt một thành phần → cùng Δ | `clone` (bỏ qua nếu không có) |
 | V5 | Hai thước đo | Δ hồi quy khớp hướng với tỉ lệ thắng thô ở thành phần ít nhiễu | – |
-| V6 | **Cài lệch** | lõi tự tăng/giảm 6 thành phần ±20% qua overrides → gắn nhãn đúng hướng; precision/recall, AUC | – |
+| V6 | **Cài lệch** | lõi tự tăng/giảm 6 thành phần mỗi vòng ±20% qua overrides, các vòng phủ mọi `kind` → gắn nhãn đúng hướng; precision/recall, AUC | – |
 | V7 | **Khôi phục** | tối ưu đưa 6 thành phần bị cài về trong ±5% số gốc, không đổi oan thành phần khác | – |
 | V8 | Ổn định | 3 lần chạy khác seed → cùng đề xuất | – |
 | V9 | Thang chính sách | chính sách khai báo yếu < chuẩn < giỏi khi đấu chung | ≥ 2 `policies` (bỏ qua nếu không có) |
@@ -221,6 +221,12 @@ Cài đặt (G3, `balancekit/validate.py`, lệnh `python -m balancekit validate
   (lên OP / rời Yếu khi tăng; ngược lại khi giảm). Báo oan = thành phần không cài đổi có ý nghĩa (BH) **và** đổi nhãn OP/Yếu (chỉ lật nhãn mà không đổi có ý nghĩa là nhiễu sát ngưỡng). Đạt: ≥ 5/6,
   precision ≥ 0,8, AUC(|z|) ≥ 0,9. Thành phần không cài "dịch có ý nghĩa nhưng không đổi nhãn" chỉ để đọc: biến kiểm soát
   là tổ hợp tuyến tính của thành phần (Toy ffa: `value` = Σ giá) nên một phần thay đổi bị quy cho biến kiểm soát.
+  **Phủ mọi nhóm (2026-11-17):** V6 chạy theo vòng, mỗi vòng 6 thành phần, vòng r lấy trước mỗi `kind` của nhóm thứ r một thành phần
+  → các vòng cùng nhau phủ mọi `kind` có thành phần đủ điều kiện (TFT: tướng 5 bậc giá, mốc @2, @4, đồ thường, đồ ghép – 2 vòng).
+  Lý do: lần chạy TFT đầu V6 chỉ cài vào tướng và đồ, trong khi bộ tối ưu chủ yếu chỉnh mốc tộc/hệ (brawler@4 +31) – nhãn của mốc
+  chưa từng được kiểm. Đạt = ngưỡng gộp mọi vòng **và** không nhóm nào chưa phủ; `details.kinds_ok` = nhóm có mọi thành phần cài
+  được bắt đúng. Tương quan có mặt tướng–mốc trên TFT (287.720 lượt phe): cặp cao nhất 0,60, R² một thành phần theo mọi thành phần
+  khác ≤ 0,88 (kingdom@4) – dính nhau vừa phải, sai số cụm đã phản ánh; V6 theo nhóm là bằng chứng trực tiếp thay cho ngưỡng tương quan.
 - V7 (G5): cài lệch ±20% 6 thành phần **đang cân bằng ở gốc** (Δ trong ±2, không nhãn, chỉnh được, đủ dữ liệu), chạy bộ tối ưu từ bản bị
   cài, đo trên seed B. Khôi phục = mọi tham số bị cài về trong ±5% (hoặc 1 bước) số gốc **hoặc** Δ về cách Δ gốc ≤ 2 điểm (khôi phục
   tác dụng – nhiều tham số cùng góp thì không thể biết tham số nào bị cài). Đạt: ≥ 5/6 khôi phục và ≤ 1 thành phần ổn ở gốc bị đẩy thành
@@ -233,7 +239,17 @@ Cài đặt (G3, `balancekit/validate.py`, lệnh `python -m balancekit validate
 Tiêu chí chấp nhận một bản đề xuất (holdout seed chưa dùng, so với gốc; cài ở `optimize.accept`, mã A1–A7): A1 số thành phần OP/Yếu giảm,
 A2 **không có nhãn mới**, A3 max |Δ| và A4 độ lệch chuẩn Δ không tăng, A5 chỉ số cảm nhận (gồm đa dạng không giảm quá 10%) không xấu
 đi quá dung sai, A6 chỉ số hệ thống không xấu đi so với mục tiêu, A7 cải thiện vượt nhiễu nền (hàm `main` giảm hơn |main(A) − main(A')|
-của bản gốc trên hai khối holdout). Đạt = cả 7.
+của bản gốc trên hai khối holdout), A8 không có thành phần **ngoài phạm vi chỉnh** (`[tune].kinds`, khoá) bị gắn nhãn OP/Yếu ở gốc
+(nếu có, tối ưu có thể bù sai chỗ – vd giảm tướng hay dùng một món đồ OP). Đạt = cả 8.
+
+**Cổng tin cậy (`balancekit/trust.py`, 2026-11-17)** – để không phải soát lại kết quả bằng tay, mọi kết quả tự mang dấu:
+- `validate` ghi `schema_fingerprint` (sha256 của schema gốc) vào `validate.json`. Nguồn kiểm định: `[trust].validation` trong
+  project.toml, mặc định `Tools/Balance/reports/bk-validate/<game>/validate.json`.
+- `measure`: **tin được** khi V1, V3, V6 đạt (V2 đạt hoặc bỏ qua) với đúng dấu vân tay schema hiện tại; nhãn của từng thành phần chỉ tin
+  được nếu nhóm của nó nằm trong `kinds_ok` của V6, còn lại ghi "chưa kiểm". Đầu `report.md` có dòng "Tin được" / "CHƯA TIN ĐƯỢC – lý do".
+- `balance`: kết luận **"tin được – chép số được"** chỉ khi A1–A8 đạt trên holdout, game qua thêm V7 + V8, và mọi thành phần bị đổi
+  thuộc nhóm V6 đã kiểm. Ghi ở `proposal.json` (`meta.trusted`, `meta.verdict`, `meta.why`). Đổi schema (thêm thành phần, đổi giá trị
+  gốc, giới hạn…) → dấu vân tay khác → phải kiểm định lại trước khi tin.
 
 ### 5.5 Chỉ số cảm nhận (duyệt thiết kế 2026-11-17)
 

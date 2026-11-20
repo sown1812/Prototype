@@ -271,20 +271,29 @@ class Validator:
                        {"spearman": rho_all, "by_kind": det}, table)
 
     # ---- V6 cài lệch
-    def v6_plan(self, only: set[str] | None = None, salt: int = 0) -> tuple[list[tuple[str, int]], dict[str, float]]:
-        """Chọn thành phần + chiều cài, trả về overrides. Tất định theo seed A. `only`: giới hạn tập thành phần (V7)."""
-        m = self.meas(self.seed_a)
-        st = m.by_id()
+    def v6_eligible(self, only: set[str] | None = None) -> list[str]:
+        """Thành phần cài lệch được: đủ dữ liệu ở seed A, có tham số `power` chưa khoá, không buộc tie với thành phần khác."""
+        st = self.meas(self.seed_a).by_id()
         tied_out = set()
         for c in self.s.constraints:  # tham số buộc cùng tỉ lệ với tham số của thành phần KHÁC → bỏ (cài sẽ kéo cả 2)
             comps = {self.s.param(p).component for p in c.params}
             if c.type == "tie" and len(comps) > 1:
                 tied_out |= comps
-        elig = [c.id for c in self.s.components
+        return [c.id for c in self.s.components
                 if c.id not in tied_out and st[c.id].n >= V6_MIN_N and (only is None or c.id in only)
                 and any(p.power and not p.locked for p in self.s.params_of(c.id))]
+
+    def v6_plan(self, only: set[str] | None = None, salt: int = 0,
+                require_kinds: list[str] | None = None) -> tuple[list[tuple[str, int]], dict[str, float]]:
+        """Chọn thành phần + chiều cài, trả về overrides. Tất định theo seed A. `only`: giới hạn tập thành phần (V7).
+        `require_kinds`: lấy trước mỗi `kind` này một thành phần (phủ mọi nhóm qua nhiều vòng), phần còn lại chọn ngẫu nhiên."""
+        elig = self.v6_eligible(only)
         rng = np.random.default_rng(self.seed_a + salt)
         order = [elig[i] for i in rng.permutation(len(elig))]
+        if require_kinds:
+            kind = {c.id: c.kind for c in self.s.components}
+            first = [next(c for c in order if kind[c] == k) for k in require_kinds if any(kind[c] == k for c in order)]
+            order = first + [c for c in order if c not in first]
         theta = self.s.values()
         chosen, ov = [], {}
         for cid in order:
@@ -304,12 +313,53 @@ class Validator:
         return chosen, ov
 
     def v6(self) -> VResult:
-        name = f"Cài lệch ({V6_PLANT} thành phần, ±{100 * V6_SIZE:.0f}% mọi tham số có `power`)"
+        """Cài lệch theo vòng: mỗi vòng {V6_PLANT} thành phần, các vòng cùng nhau phủ MỌI `kind` có thành phần đủ điều kiện
+        (cổng tin cậy chỉ tin nhãn của nhóm mà V6 đã bắt đúng – vd mốc tộc/hệ không được tin nhờ V6 chỉ cài vào tướng).
+        Đạt: recall/precision/AUC gộp mọi vòng đạt ngưỡng VÀ mọi nhóm được phủ."""
+        name = f"Cài lệch ({V6_PLANT} thành phần mỗi vòng, phủ mọi nhóm, ±{100 * V6_SIZE:.0f}% mọi tham số có `power`)"
         if not any(p.power for p in self.s.params):
             return VResult("V6", name, SKIP, "schema không khai báo `power` cho tham số nào")
-        chosen, ov = self.v6_plan()
-        if len(chosen) < V6_PLANT:
-            return VResult("V6", name, SKIP, f"chỉ {len(chosen)} thành phần đủ điều kiện (n ≥ {V6_MIN_N}, có `power`)")
+        elig = self.v6_eligible()
+        kind = {c.id: c.kind for c in self.s.components}
+        kinds = sorted({kind[c] for c in elig})
+        if len(elig) < V6_PLANT:
+            return VResult("V6", name, SKIP, f"chỉ {len(elig)} thành phần đủ điều kiện (n ≥ {V6_MIN_N}, có `power`)")
+        chunks = [kinds[i:i + V6_PLANT] for i in range(0, len(kinds), V6_PLANT)] or [[]]
+        rounds = [self._v6_round(*self.v6_plan(salt=r, require_kinds=ks)) for r, ks in enumerate(chunks)]
+        hit = [k for rd in rounds for k in rd["hit"]]
+        planted = [(k, d) for rd in rounds for k, d in rd["planted"]]
+        false = sorted({k for rd in rounds for k in rd["false"]})
+        recall = len(hit) / len(planted)
+        precision = len(hit) / (len(hit) + len(false)) if hit or false else float("nan")
+        auc = float(np.mean([rd["auc"] for rd in rounds]))
+        by_kind: dict[str, list[bool]] = {}
+        for k, _ in planted:
+            by_kind.setdefault(kind[k], []).append(k in hit)
+        kinds_ok = sorted(k for k, v in by_kind.items() if all(v))
+        kinds_fail = sorted(k for k, v in by_kind.items() if not all(v))
+        uncovered = sorted(set(kinds) - set(by_kind))
+        # nhóm không có thành phần nào cài được (ít dữ liệu, không `power`, buộc tie với thành phần khác): nhãn của chúng
+        # không được cổng tin cậy tin ("chưa kiểm") – ghi rõ thay vì im lặng
+        not_plantable = sorted({c.kind for c in self.s.components} - set(kinds))
+        ok = (recall >= V6_RECALL - 1e-9 and precision >= V6_PRECISION and auc >= V6_AUC and not uncovered)
+        table = [f"Nhóm được phủ: {len(by_kind)}/{len(kinds)}; bắt đúng mọi thành phần cài: {', '.join(kinds_ok) or 'không'}"
+                 + (f"; **trượt**: {', '.join(kinds_fail)}" if kinds_fail else "")
+                 + (f"; **chưa phủ**: {', '.join(uncovered)}" if uncovered else "")
+                 + (f"; không cài được (nhãn sẽ ghi \"chưa kiểm\"): {', '.join(not_plantable)}" if not_plantable else ""), ""]
+        for r, rd in enumerate(rounds):
+            table += [f"Vòng {r + 1}:", "", *rd["table"], ""]
+        return VResult("V6", name, PASS if ok else FAIL,
+                       f"{len(rounds)} vòng; bắt đúng {len(hit)}/{len(planted)} (recall {recall:.2f}, ngưỡng ≥ {V6_RECALL:.2f}), "
+                       f"precision {precision:.2f} (≥ {V6_PRECISION}), AUC |z| {auc:.3f} (≥ {V6_AUC}); {len(false)} báo oan; "
+                       f"nhóm bắt đúng {len(kinds_ok)}/{len(kinds)}"
+                       + (f", trượt: {', '.join(kinds_fail)}" if kinds_fail else ""),
+                       {"planted": planted, "hit": hit, "false": false, "recall": recall, "precision": precision, "auc": auc,
+                        "kinds_ok": kinds_ok, "kinds_fail": kinds_fail, "kinds_uncovered": uncovered,
+                        "kinds_not_plantable": not_plantable,
+                        "rounds": [{k: v for k, v in rd.items() if k != "table"} for rd in rounds],
+                        "seed": self.seed_a, "n": self.n}, table[:-1])
+
+    def _v6_round(self, chosen: list[tuple[str, int]], ov: dict[str, float]) -> dict:
         ex = frozenset(c for c, _ in chosen)
         ma = self.meas(self.seed_a, exclude=ex)
         mp = self.meas(self.seed_a, ov, exclude=ex)
@@ -341,7 +391,6 @@ class Validator:
         recall = len(hit) / len(chosen)
         precision = len(hit) / (len(hit) + len(false)) if hit or false else float("nan")
         auc = _auc([abs(z[k]) for k in want if k in z], [abs(z[k]) for k in ids if k not in want])
-        ok = recall >= V6_RECALL - 1e-9 and (precision >= V6_PRECISION) and auc >= V6_AUC
         table = ["| Thành phần | Cài | Δ gốc | Δ sau cài | Đổi Δ | z | Bắt được |", "|---|---|---|---|---|---|---|"]
         for k, d in chosen:
             table.append(f"| `{k}` | {'+' if d > 0 else '−'}{100 * V6_SIZE:.0f}% | {a[k].delta:+.1f} | {b[k].delta:+.1f} | "
@@ -351,13 +400,8 @@ class Validator:
                     else "dịch có ý nghĩa, nhãn không đổi")
             table.append(f"| `{k}` (không cài) | – | {a[k].delta:+.1f} | {b[k].delta:+.1f} | {b[k].delta - a[k].delta:+.1f} | "
                          f"{z[k]:+.1f} | {what} |")
-        return VResult("V6", name, PASS if ok else FAIL,
-                       f"bắt đúng {len(hit)}/{len(chosen)} (recall {recall:.2f}, ngưỡng ≥ {V6_RECALL:.2f}), "
-                       f"precision {precision:.2f} (≥ {V6_PRECISION}), AUC |z| {auc:.3f} (≥ {V6_AUC}); "
-                       f"{len(false)} báo oan (đổi nhãn OP/Yếu) trên {len(ids)} thành phần; {len(shifted)} thành phần không cài "
-                       "dịch có ý nghĩa nhưng không đổi nhãn",
-                       {"planted": chosen, "overrides": ov, "hit": hit, "false": false, "shifted": shifted, "recall": recall,
-                        "precision": precision, "auc": auc, "seed": self.seed_a, "n": self.n}, table)
+        return {"planted": chosen, "overrides": ov, "hit": hit, "false": false, "shifted": shifted, "recall": recall,
+                "precision": precision, "auc": auc, "table": table}
 
     # ---- V7 khôi phục
     def v7(self) -> VResult:
