@@ -60,6 +60,10 @@ namespace Game.View.Tft
 
         private Button _playButton, _guideButton, _settingsButton, _languageButton, _settingsClose;
         private Text _titleLabel, _difficultyLabel, _brainLabel, _settingsTitle, _volumeLabel, _speedLabel, _timerLabel;
+        // Trang chủ kiểu game gốc (xem BuildTopBar/BuildSetupCard/BuildEmblem/BuildStartArea/BuildAvatarPlate).
+        private RectTransform _topBar, _cluster, _emblem, _startArea;
+        private Image _emblemIcon, _emblemHalo, _emblemRays, _avatarPlate, _plateFace;
+        private Text _setupTitle, _emblemTier, _emblemBest, _emblemRecord, _modeLine, _plateName, _plateHint;
         private static readonly string[] Avatars = { "knight", "elf", "necro", "dragon", "beast", "dwarf", "witch", "captain" };
 
         public void Build(Transform parent, Action play, Action continueMatch = null)
@@ -77,60 +81,203 @@ namespace Game.View.Tft
             _root.Stretch();
             BuildBackdrop();
             BuildShowcase();
+            // Đom đóm trôi trên cảnh + quầng tối dần ở mép màn: dìm nền cho các khối UI nổi lên (game gốc cũng làm vậy).
+            TftFireflies.Create(_stage != null ? _stage : _root, 22, new Color(1f, .93f, .55f));
+            var vignette = Ui.Image("Vignette", _root, PixelUi.Shade(.62f), TftEffects.Vignette);
+            vignette.type = Image.Type.Simple; vignette.preserveAspect = false; vignette.raycastTarget = false;
+            vignette.rectTransform.Stretch(); FullBleed.Apply(vignette.rectTransform);
 
-            _panel = PixelUi.FramedPanel("MenuPanel", _root).rectTransform;
-            var layout = _panel.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = new RectOffset(36, 36, 28, 28); layout.spacing = 12;
-            layout.childControlHeight = true; layout.childForceExpandHeight = false;
-
-            // Ruy-băng đỏ thẫm sau tên game, hai đuôi thò ra vùng đệm của khung: tên game thành một biển hiệu thay vì
-            // dòng chữ trần trên nền xanh. Không tham gia layout (ignoreLayout) và nằm dưới chữ (tạo trước).
-            var ribbon = PixelUi.SkinPanel(Ui.Image("Ribbon", _panel, Color.white), TftArt.Ui("ui_banner"), Color.clear);
-            if (ribbon.sprite != null)
-            {
-                ribbon.color = RibbonRed; ribbon.raycastTarget = false;
-                ribbon.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-                ribbon.rectTransform.anchorMin = new Vector2(0, 1); ribbon.rectTransform.anchorMax = new Vector2(1, 1);
-                ribbon.rectTransform.pivot = new Vector2(.5f, 1);
-                ribbon.rectTransform.sizeDelta = new Vector2(-16, 80); ribbon.rectTransform.anchoredPosition = new Vector2(0, -22);
-            }
-            else Destroy(ribbon.gameObject);
-            _titleLabel=Label(_panel, PixelUi.TextRole.ScreenTitle, 70);
-            _titleLabel.color=PixelUi.GoldBright;_titleLabel.alignment=TextAnchor.MiddleCenter;PixelUi.PixelShadow(_titleLabel);
-            _continueButton = Ui.Button("ContinueOffline", _panel, L("TIẾP TỤC VÁN", "CONTINUE MATCH"), ContinueTint, () => _continue?.Invoke());
-            Height(_continueButton.gameObject, 64);
-            _difficultyLabel=Label(_panel, PixelUi.TextRole.BlockTitle, 34);
-            _difficulty = TftWidgets.CreateSegmented(_panel, new[] { L("Dễ", "Easy"), L("Thường", "Normal"), L("Khó", "Hard") }, v => SelectDifficulty((BotDifficulty)v), 74); // thứ tự khớp enum Easy/Normal/Hard
-            _difficultyHint = Label(_panel, PixelUi.TextRole.Body, 42);
-            // MutedInk (#9aa9bd) gần như chìm trên nền vàng của khung menu – đổi sang chữ sáng có viền
-            // để đọc được dù khung là vàng (menu) hay xanh đậm (các panel khác).
-            _difficultyHint.color=PixelUi.Ink; Ui.Stroke(_difficultyHint);
-            _difficultyHint.resizeTextForBestFit=true; _difficultyHint.resizeTextMinSize=PixelUi.MinFontSize; _difficultyHint.resizeTextMaxSize=PixelUi.Size(PixelUi.TextRole.Body);
-
-            _brainLabel=Label(_panel, PixelUi.TextRole.BlockTitle, 34);
-            // Icon thật ui/ai_*.png thay cho ký tự ⚙ ◆ ✦ (font không có glyph, máy khác hiện ô trống).
-            _brain = TftWidgets.CreateSegmented(_panel, new[] { L("Luật", "Rules"), "Utility", "RL" }, v => SelectBrain((BrainKind)v), 74); // thứ tự khớp enum Rule/Utility/Rl
-            WithIcon(_brain.Buttons[0], "ai_rule"); WithIcon(_brain.Buttons[1], "ai_utility"); WithIcon(_brain.Buttons[2], "ai_rl");
-            _brainHint = Label(_panel, PixelUi.TextRole.Body, 42);
-            // MutedInk (#9aa9bd) gần như chìm trên nền vàng của khung menu – đổi sang chữ sáng có viền
-            // để đọc được dù khung là vàng (menu) hay xanh đậm (các panel khác).
-            _brainHint.color=PixelUi.Ink; Ui.Stroke(_brainHint);
-            _brainHint.resizeTextForBestFit=true; _brainHint.resizeTextMinSize=PixelUi.MinFontSize; _brainHint.resizeTextMaxSize=PixelUi.Size(PixelUi.TextRole.Body);
-
-            _playButton = Ui.Button("PlayBots", _panel, "", Ui.Accent, () => _play?.Invoke());
-            PixelUi.StyleButton(_playButton,true);
-            Height(_playButton.gameObject, 72);
-            var lower = Row(_panel, 58);
-            _guideButton=Ui.Button("Guide", lower, "", Ui.Secondary, () => _guide.Show());
-            _settingsButton=Ui.Button("Settings", lower, "", Ui.Secondary, () => _settings.gameObject.SetActive(true));
-            _languageButton = Ui.Button("Language", _panel, "", Ui.Secondary, ToggleLanguage);
-            Height(_languageButton.gameObject, 52);
+            BuildTopBar();
+            BuildSetupCard();
+            BuildEmblem();
+            BuildStartArea();
+            BuildAvatarPlate();
 
             BuildSettings();
             _guide = gameObject.AddComponent<TftGuideScreen>(); _guide.Build(_root);
             ApplyLayout();
             Localization.Changed += Refresh;
             Refresh();
+        }
+
+        // ---------------- trang chủ kiểu game gốc: thanh trên · thẻ thiết lập · huy hiệu giữa · nút BẮT ĐẦU góc phải ----------------
+
+        /// <summary>Thanh trên: biển tên game bên trái (chỗ "‹ RANKED" của game gốc), cụm nút Cẩm nang / Cài đặt / Ngôn ngữ bên phải.</summary>
+        private void BuildTopBar()
+        {
+            _topBar = Ui.Rect("TopBar", _root);
+            _topBar.anchorMin = new Vector2(0, 1); _topBar.anchorMax = new Vector2(1, 1); _topBar.pivot = new Vector2(.5f, 1);
+            _topBar.sizeDelta = new Vector2(-56, 92); _topBar.anchoredPosition = new Vector2(0, -22);
+
+            // Ruy-băng đỏ thẫm + vương miện + tên game: biển hiệu thay cho dòng chữ trần trên nền cảnh.
+            var plate = Ui.Rect("TitlePlate", _topBar);
+            plate.anchorMin = new Vector2(0, .5f); plate.anchorMax = new Vector2(0, .5f); plate.pivot = new Vector2(0, .5f);
+            plate.sizeDelta = new Vector2(640, 84); plate.anchoredPosition = Vector2.zero;
+            var ribbon = PixelUi.SkinPanel(Ui.Image("Ribbon", plate, Color.white), TftArt.Ui("ui_banner"), PixelUi.Shade(.55f));
+            ribbon.raycastTarget = false; ribbon.rectTransform.Stretch();
+            if (ribbon.sprite != null) ribbon.color = RibbonRed;
+            var crown = PixelUi.Icon("Crown", plate, TftArt.Ui("icon_crown"));
+            crown.rectTransform.Place(0f, .5f, new Vector2(54, 3), new Vector2(56, 56));
+            _titleLabel = PixelUi.Label("Title", plate, "", PixelUi.TextRole.ScreenTitle, PixelUi.GoldBright);
+            _titleLabel.rectTransform.Stretch(); _titleLabel.rectTransform.offsetMin = new Vector2(96, 4); _titleLabel.rectTransform.offsetMax = new Vector2(-38, -6);
+            _titleLabel.resizeTextForBestFit = true; _titleLabel.resizeTextMinSize = PixelUi.MinFontSize; _titleLabel.resizeTextMaxSize = PixelUi.Size(PixelUi.TextRole.ScreenTitle);
+            _titleLabel.alignment = TextAnchor.MiddleCenter;
+
+            _cluster = Ui.Rect("Cluster", _topBar);
+            _cluster.anchorMin = new Vector2(1, .5f); _cluster.anchorMax = new Vector2(1, .5f); _cluster.pivot = new Vector2(1, .5f);
+            _cluster.sizeDelta = new Vector2(3 * 214 + 2 * 10, 64); _cluster.anchoredPosition = Vector2.zero;
+            var row = _cluster.gameObject.AddComponent<HorizontalLayoutGroup>();
+            row.spacing = 10; row.childAlignment = TextAnchor.MiddleRight;
+            row.childControlWidth = row.childControlHeight = true; row.childForceExpandWidth = row.childForceExpandHeight = true;
+            _guideButton = TopButton("Guide", null, () => _guide.Show());
+            _settingsButton = TopButton("Settings", "icon_settings", () => _settings.gameObject.SetActive(true));
+            _languageButton = TopButton("Language", "icon_language", ToggleLanguage);
+        }
+
+        private Button TopButton(string name, string icon, Action onClick)
+        {
+            var button = Ui.Button(name, _cluster, "", Ui.Secondary, onClick);
+            PixelUi.StyleButton(button);
+            var element = button.gameObject.AddComponent<LayoutElement>(); element.preferredWidth = 214; element.minWidth = 214; element.preferredHeight = 64;
+            if (icon != null) WithIcon(button, icon);
+            return button;
+        }
+
+        /// <summary>Thẻ thiết lập ván (độ khó bot, AI tướng): gọn hơn bảng cũ vì tên game, nút Chơi và nút phụ đã chuyển chỗ.</summary>
+        private void BuildSetupCard()
+        {
+            _panel = PixelUi.FramedPanel("MenuPanel", _root).rectTransform;
+            var layout = _panel.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(30, 30, 24, 26); layout.spacing = 6;
+            layout.childControlHeight = true; layout.childForceExpandHeight = false;
+
+            _setupTitle = Label(_panel, PixelUi.TextRole.BlockTitle, 42);
+            _setupTitle.color = PixelUi.GoldBright; _setupTitle.alignment = TextAnchor.MiddleLeft;
+            var rule = PixelUi.Divider("Rule", _setupTitle.transform);
+            rule.rectTransform.anchorMin = Vector2.zero; rule.rectTransform.anchorMax = new Vector2(1, 0);
+            rule.rectTransform.offsetMin = new Vector2(0, -4); rule.rectTransform.offsetMax = new Vector2(0, -2);
+
+            _difficultyLabel = Label(_panel, PixelUi.TextRole.Body, 34);
+            _difficulty = TftWidgets.CreateSegmented(_panel, new[] { L("Dễ", "Easy"), L("Thường", "Normal"), L("Khó", "Hard") }, v => SelectDifficulty((BotDifficulty)v), 62); // thứ tự khớp enum Easy/Normal/Hard
+            _difficultyHint = Label(_panel, PixelUi.TextRole.Caption, 36);
+            // MutedInk (#9aa9bd) gần như chìm trên nền khung – dùng chữ sáng có viền cho dòng chú thích.
+            _difficultyHint.color = PixelUi.Ink; Ui.Stroke(_difficultyHint);
+            _difficultyHint.resizeTextForBestFit = true; _difficultyHint.resizeTextMinSize = PixelUi.MinFontSize; _difficultyHint.resizeTextMaxSize = PixelUi.Size(PixelUi.TextRole.Caption);
+
+            _brainLabel = Label(_panel, PixelUi.TextRole.Body, 34);
+            // Icon thật ui/ai_*.png thay cho ký tự ⚙ ◆ ✦ (font không có glyph, máy khác hiện ô trống).
+            _brain = TftWidgets.CreateSegmented(_panel, new[] { L("Luật", "Rules"), "Utility", "RL" }, v => SelectBrain((BrainKind)v), 62); // thứ tự khớp enum Rule/Utility/Rl
+            WithIcon(_brain.Buttons[0], "ai_rule"); WithIcon(_brain.Buttons[1], "ai_utility"); WithIcon(_brain.Buttons[2], "ai_rl");
+            _brainHint = Label(_panel, PixelUi.TextRole.Caption, 36);
+            _brainHint.color = PixelUi.Ink; Ui.Stroke(_brainHint);
+            _brainHint.resizeTextForBestFit = true; _brainHint.resizeTextMinSize = PixelUi.MinFontSize; _brainHint.resizeTextMaxSize = PixelUi.Size(PixelUi.TextRole.Caption);
+        }
+
+        /// <summary>
+        /// Huy hiệu ở giữa (chỗ huy hiệu hạng "Emerald IV" của game gốc): vương miện sáng trên quầng + tia quay, kèm
+        /// cấp danh hiệu theo hạng tốt nhất và số ván/thắng/top 4 (<see cref="TftProfileStats"/>).
+        /// </summary>
+        private void BuildEmblem()
+        {
+            _emblem = Ui.Rect("Emblem", _root);
+            _emblem.sizeDelta = new Vector2(540, 660);
+            _emblemRays = Ui.Image("Rays", _emblem, Color.white, TftEffects.Rays);
+            _emblemRays.type = Image.Type.Simple; _emblemRays.preserveAspect = false; _emblemRays.raycastTarget = false;
+            _emblemRays.rectTransform.Place(.5f, .5f, new Vector2(0, 150), new Vector2(980, 980));
+            _emblemRays.gameObject.AddComponent<TftSpin>().DegreesPerSecond = 5f;
+            _emblemHalo = Ui.Ellipse("Halo", _emblem, Color.white);
+            _emblemHalo.rectTransform.Place(.5f, .5f, new Vector2(0, 150), new Vector2(520, 520));
+            var halo = _emblemHalo.gameObject.AddComponent<TftPulse>(); halo.MinAlpha = .55f; halo.MaxAlpha = 1f; halo.Speed = 1.4f;
+
+            var holder = Ui.Rect("IconHolder", _emblem);
+            holder.Place(.5f, .5f, new Vector2(0, 150), new Vector2(280, 280));
+            var shadow = Ui.Ellipse("Shadow", holder, PixelUi.Shade(.5f));
+            shadow.rectTransform.Place(.5f, 0f, new Vector2(0, -10), new Vector2(210, 28));
+            _emblemIcon = PixelSharp.Apply(Ui.Image("Icon", holder, Color.white, TftArt.Ui("icon_crown")));
+            _emblemIcon.preserveAspect = true; _emblemIcon.raycastTarget = false; _emblemIcon.rectTransform.Stretch();
+            var bob = _emblemIcon.gameObject.AddComponent<IdleBob>(); bob.Height = 8f;
+
+            _emblemTier = Ui.Text("Tier", _emblem, "", 46, Color.white);
+            _emblemTier.rectTransform.Place(.5f, .5f, new Vector2(0, -52), new Vector2(520, 60));
+            Ui.Emphasize(_emblemTier); Ui.Stroke(_emblemTier);
+            _emblemBest = PixelUi.Label("Best", _emblem, "", PixelUi.TextRole.Body, PixelUi.Ink);
+            _emblemBest.rectTransform.Place(.5f, .5f, new Vector2(0, -104), new Vector2(520, 36));
+            _emblemRecord = PixelUi.Label("Record", _emblem, "", PixelUi.TextRole.Caption, PixelUi.MutedInk);
+            _emblemRecord.rectTransform.Place(.5f, .5f, new Vector2(0, -144), new Vector2(520, 32));
+            _emblemRecord.color = PixelUi.Ink; Ui.Stroke(_emblemRecord);
+        }
+
+        /// <summary>Nút BẮT ĐẦU lớn viền vàng ở góc phải dưới (như nút START của game gốc), kèm "Tiếp tục ván" phía trên và dòng tóm tắt thiết lập.</summary>
+        private void BuildStartArea()
+        {
+            _startArea = Ui.Rect("StartArea", _root);
+            var column = _startArea.gameObject.AddComponent<VerticalLayoutGroup>();
+            column.spacing = 8; column.childAlignment = TextAnchor.LowerCenter;
+            column.childControlWidth = column.childControlHeight = true; column.childForceExpandWidth = true; column.childForceExpandHeight = false;
+
+            // Quầng vàng thở sau nút (không tham gia layout, vẽ dưới nút vì tạo trước).
+            var glow = Ui.Ellipse("StartGlow", _startArea, new Color(1f, .82f, .3f, .35f));
+            glow.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            glow.rectTransform.anchorMin = new Vector2(0, 0); glow.rectTransform.anchorMax = new Vector2(1, 0);
+            glow.rectTransform.pivot = new Vector2(.5f, 0); glow.rectTransform.sizeDelta = new Vector2(80, 190); glow.rectTransform.anchoredPosition = new Vector2(0, -26);
+            var pulse = glow.gameObject.AddComponent<TftPulse>(); pulse.MinAlpha = .35f; pulse.MaxAlpha = 1f; pulse.Speed = 2.2f;
+
+            _continueButton = Ui.Button("ContinueOffline", _startArea, L("TIẾP TỤC VÁN", "CONTINUE MATCH"), ContinueTint, () => _continue?.Invoke());
+            Height(_continueButton.gameObject, 58);
+
+            _playButton = Ui.Button("PlayBots", _startArea, "", Ui.Accent, () => _play?.Invoke());
+            PixelUi.StyleButton(_playButton, true);
+            Height(_playButton.gameObject, 104);
+            var playLabel = _playButton.GetComponentInChildren<Text>();
+            playLabel.resizeTextMaxSize = 46; // chữ BẮT ĐẦU to hơn nút thường (nút thường tối đa 26)
+            WithIcon(_playButton, "icon_pvp", 56f);
+            _modeLine = Label(_startArea, PixelUi.TextRole.Caption, 32);
+            _modeLine.alignment = TextAnchor.MiddleCenter; _modeLine.color = PixelUi.Ink; Ui.Stroke(_modeLine);
+        }
+
+        /// <summary>Bảng tên người chơi ở góc trái dưới: avatar đang chọn + gợi ý bấm để đổi (mở Cài đặt).</summary>
+        private void BuildAvatarPlate()
+        {
+            _avatarPlate = PixelUi.PanelLite("AvatarPlate", _root);
+            var button = _avatarPlate.gameObject.AddComponent<Button>();
+            button.targetGraphic = _avatarPlate; button.onClick.AddListener(() => ShowSettings());
+            // KHÔNG PixelUi.StyleButton: nó tô NavyRaised lên Image, mà ui_panel_lite là sprite đục nên bị nhân gần đen.
+            // Giữ màu sprite, chỉ sáng lên khi trỏ và tối đi khi nhấn.
+            var colors = button.colors;
+            colors.normalColor = Color.white; colors.highlightedColor = new Color(1.18f, 1.18f, 1.18f); colors.pressedColor = new Color(.72f, .76f, .82f);
+            colors.selectedColor = Color.white; colors.fadeDuration = .04f; button.colors = colors;
+            _plateFace = PixelSharp.Apply(Ui.Image("Face", _avatarPlate.transform, Color.white));
+            _plateFace.preserveAspect = true; _plateFace.raycastTarget = false;
+            _plateFace.rectTransform.anchorMin = new Vector2(0, .1f); _plateFace.rectTransform.anchorMax = new Vector2(0, .9f);
+            _plateFace.rectTransform.pivot = new Vector2(0, .5f); _plateFace.rectTransform.sizeDelta = new Vector2(84, 0); _plateFace.rectTransform.anchoredPosition = new Vector2(14, 0);
+            var crown = PixelUi.Icon("Crown", _avatarPlate.transform, TftArt.Ui("icon_crown"));
+            crown.rectTransform.Place(0f, 1f, new Vector2(122, -14), new Vector2(26, 26));
+            _plateName = PixelUi.Label("Name", _avatarPlate.transform, "", PixelUi.TextRole.BlockTitle, PixelUi.GoldBright, TextAnchor.MiddleLeft);
+            _plateName.rectTransform.anchorMin = new Vector2(0, .5f); _plateName.rectTransform.anchorMax = new Vector2(1, 1);
+            _plateName.rectTransform.offsetMin = new Vector2(156, 0); _plateName.rectTransform.offsetMax = new Vector2(-12, -6);
+            _plateHint = PixelUi.Label("Hint", _avatarPlate.transform, "", PixelUi.TextRole.Caption, PixelUi.MutedInk, TextAnchor.MiddleLeft);
+            _plateHint.rectTransform.anchorMin = Vector2.zero; _plateHint.rectTransform.anchorMax = new Vector2(1, .5f);
+            _plateHint.rectTransform.offsetMin = new Vector2(112, 6); _plateHint.rectTransform.offsetMax = new Vector2(-12, 0);
+            _plateHint.alignment = TextAnchor.UpperLeft; _plateHint.resizeTextForBestFit = true; _plateHint.resizeTextMinSize = PixelUi.MinFontSize; _plateHint.resizeTextMaxSize = PixelUi.Size(PixelUi.TextRole.Caption);
+        }
+
+        /// <summary>Cập nhật huy hiệu và thống kê từ <see cref="TftProfileStats"/> (gọi khi về menu sau một ván).</summary>
+        public void RefreshStats()
+        {
+            if (_emblem == null) return;
+            TftProfileStats.Snapshot stats = TftProfileStats.Read();
+            Color tint; string tier;
+            if (stats.IsEmpty) { tint = new Color(.6f, .65f, .75f); tier = L("CHƯA XẾP HẠNG", "UNRANKED"); }
+            else if (stats.Best == 1) { tint = new Color(1f, .82f, .3f); tier = L("NHÀ VÔ ĐỊCH", "CHAMPION"); }
+            else if (stats.Best <= TftProfileStats.TopFourCutoff) { tint = new Color(.6f, .8f, 1f); tier = L("CAO THỦ", "CONTENDER"); }
+            else { tint = new Color(.86f, .56f, .32f); tier = L("TÂN BINH", "ROOKIE"); }
+            _emblemTier.text = tier; _emblemTier.color = tint;
+            _emblemIcon.color = stats.IsEmpty ? new Color(.55f, .58f, .66f, .85f) : Color.white;
+            _emblemHalo.color = new Color(tint.r, tint.g, tint.b, stats.IsEmpty ? .10f : .26f);
+            _emblemRays.color = new Color(tint.r, tint.g, tint.b, stats.IsEmpty ? 0f : .12f);
+            _emblemBest.text = stats.IsEmpty ? L("Chưa có ván nào – bắt đầu thôi!", "No matches yet – jump in!")
+                : string.Format(L("Hạng tốt nhất: #{0}", "Best finish: #{0}"), stats.Best);
+            _emblemRecord.text = stats.IsEmpty ? "" : string.Format(L("{0} ván · {1} thắng · {2} lần top 4", "{0} matches · {1} wins · {2} top-4 finishes"), stats.Games, stats.Wins, stats.TopFour);
         }
 
         private void OnDestroy() => Localization.Changed -= Refresh;
@@ -370,7 +517,14 @@ namespace Game.View.Tft
         private void ApplyLayout()
         {
             bool compact = ScreenLayout.Compact || ScreenLayout.Portrait;
-            _panel.anchorMin = compact ? new Vector2(.025f,.035f) : new Vector2(.04f,.06f); _panel.anchorMax = compact ? new Vector2(.58f,.965f) : new Vector2(.44f,.94f); _panel.offsetMin = _panel.offsetMax = Vector2.zero;
+            // Bố cục theo tỉ lệ màn, trái → phải: thẻ thiết lập + bảng người chơi | huy hiệu | nút BẮT ĐẦU phía trên hàng tướng
+            // (tướng đứng trên 5 bệ vẽ sẵn trong menu_bg, cao tới ~0,21 chiều cao màn nên nút bắt đầu nằm từ 0,245 trở lên).
+            Anchor(_panel, compact ? new Vector2(.025f, .24f) : new Vector2(.03f, .30f), compact ? new Vector2(.37f, .82f) : new Vector2(.32f, .80f));
+            Anchor(_avatarPlate.rectTransform, compact ? new Vector2(.025f, .07f) : new Vector2(.03f, .155f), compact ? new Vector2(.37f, .20f) : new Vector2(.32f, .265f));
+            Anchor(_startArea, compact ? new Vector2(.655f, .25f) : new Vector2(.655f, .245f), compact ? new Vector2(.975f, .48f) : new Vector2(.965f, .46f));
+            _emblem.anchorMin = _emblem.anchorMax = _emblem.pivot = compact ? new Vector2(.515f, .53f) : new Vector2(.495f, .545f);
+            _emblem.anchoredPosition = Vector2.zero;
+            _emblem.localScale = Vector3.one * (compact ? .82f : 1f);
             if (_showcase != null && _stage == null)
             {
                 // Desktop: cột phải cạnh khung menu. Compact/portrait: dải ngang thấp dưới đáy,
@@ -381,6 +535,8 @@ namespace Game.View.Tft
             }
             _settingsPanel.anchorMin = compact ? new Vector2(.14f,.03f) : new Vector2(.29f,.06f); _settingsPanel.anchorMax = compact ? new Vector2(.86f,.97f) : new Vector2(.71f,.94f); _settingsPanel.offsetMin = _settingsPanel.offsetMax = Vector2.zero;
         }
+
+        private static void Anchor(RectTransform rect, Vector2 min, Vector2 max) { rect.anchorMin = min; rect.anchorMax = max; rect.offsetMin = rect.offsetMax = Vector2.zero; }
 
         private void SelectDifficulty(BotDifficulty value) { Difficulty = value; PlayerPrefs.SetInt(DifficultyKey, (int)value); Refresh(); }
         private void SelectBrain(BrainKind value) { Brain = value; PlayerPrefs.SetInt(BrainKey, (int)value); Refresh(); }
@@ -404,7 +560,15 @@ namespace Game.View.Tft
             string[] difficultyLabels={L("Dễ","Easy"),L("Thường","Normal"),L("Khó","Hard")};
             _difficulty?.SetLabels(difficultyLabels);
             if(_brain!=null)_brain.Buttons[0].SetLabel(L("Luật","Rules"));
-            if(_playButton!=null)_playButton.SetLabel(L("CHƠI VỚI MÁY","PLAY VS BOTS"));
+            if(_playButton!=null)_playButton.SetLabel(L("BẮT ĐẦU","START"));
+            if (_setupTitle != null) _setupTitle.text = L("THIẾT LẬP VÁN", "MATCH SETUP");
+            if (_modeLine != null) _modeLine.text = string.Format(L("Đấu với 7 bot · {0} · AI {1}", "Vs 7 bots · {0} · {1} AI"),
+                Difficulty == BotDifficulty.Easy ? L("Dễ", "Easy") : Difficulty == BotDifficulty.Hard ? L("Khó", "Hard") : L("Thường", "Normal"),
+                Brain == BrainKind.Rule ? L("Luật", "Rules") : Brain == BrainKind.Utility ? "Utility" : "RL");
+            if (_plateName != null) _plateName.text = L("Người chơi", "Player");
+            if (_plateHint != null) _plateHint.text = L("Chạm để đổi ảnh đại diện", "Tap to change avatar");
+            if (_plateFace != null) { _plateFace.sprite = TftArt.Ui("avatar_" + PlayerAvatar); _plateFace.enabled = _plateFace.sprite != null; }
+            RefreshStats();
             if(_guideButton!=null)_guideButton.SetLabel(L("Cẩm nang","Guide")); if(_settingsButton!=null)_settingsButton.SetLabel(L("Cài đặt","Settings"));
             if(_languageButton!=null)_languageButton.SetLabel(Localization.Language==GameLanguage.Vietnamese?"English":"Tiếng Việt");
             if(_settingsTitle!=null)_settingsTitle.text=L("CÀI ĐẶT","SETTINGS"); if(_volumeLabel!=null)_volumeLabel.text=L("Âm lượng","Volume"); if(_speedLabel!=null)_speedLabel.text=L("Tốc độ phát lại","Replay speed"); if(_timerLabel!=null)_timerLabel.text=L("Đồng hồ chuẩn bị","Preparation timer");
@@ -472,13 +636,13 @@ namespace Game.View.Tft
             var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>(); layout.spacing = 10; layout.childControlWidth = true; layout.childForceExpandWidth = true;
             return row;
         }
-        private static Button WithIcon(Button button, string sprite)
+        private static Button WithIcon(Button button, string sprite, float size = 40f)
         {
             Sprite art = TftArt.Ui(sprite);
             if (art == null) return button;
             var icon = PixelUi.Icon("Icon", button.transform, art);
-            icon.rectTransform.Place(0f, .5f, new Vector2(14, 0), new Vector2(40, 40));
-            ((RectTransform)button.transform.Find("Label")).offsetMin = new Vector2(58, 8);
+            icon.rectTransform.Place(0f, .5f, new Vector2(14 + (size - 40f) * .25f, 0), new Vector2(size, size));
+            ((RectTransform)button.transform.Find("Label")).offsetMin = new Vector2(size + 18f, 8);
             return button;
         }
 

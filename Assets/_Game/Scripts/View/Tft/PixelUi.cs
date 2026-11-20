@@ -35,6 +35,8 @@ namespace Game.View.Tft
         public static readonly Color Warn = Parse("#e0a22c");
         /// <summary>Nền mờ sau mọi bảng nổi (Cài đặt, Cẩm nang, Tạm dừng, Chi tiết trận, Kết quả).</summary>
         public static readonly Color OverlayScrim = new Color(0f, 0f, 0f, .72f);
+        /// <summary>Nâu nền nút mặc định (nút gỗ); các nút tô lại màu thì ghi đè.</summary>
+        public static readonly Color ButtonBase = new Color(0.36f, 0.23f, 0.12f, 1f);
         /// <summary>Đen trong suốt <paramref name="alpha"/>: nền máng thanh máu/EXP/tiến độ, bóng dưới chân. Không gõ <c>new Color(0,0,0,a)</c> tại chỗ.</summary>
         public static Color Shade(float alpha) => new Color(0f, 0f, 0f, alpha);
         /// <summary>Phe mình / phe địch: viền khối thanh máu, nhãn cột "Đội của bạn / Đối thủ".</summary>
@@ -173,7 +175,7 @@ namespace Game.View.Tft
 
         public static Button Button(string name, Transform parent, string label, Action onClick, Sprite uiButton = null, Sprite icon = null)
         {
-            var image = Sliced(name, parent, uiButton != null ? uiButton : TftArt.Ui("ui_button"), new Color(0.36f, 0.23f, 0.12f, 1f));
+            var image = Sliced(name, parent, uiButton != null ? uiButton : TftArt.Ui("ui_button"), ButtonBase);
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             if (onClick != null) button.onClick.AddListener(() => onClick());

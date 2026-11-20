@@ -35,6 +35,16 @@ namespace Game.View.Tft
         private Image _bannerLine;
         /// <summary>ui_banner là giấy sáng: để Color.white thì chữ trắng "THẮNG" gần như vô hình – nhuộm sẫm.</summary>
         private static readonly Color BannerTint = new Color(.30f, .34f, .46f, 1f);
+        private static readonly Color BannerFallback = new Color(.08f, .35f, .29f, .97f);   // băng-rôn không có sprite
+        private static readonly Color LoseTone = new Color(1f, .42f, .37f);                  // "THUA": Danger quá tối trên nền băng-rôn
+        private static readonly Color DrawTone = new Color(.78f, .8f, .86f);                 // "HOÀ"
+        private static readonly Color DetailRowTint = new Color(1f, 1f, 1f, .07f);               // nền hàng thống kê chi tiết
+        private static readonly Color HealText = new Color(0.25f, 1f, 0.4f);                 // số hồi máu nổi
+        private static readonly Color AbilityText = new Color(.9f, .75f, 1f);                // tên kỹ năng nổi
+        private static readonly Color PhysicalText = new Color(1f, 0.55f, 0.15f);           // số sát thương vật lý
+        private static readonly Color MagicText = new Color(0.75f, 0.35f, 1f);              // số sát thương phép
+        private static readonly Color FireballTint = new Color(1f, 0.35f, 0.05f);
+        private static readonly Color TextEdge = new Color(.06f, .05f, .1f, .95f);          // viền chữ nổi trên sân
         private Text _detailsTitle;
         private RectTransform _detailPanel;
         private readonly RectTransform[] _detailColumns = new RectTransform[2];
@@ -127,7 +137,7 @@ namespace Game.View.Tft
             _opponent = Ui.Text("Opponent", safe, "", PixelUi.Size(PixelUi.TextRole.BlockTitle), PixelUi.GoldBright, TextAnchor.MiddleRight); _opponent.rectTransform.Place(.5f,1f,new Vector2(300,-10),new Vector2(440,50)); Ui.Emphasize(_opponent); Ui.Stroke(_opponent);
             _banner = Ui.Rect("TftCombatResult", safe); _banner.Place(.5f,.5f,new Vector2(0,0),new Vector2(680,224)); // giữa bàn (bàn nay nằm giữa màn, không còn lệch .44)
             OnTopOfBoard(_banner, 110);
-            var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?BannerTint:new Color(.08f,.35f,.29f,.97f);banner.rectTransform.Stretch();
+            var banner=Ui.Image("Banner",_banner,Color.white,TftArt.Ui("ui_banner"));banner.type=banner.sprite!=null?Image.Type.Sliced:Image.Type.Simple;banner.color=banner.sprite!=null?BannerTint:BannerFallback;banner.rectTransform.Stretch();
             // Gờ vàng 9-slice như mọi bảng khác – tấm phẳng không khung trông lạc lõng. ui_frame rỗng ruột nên chỉ vẽ
             // viền; khoác bằng SkinPanel (không tô màu: sprite đã mang sẵn màu vàng).
             var rim = PixelUi.SkinPanel(Ui.Image("Rim", _banner, Color.white), TftArt.Ui("ui_frame"), Color.clear);
@@ -298,7 +308,7 @@ namespace Game.View.Tft
             _bannerShown=true;
             int selfSide = _selfIsA ? 0 : 1;
             bool won = _result.Winner == selfSide, draw = _result.Winner < 0;
-            Color tone = draw ? new Color(.78f, .8f, .86f) : won ? PixelUi.GoldBright : new Color(1f, .42f, .37f); // Danger quá tối trên nền băng-rôn
+            Color tone = draw ? DrawTone : won ? PixelUi.GoldBright : LoseTone;
             _bannerTitle.text = Localization.Get(draw ? "tft.draw" : won ? "tft.win" : "tft.lose");
             _bannerTitle.color = tone;
             _bannerLine.color = new Color(tone.r, tone.g, tone.b, .8f);
@@ -399,7 +409,7 @@ namespace Game.View.Tft
         private void DetailRowFor(RectTransform column, int uid, UnitArt art, int maxDealt, bool vi)
         {
             int dealt = Stat(_damageDone, uid), taken = Stat(_damageTaken, uid), heal = Stat(_healing, uid);
-            var row = Ui.Image("Row_" + uid, column, new Color(1f, 1f, 1f, .07f));
+            var row = Ui.Image("Row_" + uid, column, DetailRowTint);
             row.raycastTarget = false;
             row.gameObject.AddComponent<LayoutElement>().preferredHeight = DetailRow;
             var face = Ui.Image("Face", row.transform, Color.white, art.Idle);
@@ -410,7 +420,7 @@ namespace Game.View.Tft
             name.rectTransform.Place(0f, 1f, new Vector2(62, -4), new Vector2(250, 28));
             name.resizeTextForBestFit = true; name.resizeTextMinSize = PixelUi.MinFontSize; name.resizeTextMaxSize = 19; name.verticalOverflow = VerticalWrapMode.Truncate;
             Ui.Emphasize(name); PixelUi.PixelShadow(name);
-            var track = Ui.Image("DamageTrack", row.transform, new Color(0, 0, 0, .5f));
+            var track = Ui.Image("DamageTrack", row.transform, PixelUi.Shade(.5f));
             track.raycastTarget = false;
             track.rectTransform.Place(0f, 0f, new Vector2(62, 10), new Vector2(250, 10));
             var fill = Ui.Image("Damage", track.transform, art.Enemy ? EnemyInk : OwnInk);
@@ -502,7 +512,7 @@ namespace Game.View.Tft
                     }
                     break;
                 case CombatEventType.Heal:
-                    if (target != null) { AddStat(_healing,e.Source,e.Amount); target.SetHp(e.Hp); if (!instant) FloatText(target, "+" + e.Amount, new Color(0.25f, 1f, 0.4f), false); }
+                    if (target != null) { AddStat(_healing,e.Source,e.Amount); target.SetHp(e.Hp); if (!instant) FloatText(target, "+" + e.Amount, HealText, false); }
                     break;
                 case CombatEventType.Shield:
                     if (target != null) target.SetShield(e.Amount);
@@ -570,7 +580,7 @@ namespace Game.View.Tft
             if (renderer.sprite == null) renderer.sprite = WhiteSprite;
             renderer.sortingOrder = 40;
             renderer.color = e.Projectile == ProjectileKind.Bomb ? Color.black :
-                e.Projectile == ProjectileKind.Fireball ? new Color(1f, 0.35f, 0.05f) :
+                e.Projectile == ProjectileKind.Fireball ? FireballTint :
                 _art.TryGetValue(source.Uid, out var sourceArt) ? sourceArt.TraitColor : Color.cyan;
             go.transform.localScale = e.Projectile == ProjectileKind.Fireball ? Vector3.one * 0.25f : new Vector3(0.28f, 0.08f, 1f);
             Vector3 start = source.transform.position;
@@ -596,7 +606,7 @@ namespace Game.View.Tft
             renderer.color = profile.Color;
             renderer.sortingOrder = 15;
             ring.transform.position = source.transform.position;
-            FloatText(source,Localization.AbilityName(abilityId),new Color(.9f,.75f,1f),false,0f,true);
+            FloatText(source,Localization.AbilityName(abilityId),AbilityText,false,0f,true);
             float elapsed = 0f;
             while (elapsed < 0.25f)
             {
@@ -611,8 +621,8 @@ namespace Game.View.Tft
 
         private void FloatNumber(CombatUnitView unit, CombatEvent e)
         {
-            Color color = e.DamageType == DamageType.Physical ? new Color(1f, 0.55f, 0.15f) :
-                e.DamageType == DamageType.Magic ? new Color(0.75f, 0.35f, 1f) : Color.white;
+            Color color = e.DamageType == DamageType.Physical ? PhysicalText :
+                e.DamageType == DamageType.Magic ? MagicText : Color.white;
             FloatText(unit, e.Amount + (e.IsCrit ? "!" : ""), color, e.IsCrit);
         }
 
@@ -655,7 +665,7 @@ namespace Game.View.Tft
                 edge.transform.SetParent(go.transform, false);
                 edge.transform.localPosition = new Vector3(offset.x, offset.y, 0.01f);
                 edge.text = value; edge.fontSize = text.fontSize; edge.characterSize = text.characterSize;
-                edge.anchor = TextAnchor.MiddleCenter; edge.color = new Color(.06f, .05f, .1f, .95f);
+                edge.anchor = TextAnchor.MiddleCenter; edge.color = TextEdge;
                 if (font != null) { edge.font = font; edge.GetComponent<MeshRenderer>().sharedMaterial = font.material; }
                 edge.GetComponent<MeshRenderer>().sortingOrder = 59;
             }

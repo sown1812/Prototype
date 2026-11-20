@@ -227,7 +227,7 @@ namespace Game.View.Tft
         private void UpdateCursor(Vector2 screen, float pad)
         {
             Location? target = null;
-            Color color = new Color(1f, 0.96f, 0.75f, 0.95f);
+            Color color = DragNeutral;
             bool dragging = _draggingChampion && _dragFrom.HasValue;
             bool dragItem = _dragItemSlot >= 0;
             if (!_readOnly && (dragging || dragItem))
@@ -240,7 +240,7 @@ namespace Game.View.Tft
                     {
                         target = hit;
                         ShopError error = dragItem ? _shop.CheckEquip(_dragItemSlot, hit) : _shop.CheckMove(_dragFrom.Value, hit);
-                        color = error == ShopError.None ? new Color(0.35f, 1f, 0.55f, 1f) : new Color(1f, 0.4f, 0.4f, 0.95f);
+                        color = error == ShopError.None ? DragValid : DragInvalid;
                     }
                 }
             }
@@ -574,7 +574,7 @@ namespace Game.View.Tft
         private IEnumerator LootOrb(float delay)
         {
             while(delay>0){delay-=Time.unscaledDeltaTime;yield return null;}
-            var orb=Ui.Ellipse("LootOrb",_hud,new Color(.35f,.9f,1f,.95f));orb.rectTransform.sizeDelta=new Vector2(34,34);
+            var orb=Ui.Ellipse("LootOrb",_hud,LootOrbTint);orb.rectTransform.sizeDelta=new Vector2(34,34);
             Vector2 start=new Vector2(0,80),end=_hud.InverseTransformPoint(_itemBench.TransformPoint(_itemBench.rect.center));float elapsed=0;
             while(elapsed<.55f&&orb!=null){elapsed+=Time.unscaledDeltaTime;float t=Mathf.Clamp01(elapsed/.55f);orb.rectTransform.anchoredPosition=Vector2.Lerp(start,end,t)+Vector2.up*Mathf.Sin(t*Mathf.PI)*120;yield return null;}
             if(orb!=null)Destroy(orb.gameObject); Feel.AbilityShop(_hud,end);
@@ -609,7 +609,7 @@ namespace Game.View.Tft
             _sellZone = Ui.Rect("SellZone", _shopBar);
             _sellZone.Stretch();
             _sellZoneImage = _sellZone.gameObject.AddComponent<Image>();
-            _sellZoneImage.color = new Color(0.35f, 0.05f, 0.07f, 0.96f);
+            _sellZoneImage.color = SellIdle;
             // 40 giữ cứng: chữ vùng bán cố ý lớn hơn Number (32), nhỏ hơn ScreenTitle (42/48) – chưa thử đổi.
             _sellZoneLabel = Ui.Text("Label", _sellZone, "", 40, Color.white);
             _sellZoneLabel.rectTransform.Stretch();
@@ -623,9 +623,9 @@ namespace Game.View.Tft
             _level = Ui.Text("Level", _shopBar, "", PixelUi.Size(PixelUi.TextRole.Body), PixelUi.GoldBright, TextAnchor.MiddleLeft);
             _level.rectTransform.Place(0.5f, 0.5f, new Vector2(-ColumnX + 10, 74), new Vector2(ColumnWidth - 10, 30)); // lệch vào: ngọc góc khung ở sát mép trên-trái
             Ui.Emphasize(_level); PixelUi.PixelShadow(_level);
-            var xpTrack = Ui.Surface("XpTrack", _shopBar, new Color(0.03f,0.04f,0.09f,.95f));
+            var xpTrack = Ui.Surface("XpTrack", _shopBar, XpTrack);
             xpTrack.rectTransform.Place(0.5f, 0.5f, new Vector2(-ColumnX, 52), new Vector2(ColumnWidth, 20));
-            _xpFill = Ui.Surface("XpFill", xpTrack.transform, new Color(.25f,.65f,.95f)); _xpFill.rectTransform.Stretch(); _xpFill.rectTransform.pivot=new Vector2(0,.5f);
+            _xpFill = Ui.Surface("XpFill", xpTrack.transform, XpFill); _xpFill.rectTransform.Stretch(); _xpFill.rectTransform.pivot=new Vector2(0,.5f);
             _xpFill.rectTransform.offsetMin = new Vector2(2, 2); _xpFill.rectTransform.offsetMax = new Vector2(-2, -2);
             _xpText = Ui.Text("XpText", xpTrack.transform, "", PixelUi.MinFontSize, Color.white); _xpText.rectTransform.Stretch();
             _xpText.resizeTextForBestFit = false; _xpText.verticalOverflow = VerticalWrapMode.Overflow; Ui.Stroke(_xpText);
@@ -682,6 +682,22 @@ namespace Game.View.Tft
         // vào trong 10 px, cách thẻ ngoài cùng 12 px – đo theo nhãn tiếng Việt "Đổi tướng · 2".
         private const float ShopBarWidth = 1260f, CardWidth = 152f, CardPitch = 162f, ColumnWidth = 196f;
         private const float ColumnX = ShopBarWidth / 2f - 10f - ColumnWidth / 2f;
+
+        // Màu theo vai trò (giá trị giữ nguyên từ bản màu lẻ).
+        private static readonly Color DragNeutral = new Color(1f, 0.96f, 0.75f, 0.95f);      // ô bàn khi kéo, chưa trỏ vào đâu
+        private static readonly Color DragValid = new Color(0.35f, 1f, 0.55f);               // thả được
+        private static readonly Color DragInvalid = new Color(1f, 0.4f, 0.4f, 0.95f);        // không thả được
+        private static readonly Color DragOccupied = new Color(1f, 0.78f, 0.2f);             // thả vào ô đang có tướng (đổi chỗ)
+        private static readonly Color LootOrbTint = new Color(.35f, .9f, 1f, .95f);
+        private static readonly Color SellIdle = new Color(0.35f, 0.05f, 0.07f, 0.96f), SellHover = new Color(0.78f, 0.12f, 0.12f, 0.98f);
+        private static readonly Color XpTrack = new Color(0.03f, 0.04f, 0.09f, .95f), XpFill = new Color(.25f, .65f, .95f);
+        private static readonly Color ShopLockedSkin = new Color(1f, .82f, .45f);            // khoá cửa hàng, có sprite khung
+        private static readonly Color ShopLockedFlat = new Color(.3f, .25f, .08f, .98f), ShopFlat = new Color(.11f, .16f, .24f, .96f); // không sprite
+        private static readonly Color MergeGhost = new Color(1f, .85f, .2f, .8f);            // bóng quân bay vào khi ghép sao
+        private static readonly Color ButtonDisabled = new Color(.18f, .18f, .18f, .72f);
+        // Chip bậc tộc/hệ: nền và huy hiệu theo bậc 0 (chưa đạt) … 3 (cao nhất).
+        private static readonly Color[] TierChip = { new Color(.16f, .2f, .24f, .75f), new Color(.48f, .29f, .12f, .88f), new Color(.55f, .58f, .64f, .9f), new Color(.72f, .55f, .12f, .92f) };
+        private static readonly Color[] TierMedal = { new Color(.35f, .38f, .45f), new Color(.80f, .50f, .25f), new Color(.82f, .88f, .95f), new Color(1f, .80f, .25f) };
 
         private const float TraitPanelWidth = 236f, TraitPanelTop = 100f, TraitPanelBottom = 400f, ItemBenchHeight = 160f;
 
@@ -802,7 +818,7 @@ namespace Game.View.Tft
             _xpButton.SetLabel(Localization.Get("tft.buy_xp"));
             SetActionState(_rerollButton, _shop.CheckReroll()); SetActionState(_xpButton, _shop.CheckBuyXp());
             var lockImage=_lockButton.targetGraphic as Image; if(lockImage!=null) lockImage.color=_player.ShopLocked ? PixelUi.GoldBright : Color.white;
-            if(_shopPanel!=null) _shopPanel.color=_shopPanel.sprite!=null ? (_player.ShopLocked ? new Color(1f,.82f,.45f) : Color.white) : _player.ShopLocked ? new Color(.3f,.25f,.08f,.98f) : new Color(.11f,.16f,.24f,.96f);
+            if(_shopPanel!=null) _shopPanel.color=_shopPanel.sprite!=null ? (_player.ShopLocked ? ShopLockedSkin : Color.white) : _player.ShopLocked ? ShopLockedFlat : ShopFlat;
             for (int i = 0; i < TftRules.ShopSize; i++) RefreshShopCard(i);
             RefreshTraits();
             ApplyTraitFocus(); // Bind vừa trả màu thân tướng về trắng
@@ -844,12 +860,12 @@ namespace Game.View.Tft
                 Sprite traitSprite = database != null ? database.TraitIcon(status.Trait.Id) : null;
                 int tier = 0;
                 for (int t = 0; t < status.Trait.Thresholds.Count; t++) if (status.ActiveThreshold >= status.Trait.Thresholds[t]) tier = t + 1;
-                Color tierColor = tier == 0 ? new Color(.16f,.2f,.24f,.75f) : tier == 1 ? new Color(.48f,.29f,.12f,.88f) : tier == 2 ? new Color(.55f,.58f,.64f,.9f) : new Color(.72f,.55f,.12f,.92f);
+                Color tierColor = TierChip[Mathf.Clamp(tier, 0, 3)];
                 Ui.Surface("Tier",row,tierColor).rectTransform.Stretch();
                 Sprite badge = TftArt.Ui("ui_trait_badge");
                 if (badge != null)
                 {
-                    Color medal = tier == 0 ? new Color(.35f,.38f,.45f) : tier == 1 ? new Color(.80f,.50f,.25f) : tier == 2 ? new Color(.82f,.88f,.95f) : new Color(1f,.80f,.25f);
+                    Color medal = TierMedal[Mathf.Clamp(tier, 0, 3)];
                     var badgeImage = PixelUi.Icon("Badge", row, badge); badgeImage.color = medal;
                     badgeImage.rectTransform.Place(0f, 0.5f, new Vector2(2, 0), new Vector2(40, 40));
                 }
@@ -1031,7 +1047,7 @@ namespace Game.View.Tft
                 {
                     if (old == null || owned.Contains(old.Champion.Uid) || old.Champion.Def.Id != target.Champion.Def.Id) continue;
                     var ghost = new GameObject("MergeTrail",typeof(SpriteRenderer));
-                    var renderer=ghost.GetComponent<SpriteRenderer>(); renderer.sprite=old.GetComponentInChildren<SpriteRenderer>().sprite; PixelSharp.Apply(renderer); renderer.color=new Color(1f,.85f,.2f,.8f); renderer.sortingOrder=90;
+                    var renderer=ghost.GetComponent<SpriteRenderer>(); renderer.sprite=old.GetComponentInChildren<SpriteRenderer>().sprite; PixelSharp.Apply(renderer); renderer.color=MergeGhost; renderer.sortingOrder=90;
                     ghost.transform.position=old.transform.position; ghost.transform.localScale=old.transform.localScale;
                     StartCoroutine(FlyMerge(ghost,target.transform.position));
                 }
@@ -1048,7 +1064,7 @@ namespace Game.View.Tft
         private static void SetActionState(Button button, ShopError error)
         {
             if (button == null) return;
-            var image=button.targetGraphic as Image; if(image!=null) image.color=error == ShopError.None ? new Color(.36f,.23f,.12f,1f) : new Color(.18f,.18f,.18f,.72f);
+            var image=button.targetGraphic as Image; if(image!=null) image.color=error == ShopError.None ? PixelUi.ButtonBase : ButtonDisabled;
         }
 
         private void UpdateCombinePreview(Vector2 screen)
@@ -1247,7 +1263,7 @@ namespace Game.View.Tft
         private void UpdateSellZone(Vector2 screen)
         {
             bool hovered = IsOverSellZone(screen);
-            _sellZoneImage.color = hovered ? new Color(0.78f, 0.12f, 0.12f, 0.98f) : new Color(0.35f, 0.05f, 0.07f, 0.96f);
+            _sellZoneImage.color = hovered ? SellHover : SellIdle;
         }
 
         private void UpdateDragHint(Vector2 screen)
@@ -1294,7 +1310,7 @@ namespace Game.View.Tft
             // đỏ rực che mất chỗ đúng. Lý do cụ thể đã có ở dòng gợi ý bám theo con trỏ (UpdateDragHint).
             Color baseColor = _tileColors[renderer];
             renderer.color = error == ShopError.None
-                ? (occupied ? new Color(1f, 0.78f, 0.2f) : new Color(0.35f, 1f, 0.55f))
+                ? (occupied ? DragOccupied : DragValid)
                 : new Color(baseColor.r * .55f, baseColor.g * .55f, baseColor.b * .6f, baseColor.a);
         }
 

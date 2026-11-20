@@ -12,6 +12,7 @@ namespace Game.View.Tft
         private Transform _stars;
         private Transform _items;
         private Vector3 _baseScale;
+        private static readonly Color BenchedBody = new Color(.42f, .42f, .48f, .7f);   // tướng dự bị không tính vào đội hình đang chạy
         public ChampionInstance Champion { get; private set; }
         public Location Location { get; private set; }
 
@@ -48,7 +49,7 @@ namespace Game.View.Tft
         public void SetTraitFocus(bool active, bool member)
         {
             SetTraitHighlighted(active && member);
-            if (_body != null) _body.color = active && !member ? new Color(.42f, .42f, .48f, .7f) : Color.white;
+            if (_body != null) _body.color = active && !member ? BenchedBody : Color.white;
         }
 
         public void SetTraitHighlighted(bool highlighted)

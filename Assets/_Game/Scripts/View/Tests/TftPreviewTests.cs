@@ -172,8 +172,17 @@ namespace Game.View.Tests
                 if (lost != null) yield return RenderBanner(size, tag + "-banner-lose", mid, lost, null, written);
                 if (pve != null) yield return RenderBanner(size, tag + "-banner-pve", mid, pve, PveReward(), written);
 
-                // --- Màn kết quả hạng 1–8 ---
-                yield return RenderResult(size, tag + "-result", finished, written);
+                // --- Màn tổng kết ván (Bị loại thật / Top 4 / Chiến thắng) rồi bảng xếp hạng 8 người ---
+                // Ván `mid` chưa kết thúc nhưng người chơi đã có đội hình: đặt hạng giả để chụp hàng icon đội hình.
+                yield return RenderResult(size, tag + "-end-defeat", finished, written, false);
+                int midPlace = mid.PlayerById(0).Placement;
+                mid.PlayerById(0).Placement = 3;
+                yield return RenderResult(size, tag + "-end-podium", mid, written, false);
+                mid.PlayerById(0).Placement = 1;
+                yield return RenderResult(size, tag + "-end-victory", mid, written, false);
+                mid.PlayerById(0).Placement = midPlace;
+                yield return RenderResult(size, tag + "-result", finished, written, true);
+                yield return RenderToast(size, tag + "-toast", written);
             }
 
             Assert.That(written, Is.Not.Empty, "không chụp được ảnh nào");
@@ -373,13 +382,27 @@ namespace Game.View.Tests
         }
 
         private IEnumerator RenderResult(
-            (string Name, int Width, int Height) size, string shot, TftMatch match, List<string> written)
+            (string Name, int Width, int Height) size, string shot, TftMatch match, List<string> written, bool standings)
         {
             Build(size.Width, size.Height);
             var hud = _rig.AddComponent<TftMatchHud>();
             hud.Build(SafeRoot(), () => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
             hud.SetMode(true, false, true);
-            hud.ShowResult(match);
+            hud.ShowResult(match, false); // không hoạt ảnh: ảnh nghiệm thu cần khung hình đầy đủ
+            if (standings) hud.ShowStandings();
+            yield return Capture(size.Name, shot, size.Width, size.Height, written);
+            Teardown();
+        }
+
+        /// <summary>Thông báo nổi đầu giai đoạn (TftToast) trên HUD trận.</summary>
+        private IEnumerator RenderToast((string Name, int Width, int Height) size, string shot, List<string> written)
+        {
+            Build(size.Width, size.Height);
+            var hud = _rig.AddComponent<TftMatchHud>();
+            hud.Build(SafeRoot(), () => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
+            hud.SetMode(true, true, false);
+            bool vi = Localization.Language == GameLanguage.Vietnamese;
+            hud.Announce(vi ? "GIAI ĐOẠN 3" : "STAGE 3", vi ? "Vòng 3-1 · Đấu người chơi" : "Round 3-1 · Versus players", TftToast.Tone.Info, "icon_pvp", false);
             yield return Capture(size.Name, shot, size.Width, size.Height, written);
             Teardown();
         }

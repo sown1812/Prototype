@@ -25,6 +25,12 @@ namespace Game.View.Tft
         private Action<int> _view;
         private Action _readyAction, _own, _replay, _menu, _pause;
         private TftMatch _resultMatch;
+        private TftEndScreen _end;
+        private TftToast _toast;
+        private bool _standingsOpen;
+
+        /// <summary>Màn tổng kết (Chiến thắng / Top 4 / Bị loại) – bước trước bảng xếp hạng.</summary>
+        public TftEndScreen EndScreen => _end;
 
         /// <summary>Đáy thanh cửa hàng (12) + cao (196) + khoảng hở (12) – xem TftPrepController.BuildUi.</summary>
         private const float ShopBarClearance = 220f;
@@ -82,6 +88,8 @@ namespace Game.View.Tft
             _ownButton = Ui.Button("OwnBoard", _watch, "", Ui.Secondary, () => _own?.Invoke()); _ownButton.GetComponent<RectTransform>().anchorMin = new Vector2(.72f,.1f); _ownButton.GetComponent<RectTransform>().anchorMax = new Vector2(.98f,.9f); _ownButton.GetComponent<RectTransform>().offsetMin = _ownButton.GetComponent<RectTransform>().offsetMax = Vector2.zero;
 
             BuildResult();
+            _end = gameObject.AddComponent<TftEndScreen>(); _end.Build(_root, ShowStandings, () => _replay?.Invoke(), () => _menu?.Invoke());
+            _toast = gameObject.AddComponent<TftToast>(); _toast.Build(_root);
             Localization.Changed += RefreshLanguage; RefreshLanguage();
             ApplyLayout();
             SetMode(false, false, false);
@@ -92,8 +100,13 @@ namespace Game.View.Tft
         {
             if(_ready!=null)_ready.SetLabel(L("SẴN SÀNG","READY")); if(_ownButton!=null)_ownButton.SetLabel(L("Về bàn mình","My board"));
             if(_replayButton!=null)_replayButton.SetLabel(L("CHƠI LẠI","PLAY AGAIN")); if(_menuButton!=null)_menuButton.SetLabel(L("VỀ MENU","MENU"));
-            if(_resultMatch!=null && _result!=null && _result.gameObject.activeSelf) ShowResult(_resultMatch);
+            // Đổi ngôn ngữ khi đang xem kết quả: dựng lại đúng bước đang mở (tổng kết hay bảng xếp hạng).
+            if (_resultMatch != null && _result != null && (_result.gameObject.activeSelf || (_end != null && _end.IsVisible))) { bool standings = _standingsOpen; ShowResult(_resultMatch, false); if (standings) ShowStandings(); }
         }
+
+        /// <summary>Thông báo nổi ngắn (đầu giai đoạn…). Không làm gì khi chưa dựng.</summary>
+        public void Announce(string title, string body, TftToast.Tone tone = TftToast.Tone.Info, string icon = null, bool animate = true)
+            => _toast?.Show(title, body, tone, icon, animate);
 
         private void ApplyLayout()
         {
@@ -101,7 +114,7 @@ namespace Game.View.Tft
             _top.anchorMin = new Vector2(compact ? .08f : .22f,1); _top.anchorMax = new Vector2(compact ? .92f : .78f,1);
             // Đáy danh sách luôn ở TRÊN mép thanh cửa hàng (đáy 12 + cao 196 + 12 khoảng hở), không theo % chiều cao:
             // màn 4:3 hẹp ngang nên thanh cửa hàng 1260 lấn sang cột phải và đè lên danh sách khi nó kéo xuống 10% đáy.
-            _players.anchorMin = new Vector2(compact ? .85f : .872f, 0f); _players.anchorMax = new Vector2(.995f,.90f);
+            _players.anchorMin = new Vector2(compact ? .85f : .856f, 0f); // .856: chừa đủ chỗ để "Thuyền Trưởng" vừa một dòng ở sàn chữ 16 px (màn 1920) _players.anchorMax = new Vector2(.995f,.90f);
             _players.offsetMin = new Vector2(0f, ShopBarClearance); _players.offsetMax = Vector2.zero;
             _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMin = compact ? new Vector2(.05f,.035f) : new Vector2(.18f,.06f);
             _result.Find("ResultPanel").GetComponent<RectTransform>().anchorMax = compact ? new Vector2(.95f,.965f) : new Vector2(.82f,.94f);
@@ -112,6 +125,8 @@ namespace Game.View.Tft
             if (_root == null) return;
             _root.gameObject.SetActive(match || result); _top.gameObject.SetActive(match); _players.gameObject.SetActive(match); _ready.gameObject.SetActive(prep); _pauseButton.gameObject.SetActive(match); _result.gameObject.SetActive(result);
             if (!prep) _watch.gameObject.SetActive(false);
+            if (!result) { _end?.Hide(); _standingsOpen = false; }
+            if (!match) _toast?.Hide();
         }
 
         public void Refresh(TftMatch match, bool prep, int viewId, int opponentId, int seconds, int totalSeconds, Func<TftPlayer,int> hp)
@@ -133,12 +148,36 @@ namespace Game.View.Tft
             if (viewId != 0) _watchText.text = string.Format(L("Đang xem: {0}", "Watching: {0}"), DisplayName(viewId));
         }
 
-        public void ShowResult(TftMatch match)
+        /// <summary>
+        /// Kết thúc ván: mở màn tổng kết (<see cref="TftEndScreen"/>) trước; nút "Bảng xếp hạng" mới chuyển sang
+        /// bảng 8 người (<see cref="ShowStandings"/>). <paramref name="animate"/> = false cho ảnh chụp và lúc đổi ngôn ngữ.
+        /// </summary>
+        public void ShowResult(TftMatch match, bool animate = true)
         {
             _resultMatch=match;
             SetMode(false, false, true);
+            BuildStandings(match);
+            _standingsOpen = false;
+            _result.gameObject.SetActive(false); // bảng xếp hạng nằm sau màn tổng kết
+            if (_end != null) { _end.Animate = animate; _end.Show(match); }
+            else ShowStandings();
+        }
+
+        /// <summary>Chuyển từ màn tổng kết sang bảng xếp hạng 8 người.</summary>
+        public void ShowStandings()
+        {
+            if (_resultMatch == null) return;
+            _standingsOpen = true;
+            _end?.Hide();
+            _result.gameObject.SetActive(true);
+            _result.SetAsLastSibling();
+        }
+
+        private void BuildStandings(TftMatch match)
+        {
             int place = match.PlayerById(0).Placement;
-            _resultTitle.text = place == 1 ? L("CHIẾN THẮNG", "VICTORY") : string.Format(L("BẠN VỀ HẠNG {0}", "YOU PLACED #{0}"), place);
+            // Lời chúc / hạng của mình đã nằm ở màn tổng kết; bảng này chỉ còn là bảng xếp hạng.
+            _resultTitle.text = L("BẢNG XẾP HẠNG", "FINAL STANDINGS");
             if (_resultRibbon != null && _resultRibbon.sprite != null)
             {
                 _resultRibbon.color = place == 1 ? RibbonWin : place <= 3 ? RibbonPodium : RibbonOther;
@@ -266,8 +305,9 @@ namespace Game.View.Tft
             portrait.rectTransform.anchorMin = new Vector2(.02f,.08f); portrait.rectTransform.anchorMax = new Vector2(.27f,.92f); portrait.rectTransform.offsetMin = portrait.rectTransform.offsetMax = Vector2.zero; portrait.gameObject.SetActive(false);
             // Best-fit 16–18 cố ý (xem dòng dưới): hàng người chơi chật, "Thuyền Trưởng" rộng hơn cột tên.
             var name = Ui.Text("Name", panel.transform, "", 18, Color.white, TextAnchor.MiddleLeft); name.rectTransform.anchorMin = new Vector2(.3f,.48f); name.rectTransform.anchorMax = new Vector2(.78f,.96f); name.rectTransform.offsetMin = name.rectTransform.offsetMax = Vector2.zero;
-            // "Thuyền Trưởng" rộng hơn cột tên: co chữ thay vì xuống dòng đè thanh máu.
-            name.resizeTextForBestFit = true; name.resizeTextMinSize = PixelUi.MinFontSize; name.resizeTextMaxSize = 18; name.verticalOverflow = VerticalWrapMode.Truncate;
+            // "Thuyền Trưởng" rộng hơn cột tên: co chữ thay vì xuống dòng đè thanh máu. Ở sàn 16 px (màn 1920) vẫn
+            // chưa vừa: không cho xuống dòng (Truncate sẽ cắt mất "Trưởng"), để tràn nhẹ sang khoảng trống trước số ±máu.
+            name.resizeTextForBestFit = true; name.resizeTextMinSize = PixelUi.MinFontSize; name.resizeTextMaxSize = 18; name.verticalOverflow = VerticalWrapMode.Truncate; name.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Emphasize(name); PixelUi.PixelShadow(name);
             var hpBar = TftWidgets.CreateBar("HpTrack", "Hp", panel.transform, PixelUi.Shade(.45f), PixelUi.Success); var hpTrack = hpBar.Track; hpTrack.rectTransform.anchorMin = new Vector2(.3f,.16f); hpTrack.rectTransform.anchorMax = new Vector2(.76f,.38f); hpTrack.rectTransform.offsetMin = hpTrack.rectTransform.offsetMax = Vector2.zero;
             var hpText = PixelUi.Label("HpText", panel.transform, "", PixelUi.TextRole.Caption, Color.white, TextAnchor.MiddleRight); hpText.rectTransform.anchorMin = new Vector2(.76f,.06f); hpText.rectTransform.anchorMax = new Vector2(.97f,.46f); hpText.rectTransform.offsetMin = hpText.rectTransform.offsetMax = Vector2.zero;

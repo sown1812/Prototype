@@ -11,6 +11,21 @@ namespace Game.View
         private CanvasGroup _group;
         private Action _close;
 
+        /// <summary>Khung hình gần nhất một hộp thoại đã dùng phím Esc để đóng – phím Esc đó không còn cho ai khác.</summary>
+        public static int EscapeConsumedFrame { get; private set; } = -1;
+
+        /// <summary>Có hộp thoại đóng-được-bằng-Esc nào đang mở, hoặc vừa ăn phím Esc trong khung hình này.</summary>
+        public static bool EscapeTaken
+        {
+            get
+            {
+                if (EscapeConsumedFrame == Time.frameCount) return true;
+                foreach (var modal in FindObjectsByType<UiEntrance>(FindObjectsSortMode.None))
+                    if (modal._close != null && modal.isActiveAndEnabled) return true;
+                return false;
+            }
+        }
+
         public static void Apply(GameObject root, Action close = null)
         {
             var effect = root.GetComponent<UiEntrance>() ?? root.AddComponent<UiEntrance>();
@@ -49,7 +64,7 @@ namespace Game.View
             for (int i = modals.Length - 1; i >= 0; i--)
             {
                 if (modals[i]._close == null) continue;
-                if (modals[i] == this) _close();
+                if (modals[i] == this) { EscapeConsumedFrame = Time.frameCount; _close(); }
                 return;
             }
         }

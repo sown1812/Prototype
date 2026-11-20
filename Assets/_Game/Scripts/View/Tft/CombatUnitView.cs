@@ -17,6 +17,14 @@ namespace Game.View.Tft
         private const float BarWidth = 0.88f, HpHeight = 0.12f, ManaHeight = 0.05f;
         private const float BarsY = 0.74f, HpY = 0.03f, ManaY = -0.065f;
         private static readonly Color OwnHp = new Color(0.33f, 0.86f, 0.36f), EnemyHp = new Color(0.93f, 0.27f, 0.25f);
+        private static readonly Color OutlineOwn = new Color(.15f, .7f, 1f, .9f), OutlineEnemy = new Color(1f, .18f, .2f, .9f);   // viền sáng quanh quân
+        private static readonly Color BodyOwn = new Color(0.25f, 0.75f, 0.55f), BodyEnemy = new Color(0.85f, 0.28f, 0.3f);        // thân khi thiếu sprite
+        private static readonly Color FrameOwn = new Color(.10f, .38f, .62f, .95f), FrameEnemy = new Color(.55f, .12f, .14f, .95f); // viền khối thanh
+        private static readonly Color BarBack = new Color(.04f, .04f, .07f, .95f), BarTick = new Color(.04f, .04f, .07f, .9f);
+        private static readonly Color ShieldBar = new Color(.95f, .95f, .9f), ManaBar = new Color(0.25f, 0.62f, 1f);
+        private static readonly Color BurnStatus = new Color(1f, 0.3f, 0.05f, 0.85f), StunStatus = new Color(1f, 0.85f, 0.15f, 0.95f);
+        private static readonly Color TauntStatus = new Color(1f, .12f, .12f, .9f), ImmuneStatus = new Color(1f, 1f, 1f, .95f), ChillStatus = new Color(0.4f, 0.8f, 1f, 0.75f);
+        private static readonly Color BurnBody = new Color(1f, .2f, .1f);                    // thân ngả cam khi cháy
 
         private SpriteRenderer _body;
         private SpriteRenderer _outline;
@@ -63,10 +71,10 @@ namespace Game.View.Tft
             var bodyRoot = new GameObject("Body").transform;
             bodyRoot.SetParent(transform, false);
             _outline = new GameObject("TeamOutline",typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
-            _outline.transform.SetParent(bodyRoot,false); _outline.sprite=_idle; _outline.color=enemy ? new Color(1f,.18f,.2f,.9f) : new Color(.15f,.7f,1f,.9f); _outline.sortingOrder=19; _outline.transform.localScale=Vector3.one*1.13f; _outline.flipX=enemy;
+            _outline.transform.SetParent(bodyRoot,false); _outline.sprite=_idle; _outline.color=enemy ? OutlineEnemy : OutlineOwn; _outline.sortingOrder=19; _outline.transform.localScale=Vector3.one*1.13f; _outline.flipX=enemy;
             _body = bodyRoot.gameObject.AddComponent<SpriteRenderer>();
             _body.sprite = _idle;
-            _body.color = idle != null ? Color.white : (enemy ? new Color(0.85f, 0.28f, 0.3f) : new Color(0.25f, 0.75f, 0.55f));
+            _body.color = idle != null ? Color.white : (enemy ? BodyEnemy : BodyOwn);
             _body.sortingOrder = 20;
             _body.flipX = enemy;
             PixelSharp.Apply(_outline); PixelSharp.Apply(_body);
@@ -75,22 +83,22 @@ namespace Game.View.Tft
             _bars.SetParent(transform, false);
             _bars.localPosition = new Vector3(0f, BarsY, 0f);
             // Viền theo phe (xanh mình / đỏ địch) + lòng tối: đọc phe ngay cả khi hai quân đứng sát nhau.
-            var frame = MakeRenderer("Frame", CombatPlayer.WhiteSprite, enemy ? new Color(.55f, .12f, .14f, .95f) : new Color(.10f, .38f, .62f, .95f), 23);
+            var frame = MakeRenderer("Frame", CombatPlayer.WhiteSprite, enemy ? FrameEnemy : FrameOwn, 23);
             frame.transform.SetParent(_bars, false);
             frame.transform.localPosition = new Vector3(0f, (HpY + ManaY) * .5f, 0f);
             frame.transform.localScale = new Vector3(BarWidth + .08f, HpHeight + ManaHeight + .1f, 1f);
-            var back = MakeRenderer("Back", CombatPlayer.WhiteSprite, new Color(.04f, .04f, .07f, .95f), 24);
+            var back = MakeRenderer("Back", CombatPlayer.WhiteSprite, BarBack, 24);
             back.transform.SetParent(_bars, false);
             back.transform.localPosition = new Vector3(0f, (HpY + ManaY) * .5f, 0f);
             back.transform.localScale = new Vector3(BarWidth + .02f, HpHeight + ManaHeight + .04f, 1f);
             MakeBar("Hp", enemy ? EnemyHp : OwnHp, HpY, HpHeight, out _hp);
-            MakeBar("Shield", new Color(.95f, .95f, .9f), HpY, HpHeight, out _shield);
+            MakeBar("Shield", ShieldBar, HpY, HpHeight, out _shield);
             _shield.sortingOrder = 26;
-            MakeBar("Mana", new Color(0.25f, 0.62f, 1f), ManaY, ManaHeight, out _mana);
+            MakeBar("Mana", ManaBar, ManaY, ManaHeight, out _mana);
             int segments=Mathf.FloorToInt((_maxHp-1)/300f);
             for(int i=1;i<=segments;i++)
             {
-                var tick=MakeRenderer("HpTick",CombatPlayer.WhiteSprite,new Color(.04f,.04f,.07f,.9f),27); tick.transform.SetParent(_bars,false);
+                var tick=MakeRenderer("HpTick",CombatPlayer.WhiteSprite,BarTick,27); tick.transform.SetParent(_bars,false);
                 tick.transform.localPosition=new Vector3(-BarWidth*.5f+BarWidth*(i*300f/_maxHp),HpY,0); tick.transform.localScale=new Vector3(.02f,HpHeight,1);
             }
             SetHp((int)_maxHp); SetShield(0); SetMana(0);
@@ -239,15 +247,15 @@ namespace Game.View.Tft
         public IEnumerator ShowStatus(StatusKind kind, float seconds)
         {
             _status.sprite=kind==StatusKind.Stun ? TftPlaceholderArt.Star(false) : CombatPlayer.WhiteSprite;
-            _status.color = kind == StatusKind.Burn ? new Color(1f, 0.3f, 0.05f, 0.85f) : kind == StatusKind.Stun ? new Color(1f, 0.85f, 0.15f, 0.95f) :
-                kind == StatusKind.Taunt ? new Color(1f,.12f,.12f,.9f) : kind == StatusKind.CcImmune ? new Color(1f,1f,1f,.95f) : new Color(0.4f, 0.8f, 1f, 0.75f);
+            _status.color = kind == StatusKind.Burn ? BurnStatus : kind == StatusKind.Stun ? StunStatus :
+                kind == StatusKind.Taunt ? TauntStatus : kind == StatusKind.CcImmune ? ImmuneStatus : ChillStatus;
             float elapsed = 0f;
             while (elapsed < seconds)
             {
                 elapsed += CombatPlayer.DeltaTime;
                 _status.transform.localRotation = Quaternion.Euler(0f, 0f, elapsed * 240f);
                 // Cháy: ngả cam cố định thay vì nhấp nháy trắng↔đỏ 2.5 lần/giây.
-                if(kind==StatusKind.Burn) _body.color=Color.Lerp(Color.white,new Color(1f,.2f,.1f),.35f);
+                if(kind==StatusKind.Burn) _body.color=Color.Lerp(Color.white,BurnBody,.35f);
                 yield return null;
             }
             _status.color = new Color(1f, 1f, 1f, 0f);

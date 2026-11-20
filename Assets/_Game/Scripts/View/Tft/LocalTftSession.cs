@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Logic.Tft;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Game.View.Tft
 {
@@ -27,7 +28,7 @@ namespace Game.View.Tft
         private ScreenState _screen = ScreenState.Menu;
         private BotDifficulty _difficulty = BotDifficulty.Normal; private BrainKind _brain = BrainKind.Rule;
         private float _prepDeadline, _hpPreview, _pauseStarted; private int _prepSeconds = -1, _viewPlayerId, _opponentId = -1;
-        private bool _paused;
+        private bool _paused; private int _announcedStage;
         private Coroutine _roundRoutine; private IReadOnlyList<CombatRecord> _roundCombats;
         private readonly Dictionary<int,int> _previewHpFrom = new Dictionary<int,int>();
         private readonly Dictionary<int,int> _previewHpTo = new Dictionary<int,int>();
@@ -67,7 +68,7 @@ namespace Game.View.Tft
             TftOfflineSave.Clear();
             _match = CreateMatch(seed, _difficulty, _brain, _menu != null ? _menu.PlayerAvatar : "knight");
             _save = TftOfflineSave.Create(seed, _difficulty, _brain, _prepSeconds, _menu != null ? _menu.PlayerAvatar : "knight", _rlModelHash);
-            _viewPlayerId = 0; _menu?.SetVisible(false); _fade?.Play(FadeFull, FadeFullSeconds); EnterPrep();
+            _viewPlayerId = 0; _announcedStage = 0; _menu?.SetVisible(false); _fade?.Play(FadeFull, FadeFullSeconds); EnterPrep();
         }
 
         private TftMatch CreateMatch(int seed, BotDifficulty difficulty, BrainKind brain, string avatar)
@@ -84,7 +85,7 @@ namespace Game.View.Tft
             TftMatch restored = CreateMatch(data.seed, difficulty, brain, data.avatar);
             if (!TftOfflineSave.Replay(restored, data)) { TftOfflineSave.Clear(); _menu?.SetContinueAvailable(false); return; }
             _save=data; _difficulty=difficulty; _brain=brain; _prepSeconds=data.prepSeconds; _match=restored;
-            _viewPlayerId=0; _menu?.SetVisible(false); _fade?.Play(FadeFull, FadeFullSeconds); EnterPrep();
+            _viewPlayerId=0; _announcedStage=0; _menu?.SetVisible(false); _fade?.Play(FadeFull, FadeFullSeconds); EnterPrep();
         }
 
         private void SaveCommand(TftSavedCommand command) { if (_screen == ScreenState.Prep && _viewPlayerId == 0) TftOfflineSave.Append(_save, command); }
@@ -98,10 +99,30 @@ namespace Game.View.Tft
             _combat.Stop(); _board.SetVisible(true);
             _prep.Bind(_match.PlayerById(_viewPlayerId), _match.ShopFor(_viewPlayerId), _viewPlayerId != 0);
             _prep.SetSpectating(_viewPlayerId != 0); _prep.SetVisible(true); _hud?.SetMode(true, true, false);
+            AnnounceStage();
+        }
+
+        /// <summary>Thông báo nổi ở đầu mỗi giai đoạn mới (và khi vào/tiếp tục ván), như game gốc.</summary>
+        private void AnnounceStage()
+        {
+            if (_hud == null || _match == null || _match.Stage == _announcedStage) return;
+            _announcedStage = _match.Stage;
+            bool vi = Localization.Language == GameLanguage.Vietnamese;
+            string kind = _match.IsPveRound ? (vi ? "Đánh quái PvE" : "PvE creeps") : (vi ? "Đấu người chơi" : "Versus players");
+            _hud.Announce(string.Format(vi ? "GIAI ĐOẠN {0}" : "STAGE {0}", _match.Stage),
+                string.Format(vi ? "Vòng {0}-{1} · {2}" : "Round {0}-{1} · {2}", _match.Stage, _match.StageRound, kind),
+                TftToast.Tone.Info, _match.IsPveRound ? "icon_pve" : "icon_pvp");
         }
 
         private void Update()
         {
+            // Esc như TFT: mở menu tạm dừng, bấm lại thì tiếp tục. Hộp thoại con (cài đặt…) tự đóng bằng Esc trước.
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !UiEntrance.EscapeTaken)
+            {
+                if (_paused) Resume();
+                else Pause();
+            }
             if (_paused) return;
             if (_screen == ScreenState.Prep && _prepSeconds > 0 && Time.unscaledTime >= _prepDeadline) BeginCombat();
             if (_match != null && (_screen == ScreenState.Prep || _screen == ScreenState.Combat))
@@ -146,7 +167,7 @@ namespace Game.View.Tft
             if (!_match.PlayerById(0).IsAlive && _match.Phase != TftPhase.Ended)
             { _match.RecordAllEvents=false; while (_match.Phase != TftPhase.Ended) { _match.EndPrep(); _match.FinishRound(); } }
             if (_match.Phase == TftPhase.Ended)
-            { TftOfflineSave.Clear(); _save=null; _screen=ScreenState.Result; _combat.Stop(); Feel.StopMusic(); Feel.GameOver(_match.PlayerById(0).Placement==1); _prep.SetVisible(false); _board.SetVisible(false); _hud?.ShowResult(_match); _fade?.Play(FadeFull, FadeFullSeconds); }
+            { TftOfflineSave.Clear(); _save=null; _screen=ScreenState.Result; TftProfileStats.Record(_match.PlayerById(0).Placement); _combat.Stop(); Feel.StopMusic(); Feel.GameOver(_match.PlayerById(0).Placement==1); _prep.SetVisible(false); _board.SetVisible(false); _hud?.ShowResult(_match); _fade?.Play(FadeFull, FadeFullSeconds); }
             else { TftOfflineSave.Append(_save, new TftSavedCommand("round")); _viewPlayerId=0; _fade?.Play(FadeRound, FadeRoundSeconds); EnterPrep(); if(report!=null) _prep.PlayLoot(report.Loot.Count(x=>x.PlayerId==0&&x.Stashed)); }
         }
 
@@ -156,7 +177,7 @@ namespace Game.View.Tft
             _viewPlayerId=id; _prep.Bind(_match.PlayerById(id), _match.ShopFor(id), id != 0); _prep.SetSpectating(id != 0);
         }
         private void BackToMenu()
-        { if (_roundRoutine != null) { StopCoroutine(_roundRoutine); _roundRoutine = null; } Resume(); _combat.Stop(); _prep.SetVisible(false); _board.SetVisible(false); _match=null; _screen=ScreenState.Menu; _hud?.SetMode(false,false,false); _menu?.SetVisible(true); _menu?.SetContinueAvailable(TftOfflineSave.TryLoad(out _, _rlModelHash)); _fade?.Play(FadeFull, FadeFullSeconds); }
+        { if (_roundRoutine != null) { StopCoroutine(_roundRoutine); _roundRoutine = null; } Resume(); _combat.Stop(); _prep.SetVisible(false); _board.SetVisible(false); _match=null; _announcedStage=0; _screen=ScreenState.Menu; _hud?.SetMode(false,false,false); _menu?.RefreshStats(); _menu?.SetVisible(true); _menu?.SetContinueAvailable(TftOfflineSave.TryLoad(out _, _rlModelHash)); _fade?.Play(FadeFull, FadeFullSeconds); }
         private void Pause()
         {
             if (_screen != ScreenState.Prep && _screen != ScreenState.Combat) return;
